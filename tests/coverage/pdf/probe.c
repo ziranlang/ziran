@@ -155,6 +155,27 @@ static void links(const PdfPage *page) {
     quoted(link->key_type);
     fputs(",\"keyHex\":", stdout);
     quoted(link->key_hex);
+#ifndef BEFORE_EMBEDDED_TARGETS
+    fputs(",\"targetPath\":[", stdout);
+    for (const PdfTarget *step = link->target; step; step = step->next) {
+      printf("%s{\"relation\":\"%s\",\"page\":%d,\"annotation\":%d",
+             step == link->target ? "" : ",", step->relation, step->page,
+             step->annotation);
+      const char *keys[] = {"nameHex", "pageKeyHex", "annotationName"};
+      const char *values[] = {step->name_hex, step->page_key_hex,
+                              step->annotation_name};
+      for (int k = 0; k < 3; k++) {
+        printf(",\"%s\":", keys[k]);
+        if (values[k]) {
+          quoted(values[k]);
+        } else {
+          fputs("null", stdout);
+        }
+      }
+      putchar('}');
+    }
+    putchar(']');
+#endif
     fputs(",\"uri\":", stdout);
     quoted(link->uri);
     fputs(",\"base\":", stdout);

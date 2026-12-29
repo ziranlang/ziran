@@ -70,6 +70,68 @@ def compare_events(document, read, check):
                        0, [(-1, 'O', -1, 1), (-1, 'C', -1, 0)])
 
 
+def embedded(route='', dest='[7 /Fit]', options=''):
+    path = '/T '+route if route else ''
+    return f'/A << /Type /Action /S /GoToE {path} /D {dest} {options} >>'
+
+
+def portfolio(document):
+    from operators import stream
+    child = document('0 0 1 rg 0 0 120 80 re f')
+    return fixture(document, embedded('<< /R /C /N (part.pdf) >>', '[1 /Fit]'),
+                   '/Names << /EmbeddedFiles << /Names [(part.pdf) 9 0 R] >> >>',
+                   [b'<< /Type /Filespec /F (part.pdf) /EF << /F 10 0 R >> >>',
+                    stream('/Type /EmbeddedFile /Subtype /application#2Fpdf', child.decode('latin1'))])
+
+
+def compare_embedded(link, rejected, inspect, check):
+    parent = '<< /R /P >>'
+    action = embedded(parent)
+    for field, token, invalid in [('Type', '/Action', '/Page'), ('S', '/GoToE', '/Launch')]:
+        check('ActionGoToE/'+field, [link(action)['action'], rejected(action.replace(token, invalid))],
+              ['GoToE', True])
+    check('ActionGoToE/F', [link(embedded(options='/F '+f))['filename'] for f in
+                           ('(part.pdf)', '<< /Type /Filespec /F (a) /UF <FEFF00C1002E007000640066> >>')],
+          ['part.pdf', 'Á.pdf'])
+    check('ActionGoToE/T', [rejected(embedded()), link(action)['targetPath'][0]['relation'],
+                            link(embedded(parent, options='/F (outer.pdf)'))['filename']], [True, 'P', 'outer.pdf'])
+    targets = [link(embedded(parent, dest)) for dest in ('[7 /XYZ null 8 1]', '/A#20B', '<410042>')]
+    check('ActionGoToE/D', [(a['page'], a['fit'], a['args'], a['keyType'], a['keyHex']) for a in targets],
+          [(7, 'XYZ', [None, 8, 1], '', ''), (-1, '', [], 'name', '412042'), (-1, '', [], 'string', '410042')])
+    check('ActionGoToE/NewWindow', [link(embedded(parent, options=v))['newWindow'] for v in
+                                    ('', '/NewWindow true', '/NewWindow false')], [-1, 1, 0])
+    chain = inspect(embedded(parent, options='/Next << /S /Named /N /PrevPage >>'))
+    assert chain['complete']
+    check('ActionGoToE/Next', [(a['action'], a['parent'], a['page']) for a in chain['links']],
+          [('GoToE', -1, 7), ('Named', 0, 0)])
+    for depth, model in enumerate(('Target', 'TargetEmbedded')):
+        def steps(fields):
+            route = f'<< {fields} >>'
+            if depth:
+                route = f'<< /R /P /T {route} >>'
+            return link(embedded(route))['targetPath'][depth:]
+
+        check(model+'/R', [steps(fields)[0]['relation'] for fields in ('/R /P', '/R /C /N (book)')], ['P', 'C'])
+        check(model+'/N', [steps('/R /C /N '+name)[0]['nameHex'] for name in ('(a)', '<0041ff>')], ['61', '0041ff'])
+        pages = [steps('/R /C /A 0 /P '+page)[0] for page in ('0', '<00ff>')]
+        check(model+'/P', [(step['page'], step['pageKeyHex']) for step in pages], [(0, None), (-1, '00ff')])
+        notes = [steps('/R /C /P 1 /A '+a)[0] for a in ('2', '<FEFF00C1>')]
+        check(model+'/A', [(step['annotation'], step['annotationName']) for step in notes], [(2, None), (-1, 'Á')])
+        check(model+'/T', [[step['relation'] for step in steps('/R /C /N (part) '+tail)]
+                           for tail in ('', '/T << /R /P >>')], [['C'], ['C', 'P']])
+    for fields in ('/R /C', '/R /Z', '/R /C /N /Bad', '/R /C /P 0', '/R /C /A 1', '/R /C /P -1 /A 0',
+                   '/R /C /P 0 /A -1', '/R /C /N (a) /P 0 /A 1', '/R /P /T 9 1 R', '/R /P /N (part)'):
+        assert rejected(embedded(f'<< {fields} >>')), fields
+    assert rejected(embedded(parent, '[3 0 R /Fit]'))
+    assert rejected(embedded(parent, options='/NewWindow 1'))
+    assert rejected(embedded('9 0 R'), '', [b'<< /R /P /T 9 0 R >>'])
+    for count in (32, 33):
+        path = [f'<< /R /P /T {i+1} 0 R >>'.encode() for i in range(9, 9+count-1)] + [parent.encode()]
+        assert rejected(embedded('9 0 R'), '', path) == (count > 32)
+    unsafe = inspect(embedded(parent, options='/Next << /S /Launch /F (never) >>'))
+    assert not unsafe['complete'] and [a['action'] for a in unsafe['links']] == ['GoToE']
+
+
 def compare_links(document, read, check):
     compare_events(document, read, check)
 
@@ -91,6 +153,11 @@ def compare_links(document, read, check):
         operands = ' '.join('null' if v is None else str(v) for v in values)
         return link(f'/Dest [{page} 0 R /{mode} {operands}]')
 
+    compare_embedded(link, rejected, inspect, check)
+    metadata, pixel = read(portfolio(document), links=True)
+    assert metadata['complete'] and pixel(20, 20) == '000000' and pixel(40, 40) == 'ffffff'
+    target = metadata['links'][0]
+    assert target['page'] == 1 and target['targetPath'][0]['nameHex'] == b'part.pdf'.hex()
     check('AnnotLink/Dest', [inspect('')['links'], direct(3, 'Fit', [])['page']], [[], 1])
     check('AnnotLink/A', [link(t)['page'] for t in (URI, GOTO)], [-1, 1])
     check('AnnotLink/H', [link(GOTO+h)['highlight'] for h in ('', ' /H /P', ' /H /N', ' /H /O')], list('IPNO'))
@@ -192,6 +259,12 @@ if __name__ == '__main__':
             b'\xff\x00\x00' if 10 <= x < 30 and 10 <= y < 30 else b'\xff'*3
             for y in reversed(range(80)) for x in range(120))
     print('pypdf verified page and Screen event destinations. Poppler verified both rasters.')
+    outer = PdfReader(BytesIO(portfolio(document)))
+    goto = outer.pages[0]['/Annots'][0].get_object()['/A']
+    assert goto['/S'] == '/GoToE' and goto['/T']['/R'] == '/C'
+    child = PdfReader(BytesIO(outer.attachments[goto['/T']['/N']][0]))
+    assert goto['/D'] == [1, '/Fit'] and child.pages[goto['/D'][0]].extract_text().strip() == 'Two'
+    print('pypdf matched the embedded file key and destination page in a two-document portfolio.')
     reader = PdfReader(BytesIO(fixture(document, '/Dest (B)', TREE, LEAVES)))
     dest = reader.named_destinations['B']
     assert reader.get_destination_page_number(dest) == 1 and dest.typ == '/FitB'

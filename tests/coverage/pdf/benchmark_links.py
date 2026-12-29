@@ -25,6 +25,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             widgets = subprocess.check_output([*args, 'show', revision+':widgets.h'])
             annotations = annotations.replace(b'#include "widgets.h"', widgets)
         timer_body = timer.read_bytes()
+        if b'PdfTarget' not in header:
+            timer_body = b'#define BEFORE_EMBEDDED_TARGETS 1\n' + timer_body
         if b'page_actions_complete' not in header:
             timer_body = b'#define BEFORE_PAGE_ACTIONS 1\n' + timer_body
         if b'widget_actions_complete' not in header:

@@ -49,7 +49,7 @@ def main():
                       b'<< /Type /StructElem /S /Span /Pg 4 0 R /P 15 0 R /K [0 17 0 R] /AF [12 0 R] >>',
                       b'<< /Type /StructElem /S /Annot /Pg 4 0 R /P 16 0 R /K << /Type /OBJR /Obj 8 0 R >> >>'])
         notes.extend([b'<< /Type /Annot /Subtype /Link /Rect [0 0 20 10] /QuadPoints [1 1 19 1 19 9 1 9] /Dest [3 0 R /XYZ null 42 1.5] >>',
-                      b'<< /Type /Annot /Subtype /Link /Rect [40 0 60 10] /H /O /A << /S /URI /URI (guide) /IsMap true /Next [<< /S /Named /N /NextPage >> << /S /GoToR /F (part.pdf) /D <410042> /NewWindow false >>] >> >>'])
+                      b'<< /Type /Annot /Subtype /Link /Rect [40 0 60 10] /H /O /A << /S /URI /URI (guide) /IsMap true /Next [<< /S /Named /N /NextPage >> << /S /GoToR /F (part.pdf) /D <410042> /NewWindow false >> << /S /GoToE /T << /R /P /T << /R /C /P <410042> /A (cover) >> >> /D [7 /Fit] >>] >> >>'])
         notes.append(b'<< /Type /Annot /Subtype /Ink /Rect [0 0 40 40] /InkList [[2 3 4 5] [6 7 8 9 10 11]] >>')
         notes.extend([b'<< /Type /Annot /Subtype /Widget /Rect [0 10 25 20] /Parent 22 0 R /H /O /MK << /R -90 /BC [1 0 0] /BG [0.5] >> >>',
                       b'<< /T (city) /FT /Ch /Ff 2097152 /V [(A) (C)] /DV (B) /Kids [21 0 R] '
@@ -148,12 +148,15 @@ def main():
         assert second['files'] == [entry, root_file], second['files']
         assert first['linksComplete'] and second['linksComplete'] and second['links'] == []
         target = dict(annotation=4, page=-1, fit='', args=[], uri='', base='', isMap=False, highlight='O',
-                      parent=-1, command='', filename='', keyType='', keyHex='', newWindow=None)
+                      parent=-1, command='', filename='', keyType='', keyHex='', newWindow=None, targetPath=[])
         assert first['links'] == [dict(target, annotation=3, action='Dest', page=1, fit='XYZ', args=[None, 42, 1.5], highlight='I'),
                                   dict(target, action='URI', uri='guide', base='https://pdfa.org/', isMap=True),
                                   dict(target, action='Named', parent=1, command='NextPage', page=1),
                                   dict(target, action='GoToR', parent=1, filename='part.pdf', keyType='string',
-                                       keyHex='410042', newWindow=False)], first['links']
+                                       keyHex='410042', newWindow=False),
+                                  dict(target, action='GoToE', parent=1, page=7, fit='Fit', targetPath=[
+                                      dict(relation='P', nameHex=None, page=-1, pageKeyHex=None, annotation=-1, annotationName=None),
+                                      dict(relation='C', nameHex=None, page=-1, pageKeyHex='410042', annotation=-1, annotationName='cover')])], first['links']
         note, square, popup = first['annotations'][:3]
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',

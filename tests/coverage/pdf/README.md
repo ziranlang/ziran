@@ -39,6 +39,12 @@ fixture, medians of batch medians in milliseconds were 4.3485 to 0.5520
 for 480 descending links and 4.6605 to 0.5860 for ascending links. One link
 measured 0.2085 to 0.2105. These timings cover the generated index page only.
 
+Against `74c9899`, the token boundary table reduced the median single-link
+read from 0.1750 to 0.1395 ms on the same fixture. Descending and ascending
+links went from 0.4015 to 0.3310 ms and 0.4035 to 0.3315 ms. Reading all 480
+Screen actions went from 0.4245 to 0.3630 ms. All 256 input bytes retained
+the previous delimiter classification.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe
@@ -147,7 +153,11 @@ keys, stale references and unsupported actions. The ZX client checks link
 indices, nullable coordinates and page isolation. Action chains exercise
 shared dictionaries, nested arrays, cycles, depth and count limits, named
 page commands and remote references. pypdf checks the independent branch
-ordering and nested URI in the source fixture. It also checks destinations
+ordering and nested URI in the source fixture. For embedded navigation,
+pypdf uses the declared key to extract a real child PDF and verifies the
+text at the target page. The reader checks the declared route and preserves
+the outer page. Separate fixtures vary parent and child steps, binary keys,
+Unicode annotation names, local navigation after GoToE, cycles and limits. It also checks destinations
 for page open and close and all nine Screen triggers. Poppler and the reader
 compare full page rasters against the expected red square, drawn either in
 page content or by the Screen's normal appearance. The `screens` benchmark

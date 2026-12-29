@@ -201,11 +201,14 @@ static void changes_end(ZxRuntime *r) {
   }
 }
 
+static void track_membership(ZxRuntime *, Node *, Node *, int);
+
 static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added,
                               Node *previous, Node *following) {
   tree_version++;
   tree_root(parent)->xpath_version++;
   slots_changed(r, parent, child, added);
+  track_membership(r, parent, child, added);
   if (child->html.type == HTML_ELEMENT) {
     prune_form_names(parent, added ? NULL : child);
   }

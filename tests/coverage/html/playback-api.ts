@@ -1,0 +1,89 @@
+import { verify } from "./api.ts";
+
+const v = `const v=document.createElement('video');`;
+const live =
+  v +
+  `v.muted=true;document.body.append(v);const c=document.createElement('canvas');c.width=16;c.height=12;const ctx=c.getContext('2d');const stream=c.captureStream(0);const t=stream.getVideoTracks()[0];`;
+
+function events(names: string[], body: string) {
+  verify(
+    names.map((s) => "event/HTMLMediaElement." + s),
+    v + body
+  );
+}
+
+events(
+  ["volumechange", "ratechange"],
+  `let volume=0;let rate=0;let sync=true;v.onvolumechange=e=>{if(!sync && !e.bubbles)volume++;};v.onratechange=e=>{if(!sync && !e.bubbles)rate++;};v.volume=0.5;v.volume=0.5;v.muted=true;v.playbackRate=1.5;v.playbackRate=1.5;sync=false;setTimeout(()=>print(volume===2 && rate===1),60);`
+);
+verify(
+  [
+    "HTMLMediaElement.play()",
+    "HTMLMediaElement.pause()",
+    "event/HTMLMediaElement.play",
+    "event/HTMLMediaElement.waiting",
+    "event/HTMLMediaElement.pause",
+    "event/HTMLMediaElement.timeupdate"
+  ],
+  v +
+    `let log='';for(const s of ['play','pause','waiting','timeupdate'])v.addEventListener(s,()=>{log+=s;});const p=v.play();const started=!v.paused;v.pause();p.catch(e=>{setTimeout(()=>print(started && v.paused && e.name==='AbortError' && log==='playwaitingtimeupdatepause'),30);});`
+);
+verify(
+  [
+    "typedef/MediaProvider",
+    ...[
+      "loadedmetadata",
+      "durationchange",
+      "resize",
+      "loadeddata",
+      "canplay",
+      "canplaythrough",
+      "playing"
+    ].map((s) => "event/HTMLMediaElement." + s)
+  ],
+  live +
+    `const names=['loadedmetadata','durationchange','resize','loadeddata','canplay','canplaythrough','playing'];const seen=[''];for(const name of names)v.addEventListener(name,e=>{if(e.target===v)seen.push(e.type);});v.srcObject=stream;v.play().then(()=>{setTimeout(()=>{print(v.srcObject===stream && v.videoWidth===16 && v.videoHeight===12 && names.every(s=>seen.includes(s)) && seen.indexOf('loadedmetadata')<seen.indexOf('loadeddata') && seen.indexOf('canplay')<seen.indexOf('playing'));v.pause();t.stop();},60);});ctx.fillRect(0,0,16,12);t.requestFrame();`
+);
+verify(
+  [
+    "interface/MediaError",
+    "MediaError.code",
+    "MediaError.message",
+    ...["ABORTED", "NETWORK", "DECODE", "SRC_NOT_SUPPORTED"].map(
+      (x) => "const/MediaError.MEDIA_ERR_" + x
+    ),
+    "event/HTMLMediaElement.error",
+    "event/HTMLMediaElement.loadstart"
+  ],
+  v +
+    `let began=false;v.onloadstart=()=>{began=true;};v.onerror=e=>{const err=v.error;print(began && e.target===v && err instanceof window.MediaError && err.message.length>0 && err.code===4 && err.MEDIA_ERR_ABORTED===1 && window.MediaError.MEDIA_ERR_NETWORK===2 && window.MediaError.MEDIA_ERR_DECODE===3 && window.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED===4);};v.src='data:application/octet-stream,not-media';v.load();`
+);
+verify(
+  ["event/HTMLSourceElement.error"],
+  v +
+    `const s=document.createElement('source');s.type='application/octet-stream';s.src='data:application/octet-stream,x';s.onerror=e=>print(e.target===s && v.error===null);v.append(s);v.load();`
+);
+verify(
+  [
+    "TextTrackList.onaddtrack",
+    "event/AudioTrackList,VideoTrackList,TextTrackList.addtrack"
+  ],
+  v +
+    `const list=v.textTracks;let sync=true;list.onaddtrack=e=>print(!sync && e.target===list && e.track===track && list[0]===track);const track=v.addTextTrack('captions');sync=false;`
+);
+verify(
+  [
+    "TextTrackList.onchange",
+    "event/AudioTrackList,VideoTrackList,TextTrackList.change"
+  ],
+  v +
+    `const list=v.textTracks;const track=v.addTextTrack('captions');list.onchange=e=>{list.onchange=null;print(e.target===list && track.mode==='showing');};track.mode='showing';`
+);
+verify(
+  [
+    "TextTrackList.onremovetrack",
+    "event/AudioTrackList,VideoTrackList,TextTrackList.removetrack"
+  ],
+  v +
+    `const list=v.textTracks;const el=document.createElement('track');v.append(el);const track=el.track;list.onremovetrack=e=>print(e.target===list && e.track===track && list.length===0);el.remove();`
+);

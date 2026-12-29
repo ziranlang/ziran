@@ -90,12 +90,21 @@ static ZxValue text_track_property(ZxRuntime *r, ZxValue fn, const ZxValue *args
       if (zx_same_value(mode, zx_utf8(r, "showing")) ||
           zx_same_value(mode, zx_utf8(r, "hidden")) ||
           zx_same_value(mode, zx_utf8(r, "disabled"))) {
+        if (zx_same_value(field(r, data, "mode"), mode)) {
+          return zx_void();
+        }
         put(r, data, "mode", mode);
         Node *owner = unwrap(field(r, data, "owner"));
         if (element_in(owner, "track") && parent(owner)) {
           owner = parent(owner);
         }
         update_active_cues(r, call[0], owner->media_time);
+        if (element_in(owner, "video audio") && owner->media.type == ZX_OBJECT) {
+          ZxValue list = field(r, owner->media, "trackList");
+          if (list.type == ZX_USERDATA) {
+            queue_event(r, list, new_event(r, "Event", "change"));
+          }
+        }
       }
     }
     return field(r, data, "mode");

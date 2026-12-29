@@ -158,6 +158,19 @@ static ZxValue read_media(ZxRuntime *, Node *, const char *);
 
 static void pause_capture(ZxRuntime *, Node *);
 
+static void track_membership(ZxRuntime *r, Node *owner, Node *child, int added) {
+  if (!element_in(owner, "audio video") || !element_in(child, "track") ||
+      owner->media.type != ZX_OBJECT) {
+    return;
+  }
+  ZxValue list = field(r, owner->media, "trackList");
+  if (list.type == ZX_USERDATA) {
+    ZxValue event = new_event(r, "TrackEvent", added ? "addtrack" : "removetrack");
+    set_part(r, event, "track", element_track(r, child));
+    queue_event(r, list, event);
+  }
+}
+
 static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)args;
   (void)count;
@@ -166,20 +179,30 @@ static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return zx_void();
   }
   const char *src = attribute(node, "src");
-  for (Node *n = first(node); !src && n; n = next(n)) {
-    if (element_in(n, "source")) {
-      src = attribute(n, "src");
-    }
-  }
   if (!src) {
-    put(r, node->media, "networkState", zx_number(0));
+    int candidates = 0;
+    for (Node *n = first(node); n; n = next(n)) {
+      if (!element_in(n, "source")) {
+        continue;
+      }
+      if (!candidates++) {
+        queue_event(r, node->self, new_event(r, "Event", "loadstart"));
+      }
+      queue_event(r, n->self, new_event(r, "Event", "error"));
+    }
+    put(r, node->media, "networkState", zx_number(candidates ? 3 : 0));
+    return zx_void();
+  }
+  fire_event(r, node, "onloadstart", 0, 0);
+  if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
     return zx_void();
   }
   /* The DOM host has no audio/video decoder. Report a failed selection
    * asynchronously, and never expose an undecoded resource as playable. */
   ZxValue error = zx_object(r, NULL, NULL, 0);
-  put(r, error, "code", zx_number(4));
-  put(r, error, "message", zx_utf8(r, "No supported media source"));
+  link_parent(r, error, class_prototype(r, class_fields(r), "MediaError"));
+  define_hidden(r, error, "code", zx_number(4), 0);
+  define_hidden(r, error, "message", zx_utf8(r, "No supported media source"), 0);
   put(r, node->media, "error", error);
   put(r, node->media, "networkState", zx_number(3));
   fire_event(r, node, "onerror", 0, 0);
@@ -230,6 +253,11 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                    count > 2 ? zx_text(r, args[2]) : empty, 1);
   push(r, field(r, node->media, "scripted"), track);
   media_tracks(r, node);
+  ZxValue list = read_media(r, node, "textTracks");
+  ZxValue event = new_event(r, "TrackEvent", "addtrack");
+  set_part(r, event, "track", track);
+  queue_event(r, list, event);
+  queue_event(r, list, new_event(r, "Event", "change"));
   return track;
 }
 

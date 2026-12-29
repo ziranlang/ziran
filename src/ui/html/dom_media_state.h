@@ -160,10 +160,23 @@ static void media_settings(ZxRuntime *r, Node *node, const char *name, ZxValue v
     value = zx_number(v);
   }
   (void)read_media(r, node, "paused");
-  put(r, node->media, name, value);
+  if (!zx_same_value(field(r, node->media, name), value)) {
+    put(r, node->media, name, value);
+    if (strcmp(name, "preservesPitch")) {
+      const char *type = token_in("volume muted", name) ? "volumechange" : "ratechange";
+      queue_event(r, node->self, new_event(r, "Event", type));
+    }
+  }
 }
 
 static void media_globals(ZxRuntime *r, ZxValue fields) {
+  ZxValue error = webidl_interface(r, fields, "MediaError");
+  const char *codes[] = {"MEDIA_ERR_ABORTED", "MEDIA_ERR_NETWORK", "MEDIA_ERR_DECODE",
+                         "MEDIA_ERR_SRC_NOT_SUPPORTED"};
+  for (size_t i = 0; i < sizeof codes / sizeof *codes; i++) {
+    define_hidden(r, error, codes[i], zx_number(i + 1), 0);
+    define_hidden(r, field(r, fields, "MediaError"), codes[i], zx_number(i + 1), 0);
+  }
   ZxValue ranges = webidl_interface(r, fields, "TimeRanges");
   webidl_getter(r, ranges, "length", range_boundary, -1);
   om_method(r, ranges, "start", range_boundary, zx_number(0), 1);

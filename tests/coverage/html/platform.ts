@@ -26,5 +26,6 @@ import "./lifecycle-api.ts";
 import "./bitmap-api.ts";
 import "./relations-api.ts";
 import "./frame-api.ts";
+import "./playback-api.ts";
 
 export { programs };

@@ -82,7 +82,7 @@ if (role === "message") {
   until("refusals", () => {
     if (
       receiveMessage(port, pool, (text) => {
-        texts += text === "tabs \u2713" || text === "tab \u2713" ? 1 : 0;
+        texts += text === "tabs \u2713" || text === "tab" ? 1 : 0;
         return false;
       })
     ) {

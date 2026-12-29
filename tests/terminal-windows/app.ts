@@ -14,6 +14,7 @@ import {
   scrollOffset,
   search,
   sendMessage,
+  startProgram,
   touchPort
 } from "ziran/terminal";
 
@@ -54,6 +55,9 @@ function send(): number {
 
 if (role === "message") {
   print(sendMessage(group, "tabs \u2713") ? "accepted" : "nobody");
+} else if (role === "start") {
+  print(startProgram(["touch", "it's here"], group) || "started");
+  print(startProgram(["/missing/program"], group) || "started");
 } else if (role === "alone") {
   const id = send();
   if (moveSession(pool, id, group, "tab")) {

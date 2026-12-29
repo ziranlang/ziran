@@ -2117,3 +2117,89 @@ test("media key status iteration uses the browser session map", () => {
     /session.update.*await changed.*map=session.keyStatuses.*map.entries.*it.next.*Uint8Array.*it.next/s
   );
 });
+
+test("WebAuthn JSON conversion inspects decoded bytes and rejects malformed challenges", () => {
+  for (const name of ["Creation", "Request"]) {
+    const [p] = checkBrowserSelection([
+      "PublicKeyCredential.parse" + name + "OptionsFromJSON"
+    ]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /PublicKeyCredential.*parse\w+OptionsFromJSON\(input\).*bytes\(options.challenge\).*try.*challenge:.*catch/s
+    );
+    assert.doesNotMatch(p.source, /navigator.credentials/);
+  }
+});
+test("nested WebAuthn inputs are converted through the browser parser", () => {
+  const [p] = checkBrowserSelection([
+    "AuthenticationExtensionsPRFInputsJSON.evalByCredential"
+  ]);
+  assert.match(
+    p.source,
+    /parseRequestOptionsFromJSON\(JSON.parse\(JSON.stringify\(input\).*ext.prf.*evalByCredential.*bytes\(byId\[descriptor.id\].first\)/s
+  );
+});
+
+test("credential requests stop at an already aborted signal and compare the rejection reason", () => {
+  for (const key of [
+    "CredentialCreationOptions.publicKey",
+    "CredentialRequestOptions.mediation",
+    "CredentialsContainer.get"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /controller.abort.*credentials\.(get|create)\(.*signal.*await result.*e===signal.reason/s
+    );
+  }
+});
+
+test("wake lock comparisons release every acquired token, including error paths", () => {
+  for (const key of [
+    "WakeLock.request",
+    "WakeLockSentinel.release",
+    "WakeLockSentinel.removeEventListener"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /await wake.request\('screen'\).*try.*finally.*await token.release/s
+    );
+  }
+});
+test("clipboard MIME conversion reads local items only", () => {
+  const [p] = checkBrowserSelection(["ClipboardItem.getType"]);
+  assert.match(
+    p.source,
+    /ClipboardItem.*getType\('text\/html'\).*html.text.*getType\('image\/png'\).*catch/s
+  );
+  assert.doesNotMatch(p.source, /navigator.clipboard/);
+});
+
+test("service worker registration rejects blob scripts on the loopback client and checks for side effects", () => {
+  const [p] = checkBrowserSelection(["ServiceWorkerContainer.register"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /parent.navigator.serviceWorker.*createObjectURL.*workers.register\(url\).*await request.*getRegistrations.*revokeObjectURL/s
+  );
+});
+
+test("ImageCapture reads a rendered canvas frame and releases the track and bitmap", () => {
+  const [p] = checkBrowserSelection(["ImageCapture.grabFrame"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /captureStream.*ImageCapture.*await capture.grabFrame.*drawImage.*getImageData.*frame.close.*clearInterval.*track.stop/s
+  );
+});
+test("photo option conversion uses the native API on an ended track", () => {
+  const [p] = checkBrowserSelection(["PhotoSettings.imageWidth"]);
+  assert.match(
+    p.source,
+    /get imageWidth.*reads\+\+.*track.stop.*capture.takePhoto\(settings\).*await request.*print\(reads/s
+  );
+});

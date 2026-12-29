@@ -119,6 +119,11 @@ import { gpuBrowser } from "./gpu-browser.ts";
 import { mediaDevices } from "./media-devices.ts";
 import { audioWorklets } from "./audio-worklets.ts";
 import { encryptedMedia } from "./encrypted-media.ts";
+import { credentialOptions } from "./credential-options.ts";
+import { credentialContainers } from "./credential-containers.ts";
+import { securePlatform } from "./secure-platform.ts";
+import { workerContainers } from "./worker-containers.ts";
+import { frameCapture } from "./frame-capture.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -254,4 +259,9 @@ export function registerLibrary(probes: Probes) {
   mediaDevices(secure);
   audioWorklets(secure);
   encryptedMedia(secure);
+  credentialOptions(secure);
+  credentialContainers(secure);
+  securePlatform(secure);
+  workerContainers(secure);
+  frameCapture(secure);
 }

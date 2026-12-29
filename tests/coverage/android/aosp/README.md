@@ -223,3 +223,21 @@ order for the libcore enums checked in `orders.py`. Android SAX exceptions
 store a nested exception separately from the Java throwable cause. The profile
 check compares both accessors and the nested message on each runtime. The separate
 `android-37.0` profile continues to model the SDK jar's field order.
+
+`python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_text_utils.py`
+compares 16 `TextUtils` methods under both Android profiles with API 37 source
+on the host JVM. The main fixture has 32 observations. Separate cases exercise
+imports, UTF-16 offsets, invalid ranges and Android's 500-character search
+blocks. Each JVM primes the platform buffer through `TextUtils.recycle`.
+A native allocation or unexpected class origin fails the reference check.
+These checks alone do not update the combined coverage inventory.
+
+Run `python3 -B tests/benchmarks/coverage/android_text_search.py` to measure
+48 alternating late hits and misses in an 8,192-character string. An optional
+new output path saves all nine measured launches per implementation after
+warmup. The [initial measurement](../../../benchmarks/coverage/android-text-search-before.json)
+used compiler `b43cd74`. The [optimized measurement](../../../benchmarks/coverage/android-text-search.json)
+used `4ff35d6`. Compare `median_ns.sdk` across files for the change to
+`TextUtils.indexOf`. Within each file `scalar_over_sdk` compares an explicit
+Java loop against the SDK call. Each launch must match the pinned Android
+result. The timings include ZX process startup and exclude compilation.

@@ -1,0 +1,56 @@
+{
+  "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "reference": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "inputs": {
+    "build/ziran-compile": "467a4032b583d3a64713b76f0894978293378908177d53561240bf8c7fe4b519",
+    "build/ziran-run": "daba2c0c35fab61d53ea26451eb66daaa362704217dfa8be2b59eef867146db6",
+    "tests/benchmarks/coverage/android_text_search.py": "31db0247cda0e42db4c5dcf4478d6efe9dc0a200d9c6b4f796250cd2d9e7f8ae",
+    "tests/coverage/android/aosp/text_utils.py": "02051318ff760ca05fd7985f684155d303467bdbf10ebe9b9be4924b585f3618",
+    "src/compiler/frontends/java/android_text.h": "87fd09d9220ce129450c1060e1c7cf4767f8f054d3e7c32ba57277598f187622"
+  },
+  "callers": {
+    "scalar": "c874bf01e6eb6bcc7fb7ddf24181c20031cc768b6a309345c406e3d2ac4dbe38",
+    "sdk": "62e268c7962cdcf8e7ca2d6ea01568d191affac1b85f83530cae2c191cc822c5"
+  },
+  "images": {
+    "scalar": "f7cb90b9cae08a2524e4e0291fd2c080468cddbb18db9c1b3a45ed6458fcbf14",
+    "sdk": "711a90d2a5a952fcab12f2820458d12aeeab841b271222ac528c0e22754f314d"
+  },
+  "ids": [
+    "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;CI)I"
+  ],
+  "length": 8192,
+  "searches": 48,
+  "expected": "196560\n",
+  "metric": "ZX launch to exit with stdout, alternating order, one warmup",
+  "samples_ns": {
+    "scalar": [
+      60524170,
+      48582248,
+      53585362,
+      48710679,
+      51687416,
+      52324359,
+      50624974,
+      54524624,
+      55164175
+    ],
+    "sdk": [
+      2768337,
+      1734655,
+      2500796,
+      1213843,
+      980052,
+      1534944,
+      1240083,
+      2196606,
+      1975375
+    ]
+  },
+  "median_ns": {
+    "scalar": 52324359,
+    "sdk": 1734655
+  },
+  "scalar_over_sdk": 30.16413004314979
+}

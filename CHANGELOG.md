@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Read desktop window maximization with `viewport()` on X11 and Windows.
-- Drain Python FIFO queues faster and validate timeouts and nonblocking arguments before changing queue contents.
+- Speed up Python FIFO queues and bounded deque repetition, validate queue arguments and detect changes during deque iteration.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
 - Support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
 - Use Go slice views, map lookups and updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 387 functions across 16 standard packages.

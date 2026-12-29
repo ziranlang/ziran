@@ -216,6 +216,26 @@ static void outlines(const PdfPage *page) {
     action_list(item->actions, item->action_count);
     putchar('}');
   }
+#ifndef BEFORE_ARTICLES
+  printf("],\"articlesComplete\":%d,\"articles\":[", page->articles_complete);
+  for (size_t i = 0; i < page->article_count; i++) {
+    const PdfArticle *a = page->articles + i;
+    printf("%s{\"object\":[%d,%d],\"metadata\":[%d,%d],\"title\":", i ? "," : "",
+           a->object_number, a->generation, a->metadata_number, a->metadata_generation);
+    quoted(a->title);
+    fputs(",\"author\":", stdout);
+    quoted(a->author);
+    fputs(",\"beads\":[", stdout);
+    for (size_t j = 0; j < a->bead_count; j++) {
+      const PdfBead *b = a->beads + j;
+      printf("%s{\"object\":[%d,%d],\"page\":%d,\"pageOrder\":%d,\"rect\":[%.17g,%.17g,"
+             "%.17g,%.17g]}",
+             j ? "," : "", b->object_number, b->generation, b->page, b->page_order,
+             b->rect[0], b->rect[1], b->rect[2], b->rect[3]);
+    }
+    fputs("]}", stdout);
+  }
+#endif
   puts("]}");
 }
 #endif

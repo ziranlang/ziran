@@ -20,7 +20,113 @@ def bookmarks(document, *changes, catalog='/Outlines 8 0 R', page_ref='4 0 R'):
                     kids=page_ref+' 3 0 R', extra=[f'<< {obj} >>'.encode() for obj in objects])
 
 
+THREADS = [
+    '/Type /Thread /F 9 0 R /I << /Title <FEFF00430061006600E9> /Author (Ana) >> /Metadata 14 0 R',
+    '/Type /Bead /T 8 0 R /N 10 0 R /V 11 0 R /P 4 0 R /R [10 10 30 30]',
+    '/Type /Bead /T 8 0 R /N 11 0 R /V 9 0 R /P 15 0 R /R [2 4 12 16]',
+    '/N 9 0 R /V 10 0 R /P 4 0 R /R [40 20 60 35]',
+    '/F 13 0 R /I << /Title (Sidebar) >>',
+    '/T 12 0 R /N 13 0 R /V 13 0 R /P 4 0 R /R [70 10 90 30]',
+]
+
+
+def articles(document, *changes, catalog='/Threads [8 0 R 12 0 R]', order='/B [11 0 R 13 0 R 9 0 R]'):
+    from operators import stream
+    objects = THREADS.copy()
+    for number, old, new in changes:
+        assert old in objects[number-8]
+        objects[number-8] = objects[number-8].replace(old, new)
+    extra = [f'<< {obj} >>'.encode() for obj in objects]
+    extra += [stream('/Type /Metadata /Subtype /XML', '<x:xmpmeta xmlns:x="adobe:ns:meta/"/>'),
+              b'<< /Type /Page /Parent 2 0 R /B [10 0 R] /Contents 6 0 R >>']
+    return document('1 0 0 rg 10 10 20 20 re f', kids='4 0 R 15 0 R', catalog='/Version /2.0 '+catalog,
+                    attributes=order, extra=extra)
+
+
+def article_ring(count, thread=8):
+    regions = [f'<< /F {thread+1} 0 R >>'.encode()]
+    for i in range(count):
+        owner = f'/T {thread} 0 R' if not i else ''
+        prev, following = thread+1+(i-1)%count, thread+1+(i+1)%count
+        x, y = i%32, i//32
+        regions.append((f'<< {owner} /V {prev} 0 R /N {following} 0 R /P 4 0 R '
+                        f'/R [{x} {y} {x+1} {y+1}] >>').encode())
+    refs = ' '.join(f'{i} 0 R' for i in range(thread+count, thread, -1))
+    return f'/Threads [{thread} 0 R]', f'/B [{refs}]', regions
+
+
+def compare_articles(document, read, check):
+    def inspect(*changes, page=0, **kwargs):
+        result, pixel = read(articles(document, *changes, **kwargs), page=page, links='outlines')
+        if not page:
+            assert pixel(20, 20) == 'ff0000' and pixel(40, 40) == 'ffffff'
+        assert result['complete'] and not result['items']
+        return result['articlesComplete'], result['articles']
+
+    def valid(*changes, **kwargs):
+        complete, data = inspect(*changes, **kwargs)
+        assert complete, data
+        return data
+
+    first, sidebar = valid()
+    assert [b['object'][0] for b in first['beads']] == [9, 10, 11]
+    assert [b['page'] for b in first['beads']] == [0, 1, 0]
+    assert [b['pageOrder'] for b in valid(page=1)[0]['beads']] == [-1, 0, -1]
+    assert sidebar['beads'] == [dict(object=[13, 0], page=0, pageOrder=1, rect=[70, 10, 90, 30])]
+    check('Catalog/Threads', [len(valid(catalog='', order='')), len(valid(order='')), inspect(catalog='/Threads 8 0 R')[0]],
+          [0, 2, 0])
+    check('ArrayOfThreads/*', [[a['title'] for a in valid(catalog='/Threads ['+refs+']')]
+                               for refs in ('8 0 R 12 0 R', '12 0 R 8 0 R')], [['Café', 'Sidebar'], ['Sidebar', 'Café']])
+    check('PageObject/B', [[b['pageOrder'] for b in a['beads']] for a in (first, valid(order='')[0])],
+          [[2, -1, 0], [-1, -1, -1]])
+    check('ArrayOfBeads/*', [inspect(order='/B ['+refs+']')[0] for refs in
+                             ('9 0 R 11 0 R 13 0 R', '9 1 R', '10 0 R', '9 0 R 9 0 R')], [1, 0, 0, 0])
+    check('Thread/I', [(a['title'], a['author']) for a in (first, sidebar)], [('Café', 'Ana'), ('Sidebar', '')])
+    check('Thread/Metadata', [first['metadata'], sidebar['metadata'], inspect((8, '14 0 R', '14 1 R'))[0]],
+          [[14, 0], [0, 0], 0])
+    rotated = valid((8, '/F 9 0 R', '/F 10 0 R'))[0]
+    check('Thread/F', [b['object'][0] for b in rotated['beads']], [10, 11, 9])
+    for number, model, entries in [
+            (8, 'Thread', [('Type', '/Thread', '/Page')]),
+            (9, 'BeadFirst', [('Type', '/Bead', '/Thread'), ('T', '8 0 R', '12 0 R'), ('N', '10 0 R', '11 0 R'),
+                              ('V', '11 0 R', '10 0 R'), ('P', '4 0 R', '4 1 R')]),
+            (10, 'Bead', [('Type', '/Bead', '/Thread'), ('T', '8 0 R', '12 0 R'), ('N', '11 0 R', '10 0 R'),
+                          ('V', '9 0 R', '11 0 R'), ('P', '15 0 R', '8 0 R')])]:
+        for key, old, new in entries:
+            prefix = '/'+key+' '
+            complete, retained = inspect((number, prefix+old, prefix+new), order='')
+            check(model+'/'+key, [len(valid(order='')), complete, [a['title'] for a in retained]], [2, 0, ['Sidebar']])
+    for i, model, rect in [(0, 'BeadFirst', [10, 10, 30, 30]), (1, 'Bead', [2, 4, 12, 16])]:
+        old = '['+' '.join(map(str, rect))+']'
+        changed = valid((9+i, old, '[30 20 1 2]'))[0]
+        check(model+'/R', [a['beads'][i]['rect'] for a in (first, changed)], [rect, [1, 2, 30, 20]])
+    assert valid(catalog='') == [first, sidebar]
+    assert valid((10, '/T 8 0 R', ''), catalog='', page=1)[0]['title'] == 'Café'
+    assert not inspect((9, '/T 8 0 R', ''))[0]
+    assert not inspect((10, '[2 4 12 16]', '[1 2 1 4]'))[0]
+    assert not inspect((11, '/N 9 0 R', '/N 10 0 R'))[0]
+    assert not inspect((11, '/V 10 0 R', '/V 11 0 R'), catalog='', order='/B [11 0 R]')[0]
+    assert inspect(catalog='', order='/B [10 0 R]') == (0, [])
+    for n in (1024, 1025):
+        catalog, order, objects = article_ring(n)
+        data = document('', catalog=catalog, attributes=order if n == 1024 else '', extra=objects)
+        result = read(data, links='outlines')[0]
+        if n == 1024:
+            assert result['articlesComplete']
+            assert [b['pageOrder'] for b in result['articles'][0]['beads']] == list(reversed(range(n)))
+        else:
+            assert not result['articlesComplete'] and not result['articles']
+    # Both regions hash to the same slot. The second identifies the article first.
+    objects = [b'<< /F 9 0 R >>', b'<< /T 8 0 R /V 2057 0 R /N 2057 0 R /P 4 0 R /R [1 2 3 4] >>']
+    objects.extend([b'null']*2047)
+    objects.append(b'<< /V 9 0 R /N 9 0 R /P 4 0 R /R [2 3 4 5] >>')
+    collision = read(document('', attributes='/B [2057 0 R 9 0 R]', extra=objects), links='outlines')[0]
+    assert collision['articlesComplete'] and [b['pageOrder'] for b in collision['articles'][0]['beads']] == [1, 0]
+
+
 def compare_outlines(document, read, check):
+    compare_articles(document, read, check)
+
     def inspect(*changes, **kwargs):
         result, pixel = read(bookmarks(document, *changes, **kwargs), links='outlines')
         assert pixel(20, 20) == 'ff0000' and pixel(40, 40) == 'ffffff'
@@ -110,6 +216,23 @@ if __name__ == '__main__':
     from pypdf import PdfReader
     import pymupdf
     from run import document
+    data = articles(document)
+    pdf = PdfReader(BytesIO(data))
+    thread, sidebar = [entry.get_object() for entry in pdf.threads]
+    assert thread['/I']['/Title'] == 'Café' and thread['/I']['/Author'] == 'Ana'
+    assert thread['/Metadata']['/Subtype'] == '/XML'
+    region = thread['/F']
+    for ref, page, rect in [(9, 0, [10, 10, 30, 30]), (10, 1, [2, 4, 12, 16]), (11, 0, [40, 20, 60, 35])]:
+        assert region.indirect_reference.idnum == ref and region['/R'] == rect
+        assert pdf.get_page_number(region['/P']) == page
+        assert region['/N']['/V'].indirect_reference.idnum == ref
+        region = region['/N']
+    assert region.indirect_reference.idnum == 9 and sidebar['/F']['/N'].indirect_reference.idnum == 13
+    assert [[b.idnum for b in p['/B']] for p in pdf.pages] == [[11, 13, 9], [10]]
+    with pymupdf.open(stream=bytes(data), filetype='pdf') as doc:
+        assert doc[0].get_pixmap().samples == b''.join(b'\xff\x00\x00' if 10 <= x < 30 and 10 <= y < 30
+                                                    else b'\xff'*3 for y in reversed(range(80)) for x in range(120))
+    print('pypdf verified circular articles and both page orders. MuPDF matched the article raster.')
     for closed in (False, True):
         changes = [(8, '/Count 3', '/Count 2'), (9, '/Count 1', '/Count -1')] if closed else []
         data = bookmarks(document, *changes)

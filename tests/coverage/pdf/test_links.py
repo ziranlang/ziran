@@ -278,10 +278,12 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False):
+def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
+    if repeated:
+        targets = [pages+5]*links
     notes = [(f'<< /Type /Annot /Subtype /Link /Rect [{i%24*5} {i//24*5} {i%24*5+5} {i//24*5+5}] '
               f'/Border [0 0 0] /Dest [{target} 0 R /Fit] >>').encode() for i, target in enumerate(targets)]
     if screens:
@@ -293,7 +295,12 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
         catalog = f'/Names << /Dests << /Names [{pairs}] >> >>'
         notes = [note.replace(f'[{target} 0 R /Fit]'.encode(), f'(p{target:05})'.encode())
                  for note, target in zip(notes, targets)]
+    order = ''
+    if articles:
+        from test_outlines import article_ring
+        catalog, order, regions = article_ring(links, pages+6+links)
+        notes.extend(regions)
     kids = '4 0 R 3 0 R ' + ' '.join(f'{n} 0 R' for n in range(8, pages+6))
     refs = ' '.join(f'{pages+6+i} 0 R' for i in range(links))
-    return document('1 0 0 rg 0 0 60 120 re f', attributes=f'/Annots [{refs}]', kids=kids,
+    return document('1 0 0 rg 0 0 60 120 re f', attributes=f'/Annots [{refs}] {order}', kids=kids,
                     page_count=pages, catalog=catalog, media='0 0 120 120', extra=leaves+notes)

@@ -58,6 +58,18 @@ faster generation-zero reference parsing. Single links measured 0.1415 to
 0.1060 ms, descending links 0.3220 to 0.2920 ms, ascending links 0.3295 to
 0.2995 ms and Screen actions 0.3720 to 0.3255 ms.
 
+`test_outlines.py` also checks two circular articles with pypdf and compares
+the first page raster with MuPDF. The reader checks page order independently
+of thread order, including a single-region circuit, stale references, missing
+owners, colliding object numbers and the 1,024-region boundary.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 6f880cb` measured
+480 repeated destinations at 0.3095 to 0.2905 ms. Single, descending,
+ascending, Screen and named link medians changed by at most 0.007 ms.
+Reading 480 article regions alongside 480 descending links took 0.4500 ms
+versus 0.3355 ms when the older reader ignored the article. The benchmark
+checks every new rectangle and page position outside the timed interval.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

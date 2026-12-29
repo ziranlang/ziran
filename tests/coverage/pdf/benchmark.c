@@ -37,13 +37,15 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int articles = !strcmp(mode, "articles");
+  int repeated = !strcmp(mode, "repeated");
   int ascending = !strcmp(mode, "ascending");
   int screens = !strcmp(mode, "screens");
-  int destinations =
-      screens || ascending || !strcmp(mode, "named") || !strcmp(mode, "destinations")
-          ? 480
-      : !strcmp(mode, "single") ? 1
-                                : 0;
+  int destinations = articles || repeated || screens || ascending ||
+                             !strcmp(mode, "named") || !strcmp(mode, "destinations")
+                         ? 480
+                     : !strcmp(mode, "single") ? 1
+                                               : 0;
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
@@ -91,6 +93,24 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           page.link_count != (screens ? 0 : (size_t)destinations)) {
         return 1;
       }
+#ifndef BEFORE_ARTICLES
+      if (!page.articles_complete || page.article_count != (size_t)articles) {
+        return 1;
+      }
+      if (articles) {
+        if (page.articles[0].bead_count != (size_t)destinations) {
+          return 1;
+        }
+        for (int j = 0; j < destinations; j++) {
+          const PdfBead *b = &page.articles[0].beads[j];
+          if (b->page != 0 || b->page_order != destinations - 1 - j ||
+              b->rect[0] != j % 32 || b->rect[1] != j / 32 ||
+              b->rect[2] != j % 32 + 1 || b->rect[3] != j / 32 + 1) {
+            return 1;
+          }
+        }
+      }
+#endif
       for (int j = 0; j < destinations; j++) {
         if (screens) {
           if (strcmp(page.annotations[j].subtype, "Screen")) {
@@ -111,7 +131,10 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           continue;
         }
         const PdfLink *link = &page.links[j];
-        if (link->annotation != j || link->page != (ascending ? 1020 + j : 1499 - j) ||
+        if (link->annotation != j ||
+            link->page != (repeated    ? 1499
+                           : ascending ? 1020 + j
+                                       : 1499 - j) ||
             strcmp(link->fit, "Fit") || strcmp(link->action, "Dest") ||
             strcmp(page.annotations[j].subtype, "Link")) {
           return 1;

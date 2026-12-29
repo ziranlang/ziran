@@ -56,8 +56,12 @@ Node. The test compares page and object data, checks image replacement and
 checks each provider's image type. It does not exercise browser display or an
 Android app. Integration assertions earn no extra inventory credit.
 
-Run `python3 tests/coverage/pdf/test_widgets.py` with pypdf, PyMuPDF and
-Poppler. The optimized page probe checks stored and default field values
+Run `python3 tests/coverage/pdf/test_widgets.py` with pypdf, PyMuPDF,
+ReportLab and Poppler. Two destination choices for activation and each of ten
+widget events give 22 page targets checked against pypdf and MuPDF. ReportLab
+checks Helvetica advances and ascent minus descent for the four split caption
+positions. MuPDF checks that the authored appearance pixels remain unchanged.
+The optimized page probe checks stored and default field values
 against pypdf and widget names, types, flags, values and options against
 MuPDF for seven widget kinds in merged and separate dictionaries. All 134,400
 pixels matched Poppler. MuPDF matched the 12 non-signature pages and painted

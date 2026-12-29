@@ -151,7 +151,7 @@ def measure(invoke):
 
     def read(data, page=0, edge=120, annotations=False, view=None, files=False, label=False, links=False, boxes=False, widgets=False):
         if widgets:
-            page = '--widgets'
+            page = '--widget-actions' if widgets == 'actions' else '--widgets'
         if boxes:
             page, edge = '--boxes', page
         if links:

@@ -107,8 +107,68 @@ def compare_icons(document, read, check):
         assert extract('/I 14 0 R', [bad]) is None
 
 
+EVENTS = ('E', 'X', 'D', 'U', 'Fo', 'Bl', 'PO', 'PC', 'PV', 'PI')
+BUTTON_FONT = (b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding '
+               b'/FirstChar 65 /LastChar 66 /Widths [667 667] /FontDescriptor 16 0 R >>')
+BUTTON_DESCRIPTOR = (b'<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [-166 -225 1000 931] '
+                     b'/ItalicAngle 0 /Ascent 718 /Descent -207 /CapHeight 718 /StemV 88 >>')
+
+
+def split_button(document, position, caption='AB', size=10, font=BUTTON_FONT):
+    return fixture(document, 'FieldBtnPush', widget=f'/MK << /TP {position} /I 14 0 R /CA ({caption}) >>',
+                   form=f'/DA (/Button {size} Tf 0 g) /DR << /Font << /Button 15 0 R >> >>',
+                   extra=[ICON, font, BUTTON_DESCRIPTOR])
+
+
+def action_button(document, event, target=3):
+    action = f'<< /S /GoTo /D [{target} 0 R /Fit] >>'.encode()
+    return fixture(document, 'FieldBtnPush', widget='/A 14 0 R' if event == 'A' else '/AA 15 0 R',
+                   extra=[action, f'<< /{event} 14 0 R >>'.encode()])
+
+
+def compare_button_actions(document, read, check):
+    def actions(pdf):
+        result, pixel = read(pdf, widgets='actions')
+        assert pixel(20, 20) == 'ff0000'
+        return result
+
+    def inspect(fields, extra=()):
+        return actions(fixture(document, 'FieldBtnPush', widget=fields, extra=extra))
+
+    for event in ('A', *EVENTS):
+        observed = []
+        for target in (3, 4):
+            result = actions(action_button(document, event, target))
+            action, = result['links']
+            observed.append((result['complete'], action['annotation'], action['trigger'], action['page'], action['fit']))
+        key = 'AnnotWidget/A' if event == 'A' else 'AddActionWidgetAnnotation/'+event
+        check(key, observed, [(1, 0, event, 1, 'Fit'), (1, 0, event, 0, 'Fit')])
+    check('AnnotWidget/AA', [(r['complete'], len(r['links'])) for r in
+                             [inspect(''), inspect('/AA << /D << /S /Named /N /FirstPage >> >>'), inspect('/AA 14 1 R')]],
+          [(1, 0), (1, 1), (0, 0)])
+    result = inspect('/A << /S /Named /N /NextPage /Next << /S /Named /N /PrevPage >> >> '
+                     '/AA << /E 14 0 R /X 14 0 R /Fo << /S /URI /URI (guide) >> >>',
+                     [b'<< /S /Named /N /NextPage >>'])
+    assert result['complete'] and [(a['trigger'], a['parent'], a['page']) for a in result['links']] == [
+        ('A', -1, 1), ('A', 0, 0), ('E', -1, 1), ('X', -1, 1), ('Fo', -1, -1)]
+    assert result['links'][-1]['uri'] == 'guide'
+    bad = inspect('/AA << /D << /S /JavaScript /JS (ignored) >> /U 14 0 R /Bl 14 1 R >>',
+                  [b'<< /S /Named /N /NextPage /Next 14 0 R >>'])
+    assert not bad['complete'] and [a['trigger'] for a in bad['links']] == ['U']
+    assert not inspect('/A /Bad')['complete']
+    for tp in range(2, 6):
+        button, pixel = read(split_button(document, tp), widgets=True)
+        mk = button['widgets'][0]['MK']
+        assert mk['captionSize'] == [13.34, 9.25] and mk['icons'][0]['rect'] is None
+        assert pixel(20, 20) == 'ff0000'
+    for opts in [dict(size=0), dict(caption='C'), dict(font=BUTTON_FONT.replace(b'WinAnsi', b'MacRoman'))]:
+        button, _ = read(split_button(document, 2, **opts), widgets=True)
+        assert 'captionSize' not in button['widgets'][0]['MK']
+
+
 def compare_widgets(document, read, check):
     compare_icons(document, read, check)
+    compare_button_actions(document, read, check)
     def inspect(model='FieldTx', **fields):
         data, pixel = read(fixture(document, model, **fields), widgets=True)
         assert pixel(50, 50) == 'ffffff'
@@ -247,6 +307,29 @@ def independent_widgets():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        for event in ('A', *EVENTS):
+            for target in (3, 4):
+                data = action_button(document, event, target)
+                _, note, pixels = subprocess.check_output([probe, '--widget-actions', '120'], input=data).split(b'\n', 2)
+                action, = json.loads(note)['links']
+                pdf = PdfReader(BytesIO(data))
+                widget = pdf.pages[0]['/Annots'][0].get_object()
+                ref = widget['/A'] if event == 'A' else widget['/AA']['/'+event]
+                assert action['trigger'] == event and action['action'] == ref['/S'][1:]
+                assert action['page'] == pdf.get_page_number(ref['/D'][0].get_object())
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as doc:
+                    assert doc.page_xref(action['page']) == target and doc[0].get_pixmap(annots=True).samples == pixels
+        from reportlab.pdfbase import pdfmetrics
+        for tp in range(2, 6):
+            data = split_button(document, tp, size=12)
+            _, note, pixels = subprocess.check_output([probe, '--widgets', '120'], input=data).split(b'\n', 2)
+            mk = json.loads(note)['widgets'][0]['MK']
+            ascent, descent = pdfmetrics.getAscentDescent('Helvetica', 12)
+            expected = [pdfmetrics.stringWidth('AB', 'Helvetica', 12), ascent-descent]
+            assert all(abs(a-b) < 1e-8 for a, b in zip(mk['captionSize'], expected, strict=True))
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as doc:
+                assert doc[0].get_pixmap(annots=True).samples == pixels
+        print('22 action targets matched pypdf and MuPDF. Four split caption measurements matched ReportLab.')
         for fit, rect in ICON_CASES:
             data = icon_fixture(document, fit, rect)
             _, note, pixels = subprocess.check_output([probe, '--widgets', '120'], input=data).split(b'\n', 2)

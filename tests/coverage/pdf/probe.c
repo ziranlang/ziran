@@ -58,6 +58,11 @@ static void widgets(const PdfPage *page) {
       quoted(a->rollover_caption);
       printf(",\"AC\":");
       quoted(a->down_caption);
+#ifndef BEFORE_WIDGET_ACTIONS
+      if (a->caption_measured) {
+        printf(",\"captionSize\":[%.17g,%.17g]", a->caption_width, a->caption_height);
+      }
+#endif
 #ifndef BEFORE_WIDGET_ICONS
       printf(",\"SW\":\"%s\",\"S\":\"%s\",\"A\":[%g,%g],\"FB\":%d,\"icons\":[",
              a->scale_when, a->scale_type, a->alignment[0], a->alignment[1],
@@ -133,6 +138,12 @@ static void links(const PdfPage *page) {
     quoted(link->fit);
     fputs(",\"highlight\":", stdout);
     quoted(link->highlight);
+#ifndef BEFORE_WIDGET_ACTIONS
+    if (link->trigger) {
+      fputs(",\"trigger\":", stdout);
+      quoted(link->trigger);
+    }
+#endif
     printf(",\"parent\":%d,\"newWindow\":%d,\"action\":", link->parent,
            link->new_window);
     quoted(link->action);
@@ -315,6 +326,13 @@ static int run(const char *first, const char *second, unsigned char *input,
     putchar('\n');
   } else if (!strcmp(first, "--widgets")) {
     widgets(&page);
+#ifndef BEFORE_WIDGET_ACTIONS
+  } else if (!strcmp(first, "--widget-actions")) {
+    PdfPage actions = {.links = page.widget_actions,
+                       .link_count = page.widget_action_count,
+                       .links_complete = page.widget_actions_complete};
+    links(&actions);
+#endif
   } else if (!strcmp(first, "--links")) {
     links(&page);
   } else if (!strcmp(first, "--files")) {

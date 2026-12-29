@@ -1,6 +1,7 @@
 {
   "core": {
     "app": "links-core.c",
+    "asm": "ziran_asm.h",
     "bytes": "ieee754.h",
     "color": "ziran_color.h",
     "cpp": "cpp.h",

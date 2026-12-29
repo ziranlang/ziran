@@ -339,7 +339,11 @@ def generate(entry, operations):
             text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + callback_code + 'int main(void) {\n' + code + '\nreturn 0;\n}\n'
         else:
             code, interface = callbacks.java(code, CALLBACKS, render)
-            code = re.sub(r'\bm\.', 'Library.', code).replace('.partial(add,', '.partial(Values.add,')
+            # Rewrite the module alias only in Java code, including when a
+            # string literal has been split across lines by the renderer.
+            code = re.sub(r'"(?:\\.|[^"\\])*"|\bm\.',
+                          lambda match: 'Library.' if match[0] == 'm.' else match[0], code)
+            code = code.replace('.partial(add,', '.partial(Values.add,')
             text = '// ' + notice + '\nimport examples.Library;\nimport examples.Values;\n' + interface + 'public class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
         if lang in ('ts', 'js'):
             imports = ''.join('import { ' + name + ' as ' + fixture_alias(module, name) + ' } from "' + fixture_path(module) + '";\n' for module, name in fixture_imports)

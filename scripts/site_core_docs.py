@@ -4,6 +4,7 @@
 EXAMPLES = {
     'ocr': ('ocr', 'Reject an invalid image before recognition', 'Camera image handles must identify a live grayscale image provider. An invalid handle returns error/image before starting an engine. The Linux functional fixture separately exercises actual Tesseract recognition, ISO date regions and original pen geometry at 0, 90 and 270 degrees. Android uses the same C99 registration/trace core; printed task text and perspective correction remain outside the measured scope.', 'error\nimage'),
     'app': ('links', 'Exchange provider-owned links', 'Create a validated edit request using the stable v1 wire contract. Providers own their rows and opaque revisions. Missing or invalid operations remain unavailable. Legacy Habits identifiers are ABI names, not an application dependency.', 'true\n{"base":"r1","id":"edit","session_id":"row","deleted":false,"rounds":[7]}'),
+    'asm': ('asm', 'Assemble a function that returns 42', 'The default syntax is GNU AT&T. Read the machine number 62 from the ELF header and the immediate 42 from the first instruction. Linking the object makes the global function available to callers.', '62\n42'),
     'bytes': ('hex', 'Decode bytes and explicit-endian Unicode', 'Hex decoding restores byte 128. The UTF-16 decoder reads little-endian bytes, including an astral surrogate pair. Check ok before using text; an incomplete pair returns a byte-span error.', '000f80ff\n128\nAé😀\ntruncated'),
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
     'cpp': ('assembly', 'Select an assembly directive', 'Define WIDTH and test its value before expanding the active line. The result keeps its final newline.', '.byte 8\n'),
@@ -43,6 +44,7 @@ NOTES = {
     'app/node': 'Create an installed-provider client for an explicit owner/node scope. Read revisions, list bounded snapshots, trash or restore opaque IDs with an expected revision, and poll foreground picks. Invalid requests and unavailable providers return named errors.',
     'app/protocol': 'Dispatch lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
     'app/links': 'Neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. Numeric source policy belongs to callers. Target views must be explicit for generic session edits; unknown views fail closed.',
+    'asm/asm': 'assemble accepts preprocessed GNU x86-64 source and returns the complete ELF64 relocatable object as bytes. Use .intel_syntax noprefix for Intel operands. Unsupported instructions, malformed directives and unresolved local labels throw. Use ziran/cpp to preprocess conditional source.',
     'bytes/array': 'Check that every item is an integer from 0 through 255. An empty array is valid.',
     'bytes/base64url': 'Encode unpadded URL-safe Base64. Decoding requires canonical input within the supplied byte limit and returns undefined on failure.',
     'bytes/buffer': 'Create, allocate or concatenate byte buffers. Read integers in big-endian order and convert text with the listed encodings.',
@@ -173,6 +175,7 @@ NOTES = {
 
 # Group modules on /core by domain for quick filtering.
 CATEGORIES = {
+    'asm': 'Assembly',
     'cpp': 'Assembly',
     'elf': 'Assembly',
     'bytes': 'Encoding & crypto',

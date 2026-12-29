@@ -44,6 +44,13 @@
     "example": true
   },
   {
+    "module": "asm/asm",
+    "source": "asm/asm.c",
+    "package": "ziran/asm",
+    "entry": "asm",
+    "example": true
+  },
+  {
     "module": "assets/assets",
     "source": "assets/assets.ts",
     "package": "ziran/assets",

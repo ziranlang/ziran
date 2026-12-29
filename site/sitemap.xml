@@ -285,6 +285,7 @@
   <url><loc>https://ziran-lang.org/modules</loc></url>
   <url><loc>https://ziran-lang.org/core</loc></url>
   <url><loc>https://ziran-lang.org/core/app</loc></url>
+  <url><loc>https://ziran-lang.org/core/asm</loc></url>
   <url><loc>https://ziran-lang.org/core/bytes</loc></url>
   <url><loc>https://ziran-lang.org/core/color</loc></url>
   <url><loc>https://ziran-lang.org/core/cpp</loc></url>

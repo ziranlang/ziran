@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-297 example entries / 330 manifest library entries outside the Python compatibility inventory.
+298 example entries / 331 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/app:links` | [app/links.c](../../modules/app/links.c) | P | P | P | P | P | P |
 | `ziran/argon2id:derive` | [argon2id/derive.ts](../../modules/argon2id/derive.ts) | P | P | P | P | P | P |
 | `ziran/argon2id:password` | [argon2id/password.c](../../modules/argon2id/password.c) | P | P | P | P | P | P |
+| `ziran/asm:asm` | [asm/asm.c](../../modules/asm/asm.c) | P | P | P | P | P | P |
 | `ziran/assets:assets` | [assets/assets.ts](../../modules/assets/assets.ts) | P | P | P | P | P | P |
 | `ziran/audio:audio` | [audio/audio.ts](../../modules/audio/audio.ts) | P | P | P | P | P | P |
 | `ziran/audio:recorder` | [audio/recorder.ts](../../modules/audio/recorder.ts) | P | P | P | P | P | P |
@@ -337,6 +338,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 297}; ts {'passed': 297}; js {'passed': 297}; lua {'passed': 297}; c99 {'passed': 297}; java {'passed': 297}.
+Per frontend: python {'passed': 298}; ts {'passed': 298}; js {'passed': 298}; lua {'passed': 298}; c99 {'passed': 298}; java {'passed': 298}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

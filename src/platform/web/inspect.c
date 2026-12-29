@@ -261,6 +261,28 @@ static void style_fields(const Bundle *b, int tag, const Node *n, const Style *s
   float ds;
   layout_elem_defaults(tag, &dm, &dp, &ds);
   property("display", "%s", n ? display(b, n, st) : "block");
+  static const char *const cursors[] = {"auto",       "pointer",     "text",
+                                        "col-resize", "not-allowed", "none"};
+  static const char *const spaces[] = {"normal", "nowrap", "pre", "pre-wrap",
+                                       "pre-line"};
+  property("cursor", "%s", st->cursor <= CURSOR_NONE ? cursors[st->cursor] : "auto");
+  property("white-space", "%s",
+           st->white_space <= WHITE_SPACE_PRE_LINE ? spaces[st->white_space]
+                                                   : "normal");
+  unsigned action = st->touch_action;
+  if (action == TOUCH_AUTO || action == TOUCH_NONE || action == TOUCH_MANIPULATION) {
+    property("touch-action", "%s",
+             action == TOUCH_AUTO   ? "auto"
+             : action == TOUCH_NONE ? "none"
+                                    : "manipulation");
+  } else {
+    static const char *const horizontal[] = {"", "pan-left", "pan-right", "pan-x"};
+    static const char *const vertical[] = {"", "pan-up", "pan-down", "pan-y"};
+    const char *x = horizontal[action & 3], *y = vertical[(action >> 2) & 3];
+    property("touch-action", "%s%s%s%s%s", x, *x && *y ? " " : "", y,
+             (*x || *y) && (action & TOUCH_ZOOM) ? " " : "",
+             action & TOUCH_ZOOM ? "pinch-zoom" : "");
+  }
   property("box-sizing", "%s",
            st->box_sizing == BOX_SIZING_BORDER ? "border-box" : "content-box");
   static const char *const positions[] = {"static", "relative", "absolute", "fixed",

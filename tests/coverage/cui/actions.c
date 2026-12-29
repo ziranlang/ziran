@@ -236,7 +236,10 @@ static void splitters(CuiEngine *e) {
        "cui_split_opts.min_first cui_split_opts.min_second");
 }
 
+static void faces(void);
+
 void actions(void) {
+  faces();
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   cui_set_reduced_motion(e.ui, true);
@@ -247,4 +250,130 @@ void actions(void) {
   seek(&e);
   splitters(&e);
   zx_cui_engine_close(&e);
+}
+
+/* Compare two independently initialized first frames at identical times.
+   A second baseline rejects changes due to rendering or state drift. */
+typedef unsigned char Face[100][320][4];
+
+static void face_begin(CuiEngine *e) {
+  *e = (CuiEngine){0};
+  assert(zx_cui_engine_init(e));
+  cui_set_reduced_motion(e->ui, true);
+  zx_cui_engine_begin(e, 320, 100, .016f, false);
+}
+
+static void face_end(CuiEngine *e, Face pixels) {
+  zx_cui_engine_end(e);
+  zx_cui_engine_render(e, pixels, 320, 100, 1280);
+  zx_cui_engine_close(e);
+}
+
+static void faces(void) {
+  static Face images[3];
+  CuiEngine e;
+  const char *items[] = {"Save as", "Export"};
+  char empty[32] = "";
+  float value = 37.5f;
+  double amount = 1234.567;
+  cui_key_combo combo = {0};
+#define CHECK_FACE(type, field, setting, draw)                                         \
+  do {                                                                                 \
+    for (int frame = 0; frame < 3; frame++) {                                          \
+      face_begin(&e);                                                                  \
+      cui_ctx *ui = e.ui;                                                              \
+      type opts = {0};                                                                 \
+      if (frame == 1)                                                                  \
+        opts.field = (setting);                                                        \
+      draw;                                                                            \
+      face_end(&e, images[frame]);                                                     \
+    }                                                                                  \
+    assert(!memcmp(images[0], images[2], sizeof(Face)));                               \
+    int changed = 0;                                                                   \
+    for (int y = 0; y < 100; y++)                                                      \
+      for (int x = 0; x < 320; x++)                                                    \
+        changed += memcmp(images[0][y][x], images[1][y][x], 4) != 0;                   \
+    if (changed < 12)                                                                  \
+      fprintf(stderr, "%s.%s changed %d pixels\n", #type, #field, changed);            \
+    assert(changed >= 12);                                                             \
+    puts("face-" #field " " #type "." #field);                                         \
+  } while (0)
+#define STATUS(field, v, s)                                                            \
+  CHECK_FACE(cui_status_button_opts, field, v,                                         \
+             cui_status_button(ui, "Save", s, .field = opts.field))
+  STATUS(busy_label, "Writing document", CUI_STATUS_BUSY);
+  STATUS(success_label, "Saved locally", CUI_STATUS_SUCCESS);
+  STATUS(error_label, "Disk full", CUI_STATUS_ERROR);
+  STATUS(icon, CUI_ICON_PLUS, CUI_STATUS_IDLE);
+  STATUS(size, CUI_SIZE_LG, CUI_STATUS_IDLE);
+  STATUS(variant, CUI_BUTTON_OUTLINE, CUI_STATUS_IDLE);
+#define SPLIT(field, v)                                                                \
+  CHECK_FACE(cui_split_button_opts, field, v,                                          \
+             cui_split_button(ui, "Save", items, 2, .field = opts.field))
+  SPLIT(size, CUI_SIZE_SM);
+  SPLIT(variant, CUI_BUTTON_DANGER);
+  SPLIT(icon, CUI_ICON_PLUS);
+  SPLIT(disabled, true);
+#define MONEY(field, v)                                                                \
+  CHECK_FACE(cui_money_opts, field, v,                                                 \
+             cui_money_input(ui, "pay", &amount, .field = opts.field))
+  MONEY(label, "Amount");
+  MONEY(symbol, "EUR");
+  MONEY(code, "USD");
+  MONEY(decimals, 3);
+  MONEY(width, CUI_PX(155));
+  MONEY(hint, "Before tax");
+#define SCRUB(field, v)                                                                \
+  CHECK_FACE(cui_scrub_opts, field, v,                                                 \
+             cui_scrub(ui, "Width", &value, 0, 100, .field = opts.field))
+  SCRUB(format, "%.3f");
+  SCRUB(suffix, "px");
+  SCRUB(icon, CUI_ICON_PLUS);
+  SCRUB(width, CUI_PX(210));
+#define EDIT(field, v)                                                                 \
+  CHECK_FACE(cui_inline_edit_opts, field, v,                                           \
+             cui_inline_edit(ui, "title", empty, sizeof empty, .field = opts.field))
+  EDIT(placeholder, "Document title");
+  EDIT(size, 24);
+  EDIT(font, CUI_FONT_MONO);
+  EDIT(width, CUI_PX(45));
+#define RECORD(field, v)                                                               \
+  CHECK_FACE(cui_shortcut_recorder_opts, field, v,                                     \
+             cui_shortcut_recorder(ui, "key", &combo, .field = opts.field))
+  RECORD(placeholder, "Press keys");
+  RECORD(width, CUI_PX(115));
+#define AVATAR(field, v)                                                               \
+  CHECK_FACE(cui_avatar_opts, field, v,                                                \
+             cui_avatar(ui, "Ada Lovelace", .field = opts.field))
+  AVATAR(size, 56);
+  AVATAR(status, "online");
+  AVATAR(square, true);
+  CHECK_FACE(cui_badge_opts, icon, CUI_ICON_PLUS,
+             cui_badge(ui, "New", .icon = opts.icon));
+  CHECK_FACE(cui_reaction, icon, CUI_ICON_PLUS, cui_reactions(ui, "vote", &opts, 1));
+  assert(value == 37.5f && amount == 1234.567 && !empty[0] && !combo.key);
+  puts("control-faces cui_status_button cui_status_button_ex cui_status_button_opts "
+       "cui_split_button cui_split_button_ex cui_split_button_opts cui_money_input "
+       "cui_money_input_ex cui_money_opts cui_scrub cui_scrub_ex cui_scrub_opts "
+       "cui_inline_edit cui_inline_edit_ex cui_inline_edit_opts cui_shortcut_recorder "
+       "cui_shortcut_recorder_ex cui_shortcut_recorder_opts cui_avatar cui_avatar_ex "
+       "cui_avatar_opts");
+  cui_reaction votes[] = {{CUI_ICON_PLUS, 3, false}, {CUI_ICON_X, 7, true}};
+  assert(zx_cui_engine_init(&e));
+  cui_set_click_on_press(e.ui, false);
+  for (int f = 0; f < 5; f++) {
+    if (f) {
+      point(&e, f % 2 ? CUI_POINTER_DOWN : CUI_POINTER_UP, 16, 14);
+    }
+    zx_cui_engine_begin(&e, 320, 100, .016f, false);
+    int index = cui_reactions(e.ui, "vote", votes, 2);
+    assert(index == (f == 2 || f == 4 ? 0 : -1));
+    assert(votes[0].active == (f == 2 || f == 3) &&
+           votes[0].count == 3 + votes[0].active);
+    assert(votes[1].count == 7 && votes[1].active);
+    zx_cui_engine_end(&e);
+  }
+  zx_cui_engine_close(&e);
+  puts("reaction-toggle cui_reactions cui_reaction cui_reaction.active "
+       "cui_reaction.count");
 }

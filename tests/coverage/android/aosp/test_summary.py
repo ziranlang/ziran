@@ -40,7 +40,7 @@ class TimingEvidence(unittest.TestCase):
                 summary.check_source_fixtures(suite, fixtures, artifacts)
 
     def test_value_class_evidence(self):
-        for suite, count in [('measure_units', 166)]:
+        for suite, count in [('measure_units', 166), ('rs_vectors', 90)]:
             with self.subTest(suite=suite):
                 path = summary.site_android.BENCHMARK.with_name(f'android-aosp-{suite}.json')
                 report = json.loads(path.read_text())

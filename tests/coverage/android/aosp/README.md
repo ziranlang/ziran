@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
 node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
@@ -306,3 +307,46 @@ sets are included. Run `python3 -B tests/coverage/android/aosp/measure_units.py 
 to regenerate the compiler table. The reference and caller compile separately.
 `value_classes.py` checks the loaded classes, SDK descriptors, straight-line
 bytecode and output count. No SDK stub jar is on the runtime classpath.
+
+### Repeated unit hashes
+
+The [unit benchmark](../../../benchmarks/coverage/android_unit_hash.py) checks
+four predefined units against a checksum from the pinned Android implementation.
+Run `python3 -B tests/benchmarks/coverage/android_unit_hash.py` for 2,048 calls.
+For the longer workload run the following from the repository root.
+
+```sh
+python3 -B - <<'PY'
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, 'tests/benchmarks/coverage')
+import android_unit_hash as bench
+bench.COUNT = 65536
+with tempfile.TemporaryDirectory() as tmp:
+    print(bench.measure(Path(tmp).resolve()))
+PY
+```
+
+Each recorded median includes process startup and output. All ten launches
+must match, with the first excluded from timing. On the shared Linux host,
+caching each immutable unit's hash reduced the median from 6.19 to 2.07 ms
+for 2,048 calls and from 190.76 to 20.37 ms for 65,536 calls. The caller,
+runner, SDK and Android reference hashes matched between runs. The compiler
+was rebuilt in an active checkout. These measurements apply to the repeated
+hash workload only and contribute no additional SDK members.
+
+## RenderScript vectors
+
+The [vector batches](../../../benchmarks/coverage/android-aosp-rs_vectors.json)
+compile 18 complete Android vector classes from the pinned archive. For each
+width from two through four, the caller tests byte, short, int, long, float and
+double components. It prints both constructors' results, writes every field
+through an alias and reads it back alongside the untouched zero vector. This
+covers 36 constructors and 54 fields. The SDK hides the arithmetic helpers.
+No RenderScript driver or GPU executes these Java value classes.
+
+The inputs include signed limits, longs wider than 32 bits and a value that
+rounds in binary32 and stays exact in binary64. Longs stay in the exact integer
+range of the Java backend. `test_rs_vectors.py` also checks qualified names,
+imports and rejection of invalid arity and components. These extra checks add
+no coverage credit.

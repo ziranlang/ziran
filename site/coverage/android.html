@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Measured Android SDK constant access through Java and ZX."
+      content="Android SDK and source comparisons across ZX, portable and native execution."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage/android" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
@@ -149,8 +149,11 @@
         <a href="/coverage/typescript">TypeScript</a>
         <a href="/coverage/python">Python</a>
         <a href="/coverage/java">Java</a>
+        <a href="/coverage/go">Go</a>
+        <a href="/coverage/go-stdlib">Go standard library</a>
         <a href="/coverage/kotlin">Kotlin</a>
         <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/pascalscript">Pascal Script</a>
         <a href="/coverage/argparse">argparse</a>
         <a href="/coverage/android" aria-current="page">Android</a>
         <a href="/coverage/linux">Linux</a>
@@ -183,7 +186,7 @@
               aria-labelledby="android-diagram-title"
             >
               <title id="android-diagram-title">
-                Android · 37,130 passed, 0 failing, 62,388 untested
+                Android · 45,748 passed, 0 failing, 53,770 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +194,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="103.14682 276.46015"
+                stroke-dasharray="127.08755 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +203,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-103.14682"
+                stroke-dashoffset="-127.08755"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">37.3%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">46%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >37,130</strong
+                  >45,748</strong
                 >
               </li>
               <li>
@@ -217,7 +220,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >62,388</strong
+                  >53,770</strong
                 >
               </li>
             </ul>
@@ -230,9 +233,9 @@
           fields when selected. Class checks resolve a binary name through its class
           loader, compare object identity, name and modifiers, and reject null
           instances. Callback probes test calls through SDK interfaces to app
-          implementations. Enum probes check names, ordinals, values() and
-          valueOf(String) in the pinned jar. Device behavior, constructors and other
-          methods remain untested.
+          implementations. Additional host checks exercise Android source
+          implementations and app overrides. Each API counts once across independent
+          builds. Device services remain untested.
         </p>
         <div class="table-wrap">
           <table class="inventory">
@@ -248,52 +251,54 @@
               <tr>
                 <th scope="row">Types</th>
                 <td>
-                  <a href="?category=Types&amp;state=pass#android-features">6,299</a>
+                  <a href="?category=Types&amp;state=pass#android-features">6,359</a>
                 </td>
                 <td><a href="?category=Types&amp;state=fail#android-features">0</a></td>
                 <td>
-                  <a href="?category=Types&amp;state=untested#android-features">136</a>
+                  <a href="?category=Types&amp;state=untested#android-features">76</a>
                 </td>
               </tr>
               <tr>
                 <th scope="row">Constructors</th>
                 <td>
-                  <a href="?category=Constructors&amp;state=pass#android-features">0</a>
+                  <a href="?category=Constructors&amp;state=pass#android-features"
+                    >914</a
+                  >
                 </td>
                 <td>
                   <a href="?category=Constructors&amp;state=fail#android-features">0</a>
                 </td>
                 <td>
                   <a href="?category=Constructors&amp;state=untested#android-features"
-                    >5,645</a
+                    >4,731</a
                   >
                 </td>
               </tr>
               <tr>
                 <th scope="row">Methods</th>
                 <td>
-                  <a href="?category=Methods&amp;state=pass#android-features">2,965</a>
+                  <a href="?category=Methods&amp;state=pass#android-features">9,104</a>
                 </td>
                 <td>
                   <a href="?category=Methods&amp;state=fail#android-features">0</a>
                 </td>
                 <td>
                   <a href="?category=Methods&amp;state=untested#android-features"
-                    >51,676</a
+                    >45,537</a
                   >
                 </td>
               </tr>
               <tr>
                 <th scope="row">Fields</th>
                 <td>
-                  <a href="?category=Fields&amp;state=pass#android-features">27,866</a>
+                  <a href="?category=Fields&amp;state=pass#android-features">29,371</a>
                 </td>
                 <td>
                   <a href="?category=Fields&amp;state=fail#android-features">0</a>
                 </td>
                 <td>
                   <a href="?category=Fields&amp;state=untested#android-features"
-                    >4,931</a
+                    >3,426</a
                   >
                 </td>
               </tr>
@@ -331,6 +336,289 @@
               <tr>
                 <th scope="row">Native</th>
                 <td>837.854</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h2>Additional Android comparisons</h2>
+        <p>
+          Each row is a separate build. Times are median round totals in milliseconds
+          across nine rounds after one warmup. They include startup and output. The
+          download includes each build’s input hashes, individual samples and API
+          identifiers.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Comparison</th>
+                <th scope="col">APIs</th>
+                <th scope="col">Reference JVM</th>
+                <th scope="col">ZX</th>
+                <th scope="col">Portable</th>
+                <th scope="col">Native</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">ZIP, GZIP and JAR streams</th>
+                <td>48</td>
+                <td>122.058</td>
+                <td>34.110</td>
+                <td>1,221.126</td>
+                <td>30.730</td>
+              </tr>
+              <tr>
+                <th scope="row">Math and StrictMath</th>
+                <td>149</td>
+                <td>186.215</td>
+                <td>10.820</td>
+                <td>260.916</td>
+                <td>11.913</td>
+              </tr>
+              <tr>
+                <th scope="row">Unicode blocks</th>
+                <td>692</td>
+                <td>522.139</td>
+                <td>21.730</td>
+                <td>533.954</td>
+                <td>21.316</td>
+              </tr>
+              <tr>
+                <th scope="row">Bootstrap interface calls</th>
+                <td>107</td>
+                <td>733.360</td>
+                <td>37.933</td>
+                <td>738.396</td>
+                <td>45.869</td>
+              </tr>
+              <tr>
+                <th scope="row">Camera metadata keys</th>
+                <td>305</td>
+                <td>287.110</td>
+                <td>18.510</td>
+                <td>463.800</td>
+                <td>17.373</td>
+              </tr>
+              <tr>
+                <th scope="row">Java object fields</th>
+                <td>152</td>
+                <td>183.697</td>
+                <td>6.573</td>
+                <td>171.077</td>
+                <td>6.993</td>
+              </tr>
+              <tr>
+                <th scope="row">Collections</th>
+                <td>42</td>
+                <td>96.561</td>
+                <td>10.510</td>
+                <td>181.659</td>
+                <td>12.047</td>
+              </tr>
+              <tr>
+                <th scope="row">SDK interface calls</th>
+                <td>1,331</td>
+                <td>1,990.113</td>
+                <td>116.543</td>
+                <td>2,342.022</td>
+                <td>155.105</td>
+              </tr>
+              <tr>
+                <th scope="row">Exception constructors</th>
+                <td>382</td>
+                <td>262.002</td>
+                <td>16.488</td>
+                <td>281.283</td>
+                <td>15.811</td>
+              </tr>
+              <tr>
+                <th scope="row">Properties and CRC32C</th>
+                <td>38</td>
+                <td>106.781</td>
+                <td>11.337</td>
+                <td>209.628</td>
+                <td>14.224</td>
+              </tr>
+              <tr>
+                <th scope="row">Android framework overrides</th>
+                <td>418</td>
+                <td>847.851</td>
+                <td>100.779</td>
+                <td>1,791.328</td>
+                <td>116.548</td>
+              </tr>
+              <tr>
+                <th scope="row">Colors, view sizes and Bluetooth values</th>
+                <td>18</td>
+                <td>53.162</td>
+                <td>6.743</td>
+                <td>121.800</td>
+                <td>7.399</td>
+              </tr>
+              <tr>
+                <th scope="row">Java core libraries</th>
+                <td>2,468</td>
+                <td>2,348.030</td>
+                <td>272.900</td>
+                <td>4,484.940</td>
+                <td>294.896</td>
+              </tr>
+              <tr>
+                <th scope="row">Heap buffers and byte order</th>
+                <td>340</td>
+                <td>520.440</td>
+                <td>34.245</td>
+                <td>671.571</td>
+                <td>32.953</td>
+              </tr>
+              <tr>
+                <th scope="row">SQL, JavaBeans and XML</th>
+                <td>559</td>
+                <td>618.091</td>
+                <td>67.936</td>
+                <td>913.668</td>
+                <td>77.334</td>
+              </tr>
+              <tr>
+                <th scope="row">Streams</th>
+                <td>191</td>
+                <td>261.328</td>
+                <td>38.371</td>
+                <td>663.008</td>
+                <td>44.238</td>
+              </tr>
+              <tr>
+                <th scope="row">Points, rectangles and insets</th>
+                <td>69</td>
+                <td>92.299</td>
+                <td>9.002</td>
+                <td>208.132</td>
+                <td>11.009</td>
+              </tr>
+              <tr>
+                <th scope="row">Email address tokens and cursor boundaries</th>
+                <td>19</td>
+                <td>27.296</td>
+                <td>3.317</td>
+                <td>74.788</td>
+                <td>3.758</td>
+              </tr>
+              <tr>
+                <th scope="row">Prescribed text segment boundaries</th>
+                <td>5</td>
+                <td>20.107</td>
+                <td>2.581</td>
+                <td>66.291</td>
+                <td>2.737</td>
+              </tr>
+              <tr>
+                <th scope="row">SegmentFinder construction and UTF-16 offsets</th>
+                <td>3</td>
+                <td>28.061</td>
+                <td>3.620</td>
+                <td>125.716</td>
+                <td>3.440</td>
+              </tr>
+              <tr>
+                <th scope="row">Reusable text delimiter iterator</th>
+                <td>6</td>
+                <td>18.483</td>
+                <td>2.514</td>
+                <td>61.558</td>
+                <td>2.986</td>
+              </tr>
+              <tr>
+                <th scope="row">Spanned strings and text selection</th>
+                <td>43</td>
+                <td>76.210</td>
+                <td>15.641</td>
+                <td>301.193</td>
+                <td>11.062</td>
+              </tr>
+              <tr>
+                <th scope="row">Health Connect unit factories and value methods</th>
+                <td>66</td>
+                <td>81.929</td>
+                <td>8.780</td>
+                <td>220.534</td>
+                <td>11.348</td>
+              </tr>
+              <tr>
+                <th scope="row">Print media sizes, margins and resolutions</th>
+                <td>122</td>
+                <td>97.106</td>
+                <td>12.662</td>
+                <td>311.371</td>
+                <td>11.833</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  RenderScript vector constructors and mutable components
+                </th>
+                <td>90</td>
+                <td>74.538</td>
+                <td>9.816</td>
+                <td>219.820</td>
+                <td>9.719</td>
+              </tr>
+              <tr>
+                <th scope="row">ICU measurement units, aliases and time unit order</th>
+                <td>166</td>
+                <td>174.601</td>
+                <td>18.399</td>
+                <td>410.299</td>
+                <td>17.440</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  TextUtils graphic characters, digits and capitalization
+                </th>
+                <td>4</td>
+                <td>21.879</td>
+                <td>4.067</td>
+                <td>102.436</td>
+                <td>4.715</td>
+              </tr>
+              <tr>
+                <th scope="row">TextUtils search, copying, joining and splitting</th>
+                <td>20</td>
+                <td>84.069</td>
+                <td>16.368</td>
+                <td>384.871</td>
+                <td>16.689</td>
+              </tr>
+              <tr>
+                <th scope="row">Bootstrap types</th>
+                <td>60</td>
+                <td>72.781</td>
+                <td>4.632</td>
+                <td>81.929</td>
+                <td>5.555</td>
+              </tr>
+              <tr>
+                <th scope="row">Java utilities</th>
+                <td>527</td>
+                <td>550.672</td>
+                <td>61.138</td>
+                <td>936.130</td>
+                <td>67.995</td>
+              </tr>
+              <tr>
+                <th scope="row">ICU version values</th>
+                <td>53</td>
+                <td>48.487</td>
+                <td>7.083</td>
+                <td>134.249</td>
+                <td>6.758</td>
+              </tr>
+              <tr>
+                <th scope="row">Abstract XML calls</th>
+                <td>125</td>
+                <td>956.265</td>
+                <td>52.577</td>
+                <td>906.001</td>
+                <td>63.220</td>
               </tr>
             </tbody>
           </table>
@@ -397,9 +685,11 @@
           <pre><code>npm run coverage:android -- --report site/assets/android-coverage.json
 python3 scripts/site_coverage.py render</code></pre>
           <p>
-            javac compiles each probe against android.jar. Class and enum probes load
-            the jar at runtime. An isolated loader checks each SDK class source. No SDK
-            stub methods are executed. Inventory decoding adds no passing credit.
+            The SDK comparison compiles probes against android.jar. Class and enum
+            probes load the jar at runtime. An isolated loader checks each SDK class
+            source. The additional comparisons are documented in
+            tests/coverage/android/aosp/README.md. No SDK stub methods are executed.
+            Inventory decoding adds no passing credit.
           </p>
           <p>Android 17 · API 37.0</p>
           <p class="digest">
@@ -420,7 +710,7 @@ python3 scripts/site_coverage.py render</code></pre>
     </footer>
     <script type="application/json" id="snapshot-data">
       {
-        "android_report": "/assets/android-coverage.json?v=b640933124c8"
+        "android_report": "/assets/android-coverage.json?v=e8ba1926352f"
       }
     </script>
   </body>

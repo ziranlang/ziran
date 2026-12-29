@@ -27,6 +27,11 @@ static unsigned long sum(const char *text) {
   while (*text) total = total * 33 + (unsigned char)*text++;
   return total;
 }
+/* The initializer of the module fills these. */
+static const char *const names[] = {"zero", "one", "two", "three", "two", ""};
+static struct { const char *name; int (*call)(int); double weight; long long wide; } table[] = {
+    {"depth", depth, 0.5, -5000000000LL}, {"\xc3\xa9t\xc3\xa9", depth, 2.25, 7}, {names[0], 0, -0.0, 1}};
+static const unsigned char blob[] = {0, 255, 128, 7, 0, 0, 9};
 static int divide(int a, int b) {
   return a / b;
 }
@@ -41,10 +46,51 @@ int main(int argc, char **argv) {
   qsort(rows, 64, sizeof *rows, order);
   printf("%lld %d %.6f %d %lu\n", (long long)rows[5].wide, rows[9].byte, total, picked(15),
          sum("machine code"));
+  printf("%s %s %d %d %s %.2f %lld %d %d\n", names[3], table[1].name, table[0].call(9),
+         table[2].call == 0, table[2].name, table[1].weight, table[0].wide, blob[1] + blob[6],
+         names[2] == names[4]);
   if (argc > 2) printf("%d\n", divide(argc, atoi(argv[2])));
   return 3;
 }
 '''
+
+
+# Everything here belongs to the module's initializer, which runs once.
+SCRIPT = '''const words: string[] = [];
+let total = 0;
+for (let i = 0; i < 500; i++) {
+  total = (total * 31 + i) | 0;
+  if (i % 100 === 0) words.push(`w${i}`);
+}
+const twice = (n: number): number => n * 2;
+const offset = total & 7;
+const shifted = (n: number): number => n + offset;
+class Point { constructor(public x: number, public y: number) {} sum(): number { return this.x + this.y; } }
+console.log(words.join("-"), total, twice(21), shifted(1), new Point(1, 2.5).sum(), typeof twice);
+const parsed: unknown = JSON.parse(total === 12345 ? "1" : '{"a": [1, "\u00e9"]}');
+console.log(JSON.stringify(parsed));
+const late: number[] = JSON.parse("[1, 2]") as number[];
+console.log(late.map(twice).join());
+(null as unknown as Point).sum();
+'''
+
+
+def script(folder, base):
+    """A program whose work is all in its initializer, ending in an error."""
+    source, image = folder / 'top.ts', folder / 'top.zx'
+    source.write_text(SCRIPT)
+    subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '--target', 'zx', '-o', image],
+                   env=base, check=True, timeout=60)
+
+    def run(keep):
+        done = subprocess.run([ROOT / 'build/ziran-run', image], env=dict(base, ZIRAN_KEEP_CODE=keep),
+                              capture_output=True, timeout=60)
+        return done.returncode, done.stdout, done.stderr
+
+    plain = run('0')
+    assert plain[0] and plain[1].count(b'\n') == 3 and b'top:16: in <init>' in plain[2], plain
+    for _ in range(3):
+        assert run('1') == plain, (run('1'), plain)
 
 
 def main():
@@ -70,8 +116,9 @@ def main():
         def files():
             return {p: (p.stat().st_ino, p.stat().st_size) for p in store.glob('*')}
 
+        script(folder, dict(base, XDG_CACHE_HOME=str(folder / 'cache2')))
         plain, failed, good = run(keep='0'), run('0', keep='0'), run('2', keep='0')
-        assert plain[0] == 3 and plain[1].count(b'\n') == 1 and not plain[2], plain
+        assert plain[0] == 3 and plain[1].count(b'\n') == 2 and not plain[2], plain
         assert failed[0] and b'main.c:' in failed[2], failed
         assert not files(), files()
         assert run() == plain

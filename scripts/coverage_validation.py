@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -767,6 +768,54 @@ def javascript_header_digest(snapshot):
     return sha256(json.dumps(headers, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
 
 
+# Read while preparing a run or loaded before its first result. The runner then
+# uses frozen copies, so later checkout edits cannot reach the measurement.
+JAVASCRIPT_SOURCES = re.compile(
+    r'(?:tests/coverage/(?!run\.ts$).+|tools/.+|src/platform/(?:web|posix)/.+|src/platform/\w+\.c|src/pcre2\.c'
+    r'|src/zx/(?:format|opcodes|reader)\.ts|src/ui/graphical\.mk|zx-(?:runner|runtime)/\w+\.mk'
+    r'|package(?:-lock)?\.json|ziran)')
+
+
+def javascript_source_matches(revision, item):
+    """Prove a measured source against the exact file in its recorded Git revision."""
+    path = item['path']
+    if not re.fullmatch(r'[\w./-]+', path) or '..' in Path(path).parts or Path(path).is_absolute():
+        return False
+
+    def git(*args, cwd=ROOT):
+        return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
+
+    def matches(data):
+        return sha256(data).hexdigest() == item['sha256']
+
+    try:
+        linked = path.startswith(('zx-runner/', 'zx-runtime/'))
+        if not linked:
+            if item.get('tracked') is not True or item.get('modified') is not False:
+                return False
+            mode = git('ls-tree', revision, '--', path).split(b' ')[0]
+            data = git('cat-file', 'blob', revision + ':' + path)
+            if mode in {b'100644', b'100755'}:
+                return matches(data)
+            if mode != b'120000':
+                return False
+            path = os.path.normpath(Path(path).parent / data.decode())
+        # The SDK links files of these repositories, and captures list their
+        # own paths as untracked. The pin in this revision fixes the bytes.
+        for repo in ('zx-runner', 'zx-runtime', 'spec/zx-spec'):
+            if path.startswith(repo + '/'):
+                entry = git('ls-tree', revision, '--', repo)
+                if not entry.startswith(b'160000 commit '):
+                    return False
+                pin, source = entry.split()[2].decode(), path[len(repo) + 1:]
+                if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
+                    return False
+                return matches(git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo))
+    except subprocess.CalledProcessError:
+        pass
+    return False
+
+
 def javascript_dependency_matches(revision, item):
     """Prove a frozen dependency against the submodule pinned by this SDK."""
     path = item['path']
@@ -884,10 +933,10 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             if headers and javascript_header_digest(baseline) != artifacts['native_headers']:
                 return False
             for path in headers:
-                if javascript_sdk_blob(revisions[1], after[path]) is None:
+                if not javascript_source_matches(revisions[1], after[path]):
                     return False
                 if path in measured:
-                    if javascript_sdk_blob(revisions[0], before[path]) is None:
+                    if not javascript_source_matches(revisions[0], before[path]):
                         return False
                     pinned[path] = measured[path]
                 else:
@@ -897,6 +946,21 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
                             or subprocess.check_output(['git', 'ls-tree', revisions[0], '--', path], cwd=ROOT)):
                         return False
                     del live[path]
+            # Only runs that also froze the API worker are independent of later
+            # edits. The measured file must be the committed one. A file that
+            # appeared later must not have existed in the measured revision.
+            if 'api_worker' in artifacts:
+                for path in sorted(measured.keys() | live.keys()):
+                    if measured.get(path) == live.get(path) or not JAVASCRIPT_SOURCES.fullmatch(path):
+                        continue
+                    if path in measured:
+                        if not javascript_source_matches(revisions[0], before[path]):
+                            return False
+                        live[path] = measured[path]
+                    elif subprocess.check_output(['git', 'ls-tree', revisions[0], '--', path], cwd=ROOT):
+                        return False
+                    else:
+                        del live[path]
         if measured.keys() != live.keys():
             return False
         if measured.get('Makefile') != live.get('Makefile'):

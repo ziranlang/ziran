@@ -128,11 +128,63 @@ if (calls !== 4) throw new Error("wrong end");
                     fail(f"{name} keeps its numbers in the frame or never collects")
 
 
+def check_first_loop():
+    # LLVM takes two blocks of one name and compiles wrong code. A body that starts
+    # with a loop jumps back to the block that the entry code opened.
+    source = '''#include <stdio.h>
+#include <stdlib.h>
+struct item { struct item *next; };
+static struct item *items;
+static unsigned freed;
+static void clear(void) {
+  while (items) {
+    struct item *next = items->next;
+    free(items);
+    items = next;
+    freed++;
+  }
+}
+static unsigned skip(const char *text) {
+  while (*text == ' ') text++;
+  return (unsigned char)*text;
+}
+int main(int argc, char **argv) {
+  clear();
+  for (int i = 0; i < 3 * argc; i++) {
+    struct item *item = malloc(sizeof *item);
+    item->next = items;
+    items = item;
+  }
+  clear();
+  printf("%u %d %u\\n", freed, items == NULL, skip(argc > 9 ? argv[1] : "  a"));
+  return 0;
+}
+'''
+    with tempfile.TemporaryDirectory(prefix="ziran-ir-first-loop-") as temporary:
+        project = Path(temporary).resolve()
+        (project / "first.c").write_text(source)
+        run([COMPILER, "encode", "first.c", "-o", "first.zx"], project, "encode first.c")
+        run([COMPILER, "emit-native", "first.zx", "--functions-only", "-o", "first.ll"],
+            project, "emit first.c")
+        ir = (project / "first.ll").read_text()
+    bodies = re.findall(r"^define [^\n]*?@([\w.]+)\((.*?)^}", ir, re.S | re.M)
+    looping = 0
+    for name, body in bodies:
+        labels = re.findall(r"^([\w.]+):", body, re.M)
+        twice = sorted({label for label in labels if labels.count(label) > 1})
+        if twice:
+            fail(f"{name} opens the block {twice[0]} twice")
+        looping += name.startswith("zx_t") and body.count("label %L0") > 1
+    if not looping:
+        fail("no typed body starts with a loop; the check above would be vacuous")
+
+
 def main():
     if not COMPILER.exists():
         fail(f"missing compiler {COMPILER}; make check builds it first")
 
     check_loop_backedges()
+    check_first_loop()
 
     with tempfile.TemporaryDirectory(prefix="ziran-ir-hygiene-") as temporary:
         # The manifest names the modules relative to the project. A TMPDIR

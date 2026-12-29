@@ -344,6 +344,138 @@ static void shares(CuiEngine *e) {
   puts("trend cui_sparkline");
 }
 
+typedef struct {
+  int count;
+  double values[8];
+} Labels;
+
+static void label(void *user, double value, char *out, size_t capacity) {
+  Labels *labels = user;
+  assert(capacity >= 64 && labels->count < 8);
+  labels->values[labels->count++] = value;
+  snprintf(out, capacity, "%.1f", value);
+}
+
+static void press(cui_ctx *ui, cui_id widget, cui_key key, int mods) {
+  cui_focus_id(ui, widget);
+  cui_input_key(ui, key, true, mods);
+  cui_input_key(ui, key, false, mods);
+}
+
+static void dots(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  float base[] = {-1, 1, 3, 1, 4}, extra[] = {3, 1, 2, 0, 4};
+  cui_dot_series series[] = {{.values = base}, {.values = extra, .accent = true}};
+  const cui_key keys[] = {CUI_KEY_NONE, CUI_KEY_ENTER, CUI_KEY_LEFT,
+                          CUI_KEY_HOME, CUI_KEY_END,   CUI_KEY_ESCAPE};
+  const int samples[] = {-1, 2, 1, 0, 4, -1};
+  const float totals[] = {0, 5, 2, 3, 8, 0};
+  cui_id id = 0;
+  cui_input_mouse_leave(ui);
+  for (int i = 0; i < 6; i++) {
+    if (i) {
+      press(ui, id, keys[i], 0);
+    }
+    Labels time = {0}, value = {0};
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_dot_chart_result r = cui_dot_chart(
+        ui, "power", series, 2, 5, .width = CUI_PX(178), .height = 114, .x_min = 6,
+        .x_max = 18, .x_step = 6, .x_label = label, .x_label_user = &time,
+        .value_label = label, .value_label_user = &value, .no_readout = i == 2);
+    id = cui_last_id(ui);
+    assert(r.hovered == samples[i] && r.clicked == (i == 1));
+    assert(r.value == totals[i]);
+    assert(!time.count && !value.count);
+    zx_cui_engine_end(e);
+    cui_rect box = cui_get_rect(ui, id);
+    assert(box.w == 178 && box.h == 114);
+    assert(time.values[0] == 6 && time.values[1] == 12 && time.values[2] == 18);
+    if (samples[i] >= 0) {
+      assert(r.x == 6 + 3 * samples[i]);
+    }
+    if (samples[i] >= 0 && i != 2) {
+      assert(value.count == 1 && value.values[0] == r.value);
+      assert(time.count == 4 && time.values[3] == r.x);
+    } else {
+      assert(!value.count && time.count == 3);
+    }
+  }
+  puts("samples cui_dot_chart cui_dot_chart_ex cui_dot_series cui_dot_series.values "
+       "cui_dot_chart_opts cui_dot_chart_opts.width cui_dot_chart_opts.height "
+       "cui_dot_chart_opts.x_min cui_dot_chart_opts.x_max cui_dot_chart_opts.x_step "
+       "cui_axis_label_fn cui_dot_chart_opts.x_label cui_dot_chart_opts.x_label_user "
+       "cui_dot_chart_opts.value_label cui_dot_chart_opts.value_label_user "
+       "cui_dot_chart_opts.no_readout cui_dot_chart_result cui_dot_chart_result.x "
+       "cui_dot_chart_result.value cui_dot_chart_result.hovered "
+       "cui_dot_chart_result.clicked");
+}
+
+static void track(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  double times[] = {8, 2, 0};
+  int count = 2, selected = 1;
+  const cui_key keys[] = {CUI_KEY_NONE,      CUI_KEY_RIGHT, CUI_KEY_ENTER,
+                          CUI_KEY_ENTER,     CUI_KEY_ENTER, CUI_KEY_DELETE,
+                          CUI_KEY_BACKSPACE, CUI_KEY_ESCAPE};
+  const int selections[] = {0, 1, 1, 2, 2, 2, 1, -1};
+  cui_id id = 0;
+  for (int i = 0; i < 8; i++) {
+    if (i) {
+      press(ui, id, keys[i], i == 1 ? CUI_MOD_SHIFT : 0);
+    }
+    Labels axis = {0};
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_event_track_result r = cui_event_track(
+        ui, "edits", times, &count, 3, 0, 16, .width = CUI_PX(178), .step = 1,
+        .selected = &selected, .no_add = i == 2, .no_remove = i == 5, .no_axis = i == 7,
+        .label_step = 8, .label = label, .label_user = &axis);
+    id = cui_last_id(ui);
+    zx_cui_engine_end(e);
+    cui_rect box = cui_get_rect(ui, id);
+    assert(box.w == 178 && box.h == (i == 7 ? 36 : 54));
+    assert(r.changed == (i == 1 || i == 3 || i == 6));
+    assert(r.added == (i == 3 ? 2 : -1) && r.removed == (i == 6 ? 2 : -1));
+    assert(!r.dragging && selected == selections[i] && r.selected == selected);
+    assert(count == (i >= 3 && i < 6 ? 3 : 2));
+    assert(times[0] == (i ? 8 : 2) && times[1] == (i ? 12 : 8));
+    assert(count < 3 || times[2] == 13);
+    if (i == 7) {
+      assert(axis.count == 0);
+    } else {
+      assert(axis.count == 4 && axis.values[0] == 0 && axis.values[1] == 8);
+      assert(axis.values[2] == 16 && axis.values[3] == times[selected]);
+    }
+  }
+  /* The 144-point plot has nine points per time unit. Drag 12 past 8,
+     snap to 3, and check the selection follows the reordered event. */
+  for (int i = 0; i < 3; i++) {
+    cui_input_mouse_move(ui, i ? 29 : 108, 12);
+    if (i != 1) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, i == 0);
+    }
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_event_track_result r =
+        cui_event_track(ui, "edits", times, &count, 3, 0, 16, .width = CUI_PX(178),
+                        .step = 1, .selected = &selected);
+    zx_cui_engine_end(e);
+    assert(r.dragging == (i == 1) && r.changed == r.dragging);
+    assert(count == 2 && selected == (i ? 0 : 1));
+    assert(times[0] == (i ? 3 : 8) && times[1] == (i ? 8 : 12));
+  }
+  cui_input_mouse_leave(ui);
+  puts("events cui_event_track cui_event_track_ex cui_event_track_opts "
+       "cui_event_track_opts.step cui_event_track_opts.width "
+       "cui_event_track_opts.selected "
+       "cui_event_track_opts.no_add cui_event_track_opts.no_remove "
+       "cui_event_track_opts.no_axis "
+       "cui_event_track_opts.label_step cui_event_track_opts.label "
+       "cui_event_track_opts.label_user "
+       "cui_event_track_result cui_event_track_result.changed "
+       "cui_event_track_result.added "
+       "cui_event_track_result.removed cui_event_track_result.selected "
+       "cui_event_track_result.dragging");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -354,5 +486,7 @@ void drawing(void) {
   bars(&e);
   lines(&e);
   shares(&e);
+  dots(&e);
+  track(&e);
   zx_cui_engine_close(&e);
 }

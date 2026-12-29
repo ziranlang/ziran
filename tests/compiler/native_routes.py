@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as directory:
             if output.strip() != expected:
                 raise SystemExit(f'native routes: {form} {route} printed {output!r}, expected {expected!r}')
     (Path(directory) / 'guest.c').write_text(GUEST)
-    run('cc', '-std=gnu11', '-O0', '-w', '-I', ROOT / 'src', '-DZIRAN_NATIVE', '-ffunction-sections',
+    run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-O0', '-w', '-I', ROOT / 'src', '-DZIRAN_NATIVE', '-ffunction-sections',
         '-fdata-sections', Path(directory, 'guest.c'), '-Wl,--gc-sections', '-lm', '-o', Path(directory, 'guest'))
     widths('guest group', run(Path(directory, 'guest')))
 print('native routes: image, program, library, whole-program code and guest group agree in 16 and 32 bits')

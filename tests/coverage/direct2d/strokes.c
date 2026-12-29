@@ -38,17 +38,38 @@ static void strokes_cases(void) {
   ID2D1Factory_Release(owner);
   pattern[0] = 100;
   p.startCap = D2D1_CAP_STYLE_FLAT;
-#define STYLE(name)                                                                    \
-  printf("ID2D1StrokeStyle_" #name " %d\n", (int)(4 * ID2D1StrokeStyle_##name(style)))
-  STYLE(GetStartCap);
-  STYLE(GetEndCap);
-  STYLE(GetDashCap);
-  STYLE(GetMiterLimit);
-  STYLE(GetLineJoin);
-  STYLE(GetDashOffset);
-  STYLE(GetDashStyle);
-  STYLE(GetDashesCount);
-#undef STYLE
+  printf("ID2D1StrokeStyle_"
+         "GetStartCap"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetStartCap(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetEndCap"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetEndCap(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetDashCap"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetDashCap(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetMiterLimit"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetMiterLimit(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetLineJoin"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetLineJoin(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetDashOffset"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetDashOffset(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetDashStyle"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetDashStyle(style)));
+  printf("ID2D1StrokeStyle_"
+         "GetDashesCount"
+         " %d\n",
+         (int)(4 * ID2D1StrokeStyle_GetDashesCount(style)));
   printf("ID2D1StrokeStyle_GetDashes");
   for (int i = 5; i >= 0; --i) {
     if (i != 5) {

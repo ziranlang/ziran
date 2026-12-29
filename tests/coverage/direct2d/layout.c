@@ -34,11 +34,14 @@ static void layout_cases(void) {
          IDWriteTextLayout_GetMaxWidth(l), IDWriteTextLayout_GetMaxHeight(l));
   IDWriteTextFormat_Release(fmt);
   text[5] = 'x';
-#define LAYOUT_SET(method, ...)                                                        \
-  printf("IDWriteTextLayout_" #method " %08x\n",                                       \
-         (unsigned)IDWriteTextLayout_##method(l, __VA_ARGS__))
-  LAYOUT_SET(SetMaxWidth, 140);
-  LAYOUT_SET(SetMaxHeight, 80);
+  printf("IDWriteTextLayout_"
+         "SetMaxWidth"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetMaxWidth(l, 140));
+  printf("IDWriteTextLayout_"
+         "SetMaxHeight"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetMaxHeight(l, 80));
   printf("IDWriteTextLayout_GetMaxWidth %.0f\n", IDWriteTextLayout_GetMaxWidth(l));
   printf("IDWriteTextLayout_GetMaxHeight %.0f\n", IDWriteTextLayout_GetMaxHeight(l));
   if (FAILED(IDWriteTextLayout_SetLineSpacing(l, DWRITE_LINE_SPACING_METHOD_UNIFORM, 24,
@@ -91,7 +94,10 @@ static void layout_cases(void) {
   }
 #endif
   DWRITE_TEXT_RANGE r = {1, 4}, sub = {2, 2}, got = {0};
-  LAYOUT_SET(SetFontSize, 22, r);
+  printf("IDWriteTextLayout_"
+         "SetFontSize"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetFontSize(l, 22, r));
   if (FAILED(IDWriteTextLayout_SetFontSize(l, 26, sub))) {
     abort();
   }
@@ -103,35 +109,106 @@ static void layout_cases(void) {
            (unsigned)got.length);
   }
   puts("");
-#define LAYOUT_PAIR(name, type, value)                                                 \
-  {                                                                                    \
-    type result = 0;                                                                   \
-    LAYOUT_SET(Set##name, value, r);                                                   \
-    hr = IDWriteTextLayout_Get##name(l, 1, &result, &got);                             \
-    printf("IDWriteTextLayout_Get" #name " %d %d %u %u\n", (int)hr, (int)result,       \
-           (unsigned)got.startPosition, (unsigned)got.length);                         \
+  {
+    DWRITE_FONT_WEIGHT result = 0;
+    printf("IDWriteTextLayout_"
+           "SetFontWeight"
+           " %08x\n",
+           (unsigned)IDWriteTextLayout_SetFontWeight(l, DWRITE_FONT_WEIGHT_BOLD, r));
+    hr = IDWriteTextLayout_GetFontWeight(l, 1, &result, &got);
+    printf("IDWriteTextLayout_Get"
+           "FontWeight"
+           " %d %d %u %u\n",
+           (int)hr, (int)result, (unsigned)got.startPosition, (unsigned)got.length);
   }
-  LAYOUT_PAIR(FontWeight, DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_BOLD)
-  LAYOUT_PAIR(FontStyle, DWRITE_FONT_STYLE, DWRITE_FONT_STYLE_ITALIC)
-  LAYOUT_PAIR(FontStretch, DWRITE_FONT_STRETCH, DWRITE_FONT_STRETCH_EXPANDED)
-  LAYOUT_PAIR(Underline, BOOL, TRUE)
-  LAYOUT_PAIR(Strikethrough, BOOL, TRUE)
+  {
+    DWRITE_FONT_STYLE result = 0;
+    printf("IDWriteTextLayout_"
+           "SetFontStyle"
+           " %08x\n",
+           (unsigned)IDWriteTextLayout_SetFontStyle(l, DWRITE_FONT_STYLE_ITALIC, r));
+    hr = IDWriteTextLayout_GetFontStyle(l, 1, &result, &got);
+    printf("IDWriteTextLayout_Get"
+           "FontStyle"
+           " %d %d %u %u\n",
+           (int)hr, (int)result, (unsigned)got.startPosition, (unsigned)got.length);
+  }
+  {
+    DWRITE_FONT_STRETCH result = 0;
+    printf(
+        "IDWriteTextLayout_"
+        "SetFontStretch"
+        " %08x\n",
+        (unsigned)IDWriteTextLayout_SetFontStretch(l, DWRITE_FONT_STRETCH_EXPANDED, r));
+    hr = IDWriteTextLayout_GetFontStretch(l, 1, &result, &got);
+    printf("IDWriteTextLayout_Get"
+           "FontStretch"
+           " %d %d %u %u\n",
+           (int)hr, (int)result, (unsigned)got.startPosition, (unsigned)got.length);
+  }
+  {
+    BOOL result = 0;
+    printf("IDWriteTextLayout_"
+           "SetUnderline"
+           " %08x\n",
+           (unsigned)IDWriteTextLayout_SetUnderline(l, TRUE, r));
+    hr = IDWriteTextLayout_GetUnderline(l, 1, &result, &got);
+    printf("IDWriteTextLayout_Get"
+           "Underline"
+           " %d %d %u %u\n",
+           (int)hr, (int)result, (unsigned)got.startPosition, (unsigned)got.length);
+  }
+  {
+    BOOL result = 0;
+    printf("IDWriteTextLayout_"
+           "SetStrikethrough"
+           " %08x\n",
+           (unsigned)IDWriteTextLayout_SetStrikethrough(l, TRUE, r));
+    hr = IDWriteTextLayout_GetStrikethrough(l, 1, &result, &got);
+    printf("IDWriteTextLayout_Get"
+           "Strikethrough"
+           " %d %d %u %u\n",
+           (int)hr, (int)result, (unsigned)got.startPosition, (unsigned)got.length);
+  }
   WCHAR name[] = {'T', 'e', 's', 't', 0}, lang[] = {'f', 'r', 0}, buf[16] = {0};
-#define LAYOUT_NAME(prop, input)                                                       \
-  LAYOUT_SET(Set##prop, input, r);                                                     \
-  input[0] = 'X';                                                                      \
-  hr = IDWriteTextLayout_Get##prop##Length(l, 1, &n, NULL);                            \
-  printf("IDWriteTextLayout_Get" #prop "Length %d %u\n", (int)hr, (unsigned)n);        \
-  hr = IDWriteTextLayout_Get##prop(l, 1, buf, 16, NULL);                               \
-  printf("IDWriteTextLayout_Get" #prop " %d %u %u\n", (int)hr, (unsigned)buf[0],       \
-         (unsigned)buf[1]);
-  LAYOUT_NAME(FontFamilyName, name)
-  LAYOUT_NAME(LocaleName, lang)
+  printf("IDWriteTextLayout_"
+         "SetFontFamilyName"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetFontFamilyName(l, name, r));
+  name[0] = 'X';
+  hr = IDWriteTextLayout_GetFontFamilyNameLength(l, 1, &n, NULL);
+  printf("IDWriteTextLayout_Get"
+         "FontFamilyName"
+         "Length %d %u\n",
+         (int)hr, (unsigned)n);
+  hr = IDWriteTextLayout_GetFontFamilyName(l, 1, buf, 16, NULL);
+  printf("IDWriteTextLayout_Get"
+         "FontFamilyName"
+         " %d %u %u\n",
+         (int)hr, (unsigned)buf[0], (unsigned)buf[1]);
+  printf("IDWriteTextLayout_"
+         "SetLocaleName"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetLocaleName(l, lang, r));
+  lang[0] = 'X';
+  hr = IDWriteTextLayout_GetLocaleNameLength(l, 1, &n, NULL);
+  printf("IDWriteTextLayout_Get"
+         "LocaleName"
+         "Length %d %u\n",
+         (int)hr, (unsigned)n);
+  hr = IDWriteTextLayout_GetLocaleName(l, 1, buf, 16, NULL);
+  printf("IDWriteTextLayout_Get"
+         "LocaleName"
+         " %d %u %u\n",
+         (int)hr, (unsigned)buf[0], (unsigned)buf[1]);
   IDWriteTypography *ty = NULL, *read = NULL;
   if (FAILED(IDWriteFactory_CreateTypography(factory, &ty))) {
     abort();
   }
-  LAYOUT_SET(SetTypography, ty, r);
+  printf("IDWriteTextLayout_"
+         "SetTypography"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetTypography(l, ty, r));
   IDWriteTypography_Release(ty);
   hr = IDWriteTextLayout_GetTypography(l, 2, &read, NULL);
   printf("IDWriteTextLayout_GetTypography %d %d\n", (int)hr, read == ty);
@@ -139,7 +216,10 @@ static void layout_cases(void) {
     IDWriteTypography_Release(read);
   }
   IUnknown *effect = NULL;
-  LAYOUT_SET(SetDrawingEffect, (IUnknown *)factory, r);
+  printf("IDWriteTextLayout_"
+         "SetDrawingEffect"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetDrawingEffect(l, (IUnknown *)factory, r));
   hr = IDWriteTextLayout_GetDrawingEffect(l, 2, &effect, NULL);
   printf("IDWriteTextLayout_GetDrawingEffect %d %d\n", (int)hr,
          effect == (IUnknown *)factory);
@@ -147,12 +227,12 @@ static void layout_cases(void) {
     IUnknown_Release(effect);
   }
   IDWriteInlineObject *obj = NULL;
-  LAYOUT_SET(SetInlineObject, NULL, r);
+  printf("IDWriteTextLayout_"
+         "SetInlineObject"
+         " %08x\n",
+         (unsigned)IDWriteTextLayout_SetInlineObject(l, NULL, r));
   hr = IDWriteTextLayout_GetInlineObject(l, 2, &obj, NULL);
   printf("IDWriteTextLayout_GetInlineObject %d %d\n", (int)hr, obj == NULL);
-#undef LAYOUT_PAIR
-#undef LAYOUT_NAME
-#undef LAYOUT_SET
   IDWriteTextLayout_Release(l);
   IDWriteFactory_Release(factory);
 }

@@ -54,3 +54,17 @@ report includes source and binary hashes, host information and revisions.
 To update the site, review the report, replace `site/assets/cui-benchmarks.json`
 and pin its harness and module revisions in `site/benchmarks.html`. Follow the
 [site checks](../../../site/README.md#checks) and open `/benchmarks?compare=cui`.
+
+## Text selection conversion
+
+From the SDK root, time the UTF-16 to UTF-8 offset calculation alone. Each
+batch maps 256 different positions near the end of a 64 KiB ASCII textarea
+with 80-byte lines. Both paths receive the same known length and check the
+result against the arithmetic sum. Nine batches alternate order. This excludes
+widget layout, text shaping, rendering and event delivery.
+
+```sh
+exe=$(mktemp "$TMPDIR/cui-selection-XXXXXX")
+cc -O2 -std=gnu99 -ffunction-sections -fdata-sections -Wl,--gc-sections -Imodules/cui tests/benchmarks/cui/selection.c modules/cui/upstream/src/cui_core.c -lm -o "$exe" && "$exe"
+rm -f "$exe"
+```

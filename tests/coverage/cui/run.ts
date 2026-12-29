@@ -250,6 +250,38 @@ function cases(page: Page) {
       }
     ],
     [
+      "slider",
+      "assistive-edit-before-key-step",
+      async () => {
+        await gain.focus();
+        await gain.evaluate((node: HTMLInputElement) => {
+          node.value = "70";
+          node.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        // The browser owns arrow stepping on semantic range inputs.
+        await page.keyboard.press("ArrowRight");
+        await ready("Samples 3 at 71");
+        assert.equal(await gain.inputValue(), "71");
+        const { x, y, width, height } = await bounds(gain);
+        // The fill should cross the midpoint and stop before the right end.
+        await page.waitForFunction(
+          ([box, read]) => {
+            const [x, y, w, h] = box;
+            const pixel = new Function(`return ${read}`)();
+            const brightness = (fraction: number) => {
+              const [r, g, b] = pixel([x + w * fraction, y + h / 2, 1, 1]);
+              return (r + g + b) / 3;
+            };
+            return (
+              Math.abs(brightness(0.1) - brightness(0.6)) < 10 &&
+              brightness(0.6) + 40 < brightness(0.9)
+            );
+          },
+          [[x, y, width, height], painted.toString()] as const
+        );
+      }
+    ],
+    [
       "dialog",
       "modal-action-and-return-focus",
       async () => {
@@ -335,6 +367,34 @@ export async function cui(
       .filter((id) => !id.startsWith("upstream/"))
       .sort()
   );
+  const native = execFileSync("python3", ["tests/coverage/cui/native.py"], {
+    cwd: root,
+    env,
+    timeout: 120000,
+    encoding: "utf8"
+  });
+  const features = new Set(reference.features.map(({ id }) => id));
+  const results: {
+    feature: string;
+    id: string;
+    status: "pass" | "fail";
+    backends: Record<string, string>;
+    detail?: string;
+  }[] = [];
+  for (const line of native.trim().split("\n")) {
+    const [group, ...names] = line.split(/\s+/);
+    assert.ok(names.length);
+    for (const name of names) {
+      const feature = `upstream/${name}`;
+      assert.ok(features.has(feature), feature);
+      results.push({
+        feature,
+        id: `${group}-${name}`,
+        status: "pass",
+        backends: { native: "pass" }
+      });
+    }
+  }
   const dir = fs.mkdtempSync(path.join(scratch, "cui-"));
   execFileSync(
     path.join(root, "ziran"),
@@ -348,14 +408,21 @@ export async function cui(
     ],
     { cwd: root, env, timeout: 180000 }
   );
-  const browser = await chromium.launch({
-    executablePath:
-      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    env,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
-  });
-  const results = [];
+  // Chromium's singleton socket must fit a Unix socket path even when
+  // the managed scratch directory has a long absolute name.
+  const fd =
+    process.platform === "linux" && Buffer.byteLength(env.TMPDIR ?? "") > 55
+      ? fs.openSync(dir, "r")
+      : undefined;
+  let browser;
   try {
+    browser = await chromium.launch({
+      executablePath:
+        env.CHROMIUM ??
+        execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+      env: fd === undefined ? env : { ...env, TMPDIR: `/proc/${process.pid}/fd/${fd}` },
+      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    });
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
     const errors: string[] = [];
@@ -395,7 +462,13 @@ export async function cui(
       }
     }
   } finally {
-    await browser.close();
+    try {
+      await browser?.close();
+    } finally {
+      if (fd !== undefined) {
+        fs.closeSync(fd);
+      }
+    }
   }
   return results;
 }

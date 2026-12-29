@@ -11,6 +11,78 @@ Both sizes use the same saved ZX image. Times below are fresh-process wall
 milliseconds, including startup and excluding compilation. The harness reverses
 run order each round and discards one warmup per runtime and size.
 
+## Direct generator steps
+
+Before this change, 1,024 round trips made 1,030 calls to the Python awaitable
+adapter. Even a send that yielded immediately started a task. The second
+consumer, `async_stream.py`, also entered the generator request handler 1,026
+times and installed a loop exception handler for each item and the final read.
+
+Compiler `328ad3a` lets the consumer read a Python generator's private step
+when it recognizes the original method. A yielded awaitable stays a value.
+An actual wait inside the generator still suspends the caller. `async for`
+checks the end flag on normal exhaustion. An unexpected `StopAsyncIteration`
+inside the generator still raises `RuntimeError`. Stored requests, `athrow`,
+custom methods and tracked coroutines retain their existing await protocol.
+
+### Paired medians in milliseconds
+
+Each size alternated CPython 3.13.5, the saved image from the preceding
+milestone and the new image with the reverse order. The same ZX runner ran
+both images. Every process matched isolated CPython stdout with empty stderr.
+The medians use seven rounds after one warmup.
+
+| Consumer | Items | CPython | Previous ZX | New ZX | ZX time reduction | New ZX / CPython |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Send and throw | 1,024 | 36.710 | 13.573 | 12.830 | 5.5% | 0.35× |
+| Send and throw | 16,384 | 38.346 | 60.190 | 52.677 | 12.5% | 1.37× |
+| Async for | 1,024 | 38.425 | 11.740 | 9.961 | 15.2% | 0.26× |
+| Async for | 16,384 | 33.939 | 64.418 | 40.551 | 37.1% | 1.19× |
+
+The standard two-runtime harness independently rebuilt the same images.
+For send and throw, ZX and CPython medians were 11.134 and 35.267 ms at
+1,024 items, then 54.256 and 35.525 ms at 16,384. For `async_stream` they
+were 9.892 and 34.889 ms, then 42.360 and 36.701 ms. Scheduling varied
+between runs. Both large workloads still took longer on ZX.
+
+Separate module profiles at 1,024 items counted 36 awaitable adapter calls
+for each consumer. The stream entered the request handler once to acquire
+its iterator. Both consumers still pay for generator state transitions,
+the generator's own exception handler and Python arithmetic on each item.
+The 16,384-item execution profiles recorded only interpreted entries.
+
+| Consumer | Interpreted entries before | After | Objects allocated before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Send and throw | 266,040 | 234,804 | 209,439 | 192,532 |
+| Async for | 305,179 | 174,097 | 351,360 | 171,092 |
+
+<details>
+<summary>Paired samples and image identifiers</summary>
+
+| Consumer | Items | Runtime | Seven samples (ms) |
+| --- | ---: | --- | --- |
+| Send and throw | 1,024 | CPython | 32.885, 32.502, 32.507, 36.710, 41.469, 38.438, 62.541 |
+| Send and throw | 1,024 | Previous ZX | 11.044, 10.906, 11.180, 14.540, 15.058, 13.573, 13.968 |
+| Send and throw | 1,024 | New ZX | 11.842, 11.650, 11.196, 14.056, 16.564, 14.407, 12.830 |
+| Send and throw | 16,384 | CPython | 38.346, 42.052, 34.957, 37.743, 34.187, 46.076, 44.920 |
+| Send and throw | 16,384 | Previous ZX | 63.237, 62.260, 90.984, 60.190, 57.025, 58.924, 57.572 |
+| Send and throw | 16,384 | New ZX | 63.501, 50.959, 52.745, 49.762, 52.677, 54.513, 50.593 |
+| Async for | 1,024 | CPython | 36.698, 38.425, 33.089, 35.692, 46.431, 42.777, 42.613 |
+| Async for | 1,024 | Previous ZX | 11.740, 13.241, 11.486, 12.927, 11.535, 15.565, 11.607 |
+| Async for | 1,024 | New ZX | 9.961, 9.304, 9.820, 9.696, 10.403, 10.788, 10.363 |
+| Async for | 16,384 | CPython | 36.592, 35.488, 33.450, 32.643, 32.805, 33.939, 40.548 |
+| Async for | 16,384 | Previous ZX | 65.335, 68.219, 64.227, 62.424, 61.850, 66.642, 64.418 |
+| Async for | 16,384 | New ZX | 40.454, 40.551, 41.055, 39.556, 38.667, 42.309, 41.377 |
+
+Runner SHA-256 was `1e358e76116b5ec9428cfc5beb3e4536f4781e7ea16e354d80f417ab63ef6d28`.
+
+| Consumer | Previous image SHA-256 | New image SHA-256 |
+| --- | --- | --- |
+| Send and throw | `e7e640d45adb534f5e9736e87a81cfc19e4580c34a9c4fe357b054fbbac4d6ff` | `5f12db440cb9749d635701987b40fa02313c567d45d32d4a3fd7b38003a2731d` |
+| Async for | `c338e586708f3e81278fd81545d2e7f7108ac4212dee27be14834fe258210a43` | `896249788b1f0eec6c445659d60c9cb60f024acb70f10f1011f3bffae3d39070` |
+
+</details>
+
 ## One task per request
 
 The initial profile counted 16,386 entries into each of two resume functions

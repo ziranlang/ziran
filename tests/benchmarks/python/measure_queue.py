@@ -31,7 +31,8 @@ def measure(case='queue_fifo'):
         image = Path(scratch) / (case + '.zx')
         inputs = (source, ADAPTERS[case], RUNNER)
         if case in ('async_generator', 'async_stream'):
-            inputs += (ROOT / 'src/compiler/frontends/python/module_support.h',
+            inputs += (ROOT / 'src/compiler/frontends/python/parser.c',
+                       ROOT / 'src/compiler/frontends/python/module_support.h',
                        ROOT / 'src/compiler/frontends/typescript/parse_generator.h',
                        ROOT / 'modules/python/py_coroutine.h')
         hashes = {file.name: digest(file) for file in inputs}

@@ -99,6 +99,29 @@ static void widgets(const PdfPage *page) {
 }
 
 #ifndef BEFORE_COLLECTION
+static void collection_cells(const PdfCollectionCell *cells, size_t count) {
+  putchar('[');
+  for (size_t j = 0; j < count; j++) {
+    const PdfCollectionCell *cell = cells + j;
+    printf("%s{\"value\":", j ? "," : "");
+    if (cell->numeric) {
+      printf("%.17g", cell->number);
+    } else if (cell->text) {
+      quoted(cell->text);
+    } else {
+      fputs("null", stdout);
+    }
+    fputs(",\"prefix\":", stdout);
+    if (cell->prefix) {
+      quoted(cell->prefix);
+    } else {
+      fputs("null", stdout);
+    }
+    putchar('}');
+  }
+  putchar(']');
+}
+
 static void collection(const PdfCollection *c) {
   printf(
       "\"collection\":{\"view\":\"%s\",\"initialFile\":%d,\"complete\":%d,\"fields\":[",
@@ -115,27 +138,41 @@ static void collection(const PdfCollection *c) {
   }
   fputs("],\"rows\":[", stdout);
   for (size_t i = 0; i < c->rows; i++) {
-    printf("%s[", i ? "," : "");
-    for (size_t j = 0; j < c->columns; j++) {
-      const PdfCollectionCell *cell = c->cells + i * c->columns + j;
-      printf("%s{\"value\":", j ? "," : "");
-      if (cell->numeric) {
-        printf("%.17g", cell->number);
-      } else if (cell->text) {
-        quoted(cell->text);
-      } else {
-        fputs("null", stdout);
-      }
-      fputs(",\"prefix\":", stdout);
-      if (cell->prefix) {
-        quoted(cell->prefix);
-      } else {
-        fputs("null", stdout);
-      }
-      putchar('}');
+    if (i) {
+      putchar(',');
     }
-    putchar(']');
+    collection_cells(c->columns ? c->cells + i * c->columns : NULL, c->columns);
   }
+#ifndef BEFORE_FOLDERS
+  printf("],\"position\":%.17g,\"direction\":", c->position);
+  quoted(c->direction);
+  fputs(",\"colors\":[", stdout);
+  for (int i = 0; i < 5; i++) {
+    if (i) {
+      putchar(',');
+    }
+    quoted(c->colors[i]);
+  }
+  fputs("],\"rowFolders\":[", stdout);
+  for (size_t i = 0; i < c->rows; i++) {
+    printf("%s%d", i ? "," : "", c->row_folders ? c->row_folders[i] : -1);
+  }
+  fputs("],\"folders\":[", stdout);
+  for (size_t i = 0; i < c->folder_count; i++) {
+    const PdfCollectionFolder *f = c->folders + i;
+    printf("%s{\"id\":%d,\"parent\":%d,\"name\":", i ? "," : "", f->id, f->parent);
+    quoted(f->name);
+    fputs(",\"description\":", stdout);
+    quoted(f->description);
+    fputs(",\"created\":", stdout);
+    quoted(f->created);
+    fputs(",\"modified\":", stdout);
+    quoted(f->modified);
+    fputs(",\"cells\":", stdout);
+    collection_cells(f->cells, c->columns);
+    putchar('}');
+  }
+#endif
   fputs("]},", stdout);
 }
 #endif

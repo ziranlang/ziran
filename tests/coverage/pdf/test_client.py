@@ -72,10 +72,12 @@ def main():
                       b'<< /Type /Bead /T 33 0 R /P 4 0 R /R [1 2 11 12] /N 35 0 R /V 35 0 R >>',
                       b'<< /P 3 0 R /R [4 5 20 30] /N 34 0 R /V 34 0 R >>'])
         notes.append(b'<< /Author (Ana) /CreationDate (D:20240229) /AAPL:Keywords [(one) (two)] /Trapped /False >>')
-        catalog = ('/Collection << /View /T /D (review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
+        notes.append(b'<< /Type /Folder /ID 0 /Name (Root) /CI << /Rank 7 >> >>')
+        catalog = ('/Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
+                   '/View /T /D (<0>review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
                    '/Sort << /S /Rank /A false >> >> /Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
                    '/ViewerPreferences << /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
-                   '/HideToolbar true /FitWindow true /DisplayDocTitle true >> /Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+                   '/HideToolbar true /FitWindow true /DisplayDocTitle true >> /Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(<0>review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
@@ -146,7 +148,7 @@ def main():
         assert first['labelComplete'] and second['labelComplete']
         assert [first['label'], second['label']] == ['iv', 'A-1']
         assert first['filesComplete'] and second['filesComplete']
-        entry = dict(source='nameTree', annotation=-1, key='review', objectNumber=12, generation=0,
+        entry = dict(source='nameTree', annotation=-1, key='<0>review', objectNumber=12, generation=0,
                      filename='Cafe.txt', unicodeName='Café.txt', description='Notes', relationship='Data',
                      fileSystem='', streamNumber=13, streamGeneration=0, mime='text/plain', size=5,
                      encodedLength=5, decodedLength=-1, volatile=False, created='', modified='D:20240102030405Z',
@@ -163,7 +165,10 @@ def main():
                     dict(objectNumber=34, generation=0, page=0, pageOrder=order, rect=[1, 2, 11, 12]),
                     dict(objectNumber=35, generation=0, page=1, pageOrder=-1, rect=[4, 5, 20, 30])])]
         for current, side, other in [(first, 'right', 1), (second, 'left', 0)]:
-            assert current['collection'] == dict(view='T', initialFile=0, complete=True,
+            assert current['collection'] == dict(view='T', initialFile=0, complete=True, splitDirection='V',
+                splitPosition=35, rowFolders=[0], colors=dict(background=None, cardBackground=None,
+                cardBorder='#ff8000', primaryText=None, secondaryText=None), folders=[dict(id=0, parent=-1,
+                name='Root', description=None, created=None, modified=None, cells=[dict(value=7, prefix=None)])],
                 fields=[dict(key='Rank', label='Rank', subtype='N', visible=True, editable=True, sortRank=0, ascending=False)],
                 rows=[[dict(value=2.5, prefix='no.')]])
             assert current['metadata'] == dict(title=None, author='Ana', subject=None, keywords=None,

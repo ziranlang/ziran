@@ -32,8 +32,19 @@ ITEM = ('/CI << /Type /CollectionItem /Tag (Proof) /Cost << /Type /CollectionSub
         '/When (D:20240229) >>')
 
 
+def dense_portfolio(document, columns):
+    schema = ' '.join(f'/key{i} << /Subtype /N /N (Column {i}) /O {i} >>' for i in range(columns))
+    names = ' '.join(f'(file{row:03}) {9+row} 0 R' for row in range(256))
+    extra = [stream('/Type /EmbeddedFile /Params << /Size 5 >>', 'hello')]
+    for row in range(256):
+        values = ' '.join(f'/key{i} {row*100+i}' for i in reversed(range(columns)))
+        extra.append(f'<< /Type /Filespec /F (file{row:03}) /EF << /F 8 0 R >> /CI << {values} >> >>'.encode())
+    catalog = f'/Names << /EmbeddedFiles << /Names [{names}] >> >> /Collection << /Schema << {schema} >> >>'
+    return document('1 0 0 rg 0 0 60 120 re f', catalog=catalog, extra=extra, media='0 0 120 120')
+
+
 def portfolio(document, schema=SCHEMA, sort=SORT, item=ITEM, settings='/Type /Collection /D (B) /View /T',
-              names='(A) 8 0 R (B) 10 0 R', ref='12 0 R'):
+              names='(A) 8 0 R (B) 10 0 R', ref='12 0 R', folders=()):
     catalog = f'/Version /2.0 /Names << /EmbeddedFiles << /Names [{names}] >> >> /AF [8 0 R]'
     if ref:
         catalog += ' /Collection '+ref
@@ -41,8 +52,87 @@ def portfolio(document, schema=SCHEMA, sort=SORT, item=ITEM, settings='/Type /Co
     extra = [f'<< {SPEC} {item} >>'.encode(), stream(EMBEDDED, 'hello'),
              b'<< /Type /Filespec /F (data.csv) /EF << /F 11 0 R >> /CI << /Cost 2 /Tag (Table) >> >>',
              stream('/Type /EmbeddedFile /Params << /Size 3 >>', 'a,b'),
-             f'<< {settings} {declaration} {sort} >>'.encode(), f'<< {schema} >>'.encode()]
+             f'<< {settings} {declaration} {sort} >>'.encode(), f'<< {schema} >>'.encode(), *folders]
     return document('10 10 20 20 re f', catalog=catalog, extra=extra)
+
+
+FOLDERS = [b'<< /Type /Folder /ID 0 /Name (Root) /Child 15 0 R >>',
+           b'<< /ID 8 /Name (Reports) /Parent 14 0 R /Child 16 0 R /Next 17 0 R /Desc (Annual) '
+           b'/CreationDate (D:20240229) /ModDate (D:20250301083000Z) /CI << /Cost 5 /Tag (Draft) >> >>',
+           b'<< /ID 21 /Name <FEFF004100F1> /Parent 15 0 R >>',
+           b'<< /ID 4 /Name (Notes) /Parent 14 0 R >>']
+FOLDER_NAMES = '(<21>same.txt) 8 0 R (<4>same.txt) 10 0 R'
+COLORS = ['Background', 'CardBackground', 'CardBorder', 'PrimaryText', 'SecondaryText']
+LAYOUT = ('/Folders 14 0 R /D (<4>same.txt) /Split << /Type /CollectionSplit /Direction /H /Position 37.5 >> '
+          '/Colors << /Type /CollectionColors /Background [1 1 1] /CardBackground [.5 .25 0] '
+          '/CardBorder [1 0 0] /PrimaryText [0 0 0] /SecondaryText [0 0 1] >>')
+
+
+def compare_folders(document, read, check):
+    def inspect(settings=LAYOUT, folders=FOLDERS, names=FOLDER_NAMES):
+        meta, pixel = read(portfolio(document, settings=settings, folders=folders, names=names), files=True)
+        assert meta['complete'] and len(meta['files']) == 3 and pixel(20, 20) == '000000'
+        return meta['collection']
+
+    def change(i, old, new):
+        folders = FOLDERS.copy()
+        assert old in folders[i]
+        folders[i] = folders[i].replace(old, new)
+        return inspect(folders=folders)
+
+    c = inspect()
+    assert c['complete'] and c['initialFile'] == 1
+    check('Collection/Folders', [inspect('')['rowFolders'], c['rowFolders'], inspect('/Folders 14 1 R')['complete']],
+          [[-1, -1], [2, 3], 0])
+    check('CollectionFolder/Type', [change(0, b'/Type /Folder', t)['complete'] for t in
+          (b'', b'/Type /Folder', b'/Type /Page')], [1, 1, 0])
+    check('CollectionFolder/ID', [change(2, b'/ID 21', v)['rowFolders'][0] for v in
+          (b'/ID 21', b'/ID 22', b'/ID 8')], [2, -1, -1])
+    check('CollectionFolder/Name', [f['name'] for f in c['folders']], ['Root', 'Reports', 'Añ', 'Notes'])
+    check('CollectionFolder/Parent', [f['parent'] for f in c['folders']], [-1, 0, 1, 0])
+    check('CollectionFolder/Child', [[f['id'] for f in change(1, b'/Child 16 0 R', v)['folders']]
+          for v in (b'', b'/Child 16 0 R')], [[0, 8, 4], [0, 8, 21, 4]])
+    check('CollectionFolder/Next', [change(1, b'/Next 17 0 R', v)['rowFolders'] for v in
+          (b'', b'/Next 17 0 R')], [[2, -1], [2, 3]])
+    check('CollectionFolder/CI', [v['value'] for v in c['folders'][1]['cells']], ['Reports', 5, 'Draft'])
+    for key, field, value in [('Desc', 'description', 'Annual'), ('CreationDate', 'created', '2024-02-29T00:00:00'),
+                              ('ModDate', 'modified', '2025-03-01T08:30:00Z')]:
+        check('CollectionFolder/'+key, [c['folders'][i][field] for i in (0, 1)], ['', value])
+    for i, old, new in [(2, b'15 0 R', b'14 0 R'), (1, b'17 0 R', b'15 0 R'), (1, b'16 0 R', b'14 0 R'),
+                        (1, b'20240229', b'20230229'), (3, b'/ID 4', b'/ID 0'), (0, b'15 0 R', b'15 1 R')]:
+        assert not change(i, old, new)['complete']
+    for tag in ['<222222222222>', '<21', '<>', '<-1>', '<72>']:
+        bad = inspect(names=FOLDER_NAMES.replace('<21>', tag))
+        assert not bad['complete'] and bad['rowFolders'] == [-1, 3]
+    blank = inspect('')
+    check('Collection/Colors', [blank['colors'], c['colors']], [['']*5, ['#ffffff', '#804000', '#ff0000', '#000000', '#0000ff']])
+    for i, key in enumerate(COLORS):
+        check('CollectionColors/'+key, [inspect(f'/Colors << /{key} [{v}] >>')['colors'][i]
+              for v in ('0 1 0', '.5 0 1')], ['#00ff00', '#8000ff'])
+    for key in ('CollectionSplit', 'CollectionColors'):
+        check(key+'/Type', [inspect(LAYOUT.replace('/Type /'+key, t))['complete'] for t in
+              ('', '/Type /'+key, '/Type /Page')], [1, 1, 0])
+    check('Collection/Split', [(v['direction'], v['position']) for v in (blank, c)], [('', -1), ('H', 37.5)])
+    check('CollectionSplit/Direction', [(v['direction'], v['position']) for v in
+          (inspect(LAYOUT.replace('/H ', '/'+d+' ')) for d in ('H', 'V', 'N'))], [('H', 37.5), ('V', 37.5), ('N', -1)])
+    check('CollectionSplit/Position', [(v['complete'], v['position']) for v in
+          (inspect(LAYOUT.replace('37.5', n)) for n in ('0', '100', '101', '-1'))], [(1, 0), (1, 100), (0, -1), (0, -1)])
+    for bad in ('[0]', '[1 0 0 1]', '[1 0 2]', '[0 /X 1]'):
+        assert not inspect('/Colors << /CardBorder '+bad+' >>')['complete']
+    for count, nested, limit in [(32, True, 32), (33, True, 32), (256, False, 256), (257, False, 256)]:
+        nodes = []
+        for n in range(count):
+            parent = f'/Parent {13+n if nested else 14} 0 R' if n else ''
+            edge = 'Child' if nested or n == 0 else 'Next'
+            link = f'/{edge} {15+n} 0 R' if n+1 < count else ''
+            nodes.append(f'<< /ID {n} /Name (n{n}) {parent} {link} >>'.encode())
+        result = inspect('/Folders 14 0 R', nodes, '(<0>a) 8 0 R (<1>b) 10 0 R')
+        assert result['complete'] == (count <= limit) and len(result['folders']) == limit
+    # Exercise row indexing with missing values, escaped duplicate keys and a stale reference.
+    schema = ' '.join(f'/k{i} << /Subtype /N /N (n) >>' for i in range(12))
+    item = '/CI << /k1 4 /k#31 8 /k5 9 1 R /k11 42 >>'
+    indexed = read(portfolio(document, schema=schema, sort='', item=item), files=True)[0]['collection']
+    assert not indexed['complete'] and [x['value'] for x in indexed['rows'][0]] == [None, 4]+[None]*9+[42]
 
 
 def reference_portfolio(document, probe):
@@ -51,7 +141,7 @@ def reference_portfolio(document, probe):
     import pymupdf
     from pypdf import PdfReader
 
-    data = portfolio(document)
+    data = portfolio(document, settings=LAYOUT+' /View /T', folders=FOLDERS, names=FOLDER_NAMES)
     _, note, pixels = subprocess.check_output([probe, '--files', '120'], input=data).split(b'\n', 2)
     actual = json.loads(note)
     c = actual['collection']
@@ -60,6 +150,25 @@ def reference_portfolio(document, probe):
     names = root['/Names']['/EmbeddedFiles']['/Names']
     assert c['complete'] and c['view'] == declaration['/View'][1:]
     assert c['initialFile'] == names[::2].index(declaration['/D'])
+    split = declaration['/Split']
+    assert (c['direction'], c['position']) == (split['/Direction'][1:], split['/Position'])
+    colors = declaration['/Colors']
+    assert c['colors'] == ['#'+''.join(f'{int(float(x)*255+.5):02x}' for x in colors['/'+k]) for k in COLORS]
+    folders = []
+
+    def visit(node, parent):
+        while node is not None:
+            index = len(folders)
+            folders.append((node['/ID'], node['/Name'], parent))
+            if '/Child' in node:
+                visit(node['/Child'], index)
+            node = node['/Next'] if '/Next' in node else None
+
+    visit(declaration['/Folders'], -1)
+    assert [(f['id'], f['name'], f['parent']) for f in c['folders']] == folders
+    ids = [f[0] for f in folders]
+    assert c['rowFolders'] == [ids.index(int(name[1:name.index('>')])) for name in names[::2]]
+    assert c['folders'][1]['cells'][1]['value'] == declaration['/Folders']['/Child']['/CI']['/Cost']
     schema = declaration['/Schema']
     keys = sorted((k for k in schema if k != '/Type'), key=lambda k: schema[k].get('/O', 999))
     assert [f['key'] for f in c['fields']] == [k[1:] for k in keys]
@@ -80,7 +189,18 @@ def reference_portfolio(document, probe):
     with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
         assert pdf.embfile_names() == names[::2]
         assert pixels == pdf[0].get_pixmap().samples
-    print('pypdf matched portfolio columns, sort priorities, initial file and typed rows. MuPDF matched files and raster.')
+    print('pypdf matched folder links, colors, split, columns and typed rows. MuPDF matched files and raster.')
+    data = dense_portfolio(document, 64)
+    _, note, pixels = subprocess.check_output([probe, '--files', '120'], input=data).split(b'\n', 2)
+    dense = json.loads(note)['collection']
+    names = PdfReader(BytesIO(data)).trailer['/Root']['/Names']['/EmbeddedFiles']['/Names']
+    assert dense['complete'] and len(dense['rows']) == 256 and len(dense['fields']) == 64
+    for row, ref in zip(dense['rows'], names[1::2], strict=True):
+        item = ref.get_object()['/CI']
+        assert [v['value'] for v in row] == [item[f'/key{n}'] for n in range(64)]
+    with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+        assert pixels == pdf[0].get_pixmap().samples
+    print('pypdf matched all 16,384 indexed cells and MuPDF matched all 14,400 pixels.')
 
 
 def compare_portfolio(document, read, check):
@@ -148,6 +268,7 @@ def compare_portfolio(document, read, check):
 
 def compare_files(document, read, check):
     compare_portfolio(document, read, check)
+    compare_folders(document, read, check)
     form = '/Type /XObject /Subtype /Form /BBox [0 0 1 1] '
     image = '/Type /XObject /Subtype /Image /Width 1 /Height 1 '
     gray = image+'/BitsPerComponent 8 /ColorSpace /DeviceGray '

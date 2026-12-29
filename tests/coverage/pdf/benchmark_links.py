@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from run import HERE, MODULE, document
 from test_links import linked_index
+from test_files import dense_portfolio
 
 
 def build(binary, revision=None, timer=HERE/'benchmark.c'):
@@ -30,6 +31,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         files = subprocess.check_output([*args, 'show', revision+':files.h'])
         reader = reader.replace(b'#include "files.h"', files)
         timer_body = timer.read_bytes()
+        if b'PdfCollectionFolder' not in header:
+            timer_body = b'#define BEFORE_FOLDERS 1\n' + timer_body
         if b'PdfCollection' not in header:
             timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
         if b'PdfMetadata' not in header:
@@ -70,18 +73,27 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compare')
+    parser.add_argument('--portfolio', action='store_true')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         current, baseline = Path(tmp)/'current', Path(tmp)/'baseline'
         build(current)
         if args.compare:
             build(baseline, args.compare)
-        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
-                            ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480), ('four', 480), ('repeated', 480), ('articles', 480)]:
-            pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
-                               legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched',
-                               leaf_size={'wide': 1024, 'four': 1280}.get(mode, 0), leaf_links=120 if mode == 'four' else 240,
-                               repeated=mode == 'repeated', articles=mode == 'articles')
+        cases = [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
+                 ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480),
+                 ('four', 480), ('repeated', 480), ('articles', 480)]
+        if args.portfolio:
+            cases = [('narrow', 4), ('portfolio', 64), ('single', 1), ('destinations', 480)]
+        for mode, count in cases:
+            if mode in ('portfolio', 'narrow'):
+                pdf = dense_portfolio(document, count)
+            else:
+                pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
+                                   legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched',
+                                   leaf_size={'wide': 1024, 'four': 1280}.get(mode, 0),
+                                   leaf_links=120 if mode == 'four' else 240,
+                                   repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:

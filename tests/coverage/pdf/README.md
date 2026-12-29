@@ -118,6 +118,17 @@ reduced the median from 1.2125 to 0.5415 ms (2.24×). The largest control
 increase was 0.021 ms for descending direct links. Each run checks every
 target and 14,400 pixels. pypdf independently resolved all 480 targets.
 
+`test_files.py` checks nested folders, repeated file names, parent links,
+cycles, IDs, field values, layout and colors. `test_pages.py` runs the
+independent pypdf and MuPDF comparisons, including 16,384 numeric cells
+and all 14,400 cover pixels on a 256-file portfolio.
+
+`python3 tests/coverage/pdf/benchmark_links.py --portfolio --compare c079b23`
+measured six alternating pairs. The 64-column median fell from 1.9855 to
+0.7695 ms (2.58×). Four columns took 0.1010 to 0.0985 ms. Single-link and
+480-link controls rose by 0.0115 and 0.0090 ms respectively. Cell and pixel
+comparisons run outside the timed read.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

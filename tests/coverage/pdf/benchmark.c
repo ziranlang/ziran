@@ -37,6 +37,7 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int columns = !strcmp(mode, "portfolio") ? 64 : !strcmp(mode, "narrow") ? 4 : 0;
   int articles = !strcmp(mode, "articles");
   int repeated = !strcmp(mode, "repeated");
   int ascending = !strcmp(mode, "ascending");
@@ -66,7 +67,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      destinations ? 120
+      destinations || columns ? 120
       : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
@@ -143,6 +144,27 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
       }
     }
+#ifndef BEFORE_COLLECTION
+    if (columns) {
+      const PdfCollection *c = &page.collection;
+      if (!c->complete || !page.files_complete || page.file_count != 256 ||
+          c->rows != 256 || c->columns != (size_t)columns) {
+        return 1;
+      }
+      for (size_t row = 0; row < c->rows; row++) {
+        for (size_t col = 0; col < c->columns; col++) {
+          const PdfCollectionCell *v = c->cells + row * c->columns + col;
+          if (!v->numeric || v->number != row * 100 + col || v->prefix || v->text) {
+            return 1;
+          }
+        }
+      }
+    }
+#else
+    if (columns) {
+      return 1;
+    }
+#endif
     cairo_surface_flush(page.surface);
     unsigned char *data = cairo_image_surface_get_data(page.surface);
     int stride = cairo_image_surface_get_stride(page.surface);
@@ -204,7 +226,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
-        if (destinations) {
+        if (destinations || columns) {
           expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {

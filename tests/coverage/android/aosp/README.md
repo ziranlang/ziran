@@ -98,6 +98,7 @@ node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
 node tests/coverage/android/aosp/measure.ts segments tests/benchmarks/coverage/android-aosp-segments.json
+node tests/coverage/android/aosp/measure.ts text_boundaries tests/benchmarks/coverage/android-aosp-text_boundaries.json
 node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
@@ -461,3 +462,28 @@ The median time from launch to exit was 20.11 ms for the Android source on
 the JVM, 2.58 ms for ZX, 66.29 ms for portable and 2.74 ms for native. The
 harness checked identical output on every launch and rotated executor order
 for nine timed rounds after one warmup. These times include process startup.
+
+## Plain text cursor movement
+
+The [cursor caller](../../../benchmarks/coverage/android-aosp-text_boundaries.json)
+constructs a `SegmentFinder` subclass and walks mixed text in both directions
+128 times. It also calls `TextUtils.getOffsetBefore` and `getOffsetAfter` on a
+string and a mutable builder. The bytecode check follows allocation in `main`
+through the empty subclass constructor to the SDK superclass constructor.
+Only those three SDK members count. The caller supplies the abstract methods.
+
+`text_boundaries.py` compiles the pinned Android 37 base class, `Spanned` and
+both original offset methods. The SDK jar resolves `ReplacementSpan` at compile
+time and stays off the JVM runtime classpath. The measurements cover plain text.
+Replacement spans, ICU word boundaries and paint-dependent grapheme boundaries
+remain unverified. Starting at zero, Android advances to UTF-16 offset 1 in
+`é` (before the combining accent) and 2 in `👩‍💻` (before the joiner).
+Treating either sequence as one grapheme would skip a valid offset.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_text_boundaries.py`
+for both compiler profiles, including unpaired surrogates, null and invalid
+indices, custom `CharSequence` access order and rejected constructor calls.
+
+Median launch-to-exit times over nine rotating rounds after one warmup were
+30.38 ms for Android source on the JVM, 5.14 ms for ZX, 194.46 ms for portable
+and 4.63 ms for native. Every launch produced the same output.

@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'text_boundaries': '47a99670217b8f3e4a7f85a0efdcebca66f76ef62f62de9c86da19e41db56a85',
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
     'rfc822': '38e3b9253e4b883b4bd5044359e7d4a8d1c6436e8910a4232a99bc25f1a4fdab',
     'graphics_geometry': '3726ca98bb692101b4e7ef85953cb1fac5a39b2b2fe3ae97fbbfae3592be929c',
@@ -81,6 +82,7 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'text_boundaries': {'android/text/SegmentFinder', 'android/text/Spanned', 'android/text/TextUtils'},
     'segments': {'android/text/SegmentFinder', 'android/text/SegmentFinder$PrescribedSegmentFinder',
                  'com/android/internal/util/Preconditions'},
     'rfc822': {'android/text/util/Rfc822Token', 'android/text/util/Rfc822Tokenizer'},

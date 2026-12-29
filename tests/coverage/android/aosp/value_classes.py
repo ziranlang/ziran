@@ -26,7 +26,19 @@ def members(data, owner):
             if flags & sdk.ACC_PUBLIC and not flags & sdk.ACC_SYNTHETIC}
 
 
-def check_main(code, ids, allowed):
+def check_super(code, body, name, base):
+    # Only count a direct, unconditional call through an empty subclass constructor.
+    allocate = (rf'\d+: new\s+#\d+\s+// class {re.escape(name)}\s+'
+                r'\d+: dup\s+\d+: invokespecial\s+#\d+\s+// Method "<init>":\(\)V\s')
+    chain = (rf'public {re.escape(name)}\(\);\s+Code:\s+0: aload_0\s+'
+             rf'1: invokespecial\s+#\d+\s+// Method {re.escape(base)}\."<init>":\(\)V\s+'
+             r'4: return(?:\n\n|\s*\Z)')
+    if not re.search(allocate, body) or not re.search(chain, code):
+        raise ValueError('Expected direct superclass construction')
+    return linkage.symbol(base, '<init>', '()V', False)
+
+
+def check_main(code, ids, allowed, name=None, base=None):
     body = code.split('public static void main(java.lang.String[]);', 1)[1].split('\n\n', 1)[0]
     ops = re.findall(r'^\s*\d+: (\w+)', body, re.M)
     if (not ops or ops[-1] != 'return' or 'Exception table:' in body or
@@ -36,11 +48,13 @@ def check_main(code, ids, allowed):
     refs = {linkage.symbol(owner, name.strip('"'), desc, kind == 'Field')
             for kind, owner, name, desc in re.findall(
                 r'// (Field|Method) (android/[\w/$]+)\.([^:]+):(\S+)', body)}
+    if base:
+        refs.add(check_super(code, body, name, base))
     if not set(ids) <= refs <= allowed or body.count('// Method java/io/PrintStream.println:') != len(ids):
         raise ValueError('Incorrect Android main references or observation count')
 
 
-def build(directory, generate):
+def build(directory, generate, *, compile_sdk=False):
     jar = platform_jar()
     with ZipFile(ARCHIVE) as archive, ZipFile(jar) as platform:
         sources, probes = generate(archive, platform)
@@ -56,7 +70,8 @@ def build(directory, generate):
     reference.mkdir()
     for owner, source in sources.items():
         (reference / (owner.rsplit('/', 1)[1] + '.java')).write_text(source)
-    subprocess.run([*javac, *sorted(reference.glob('*.java'))], check=True)
+    dependencies = ['-cp', jar] if compile_sdk else []
+    subprocess.run([*javac, *dependencies, *sorted(reference.glob('*.java'))], check=True)
     real = set().union(*(members((classes / (owner + '.class')).read_bytes(), owner) for owner in owners))
     if not set(ids) <= real:
         raise ValueError('Missing pinned Android implementation')
@@ -70,7 +85,10 @@ def build(directory, generate):
     code = subprocess.check_output(['javap', '-J-XX:ActiveProcessorCount=1', '-classpath', classes,
                                     '-c', '-p', *probes], text=True)
     for name, probe in probes.items():
-        check_main(code.split('public class ' + name + ' {', 1)[1].split('\n}', 1)[0], probe['ids'], set(ids))
+        base = probe.pop('base', None)
+        parent = ' extends ' + base.replace('/', '.') if base else ''
+        body = code.split('public class ' + name + parent + ' {', 1)[1].split('\n}', 1)[0]
+        check_main(body, probe['ids'], set(ids), name, base)
         log = directory / (name + '.log')
         output = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', f'-Xlog:class+load=info:file={log}',
                                           '-cp', classes, name], text=True, timeout=20)

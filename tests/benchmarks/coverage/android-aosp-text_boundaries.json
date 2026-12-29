@@ -1,0 +1,103 @@
+{
+  "suite": "text_boundaries",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 3,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "Cursor": {
+      "ids": [
+        "android/text/SegmentFinder#<init>()V",
+        "android/text/TextUtils#getOffsetBefore(Ljava/lang/CharSequence;I)I",
+        "android/text/TextUtils#getOffsetAfter(Ljava/lang/CharSequence;I)I"
+      ],
+      "output": "true/56192\n2/2\n1/4\n"
+    }
+  },
+  "frozen_imports_sha256": "7cfea04bafed6576afe6c3343096339afab9cbd13a6a6dc5a60a37d8e384aba7",
+  "capture_sha256": "c12647068124bc6dc8510ce2c80cf4e97f4edfe79df14f0e5e838c76241e3451",
+  "artifacts": {
+    "compiler": "bbbaa9eda45b43f659e718053b8c0d9469cc80d301dc338d1bcebb0d7e8dba95",
+    "runner": "42bab7145d4af8959ed565586bc427263d4ff6cd5b3efd7871a433777b47963d",
+    "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+    "native_runtime": "eab7ee1f27a6f546b5e94adb285e2d489465abdd951989994491a93840a60197",
+    "native_headers": "8c2ad5f3b4e1f18004e2197107f8284baf442bc7c6a27383089e5ef876665b93",
+    "aosp/measure.ts": "4268c427b5eac1441f0c066f2fcfc1972c7a3bd5aa091fc40eb00721301e8116",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/text_boundaries.py": "fc988082ff27d5a7729df3e7c31182777cc1f37f64a50a4b35aff63ea14b53cd",
+    "aosp/value_classes.py": "ec183e2f46a9685398a1e04302df8a2f1c24ee4f3b44c3c8a4f192ceebdb6db6",
+    "classes/Cursor.class": "6760685ea2742b5a6dfe02172bf459501f218e6b5129d44557c4917e0942c6f8",
+    "classes/android/text/SegmentFinder.class": "cb471dc067d87599318167d186a30877f6d2ea7feb0403427d6eaf783561d34a",
+    "classes/android/text/Spanned.class": "ca601d8e444e7adff63a2466cebf81ccc1c5ab729252767e02e0f0edd644c9e2",
+    "classes/android/text/TextUtils.class": "427cdab74c2f176cbc81c982b2eac5bbe2b75e6fb992546f0278d2041a01e8f3",
+    "Cursor.zx": "fba2f5c77dec27e54e8c5193943331f51c14e3394635672a37efc82f27d78773",
+    "Cursor.native": "9b79438770f3345a5548161d3c6c51b1bc5698adce8aaca23d0b48c9d115d7b8",
+    "Cursor.java": "1ab1c90e7a198bd37f720cc16aaeb2daf619b7dbcb313484cec383f3214a34bf",
+    "reference": "bd6cf06435e6c3f1fc6112afb39f8ff7132ee0d4c9bd6ef8edf5bd3b82238a2e"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "Cursor": {
+      "zx": [
+        5484956,
+        4066672,
+        4237782,
+        5139935,
+        4113601,
+        9398346,
+        5882036,
+        5072444,
+        7663642
+      ],
+      "portable": [
+        217334288,
+        186891012,
+        194455863,
+        187323873,
+        183108121,
+        188887358,
+        332118135,
+        301640628,
+        356878805
+      ],
+      "native": [
+        3939311,
+        3992221,
+        3748360,
+        4398583,
+        5443045,
+        4629593,
+        5290755,
+        9106976,
+        9064276
+      ],
+      "reference": [
+        19348886,
+        27909679,
+        28137811,
+        27674978,
+        30383397,
+        32237002,
+        34028327,
+        33991337,
+        51390606
+      ]
+    }
+  },
+  "median_ns": {
+    "Cursor": {
+      "zx": 5139935,
+      "portable": 194455863,
+      "native": 4629593,
+      "reference": 30383397
+    }
+  }
+}

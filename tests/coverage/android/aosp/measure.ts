@@ -19,7 +19,8 @@ const valueSuites = [
   "health_units",
   "graphics_geometry",
   "rfc822",
-  "segments"
+  "segments",
+  "text_boundaries"
 ];
 const suites = [
   "framework",

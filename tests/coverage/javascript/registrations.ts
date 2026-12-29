@@ -144,6 +144,7 @@ import { midiPorts } from "./midi-ports.ts";
 import { audioCapabilities } from "./audio-capabilities.ts";
 import { gpuProperties } from "./gpu-properties.ts";
 import { rtpSources } from "./rtp-sources.ts";
+import { platformReceivers } from "./platform-receivers.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -304,4 +305,5 @@ export function registerLibrary(probes: Probes) {
   audioCapabilities(secure);
   gpuProperties(secure);
   rtpSources(secure);
+  platformReceivers(secure);
 }

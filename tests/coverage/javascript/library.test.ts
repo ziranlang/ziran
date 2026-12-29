@@ -2533,3 +2533,28 @@ test("RTP source fields use the inherited dictionary on a playing local audio st
     assert.doesNotMatch(probe.source, /getUserMedia/);
   }
 });
+
+test("platform receivers distinguish a cross-frame throw from a rejected promise", () => {
+  const programs = checkBrowserSelection([
+    "Gamepad.axes",
+    "GamepadButton.pressed",
+    "GamepadHapticActuator.playEffect",
+    "GeolocationPosition.coords",
+    "GeolocationCoordinates.toJSON",
+    "PushSubscription.unsubscribe",
+    "PushSubscriptionOptions.userVisibleOnly",
+    "SpeechSynthesisVoice.lang",
+    "WebTransportBidirectionalStream.readable"
+  ]);
+  for (const probe of programs) {
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /Reflect.apply\(operation,receiver,args\).*returned=true.*await result.*child.TypeError.*window.TypeError.*finally.*frame.remove/s
+    );
+    assert.doesNotMatch(
+      probe.source,
+      /getCurrentPosition|watchPosition|\.speak\(|new window.WebTransport\(|\.subscribe\(/
+    );
+  }
+});

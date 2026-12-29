@@ -13,7 +13,20 @@ from client import DATA, ENV, ROOT
 from inventory import FIXTURES, HEADERS, call_inputs
 
 
-def run(work, header, names, source):
+def client_environment():
+    # Keep the profile local to the clients, even when the SDK runner has
+    # already been linked against a different SQLite installation.
+    home = ROOT / 'modules/sqlite/build/linux'
+    lib = home / 'lib'
+    if not (lib / 'libsqlite3.so.0').is_file():
+        raise SystemExit('Build SQLite with python3 -B modules/sqlite/build-linux.py')
+    paths = [str(lib)]
+    if ENV.get('LD_LIBRARY_PATH'):
+        paths.append(ENV['LD_LIBRARY_PATH'])
+    return dict(ENV, SQLITE_HOME=str(home), LD_LIBRARY_PATH=os.pathsep.join(paths))
+
+
+def run(work, header, names, source, env):
     if not names or any(not re.fullmatch(r'[A-Za-z_]\w*', name) for name in names):
         raise ValueError('Invalid API names')
     # Record calls after public headers so implementation helpers earn no hits.
@@ -36,7 +49,7 @@ int main(void) {{
   return rc;
 }}
 ''')
-    proc = subprocess.run([ROOT / 'ziran', 'run', wrapper], cwd=ROOT, env=ENV,
+    proc = subprocess.run([ROOT / 'ziran', 'run', wrapper], cwd=ROOT, env=env,
                           capture_output=True, timeout=90)
     if proc.returncode:
         raise RuntimeError(f'{source.name} failed: {proc.stderr[-1000:]!r} {proc.stdout[-200:]!r}')
@@ -51,16 +64,22 @@ def main():
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     inputs = call_inputs(ROOT)
-    subprocess.run([ROOT / 'ziran', 'run', DATA / 'example.c'], cwd=ROOT, env=ENV, check=True, timeout=90)
+    env = client_environment()
+    subprocess.run([ROOT / 'ziran', 'run', DATA / 'example.c'], cwd=ROOT, env=env, check=True, timeout=90)
     clients = json.loads((DATA / 'client.json').read_bytes())
     output = DATA / 'calls.json'
     records = {}
     with TemporaryDirectory(prefix='zx-client-calls-') as directory:
         work = Path(directory)
+        engine = work / 'engine.c'
+        engine.write_text('#include <sqlite3.h>\nint main(void) { return sqlite3_libversion_number() != 3050004 '
+                          '|| !sqlite3_compileoption_used("ENABLE_COLUMN_METADATA") '
+                          '|| !sqlite3_compileoption_used("ENABLE_UPDATE_DELETE_LIMIT"); }\n')
+        subprocess.run([ROOT / 'ziran', 'run', engine], cwd=ROOT, env=env, check=True, timeout=90)
         control = work / 'control.c'
         control.write_text('int main(void) { char out[8]; if (0) mysql_hex_string(out,"a",1); '
                            'return mysql_escape_string(out,"a",1) != 1; }\n')
-        if run(work, 'mysql.h', ['mysql_hex_string', 'mysql_escape_string'], control) != ['mysql_escape_string']:
+        if run(work, 'mysql.h', ['mysql_hex_string', 'mysql_escape_string'], control, env) != ['mysql_escape_string']:
             raise RuntimeError('The inactive branch was counted or the executed call was lost')
         for key, (module, files) in FIXTURES.items():
             rows = clients[key]['functions']
@@ -68,7 +87,7 @@ def main():
             tests = {}
             for filename in files:
                 source = ROOT / 'modules' / module / 'tests' / (filename + '.c')
-                hits = run(work, HEADERS[key], names, source)
+                hits = run(work, HEADERS[key], names, source, env)
                 tests[source.relative_to(ROOT).as_posix()] = {
                     'sha256': sha256(source.read_bytes()).hexdigest(), 'calls': hits}
                 print(source.name, len(hits), 'calls')

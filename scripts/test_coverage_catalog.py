@@ -96,7 +96,8 @@ class CoverageCatalog(unittest.TestCase):
         clients = json.loads((db.DATA / 'client.json').read_bytes())
         calls = json.loads((db.DATA / 'calls.json').read_bytes())
         for path in ('modules/duckdb/tests/scalars.h', 'modules/libpq/conninfo.h',
-                     'modules/sqlite/statement_provider.h', 'modules/mysql/mysql_charset.h'):
+                     'modules/sqlite/statement_provider.h', 'modules/sqlite/build-linux.py',
+                     'modules/mysql/mysql_charset.h'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])
                 with patch.dict(calls['inputs'], {path: 'stale'}), self.assertRaisesRegex(ValueError, 'client inputs'):

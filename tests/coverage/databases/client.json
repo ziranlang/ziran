@@ -189,12 +189,12 @@
         "reason": ""
       },
       "sqlite3_column_database_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_database_name"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_database_name16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_database_name16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_decltype": {
         "status": "pass",
@@ -225,20 +225,20 @@
         "reason": ""
       },
       "sqlite3_column_origin_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_origin_name"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_origin_name16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_origin_name16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_table_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_table_name"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_table_name16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_table_name16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_text": {
         "status": "pass",
@@ -2349,8 +2349,8 @@
         "reason": ""
       },
       "mysql_fetch_row_nonblocking": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_row_nonblocking"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_field_count": {
         "status": "fail",
@@ -2365,12 +2365,12 @@
         "reason": ""
       },
       "mysql_free_result": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_free_result"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_free_result_nonblocking": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_free_result_nonblocking"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_free_ssl_session_data": {
         "status": "fail",
@@ -2793,8 +2793,8 @@
     "diagnostic": "",
     "functions": {
       "duckdb_add_aggregate_function_to_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_add_aggregate_function_to_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_add_replacement_scan": {
         "status": "fail",
@@ -2805,40 +2805,40 @@
         "reason": ""
       },
       "duckdb_aggregate_function_add_parameter": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_add_parameter"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_get_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_get_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_destructor": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_destructor"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_error"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_functions": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_functions"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_name"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_return_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_return_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_set_special_handling": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_special_handling"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_append_blob": {
         "status": "fail",
@@ -3229,12 +3229,12 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_connect"
       },
       "duckdb_create_aggregate_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_aggregate_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_aggregate_function_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_aggregate_function_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_array_type": {
         "status": "pass",
@@ -3477,12 +3477,12 @@
         "reason": ""
       },
       "duckdb_destroy_aggregate_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_aggregate_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_aggregate_function_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_aggregate_function_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_arrow": {
         "status": "fail",

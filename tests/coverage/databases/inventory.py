@@ -36,7 +36,7 @@ def call_inputs(root):
     directory = root / 'tests/coverage/databases'
     files = [directory / name for name in ('calls.py', 'example.c')]
     files.extend(include / header for header in HEADERS.values())
-    files.extend(modules / 'sqlite' / name for name in ('database.c', 'posix.c', 'file.c'))
+    files.extend(modules / 'sqlite' / name for name in ('database.c', 'posix.c', 'file.c', 'build-linux.py'))
     for module, fixtures in FIXTURES.values():
         files.extend(modules / module / 'tests' / (name + '.c') for name in fixtures)
     inputs = {}

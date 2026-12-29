@@ -1,6 +1,6 @@
 # Database coverage
 
-Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
+Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Build the extended SQLite engine with `python3 -B modules/sqlite/build-linux.py`. Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
 
 `python3 tests/coverage/databases/inventory.py` refreshes the latter from pinned versions. It checks SHA-256 before extraction. The local SQLite header comes from the same SQLite 3.50.4 installation used by the probes. The other three sources are upstream release files. Each distinct name counts once, including optional declarations. A listed function alone carries no passing credit.
 
@@ -23,6 +23,11 @@ query and checks a DuckDB blob after SQLite closes. It needs no database server.
 This integration check does not add extra hits to the individual API reports.
 
 ## Calls executed on ZX
+
+The clients run with the module-built SQLite 3.50.4 on Linux. The runner checks
+for column metadata and ordered update/delete support before recording calls.
+These settings apply only to the client processes. The two SQL behavior reports
+keep their own engine profiles.
 
 The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.
 

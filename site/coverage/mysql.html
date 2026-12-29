@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>MySQL</h1>
-            <p><strong>37 / 137 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>40 / 137 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;mysql.h&gt;
               and link each function from libmysqlclient 8.4.4. It does not execute
@@ -183,7 +183,7 @@
             aria-labelledby="mysql-diagram-title"
           >
             <title id="mysql-diagram-title">
-              MySQL · 37 passed, 100 failing, 0 untested
+              MySQL · 40 passed, 97 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="74.66442 276.46015"
+              stroke-dasharray="80.71829 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="201.79573 276.46015"
-              stroke-dashoffset="-74.66442"
+              stroke-dasharray="195.74186 276.46015"
+              stroke-dashoffset="-80.71829"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">27%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">29.2%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -274,11 +274,16 @@
               </tr>
               <tr>
                 <th scope="row">Nonblocking API</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=Nonblocking+API#mysql-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Nonblocking+API#mysql-features"
-                    >9</a
+                    >7</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -326,13 +331,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/mysql?state=pass&amp;category=Results+and+fields#mysql-features"
-                    >14</a
+                    >15</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Results+and+fields#mysql-features"
-                    >8</a
+                    >7</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -463,8 +468,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=3619b2e9752dbbd3"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=82c9cc231adbe426"]
+            "features": ["/assets/coverage/mysql/features-0.json?v=41408a68a56fa844"],
+            "results": ["/assets/coverage/mysql/results-0.json?v=bd3110656cd351b7"]
           }
         },
         "groups": {}

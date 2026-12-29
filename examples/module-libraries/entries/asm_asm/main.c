@@ -80,6 +80,36 @@ int main(void) {
     zxv_print(zx("FAIL asm/asm: assertion"));
     return 1;
   };
+  Value vector = zx_call(zx_import("ziran/asm/asm", "assemble"),
+                         "vaddps %ymm3,%ymm2,%ymm1\nvzeroupper");
+  if (!zx_equal(zx_get(vector, 64), 197)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 65), 236)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 66), 88)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 67), 203)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 68), 197)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 69), 248)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(vector, 70), 119)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
   Value data = zx_call(zx_import("ziran/asm/asm", "assemble"), ".ascii \"π😀\"");
   if (!zx_equal(zx_get(data, 64), 207)) {
     zxv_print(zx("FAIL asm/asm: assertion"));

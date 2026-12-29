@@ -59,6 +59,29 @@ public class Main {
         if (!(Values.equal(Values.get(intel, 69), 195))) {
             throw new RuntimeException("intel[69]");
         };
+        var vector = Library.assemble(("vaddps %ymm3,%ymm2,%ymm1\nvzer"
+            + "oupper"));
+        if (!(Values.equal(Values.get(vector, 64), 197))) {
+            throw new RuntimeException("vector[64]");
+        };
+        if (!(Values.equal(Values.get(vector, 65), 236))) {
+            throw new RuntimeException("vector[65]");
+        };
+        if (!(Values.equal(Values.get(vector, 66), 88))) {
+            throw new RuntimeException("vector[66]");
+        };
+        if (!(Values.equal(Values.get(vector, 67), 203))) {
+            throw new RuntimeException("vector[67]");
+        };
+        if (!(Values.equal(Values.get(vector, 68), 197))) {
+            throw new RuntimeException("vector[68]");
+        };
+        if (!(Values.equal(Values.get(vector, 69), 248))) {
+            throw new RuntimeException("vector[69]");
+        };
+        if (!(Values.equal(Values.get(vector, 70), 119))) {
+            throw new RuntimeException("vector[70]");
+        };
         var data = Library.assemble(".ascii \"π😀\"");
         if (!(Values.equal(Values.get(data, 64), 207))) {
             throw new RuntimeException("data[64]");

@@ -1091,6 +1091,17 @@ class CoverageEvidenceTest(unittest.TestCase):
                 site.validated_capture(suite)
             measurement['artifacts'][key] = value
 
+    def test_script_archive_checks_standalone_core_link_rules(self):
+        old = (site.git('show', '2bbb4806a1d0eea3d20cd1e5b57b2355d5b22177:Makefile') + '\n').encode()
+        new = (site.git('show', 'd09b38b0baa90b66b63351ca97bc9d5a089f7331:Makefile') + '\n').encode()
+        rules = evidence.script_build_rules
+        self.assertNotEqual(old, new)
+        self.assertIsNotNone(rules(old))
+        self.assertEqual(rules(old), rules(new))
+        for change in (new.replace(b'-static-pie', b'-static'), new + b'CFLAGS += $(ZX_CORE_LINK)\n',
+                       new + b'ZX_RUN_FLAGS += -O0\n', new.replace(b'$(ZX_CORE_LINK)', b'$(LDFLAGS)')):
+            self.assertNotEqual(rules(old), rules(change))
+
     def test_script_archive_proves_dom_rebuild_dependency(self):
         compiler = 'a2946dcb99f72e5ffcc7777a3418db19f475f08a'
         def snapshot(commit, revision):

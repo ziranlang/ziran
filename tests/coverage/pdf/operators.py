@@ -283,6 +283,40 @@ def compare(document, read, check):
                 f'/ColorSpace {space} {options}')
         return sample(draw, points, resources=resources + names, extra=[stream(spec, data), *extra])
 
+    def predictor_cases(codec, compress):
+        prefix = f'Filter{codec}Decode/'
+
+        def predicted(params, raw=b'\x10\x20\x30\x40', bits=8):
+            options = f'/Filter /{codec}Decode /DecodeParms << {params} >>'
+            return strip('/DeviceGray', compress(raw).decode('latin1'), bits, options)
+
+        def grays(*values):
+            return [f'{v:02x}' * 3 for v in values]
+
+        # The same deltas are accumulated across a row, never across rows.
+        variants(prefix + 'Predictor', [1, 2, 3],
+                 lambda n: predicted(f'/Predictor {n} /Columns 4'),
+                 [grays(16, 32, 48, 64), grays(16, 48, 96, 160), [white]*4])
+        variants(prefix + 'Columns', [2, 4, 3],
+                 lambda n: predicted(f'/Predictor 2 /Columns {n}'),
+                 [grays(16, 48, 48, 112), grays(16, 48, 96, 160), [white]*4])
+        variants(prefix + 'Colors', [1, 2],
+                 lambda n: predicted(f'/Predictor 2 /Columns 2 /Colors {n}'),
+                 [grays(16, 48, 48, 112), grays(16, 32, 64, 96)])
+        # For 16-bit differencing 0x10ff + 0x3002 carries into the high byte.
+        variants(prefix + 'BitsPerComponent', [8, 16, 3],
+                 lambda n: predicted(f'/Predictor 2 /Columns 2 /BitsPerComponent {n}',
+                                     bytes.fromhex('10ff3002')),
+                 [grays(16, 15, 48, 50), grays(16, 255, 65, 1), [white]*4])
+        return predicted
+
+    flate = predictor_cases('Flate', zlib.compress)
+    variants('XObjectImage/DecodeParms', [(1, '50'), (2, '55'), (4, '1111')],
+             lambda pair: flate(f'/Predictor 2 /Columns 4 /BitsPerComponent {pair[0]}',
+                                bytes.fromhex(pair[1]), pair[0]),
+             [[black, white, white, black], ['555555', 'aaaaaa', white, black],
+              ['111111', '222222', '333333', '444444']])
+
     # Fixed swatches from cal_reference.py using Little CMS adaptation.
     d65 = '[.950455927052 1 1.089057750760]'
     d50 = '[.96422 1 .82521]'

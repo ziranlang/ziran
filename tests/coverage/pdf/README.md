@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 525 page checks overlap 443 of the 3,964
-structural checks. The other 3,521 entries have evidence for typed object
+checks 4,046 distinct entries. The 530 page checks overlap 448 of the 3,964
+structural checks. The other 3,516 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -283,3 +283,10 @@ Six alternating Linux pairs with one warmup and nine timed reads per batch
 measured 11.719 → 2.5455 ms median wall time (4.60×), 11.718 → 2.502 ms CPU
 and 12.487 → 3.0545 ms including checks (4.09×). All 4,489 focused records
 matched. These timings apply to the repeated-gradient chart only.
+
+### Stream prediction
+
+Flate tests compare decoded image pixels while varying row width, channels,
+predictor and component depth. The packed strips exercise 1, 2 and 4 bits,
+and a 16-bit carry is visible in two adjacent gray bytes. The predictor
+geometry belongs to the compressed stream and can differ from the image.

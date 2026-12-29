@@ -41,3 +41,13 @@ dispatch or host behavior.
 because paths and diagnostics may contain private information. Tool errors,
 missing inventory files and empty inputs fail the audit. Use `--strict` to
 also fail on any compilation rejection.
+
+Each invocation runs in a separate process group. On timeout or interruption,
+the audit stops the compiler and its helpers before leaving the temporary
+directory. On Linux, bound each process to 2 GiB of address space while
+investigating a large input with the command below. Check tool errors
+separately from language diagnostics.
+
+```sh
+prlimit --as=2147483648 -- python3 tests/compiler/pascalscript/audit.py "$CORPUS"
+```

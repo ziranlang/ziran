@@ -3,10 +3,12 @@
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,9 +18,28 @@ ROOT = HERE.parents[2]
 LOCATION = re.compile(r'^(.+?):(\d+):(\d+): (.+)$', re.M)
 
 
+def stop(signum, frame):
+    # Unwind the active CLI call even when only the audit receives SIGTERM.
+    raise SystemExit(128 + signum)
+
+
 def cli(*args, env=None):
-    return subprocess.run([ROOT / 'ziran', *args], cwd=ROOT, env=env, capture_output=True,
-                          text=True, errors='replace', timeout=120)
+    return run_group([ROOT / 'ziran', *args], ROOT, env, timeout=120)
+
+
+def run_group(command, cwd, env, timeout):
+    with subprocess.Popen(command, cwd=cwd, env=env, start_new_session=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, errors='replace') as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except BaseException:
+            # The checkout launcher may be waiting for a compiler or a build tool.
+            # Stop its private group before the next file can start.
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            raise
+        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
 def classify(message, hosts):
@@ -164,4 +185,6 @@ def main():
 
 
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGHUP, stop)
     sys.exit(main())

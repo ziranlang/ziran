@@ -123,6 +123,118 @@ begin a[1] := 3; a[2] := 7; WriteLn(a[1] + a[2]); end.`,
     "10"
   ],
   [
+    "record-copy",
+    "record",
+    `type Sample = record values: array[2..3] of Integer; end;
+var a, b: Sample;
+begin
+  a.values[2] := 13; b := a; b.values[2] := 21;
+  WriteLn(a.values[2], '/', b.values[2]);
+end.`,
+    "13/21"
+  ],
+  [
+    "membership",
+    "set in",
+    `type Flags = set of Byte;
+var base, changed: Flags;
+begin
+  base := [2..4, 255]; changed := base;
+  Exclude(changed, 3); Include(changed, 64);
+  if (3 in base) and not (3 in changed) then WriteLn('copy');
+  if (64 in changed) and (255 in changed) then WriteLn('high');
+end.`,
+    "copy\nhigh"
+  ],
+  [
+    "set-algebra",
+    "set in",
+    `type Bits = set of Byte;
+var a, b, c: Bits; i: Integer;
+begin
+  a := [1..3]; b := [3..5]; c := (a + b) - (a * b);
+  for i := 0 to 6 do if i in c then WriteLn(i);
+end.`,
+    "1\n2\n4\n5"
+  ],
+  [
+    "deferred",
+    "forward",
+    `function Scale(n: Integer): Integer; forward;
+function Total(n: Integer): Integer;
+begin Result := Scale(n) + Scale(n + 1); end;
+function Scale;
+begin Result := n * 3; end;
+begin WriteLn(Total(4)); end.`,
+    "27"
+  ],
+  [
+    "output-parameter",
+    "out",
+    `var answer: Integer;
+procedure Split(n: Integer; out rest: Integer);
+begin rest := n mod 7; end;
+begin answer := 99; Split(31, answer); WriteLn(answer); end.`,
+    "3"
+  ],
+  [
+    "early-return",
+    "exit",
+    `function Clamp(n: Integer): Integer;
+begin Result := 0; if n < 0 then Exit; Result := n; end;
+begin WriteLn(Clamp(-3), '/', Clamp(8)); end.`,
+    "0/8"
+  ],
+  [
+    "case-ranges",
+    "case twodots else",
+    `var i: Integer;
+begin
+  for i := 1 to 5 do
+    case i of
+      1, 5: WriteLn('edge');
+      2..3: WriteLn(i);
+    else WriteLn('other'); end;
+end.`,
+    "edge\n2\n3\nother\nedge"
+  ],
+  [
+    "resize",
+    "array",
+    `var data: array of Integer;
+begin
+  SetLength(data, 2); data[0] := 17; data[1] := 23;
+  SetLength(data, 1); SetLength(data, 3);
+  WriteLn(Length(data), '/', data[0], '/', data[1], '/', High(data));
+end.`,
+    "3/17/0/2"
+  ],
+  ["ordinals", "ord", `begin WriteLn(Ord(3 < 5), '/', Ord(5 < 3)); end.`, "1/0"],
+  ["character", "chr", `begin WriteLn(Chr(90)); end.`, "Z"],
+  [
+    "rounding",
+    "real",
+    `begin WriteLn(Round(4.5), '/', Round(5.5), '/', Trunc(-3.75)); end.`,
+    "4/6/-3"
+  ],
+  [
+    "conversion",
+    "integer string",
+    `begin WriteLn(IntToStr(StrToInt('37') + StrToIntDef('bad', 5))); end.`,
+    "42"
+  ],
+  [
+    "substring",
+    "string",
+    `var s: String;
+begin
+  s := Trim('  blue sky  ');
+  WriteLn(UpperCase(Copy(s, Pos('sky', s), 5)));
+  Delete(s, 1, 4); Insert('clear', s, 1); WriteLn(s);
+end.`,
+    "SKY\nclear sky"
+  ],
+  [
     "cleanup",
     "try finally",
     `begin try WriteLn(1); finally WriteLn(2); end; end.`,

@@ -12,6 +12,35 @@ export async function isolateWindow(page: Page) {
 // ordinary library program or give it access to another program's storage.
 export async function secureWindow(page: Page) {
   await openLoopback(page, false);
+  // Only an explicit request from this private page can trigger browser input or
+  // device permission. Neither action is exposed on the listening HTTP server.
+  const origin = new URL(page.url()).origin;
+  for (const action of ["keydown", "midi", "audio-capabilities"]) {
+    await page.route(`${origin}/probe/${action}`, async (route) => {
+      const request = route.request();
+      if (
+        request.method() !== "POST" ||
+        request.headers().origin !== origin ||
+        request.frame() !== page.mainFrame()
+      ) {
+        await route.fulfill({ status: 403 });
+        return;
+      }
+      try {
+        if (action === "keydown") {
+          await page.keyboard.press("a");
+        } else if (action === "audio-capabilities") {
+          await page.context().grantPermissions(["microphone"], { origin });
+        } else {
+          // Chromium checks both grants even when the caller disables SysEx.
+          await page.context().grantPermissions(["midi", "midi-sysex"], { origin });
+        }
+        await route.fulfill({ status: 204 });
+      } catch (error) {
+        await route.fulfill({ status: 500, body: String(error) });
+      }
+    });
+  }
 }
 
 async function openLoopback(page: Page, isolate: boolean) {

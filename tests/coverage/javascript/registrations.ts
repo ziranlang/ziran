@@ -139,6 +139,9 @@ import { frameValidation } from "./frame-validation.ts";
 import { sensitiveReceivers } from "./sensitive-receivers.ts";
 import { gpuReceivers } from "./gpu-receivers.ts";
 import { workerRegistration } from "./worker-registration.ts";
+import { inputTiming } from "./input-timing.ts";
+import { midiPorts } from "./midi-ports.ts";
+import { audioCapabilities } from "./audio-capabilities.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -294,4 +297,7 @@ export function registerLibrary(probes: Probes) {
   sensitiveReceivers(secure);
   gpuReceivers(secure);
   workerRegistration(secure);
+  inputTiming(secure);
+  midiPorts(secure);
+  audioCapabilities(secure);
 }

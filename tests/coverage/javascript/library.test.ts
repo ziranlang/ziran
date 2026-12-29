@@ -2447,3 +2447,55 @@ test("worker events come from script replacement with the observer following the
     assert.doesNotMatch(probe.source, /dispatchEvent/);
   }
 });
+
+test("first-input timings come from the focused page timeline and clean up the target", () => {
+  for (const name of [
+    "target",
+    "interactionId",
+    "processingStart",
+    "processingEnd",
+    "cancelable",
+    "toJSON"
+  ]) {
+    const [probe] = checkBrowserSelection(["PerformanceEventTiming." + name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /button.focus\(\).*host.fetch\('\/probe\/keydown'.*host.performance.getEntriesByType\('first-input'\).*host.PerformanceEventTiming.*finally\{button.remove/s
+    );
+    assert.doesNotMatch(probe.source, /dispatchEvent|new .*KeyboardEvent/);
+  }
+});
+
+test("MIDI access uses the private origin and releases opened ports without sending notes", () => {
+  for (const name of [
+    "MIDIPort.open",
+    "MIDIPort.connection",
+    "MIDIInput.onmidimessage",
+    "MIDIAccess.addEventListener",
+    "MIDIOutput.send"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /host.fetch\('\/probe\/midi'.*requestMIDIAccess\(\{sysex:false\}.*await port.open.*finally\{await port.close/s
+    );
+    if (name === "MIDIOutput.send") {
+      assert.match(probe.source, /port.send\(\[256\]\)/);
+    } else {
+      assert.doesNotMatch(probe.source, /\.send\(/);
+    }
+  }
+});
+
+test("audio capabilities use enumeration without capturing audio or exposing group IDs", () => {
+  for (const key of ["sampleRate", "channelCount", "groupId"]) {
+    const [probe] = checkBrowserSelection(["MediaTrackCapabilities." + key]);
+    assert.match(
+      probe.source,
+      /probe\/audio-capabilities.*enumerateDevices.*input.getCapabilities/s
+    );
+    assert.doesNotMatch(probe.source, /getUserMedia|print\(caps.groupId[,)]/);
+  }
+});

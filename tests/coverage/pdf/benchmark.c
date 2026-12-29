@@ -37,7 +37,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
   int mixed = !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
-  int edge = calibrated ? 768 : soft || binary || mixed ? 1024 : 2048;
+  int lab = !strcmp(mode, "lab");
+  int edge = lab ? 302 : calibrated ? 768 : soft || binary || mixed ? 1024 : 2048;
+  int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
     PdfPage page = {0};
@@ -48,8 +50,8 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     double elapsed = milliseconds(CLOCK_MONOTONIC) - start;
     double verify = milliseconds(CLOCK_MONOTONIC);
     if (!ok || page.count != 2 || strcmp(page.text, mixed ? "Elevation" : "") ||
-        page.annotation_count || page.width != edge || page.height != edge ||
-        cairo_image_surface_get_width(page.surface) != edge ||
+        page.annotation_count || page.width != width || page.height != edge ||
+        cairo_image_surface_get_width(page.surface) != width ||
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
     }
@@ -58,7 +60,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     int stride = cairo_image_surface_get_stride(page.surface);
     for (int y = 0; y < edge; y++) {
       const uint32_t *row = (const uint32_t *)(data + stride * y);
-      for (int x = 0; x < edge; x++) {
+      for (int x = 0; x < width; x++) {
         unsigned alpha = (x + y) % 256;
         unsigned expected =
             soft ? 0xff0000u | (255 - alpha) * 0x0101u : (x % 256) * 0x010101u;
@@ -68,8 +70,8 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         if (mixed) {
           expected = mixed_pixel(x, y);
         }
-        if (calibrated) {
-          const unsigned char *rgb = reference + 3 * (y * edge + x);
+        if (calibrated || lab) {
+          const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
         if ((row[x] & 0xffffff) != expected) {
@@ -99,18 +101,19 @@ int main(int argc, char **argv) {
   static unsigned char input[5 * 1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
   int calibrated = argc > 1 && !strcmp(argv[1], "calibrated");
-  if (calibrated) {
+  int lab = argc > 1 && !strcmp(argv[1], "lab");
+  if (calibrated || lab) {
     FILE *file = argc >= 3 ? fopen(argv[2], "rb") : NULL;
     if (!file) {
       return 3;
     }
     size_t bytes = fread(reference, 1, sizeof reference, file);
     fclose(file);
-    if (bytes != sizeof reference) {
+    if (bytes != (lab ? 298 * 302 * 3 : sizeof reference)) {
       return 3;
     }
   }
-  for (int i = 0; i < (argc == 2 + calibrated ? 3 : 1); i++) {
+  for (int i = 0; i < (argc == 2 + calibrated + lab ? 3 : 1); i++) {
     int result = measure(input, length, argc > 1 ? argv[1] : "gray");
     if (result) {
       return result;

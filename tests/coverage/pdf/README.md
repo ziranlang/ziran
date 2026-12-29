@@ -208,3 +208,24 @@ strokes, both branches of the inverse lightness curve, D50 and D65 whites,
 explicit Decode and all four chroma bounds. Solid vector colors use Cairo's
 high byte of a 16-bit component. Image components round to the nearest byte.
 Nonzero Lab BlackPoint remains unsupported.
+
+`python3 tests/coverage/pdf/benchmark.py --lab "$PDF" --compare c5247dc`
+expands the same document's palette into a direct 8-bit Lab image, compresses
+it with Flate and places it at native size on a generated page. The original
+PDF uses indexed color and has a separate correctness check above. Every
+read verifies all 89,996 RGB pixels against Little CMS reference values.
+Six alternating pairs of nine reads after a warm-up gave these medians of
+batch medians on Linux with `cc -O3`, in milliseconds.
+
+| Measurement | `c5247dc` | `4acbeba` |
+| --- | ---: | ---: |
+| Page read, elapsed | 4.1085 | 0.1820 |
+| Page read, process CPU | 4.0965 | 0.1820 |
+| Exact checks, elapsed | 0.0630 | 0.0590 |
+| Read plus checks, elapsed | 4.1700 | 0.2435 |
+
+The reader improved 22.57× on this direct Lab diagram and 17.13× with checks.
+Each pair exceeded 10×. The per-image cache compares all three input bytes
+before reuse. It benefits repeated colors and excludes matte removal. These
+results do not predict speedups for photographs, indexed images or entire
+documents with unrelated content.

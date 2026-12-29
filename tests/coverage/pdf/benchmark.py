@@ -11,6 +11,7 @@ from run import HERE, MODULE, document
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating checkerboard runs')
 modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
 args = parser.parse_args()
@@ -45,6 +46,21 @@ with tempfile.TemporaryDirectory() as tmp:
             for binary in order:
                 print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
                 subprocess.run([binary, mode, *files, 'once'], input=pdf, check=True)
+
+    if args.lab:
+        from test_lab import source
+
+        indices, lut, palette = source(args.lab.read_bytes())
+        reference = Path(tmp) / 'lab.rgb'
+        reference.write_bytes(b''.join(palette[i] for i in indices))
+        triples = b''.join(lut[3*i:3*i+3] for i in indices)
+        plane = stream('/Type /XObject /Subtype /Image /Width 298 /Height 302 /BitsPerComponent 8 '
+                       '/ColorSpace [/Lab << /WhitePoint [.9642 1 .8249] /Range [-128 127 -128 127] >>] '
+                       '/Filter /FlateDecode', zlib.compress(triples).decode('latin1'))
+        page = document('298 0 0 302 0 0 cm /Plot Do', media='0 0 298 302',
+                        resources='/XObject << /Plot 8 0 R >>', extra=[plane])
+        compare('lab', page, reference)
+        raise SystemExit(0)
 
     if args.calibrated:
         from PIL import Image

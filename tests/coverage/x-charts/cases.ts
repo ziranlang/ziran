@@ -291,7 +291,38 @@ const legendOptions: Probe["read"] = (node) => {
 const labelled = `series={[{id:"north",label:"North",data:[2,4,3]},{id:"south",label:"South",data:[6,3,1]}]}`;
 const slices = `series={[{id:"sales",data:[{value:1},{label:"West",value:2,color:"#884422"},{label:"East",value:3,color:"#228844"}]}]}`;
 
+const slotOrder: Probe["read"] = (node) =>
+  [...node.querySelectorAll(".slot-tools,.slot-key,ul,.MuiChartsSvgLayer-root")]
+    .map((element) =>
+      element.matches(".MuiChartsSvgLayer-root")
+        ? "plot"
+        : element.localName + ":" + element.textContent
+    )
+    .join("/");
+const customSlots = `slots={{toolbar: (props)=><div className="slot-tools">{props.title}</div>,legend: (props)=><span className="slot-key">{props.direction+"/"+props.classes?.root+"/"+props.className}</span>}} slotProps={{toolbar:{title:"Export"},legend:{className:"key"}}}`;
+
 export const cases: Probe[] = [
+  ...allCharts.flatMap(([name, make, props]) => [
+    make(
+      `${name}Chart.slots`,
+      `slots-${name.toLowerCase()}`,
+      `${props} ${customSlots}`,
+      { read: slotOrder }
+    ),
+    make(
+      `${name}Chart.showToolbar`,
+      `slots-show-${name.toLowerCase()}`,
+      `${props} showToolbar ${customSlots}`,
+      { read: slotOrder }
+    ),
+    make(
+      `${name}Chart.hideLegend`,
+      `slots-hide-${name.toLowerCase()}`,
+      `${props} showToolbar hideLegend ${customSlots}`,
+      { read: slotOrder }
+    )
+  ]),
+
   ...allCharts.map(([name, make, props]) =>
     make(
       `${name}Chart.slotProps`,

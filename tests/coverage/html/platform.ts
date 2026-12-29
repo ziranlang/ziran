@@ -29,5 +29,6 @@ import "./frame-api.ts";
 import "./playback-api.ts";
 import "./additional-api.ts";
 import "./canvas-output.ts";
+import "./paint-api.ts";
 
 export { programs };

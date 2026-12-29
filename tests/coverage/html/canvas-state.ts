@@ -1,4 +1,4 @@
-import { programs } from "./api.ts";
+import { programs, verify } from "./api.ts";
 
 function draw(features: string[], body: string) {
   programs.push({
@@ -129,3 +129,17 @@ for (const property of ["lineWidth", "miterLimit"]) {
     `c.${property}=3;c.${property}=-1;print(c.${property}===3);`
   );
 }
+verify(
+  [
+    "CanvasTextDrawingStyles.lang",
+    "CanvasTextDrawingStyles.letterSpacing",
+    "CanvasTextDrawingStyles.wordSpacing",
+    "TextMetrics.emHeightAscent",
+    "TextMetrics.emHeightDescent"
+  ],
+  `const c=document.createElement('canvas').getContext('2d');c.font='20px sans-serif';const initial=c.lang==='inherit' && c.wordSpacing==='0px' && c.letterSpacing==='0px';const m=c.measureText('A B');c.save();c.lang='es';c.letterSpacing='2px';c.wordSpacing='5px';const n=c.measureText('A B');const ok=c.lang==='es' && c.letterSpacing==='2px' && c.wordSpacing==='5px' && Math.abs(n.width-m.width-11)<0.1;c.restore();c.textBaseline='middle';const q=c.measureText('A B');print(initial && ok && c.lang==='inherit' && m.emHeightAscent>m.emHeightDescent && Math.abs(m.emHeightAscent+m.emHeightDescent-20)<0.1 && Math.abs(q.emHeightAscent-10)<0.1 && Math.abs(q.emHeightDescent-10)<0.1 && q.width===m.width);`
+);
+verify(
+  ["CanvasShadowStyles.shadowBlur"],
+  `const c=document.createElement('canvas').getContext('2d');c.shadowColor='black';c.shadowBlur=5;c.shadowBlur=-1;c.shadowOffsetX=15;c.fillRect(5,5,8,8);const near=c.getImageData(19,8,1,1).data[3];const far=c.getImageData(10,20,1,1).data[3];print(c.shadowBlur===5 && near>far && near<200 && far<5);`
+);

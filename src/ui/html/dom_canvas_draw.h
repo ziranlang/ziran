@@ -281,6 +281,94 @@ static CanvasColor canvas_filter(Canvas *c, CanvasColor paint) {
   return paint;
 }
 
+#include "dom_canvas_paint.h"
+
+/* Approximate a Gaussian with three box filters in each axis. The running
+ * sum keeps the cost independent of the chosen blur radius. */
+static void canvas_blur_line(const unsigned char *src, unsigned char *dst, int length,
+                             int stride, int radius) {
+  int sum = 0;
+  for (int i = 0; i < length && i < radius; i++) {
+    sum += src[(size_t)i * stride];
+  }
+  for (int i = 0; i < length; i++) {
+    if (i + radius < length) {
+      sum += src[(size_t)(i + radius) * stride];
+    }
+    if (i > radius) {
+      sum -= src[(size_t)(i - radius - 1) * stride];
+    }
+    dst[(size_t)i * stride] = (unsigned char)((sum + radius) / (2 * radius + 1));
+  }
+}
+
+static void canvas_soft_shadow(Canvas *c, int stroke, double alpha) {
+  CanvasState *s = c->state;
+  int w = c->width, h = c->height;
+  if (!w || !h) {
+    return;
+  }
+  cairo_surface_t *mask = raster.image_surface_create(CAIRO_FORMAT_A8, w, h);
+  if (raster.surface_status(mask)) {
+    raster.surface_destroy(mask);
+    zx_error("Cannot allocate shadow mask");
+  }
+  cairo_t *ctx = raster.create(mask);
+  cairo_matrix_t matrix;
+  raster.get_matrix(c->cr, &matrix);
+  matrix.x0 += s->offset_x;
+  matrix.y0 += s->offset_y;
+  raster.set_matrix(ctx, &matrix);
+  cairo_path_t *path = raster.copy_path(c->cr);
+  raster.append_path(ctx, path);
+  raster.path_destroy(path);
+  if (stroke) {
+    raster.set_line_width(ctx, s->line_width);
+    raster.set_line_cap(ctx, raster.get_line_cap(c->cr));
+    raster.set_line_join(ctx, raster.get_line_join(c->cr));
+    raster.set_miter_limit(ctx, s->miter);
+    raster.set_dash(ctx, s->dash, (int)s->dash_count, s->dash_offset);
+    raster.stroke_preserve(ctx);
+  } else {
+    raster.set_fill_rule(ctx, raster.get_fill_rule(c->cr));
+    raster.fill_preserve(ctx);
+  }
+  raster.destroy(ctx);
+  raster.surface_flush(mask);
+  int stride = raster.image_surface_get_stride(mask);
+  unsigned char *data = raster.image_surface_get_data(mask),
+                *tmp = malloc((size_t)stride * h);
+  if (!tmp) {
+    raster.surface_destroy(mask);
+    zx_error("Cannot allocate shadow buffer");
+  }
+  double sigma = fmin(32767, s->blur / 2);
+  int lower = (int)floor((sqrt(4 * sigma * sigma + 1) - 1) / 2);
+  int narrow = (int)round(3 * ((lower + 1.) * (lower + 2.) - sigma * sigma) /
+                          (2 * (lower + 1.)));
+  for (int pass = 0; pass < 3; pass++) {
+    int radius = lower + (pass >= narrow);
+    if (!radius) {
+      continue;
+    }
+    for (int y = 0; y < h; y++) {
+      canvas_blur_line(data + (size_t)y * stride, tmp + (size_t)y * stride, w, 1,
+                       radius);
+    }
+    for (int x = 0; x < w; x++) {
+      canvas_blur_line(tmp + x, data + x, h, stride, radius);
+    }
+  }
+  free(tmp);
+  raster.surface_mark_dirty(mask);
+  raster.save(c->cr);
+  raster.identity_matrix(c->cr);
+  canvas_source_color(c->cr, s->shadow, alpha);
+  raster.mask_surface(c->cr, mask, 0, 0);
+  raster.restore(c->cr);
+  raster.surface_destroy(mask);
+}
+
 static void canvas_paint_path(Canvas *c, int stroke, int clear) {
   cairo_t *cr = c->cr;
   CanvasState *s = c->state;
@@ -290,7 +378,9 @@ static void canvas_paint_path(Canvas *c, int stroke, int clear) {
     raster.fill_preserve(cr);
   } else {
     CanvasColor color = canvas_filter(c, stroke ? s->stroke : s->fill);
-    if (s->shadow.alpha && (s->offset_x || s->offset_y)) {
+    if (s->shadow.alpha && s->blur > 0) {
+      canvas_soft_shadow(c, stroke, s->alpha * color.alpha / 255.);
+    } else if (s->shadow.alpha && (s->offset_x || s->offset_y)) {
       raster.save(cr);
       raster.identity_matrix(cr);
       cairo_path_t *original = raster.copy_path(cr);
@@ -307,7 +397,13 @@ static void canvas_paint_path(Canvas *c, int stroke, int clear) {
       canvas_restore_path(cr, original);
       raster.restore(cr);
     }
-    canvas_source_color(cr, color, s->alpha);
+    CanvasPaint *paint =
+        zx_userdata_data(stroke ? s->stroke_paint : s->fill_paint, &paint_class);
+    if (paint) {
+      canvas_apply_paint(c, paint);
+    } else {
+      canvas_source_color(cr, color, s->alpha);
+    }
     if (stroke) {
       raster.stroke_preserve(cr);
     } else {
@@ -358,6 +454,49 @@ static double canvas_baseline(const char *name, const cairo_font_extents_t *font
   return !strcmp(name, "bottom") ? top - size : top;
 }
 
+/* Use the same positioned runs for measuring and building the text path.
+ * Cairo's simple text API does not apply CSS spacing. */
+static cairo_text_extents_t canvas_spaced_text(Canvas *c, char *text, int draw,
+                                               double start) {
+  cairo_text_extents_t total = {0};
+  double cursor = 0, left = 0, right = 0, top = 0, bottom = 0;
+  int ink = 0;
+  for (char *p = text; *p;) {
+    char *end = p + 1;
+    while (((unsigned char)*end & 192) == 128) {
+      end++;
+    }
+    char next = *end;
+    *end = 0;
+    cairo_text_extents_t e;
+    raster.text_extents(c->cr, p, &e);
+    if (draw) {
+      raster.move_to(c->cr, start + cursor, 0);
+      raster.text_path(c->cr, p);
+    }
+    if (e.width || e.height) {
+      double x = cursor + e.x_bearing, y = e.y_bearing;
+      left = ink ? fmin(left, x) : x;
+      top = ink ? fmin(top, y) : y;
+      right = ink ? fmax(right, x + e.width) : x + e.width;
+      bottom = ink ? fmax(bottom, y + e.height) : y + e.height;
+      ink = 1;
+    }
+    cursor += e.x_advance + c->state->letter_space;
+    if (*p == ' ' || !strcmp(p, "\xc2\xa0")) {
+      cursor += c->state->word_space;
+    }
+    *end = next;
+    p = end;
+  }
+  total.x_advance = cursor;
+  total.x_bearing = left;
+  total.y_bearing = top;
+  total.width = right - left;
+  total.height = bottom - top;
+  return total;
+}
+
 static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
                            const ZxValue *args, size_t count) {
   int measure = !strcmp(method, "measureText");
@@ -381,7 +520,17 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   cairo_font_extents_t font;
   raster.font_extents(cr, &font);
   cairo_text_extents_t ext;
-  raster.text_extents(cr, text, &ext);
+  for (char *p = text; *p; p++) {
+    if (strchr("\t\r\n\f", *p)) {
+      *p = ' ';
+    }
+  }
+  int spaced = c->state->letter_space || c->state->word_space;
+  if (spaced) {
+    ext = canvas_spaced_text(c, text, 0, 0);
+  } else {
+    raster.text_extents(cr, text, &ext);
+  }
   Node *owner = zx_userdata_data(c->owner, &node_class);
   int rtl = !strcmp(c->state->direction, "rtl") ||
             (!strcmp(c->state->direction, "inherit") && owner && text_rtl(r, owner));
@@ -402,6 +551,9 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
     put(r, object, "actualBoundingBoxAscent", zx_number(-ext.y_bearing - dy));
     put(r, object, "actualBoundingBoxDescent",
         zx_number(ext.height + ext.y_bearing + dy));
+    double top = canvas_baseline("top", &font, size);
+    put(r, object, "emHeightAscent", zx_number(top - dy));
+    put(r, object, "emHeightDescent", zx_number(size - top + dy));
     put(r, object, "fontBoundingBoxAscent", zx_number(font.ascent - dy));
     put(r, object, "fontBoundingBoxDescent", zx_number(font.descent + dy));
     put(r, object, "alphabeticBaseline", zx_number(0.0 - dy));
@@ -421,7 +573,11 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   raster.translate(cr, x, y + dy);
   raster.scale(cr, scale, 1);
   raster.move_to(cr, -dx, 0);
-  raster.text_path(cr, text);
+  if (spaced) {
+    canvas_spaced_text(c, text, 1, -dx);
+  } else {
+    raster.text_path(cr, text);
+  }
   raster.restore(cr);
   free(text);
   canvas_paint_path(c, !strcmp(method, "strokeText"), 0);

@@ -7,9 +7,115 @@ that exception and continues. `aclose` runs a `finally` block that awaits one
 loop turn and records the final total. The harness compares the sum of all
 yielded values and the cleanup list with isolated CPython 3.13.5 on every run.
 
-Both sizes use the same saved ZX image. Times below are fresh-process wall
-milliseconds, including startup and excluding compilation. The harness reverses
-run order each round and discards one warmup per runtime and size.
+Both sizes use the same saved ZX image. Wall times include fresh process
+startup and exclude compilation. The harness reverses run order each round
+and discards one warmup per runtime and size.
+
+## Reusing generator request state
+
+`sync_generator.py` drives the same counter with synchronous `send`, `throw`
+and `close`. Both counters must print `1508644 [2943]` at 1,024 and
+`385898428 [47098]` at 16,384, including the total saved during cleanup.
+`async_stream.py` uses `async for`, pauses every 64 items and drains the
+source to exhaustion. The three cases run separately with
+`python3 -B tests/benchmarks/python/measure_queue.py CASE`, where `CASE` is
+`sync_generator`, `async_generator` or `async_stream`.
+
+At 1,024 rounds, each counter entered the resume function 1,026 times and
+allocated 6,261 objects there. The synchronous `next` wrapper also made 993
+protected calls around an already protected dispatcher. Compiler `7e62b7a`
+keeps a single active request in each Python generator frame, clears the input
+when the step exits and keeps temporary results inside the protected body.
+The same handler now covers synchronous resumes. The running guard remains
+set during recovery and cleanup. A `try` without `else` no longer updates a
+success flag and literal boolean loops skip repeated truth conversion.
+
+Both resume functions now allocate 2,157 objects at 1,024 rounds. The outer
+synchronous protection is gone. The inner protected body still runs 1,061
+times for each counter, including transfers to exception handlers. State
+dispatch, protected calls and Python arithmetic remain visible in the profile.
+Separate 16,384-item profiles recorded zero native entries on this ZX runner.
+
+| Consumer | Interpreted entries before | After | Objects allocated before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Async send and throw | 234,804 | 218,419 | 192,532 | 126,953 |
+| Sync send and throw | 255,568 | 222,796 | 246,778 | 115,600 |
+| Async for | 174,097 | 174,097 | 171,092 | 105,547 |
+
+### Paired process medians in milliseconds
+
+The first two runs showed substantial variation. The last run bound all
+three processes to logical CPU 0 to keep placement consistent. It used 28 timed
+rounds after one warmup per size, with equal numbers of forward and reverse
+runs of CPython 3.13.5, the previous ZX image and the new image. Each process
+had to match the isolated CPython output exactly and leave stderr empty.
+All runs used the same runner and image hashes. Negative changes mean less
+ZX time. Small inputs include a substantial process startup cost.
+
+| Consumer | Items | CPython | Previous ZX | New ZX | Wall time change | New ZX / CPython |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Async send and throw | 1,024 | 60.190 | 20.040 | 19.405 | -3.2% | 0.32× |
+| Async send and throw | 16,384 | 77.725 | 108.429 | 102.231 | -5.7% | 1.32× |
+| Sync send and throw | 1,024 | 12.049 | 15.570 | 15.155 | -2.7% | 1.26× |
+| Sync send and throw | 16,384 | 12.956 | 86.900 | 75.195 | -13.5% | 5.80× |
+| Async for | 1,024 | 47.642 | 15.483 | 14.354 | -7.3% | 0.30× |
+| Async for | 16,384 | 50.754 | 53.667 | 60.032 | +11.9% | 1.18× |
+
+The repeat also measured user and system CPU time per child with
+`getrusage(RUSAGE_CHILDREN)` around each serial process. Wall time includes
+scheduling delays. CPU time excludes time waiting to run.
+
+| Consumer | Items | CPython CPU | Previous ZX CPU | New ZX CPU | CPU time change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Async send and throw | 1,024 | 58.272 | 18.180 | 17.771 | -2.2% |
+| Async send and throw | 16,384 | 70.519 | 100.716 | 96.130 | -4.6% |
+| Sync send and throw | 1,024 | 10.213 | 14.018 | 13.450 | -4.1% |
+| Sync send and throw | 16,384 | 11.486 | 85.405 | 73.708 | -13.7% |
+| Async for | 1,024 | 45.085 | 13.982 | 12.928 | -7.5% |
+| Async for | 16,384 | 49.331 | 51.540 | 57.417 | +11.4% |
+
+At 16,384 items the new image finished sooner in 19 of 28 async counter
+pairs and 24 of 28 sync counter pairs. The stream result was mixed. Its wall
+and CPU medians increased on CPU 0, even though the new image finished sooner
+in 16 of 28 pairs. The median of the individual stream wall time ratios was
+0.969, while the ratio of wall time medians was 1.119. Both unpinned runs
+had lower stream medians. The allocation reduction is clear, but the stream
+timings do not establish a consistent speedup.
+
+<details>
+<summary>Unpinned wall medians and image identifiers</summary>
+
+First run, seven measured rounds
+
+| Consumer | Items | CPython | Previous ZX | New ZX |
+| --- | ---: | ---: | ---: | ---: |
+| Async send and throw | 1,024 | 72.773 | 20.417 | 19.132 |
+| Async send and throw | 16,384 | 76.382 | 112.418 | 94.896 |
+| Sync send and throw | 1,024 | 13.025 | 13.958 | 14.441 |
+| Sync send and throw | 16,384 | 17.745 | 113.992 | 90.234 |
+| Async for | 1,024 | 95.448 | 24.495 | 28.364 |
+| Async for | 16,384 | 92.642 | 90.754 | 88.838 |
+
+Repeat, 14 measured rounds
+
+| Consumer | Items | CPython | Previous ZX | New ZX |
+| --- | ---: | ---: | ---: | ---: |
+| Async send and throw | 1,024 | 67.428 | 20.157 | 20.653 |
+| Async send and throw | 16,384 | 69.364 | 98.076 | 98.212 |
+| Sync send and throw | 1,024 | 18.751 | 20.513 | 17.538 |
+| Sync send and throw | 16,384 | 12.983 | 80.971 | 78.867 |
+| Async for | 1,024 | 78.404 | 19.059 | 18.529 |
+| Async for | 16,384 | 70.308 | 82.213 | 79.070 |
+
+Runner SHA-256 was `885579b269a0213b08c4a1627a22f597e6e89d1945d0f0b6c2bfdcef39190817`.
+
+| Consumer | Previous image SHA-256 | New image SHA-256 |
+| --- | --- | --- |
+| Async send and throw | `5f12db440cb9749d635701987b40fa02313c567d45d32d4a3fd7b38003a2731d` | `54b6ce7f6ccde4a1041569039422188acfe5cca6594db95190e05e92133fbcb8` |
+| Sync send and throw | `57e51e33a1e177c7f71deada16e4ebef92bdbec0db86d0a7507b0788d6275301` | `c0fda316cc96be94b2a72c84d432a4b1e007a94eb3c0b3a35b318c8c4583e9a7` |
+| Async for | `896249788b1f0eec6c445659d60c9cb60f024acb70f10f1011f3bffae3d39070` | `3b029be089f2bd29b492b88220c4341e6a58dac4ac27307b3b93b7af84fe7ef2` |
+
+</details>
 
 ## Direct generator steps
 

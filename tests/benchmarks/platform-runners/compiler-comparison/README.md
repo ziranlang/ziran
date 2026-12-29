@@ -403,3 +403,9 @@ All seven pairs improved for both call-chain inputs. The 2,048-call medians went
 Routing verified numeric calls to the shared direct helper reduced static calls to `zx_op_DIRECT` from 4,425 to 1,377 in the prepared library. These are disassembly counts, not execution frequencies. The 512-call median fell from 209.44 to 199.10 ms and five pairs improved. For 2,048 calls the medians were 402.38 and 387.12 ms, but only four pairs improved and the median paired saving was 2.72 ms. The small inputs also gave mixed results. Preparation took 33.00 and 35.88 seconds respectively, excluding training.
 
 `numeric-hosts.json` repeats `page-filter.json` separately. On 2,048 calls the interpreted guest took 754.91 ms, native Ziran 23.05 ms and FTLC 18.30 ms. FTLC took 9.04 ms in the previous experiment. Shared machine load and driver revisions vary, so use within-run comparisons. Neither prepared nor interpreted guest measurements demonstrate parity.
+
+## Reusing the C memory descriptor
+
+`native-descriptor.json` repeats the same experiment against the numeric-call library. The generated code still reloads the current base address after calls. The number of static call sites for `zx_ir_typed_memory` dropped from 32,839 to 10,494. Preparing the library took 40.61 seconds. All five outputs matched the previous experiment byte for byte.
+
+On 2,048 calls the medians were 432.15 and 428.82 ms. On 512 calls they were 217.53 and 205.92 ms. Four of seven pairs improved in each test. Hello slowed from 263.57 to 293.06 ms and metadata from 168.06 to 169.47 ms. This experiment shows fewer helper calls in the machine code, with no consistent overall speedup.

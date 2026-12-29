@@ -274,6 +274,16 @@ int main(int argc, char **argv) {
   const uint32_t linear[] = {2, 1, ZX01_I32, 1, H(ZX01_JUMP, 0, 3),   1, 1,
                              0, 1, ZX01_I32, 1, H(ZX01_RETURN, 0, 1), 1};
   CHECK(linear, dead_out);
+  /* Fold both aliases across a bare entry jump, retaining an unused trap. */
+  const uint32_t plain[] = {
+      2, 1, ZX01_I32, 1, H(ZX01_JUMP, 0, 2), 1, 0, 0, 5,
+      H(ZX01_CONST, ZX01_I32, 1), 0, H(ZX01_XOR, ZX01_I32, 2), 0, 1,
+      H(ZX01_ADD, ZX01_I32, 2), 2, 1, H(ZX01_SDIV, ZX01_I32, 2), 3, 1,
+      H(ZX01_RETURN, 0, 1), 3};
+  const uint32_t plain_out[] = {
+      1, 1, ZX01_I32, 3, H(ZX01_CONST, ZX01_I32, 1), 0,
+      H(ZX01_SDIV, ZX01_I32, 2), 0, 1, H(ZX01_RETURN, 0, 1), 0};
+  CHECK(plain, plain_out);
   /* The block argument aliases an add that folds later. The call and global
    * store keep their immediates while their value inputs are renumbered. */
   const uint32_t folded_edge[] = {2,

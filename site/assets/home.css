@@ -9,37 +9,13 @@
   padding-block: clamp(2.5rem, 5vw, 5rem);
 }
 .intro,
+.studio,
 .workbench,
 .paths {
   display: grid;
   align-items: center;
   gap: 4vw;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-}
-.home main > .intro {
-  position: relative;
-  isolation: isolate;
-  padding-block: clamp(3rem, 6vw, 6rem) clamp(13rem, 17vw, 19rem);
-  border: 0;
-}
-.intro::before,
-.intro::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(50% - 50vw);
-  background: linear-gradient(transparent 5%, #a4e1d536 45%, #ffdd9f66);
-}
-.intro::after {
-  top: auto;
-  height: clamp(225px, 19.375vw, 350px);
-  background: url(valley.svg) center bottom / max(1160px, 100%) 100% no-repeat;
-}
-[data-theme="dark"] .intro::after {
-  filter: brightness(0.71) saturate(0.92);
-}
-[data-theme="dark"] .intro::before {
-  background: linear-gradient(transparent, #155454 73%, #ba8357);
 }
 .home .eyebrow {
   display: flex;
@@ -58,7 +34,7 @@
   background: #ee8953;
 }
 .intro h1 {
-  font-size: clamp(3.6rem, 6.5vw, 5.85rem);
+  font-size: clamp(3.6rem, 6.15vw, 5.75rem);
   letter-spacing: -0.065em;
   line-height: 1;
   margin-bottom: 1.3rem;
@@ -140,6 +116,7 @@
 }
 @media (max-width: 950px) {
   .intro,
+  .studio,
   .workbench,
   .paths {
     grid-template-columns: minmax(0, 1fr);
@@ -147,36 +124,6 @@
   }
   .intro h1 {
     font-size: clamp(2.8rem, 12vw, 5.5rem);
-  }
-  .home main > .intro {
-    padding-block: 2.6rem 0;
-
-    gap: 0;
-  }
-  .intro::before,
-  .intro::after {
-    display: none;
-  }
-  .intro > div:first-child {
-    position: relative;
-    padding-bottom: 165px;
-  }
-  .intro .sampler {
-    margin-top: 1.5rem;
-  }
-  .intro > div:first-child::after {
-    content: "";
-    position: absolute;
-    inset: 0 calc(50% - 50vw);
-    z-index: -1;
-    background:
-      url(valley.svg) 19% bottom/max(900px, 100%) 165px no-repeat,
-      linear-gradient(transparent, #a4e1d536 55%, #ffdd9f66);
-  }
-  [data-theme="dark"] .intro > div:first-child::after {
-    background-image:
-      url(valley.svg), linear-gradient(transparent, #155454 73%, #ba8357);
-    filter: brightness(0.75);
   }
   .home .btn {
     padding-inline: 1rem;
@@ -190,5 +137,129 @@
   }
   .intro .summary {
     max-width: 50ch;
+  }
+}
+.home main {
+  width: min(1256px, 92%);
+}
+.home main > .intro {
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+.intro h1 em {
+  font-style: normal;
+  font-family: Newsreader, serif;
+  letter-spacing: -0.06em;
+}
+.print {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 48% 48% 22px 22px / 40% 40% 22px 22px;
+  background: #072f31;
+  color: #edffdd;
+  box-shadow: 0 16px 42px -24px #07352f88;
+}
+.print svg {
+  display: block;
+  width: 100%;
+}
+.print figcaption,
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 5%;
+  font:
+    700 0.88rem Manrope,
+    sans-serif;
+}
+.print input {
+  flex: 1;
+  min-width: 0;
+  accent-color: #caff72;
+  cursor: ew-resize;
+  height: 40px;
+}
+.print button {
+  border: 0;
+  background: #caff72;
+  color: #072f31;
+  border-radius: 32px;
+  min-height: 42px;
+  padding: 0 1rem;
+}
+.print:has(.demo:not([hidden])) {
+  border-radius: 22px;
+}
+.print:has(.demo:not([hidden])) :is(svg, label, input),
+.demo[hidden] {
+  display: none;
+}
+.demo {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.demo div {
+  width: 100%;
+  min-height: 200px;
+}
+.demo iframe {
+  width: 100%;
+  display: block;
+  border: 0;
+}
+.demo a {
+  color: inherit;
+}
+.studio > div:first-child {
+  max-width: 34ch;
+}
+.home .sampler {
+  border-radius: 22px;
+  box-shadow: 0 20px 54px -34px #00392a66;
+}
+.paths article {
+  padding: 1.6rem;
+  background: var(--site-soft);
+  border: 0;
+  border-radius: 20px;
+}
+.paths article:nth-child(2) {
+  background: #caff72;
+  color: #072f31;
+}
+.paths article:nth-child(2) a {
+  color: #064739;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .birds {
+    animation: flight 4s ease-out both;
+  }
+  .sun {
+    animation: rise 1.4s ease-out both;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(120px);
+    }
+  }
+  @keyframes flight {
+    from {
+      transform: translate(-60px, 20px);
+    }
+  }
+}
+@media (max-width: 950px) {
+  .home main {
+    width: min(680px, calc(100% - 36px));
+  }
+  .print figcaption {
+    gap: 0.5rem;
+  }
+  .print button {
+    padding-inline: 0.7rem;
+  }
+  .intro h1 {
+    font-size: clamp(2.6rem, 13vw, 5.8rem);
   }
 }

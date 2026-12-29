@@ -51,9 +51,11 @@
     <script defer src="site.js?v=eb495e352601"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
-    <link rel="stylesheet" href="assets/home.css?v=b190c54e6736" />
+    <link rel="stylesheet" href="assets/home.css?v=fa96ce2077e5" />
     <link rel="stylesheet" href="assets/sampler.css?v=1eef92915da7" />
     <script defer src="assets/sampler.js?v=2121adfc0e8f"></script>
+    <script defer src="assets/gallery.js?v=70e4d4bd6b20"></script>
+    <script defer src="assets/landscape.js?v=4b3172b5bec7"></script>
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -138,18 +140,70 @@
     <main id="main">
       <section class="intro" aria-labelledby="headline">
         <div>
-          <p class="eyebrow">Open-source SDK</p>
+          <p class="eyebrow">Ziran · Open source SDK</p>
           <h1 id="headline">Six languages.<br /><em>One image.</em></h1>
           <p class="summary">
-            Ziran compiles your code into one portable <strong>.zx</strong> file for
-            Linux, the web and Android.
+            Compile to a single <strong>.zx</strong> file. Run it on Linux, Android and
+            the web.
           </p>
           <div class="actions">
-            <a class="btn btn-primary" href="get-started.html"
-              >Get started <span aria-hidden="true">→</span></a
-            ><a class="btn" href="#setup">Build locally ↓</a>
+            <a class="btn btn-primary" href="get-started.html">Get started ↗</a
+            ><a class="btn" href="#examples">Try examples ↓</a>
           </div>
           <a href="coverage.html">Check language support →</a>
+        </div>
+        <figure class="print">
+          <svg viewBox="0 0 640 480" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#67cdbf" />
+                <stop offset=".6" stop-color="#fff4b6" />
+                <stop offset="1" stop-color="#fa8965" />
+              </linearGradient>
+            </defs>
+            <rect width="640" height="480" fill="url(#sky)" />
+            <g class="sun" fill="#ff5c32">
+              <circle cx="414" cy="176" r="100" />
+              <circle cx="414" cy="176" r="119" fill="none" stroke="#fff9d5" />
+            </g>
+            <g id="ridges"></g>
+            <path
+              class="birds"
+              d="M94 119q12 -3 20 8q5 -12 17 -13 M151 86q8 -1 14 6q3 -8 12 -9 M192 130q7 -1 12 5q3 -7 11 -8"
+              stroke="#063e39"
+              stroke-width="3"
+              fill="none"
+            />
+          </svg>
+          <figcaption>
+            <label for="terrain">Terrain</label
+            ><input
+              type="range"
+              id="terrain"
+              value="56"
+              aria-label="Terrain height"
+            /><button type="button" id="play">Run LÖVE ▶</button>
+          </figcaption>
+          <div class="demo" hidden>
+            <div
+              data-title="LÖVE"
+              data-view="love"
+              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=072a93d67897"
+            >
+              <span role="status"></span>
+            </div>
+            <a href="examples/love.html">View source →</a
+            ><button type="button" id="restart">Reset</button>
+          </div>
+        </figure>
+      </section>
+      <section class="studio">
+        <div>
+          <p class="eyebrow">Source explorer</p>
+          <h2>Pick a language.</h2>
+          <p>Compare code and expected output, then run the same example locally.</p>
+          <a href="#setup">Build locally ↓</a> ·
+          <a href="examples.html">Live gallery →</a>
         </div>
         <div class="sampler" id="examples">
           <a href="core/color.html">View examples in six languages →</a>

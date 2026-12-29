@@ -36,7 +36,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "2cf6764e0890da3d10fb7ecddaa48f9681edc6b30330f5d57093ea716e67ce6d",
+        "sha256": "568a3af9f2509cac92ddb37662c2a4916991e23089a733fc78674971244a40a6",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",
@@ -95,6 +95,7 @@
           "sqlite3_db_readonly",
           "sqlite3_db_release_memory",
           "sqlite3_db_status",
+          "sqlite3_deserialize",
           "sqlite3_errcode",
           "sqlite3_errmsg",
           "sqlite3_errmsg16",
@@ -129,6 +130,7 @@
           "sqlite3_realloc",
           "sqlite3_realloc64",
           "sqlite3_reset",
+          "sqlite3_serialize",
           "sqlite3_set_last_insert_rowid",
           "sqlite3_sleep",
           "sqlite3_sourceid",
@@ -180,13 +182,14 @@
         ]
       },
       "modules/libpq/tests/results.c": {
-        "sha256": "a80b65834b05c5881c041ae57b02fd2511a7c01ef98a5a0be2a2bb5f3eefe445",
+        "sha256": "323d8e09dd96bbc3e10ba29b4a752e0008d4c5f547702654a432100b14fc6011",
         "calls": [
           "PQbinaryTuples",
           "PQclear",
           "PQcmdStatus",
           "PQcmdTuples",
           "PQcopyResult",
+          "PQdisplayTuples",
           "PQfformat",
           "PQfinish",
           "PQfireResultCreateEvents",
@@ -208,6 +211,8 @@
           "PQoidStatus",
           "PQoidValue",
           "PQparamtype",
+          "PQprint",
+          "PQprintTuples",
           "PQregisterEventProc",
           "PQresStatus",
           "PQresultAlloc",
@@ -245,10 +250,20 @@
     },
     "mysql": {
       "modules/mysql/tests/client.c": {
-        "sha256": "cd192575b0535b915177b892a10ea8307f8288de3379a896a4472e72aa06b980",
+        "sha256": "3c6e321c8e4ce78d176a39ebeffea48610758cefd700f3a37d83b1c4cb2a89b8",
         "calls": [
+          "mysql_character_set_name",
+          "mysql_close",
+          "mysql_errno",
+          "mysql_error",
           "mysql_escape_string",
-          "mysql_hex_string"
+          "mysql_get_character_set_info",
+          "mysql_hex_string",
+          "mysql_init",
+          "mysql_options",
+          "mysql_real_escape_string",
+          "mysql_real_escape_string_quote",
+          "mysql_set_character_set"
         ]
       },
       "modules/mysql/tests/options.c": {
@@ -315,7 +330,7 @@
     },
     "duckdb": {
       "modules/duckdb/tests/values.c": {
-        "sha256": "165e9e3e131c690ab24abe8c4d2f7df5e369689e3c166ec316efa37a1b82a48a",
+        "sha256": "7f964984691f092d42441822b100194f2ec3b216a606cfe9e402b20ccf59fda3",
         "calls": [
           "duckdb_array_type_array_size",
           "duckdb_array_type_child_type",
@@ -403,6 +418,9 @@
           "duckdb_get_interval",
           "duckdb_get_list_child",
           "duckdb_get_list_size",
+          "duckdb_get_map_key",
+          "duckdb_get_map_size",
+          "duckdb_get_map_value",
           "duckdb_get_struct_child",
           "duckdb_get_time",
           "duckdb_get_time_tz",

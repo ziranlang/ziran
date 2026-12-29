@@ -373,8 +373,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_declare_vtab"
       },
       "sqlite3_deserialize": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_deserialize"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_drop_modules": {
         "status": "fail",
@@ -797,8 +797,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_rtree_query_callback"
       },
       "sqlite3_serialize": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_serialize"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_set_authorizer": {
         "status": "fail",
@@ -1557,8 +1557,8 @@
         "reason": "client.c:2: use of undeclared identifier PQdescribePrepared"
       },
       "PQdisplayTuples": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQdisplayTuples"
+        "status": "pass",
+        "reason": ""
       },
       "PQdsplen": {
         "status": "pass",
@@ -1853,12 +1853,12 @@
         "reason": "client.c:2: use of undeclared identifier PQprepare"
       },
       "PQprint": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQprint"
+        "status": "pass",
+        "reason": ""
       },
       "PQprintTuples": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQprintTuples"
+        "status": "pass",
+        "reason": ""
       },
       "PQprotocolVersion": {
         "status": "fail",
@@ -2281,8 +2281,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_change_user"
       },
       "mysql_character_set_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_character_set_name"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_client_find_plugin": {
         "status": "fail",
@@ -2377,8 +2377,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_free_ssl_session_data"
       },
       "mysql_get_character_set_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_character_set_info"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_client_info": {
         "status": "fail",
@@ -2529,12 +2529,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_real_connect_nonblocking"
       },
       "mysql_real_escape_string": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_real_escape_string"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_real_escape_string_quote": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_real_escape_string_quote"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_real_query": {
         "status": "fail",
@@ -2605,8 +2605,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_session_track_get_next"
       },
       "mysql_set_character_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_set_character_set"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_set_local_infile_default": {
         "status": "fail",
@@ -3733,16 +3733,16 @@
         "reason": ""
       },
       "duckdb_get_map_key": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_key"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_map_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_map_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_value"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_or_create_from_cache": {
         "status": "fail",

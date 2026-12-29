@@ -1,0 +1,128 @@
+"""Android 37 floating-point graphics, excluding Parcel transport."""
+import json
+from pathlib import Path
+import re
+import sys
+
+import graphics_geometry as geometry
+import value_classes as values
+
+
+POINT = [
+    ('<init>()V', 'PointF p = new PointF();', 'p.toString() + "/" + exercise(p)'),
+    ('<init>(FF)V', 'PointF q = new PointF(-3.75f, 5);', 'q.toString()'),
+    ('<init>(Landroid/graphics/PointF;)V', 'PointF c = new PointF(q); q.x = 8;', 'c.toString()'),
+    ('<init>(Landroid/graphics/Point;)V', 'PointF i = new PointF(integerPoint());', 'Float.floatToIntBits(i.x)'),
+    ('x:F', 'PointF alias = p; alias.x = 1.25f;', 'p.x'),
+    ('y:F', 'alias.y = -4.5f;', 'p.y'),
+    ('negate()V', 'p.negate();', 'p.toString()'),
+    ('offset(FF)V', 'p.offset(-2.5f, 0.5f);', 'p.toString()'),
+    ('equals(FF)Z', '', 'p.equals(-3.75f, 5) + "/" + p.equals(-3.5f, 5)'),
+    ('equals(Ljava/lang/Object;)Z', '', 'p.equals(c) + "/" + p.equals(null) + "/" + p.equals(q)'),
+    ('hashCode()I', '', 'p.hashCode() + "/" + q.hashCode()'),
+    ('length()F', '', 'p.length()'),
+    ('length(FF)F', '', 'PointF.length(-6, 8) + "/" + Float.floatToIntBits(PointF.length(1, 1))'),
+    ('set(FF)V', 'p.set(16777216, 0); p.offset(1, -1);', 'Float.floatToIntBits(p.x)'),
+    ('set(Landroid/graphics/PointF;)V', 'p.set(q); q.negate();', 'p.toString()'),
+    ('toString()Ljava/lang/String;', 'p.set(0.1f, -0.0f);', 'p.toString()'),
+    ('describeContents()I', '', 'p.describeContents()'),
+]
+RECT = [
+    ('<init>()V', 'RectF r = new RectF();', 'r.toString() + "/" + exercise(r)'),
+    ('<init>(FFFF)V', 'RectF a = new RectF(-8.25f, -9, 5, 8.5f);', 'a.toString()'),
+    ('<init>(Landroid/graphics/RectF;)V', 'RectF b = new RectF(a); a.left = 1;', 'b.toString()'),
+    ('<init>(Landroid/graphics/Rect;)V', 'Rect dst = integerRect(); RectF c = new RectF(dst);', 'c.toString()'),
+    ('left:F', 'RectF alias = r; alias.left = 12.5f;', 'r.left'),
+    ('top:F', 'alias.top = 10;', 'r.top'),
+    ('right:F', 'alias.right = -3.5f;', 'r.right'),
+    ('bottom:F', 'alias.bottom = -12;', 'r.bottom'),
+    ('isEmpty()Z', '', 'r.isEmpty() + "/" + a.isEmpty()'),
+    ('width()F', '', 'r.width() + "/" + b.width()'),
+    ('height()F', '', 'r.height() + "/" + b.height()'),
+    ('centerX()F', '', 'b.centerX()'),
+    ('centerY()F', '', 'b.centerY()'),
+    ('sort()V', 'r.sort();', 'r.toString()'),
+    ('contains(FF)Z', '', 'r.contains(-3.5f,-12) + "/" + r.contains(12.5f,0) + "/" + r.contains(1,10)'),
+    ('contains(FFFF)Z', '', 'r.contains(-3,-12,12,10) + "/" + r.contains(0,0,13,4)'),
+    ('contains(Landroid/graphics/RectF;)Z', '', 'r.contains(a) + "/" + r.contains(b)'),
+    ('intersects(FFFF)Z', '', 'r.intersects(-4,1,-3.5f,4) + "/" + r.intersects(-4,1,-3,4)'),
+    ('intersects(Landroid/graphics/RectF;Landroid/graphics/RectF;)Z', '', 'RectF.intersects(a,b)'),
+    ('intersect(FFFF)Z', '', 'r.intersect(12.5f,0,13,1) + "/" + r.toString()'),
+    ('intersect(Landroid/graphics/RectF;)Z', '', 'r.intersect(b) + "/" + r.toString()'),
+    ('setIntersect(Landroid/graphics/RectF;Landroid/graphics/RectF;)Z', '', 'r.setIntersect(a,r) + "/" + r.toString()'),
+    ('setEmpty()V', 'r.setEmpty();', 'r.toString()'),
+    ('union(Landroid/graphics/RectF;)V', 'r.union(a);', 'r.toString()'),
+    ('union(FF)V', 'r.union(-8.25f,12);', 'r.toString() + "/" + r.contains(-8.25f,12)'),
+    ('union(FFFF)V', 'r.union(0,0,9.5f,7); r.union(-50,0,-50,9);', 'r.toString()'),
+    ('set(Landroid/graphics/RectF;)V', 'r.set(b);', 'r.toString()'),
+    ('equals(Ljava/lang/Object;)Z', '', 'r.equals(b) + "/" + r.equals(a) + "/" + r.equals(null)'),
+    ('offset(FF)V', 'r.offset(6.5f,-9);', 'r.toString()'),
+    ('offsetTo(FF)V', 'r.offsetTo(-4.25f,7);', 'r.toString()'),
+    ('inset(FF)V', 'r.inset(-1,2.25f);', 'r.toString()'),
+    ('toShortString()Ljava/lang/String;', '', 'r.toShortString()'),
+    ('set(FFFF)V', 'r.set(-2.5f, -0.75f, 3.5f, 4.125f);', 'r.toString()'),
+    ('round(Landroid/graphics/Rect;)V', 'r.round(dst);', 'text(dst)'),
+    ('roundOut(Landroid/graphics/Rect;)V', 'r.roundOut(dst);', 'text(dst)'),
+    ('hashCode()I', '', 'r.hashCode() + "/" + a.hashCode()'),
+    ('set(Landroid/graphics/Rect;)V', 'r.set(dst);', 'r.toShortString()'),
+    ('toString()Ljava/lang/String;', '', 'r.toString() + "/" + c.toString()'),
+    ('describeContents()I', '', 'r.describeContents()'),
+]
+
+HELPERS = {
+    'PointF': '''    static Point integerPoint() { return new Point(16777217, -9); }
+    static int exercise(PointF p) {
+        int total = 0;
+        for (int i = 0; i < 256; i++) {
+            p.set(i % 23, i % 11);
+            p.offset(0.5f, -0.25f);
+            p.negate();
+            total += (int)(p.length() * 16);
+        }
+        return total;
+    }''',
+    'RectF': '''    static Rect integerRect() { return new Rect(-2, 1, 3, 7); }
+    static String text(Rect r) { return r.toShortString(); }
+    static int exercise(RectF r) {
+        int total = 0;
+        RectF clip = new RectF(2, 1, 17, 12);
+        for (int i = 0; i < 256; i++) {
+            r.set(0, 0, 6, 4);
+            r.offset(i % 23, i % 11);
+            r.inset(0.25f, -0.5f);
+            if (r.intersect(clip)) total += (int)(r.width() * r.height() * 16);
+        }
+        return total;
+    }''',
+}
+
+
+def generate(archive, platform):
+    sources = geometry.sources(archive)
+    fast = 'com/android/internal/util/FastMath'
+    lines = archive.read('src/' + fast + '.java').decode().splitlines(keepends=True)
+    sources[fast] = lines[16] + ''.join(lines[24:31] + lines[32:37])
+    probes = {}
+    for kind, cases, start, end in [('PointF', POINT, 28, 133), ('RectF', RECT, 37, 550)]:
+        owner = geometry.PACKAGE + kind
+        lines = archive.read('src/' + owner + '.java').decode().splitlines(keepends=True)
+        body = re.sub(r'@(NonNull|Nullable|Override)\b', '', ''.join(lines[start-1:end]))
+        sources[owner] = ('package android.graphics; import com.android.internal.util.FastMath; import java.io.PrintWriter;\n'
+                          f'public class {kind} {{\n' + body + '}\n')
+        ids = [owner + '#' + desc for desc, _, _ in cases]
+        api = values.members(platform.read(owner + '.class'), owner)
+        if set(ids) != {key for key in api if 'Landroid/os/Parcel' not in key}:
+            raise ValueError('Unexpected SDK surface for ' + kind)
+        name = 'Graphics' + kind
+        lines = ['import android.graphics.*;', f'public class {name} {{', HELPERS[kind],
+                 '    public static void main(String[] args) {']
+        for _, setup, expression in cases:
+            if setup:
+                lines.append('        ' + setup)
+            lines.append(f'        System.out.println({expression});')
+        probes[name] = dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
+    return sources, probes
+
+
+if __name__ == '__main__':
+    print(json.dumps(values.build(Path(sys.argv[1]).resolve(), generate)))

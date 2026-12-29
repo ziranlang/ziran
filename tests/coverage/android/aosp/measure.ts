@@ -20,6 +20,7 @@ const valueSuites = [
   "print_attributes",
   "health_units",
   "graphics_geometry",
+  "float_geometry",
   "rfc822",
   "segments",
   "text_boundaries",
@@ -145,6 +146,9 @@ try {
   }
   if (valueSuites.includes(suite)) {
     inputs.push("aosp/value_classes.py");
+  }
+  if (suite === "float_geometry") {
+    inputs.push("aosp/graphics_geometry.py");
   }
   if (suite === "spans") {
     inputs.push("aosp/SpanSelection.java");

@@ -103,6 +103,7 @@ node tests/coverage/android/aosp/measure.ts splitter tests/benchmarks/coverage/a
 node tests/coverage/android/aosp/measure.ts spans tests/benchmarks/coverage/android-aosp-spans.json
 node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
+node tests/coverage/android/aosp/measure.ts float_geometry tests/benchmarks/coverage/android-aosp-float_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
 node tests/coverage/android/aosp/measure.ts sparse_arrays tests/benchmarks/coverage/android-aosp-sparse_arrays.json
@@ -460,6 +461,54 @@ nine timed launches after one warmup. These numbers include process startup.
 | Point | 37.65 | 3.02 | 61.68 | 2.90 |
 | Rect | 26.95 | 3.37 | 83.29 | 4.89 |
 | Insets | 31.65 | 2.68 | 62.65 | 2.98 |
+
+## Floating-point graphics geometry
+
+The [two callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
+check 17 `PointF` and 39 `RectF` members against API 37. Only `CREATOR`,
+`writeToParcel` and `readFromParcel` on each class remain untested.
+`float_geometry.py` uses the pinned Android classes and `FastMath.round`
+with the integer geometry sources above. The SDK jar supplies the caller
+signatures. Every counted member has a direct reference in `main` and a
+printed observation. The loops add 256 point translations and distance
+calculations or 256 rectangle transformations and clipping tests.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_float_geometry.py`
+for both profiles, invalid calls and additional Android comparisons covering
+signed zero, NaN, infinities, nulls and conversion at the binary32 precision
+boundary. These additional checks do not add IDs.
+
+Median launch-to-exit times in milliseconds include startup and printing.
+All outputs matched during one warmup and nine measured rounds in rotating order.
+
+| Caller | Android source on JVM | ZX | Portable | Native |
+| --- | ---: | ---: | ---: | ---: |
+| PointF | 25.63 | 3.39 | 74.10 | 3.68 |
+| RectF | 30.74 | 3.95 | 105.85 | 4.20 |
+
+### Portable workload cost
+
+Run `python3 -B tests/benchmarks/coverage/android_portable_cost.py` with a new
+output path to save a [portable profile](../../../benchmarks/coverage/android-portable-cost.json).
+The script verifies the normal Java caller hashes against both four-executor
+captures. It varies only the exercise loop bound, recompiles each variant and
+checks each launch against that variant's Android source output. Zero iterations
+retain startup, individual observations and printing. The table gives median
+milliseconds over nine launches per variant after one warmup, rotating order.
+
+| Caller | Zero iterations | Normal | Four times normal |
+| --- | ---: | ---: | ---: |
+| PointF | 69.13 | 70.17 | 118.61 |
+| RectF | 68.48 | 103.86 | 195.58 |
+| SparseArray | 65.70 | 212.88 | 552.65 |
+| LongSparseArray | 64.51 | 216.09 | 560.17 |
+
+At 256 iterations the point median is within the spread of the zero-iteration
+samples. The rectangle median rises by 35 ms. The two sparse array callers
+add 147 and 152 ms for 16 rounds. Separate instrumented launches show 4,096
+extra `java_f32` entries for points and 9,712 for rectangles. Each sparse
+array workload enters `compact` about 3,000 times, including checks that
+return immediately. Entry counts do not measure time inside those functions.
 
 ## Email address tokens
 

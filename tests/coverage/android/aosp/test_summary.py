@@ -43,7 +43,7 @@ class TimingEvidence(unittest.TestCase):
         for suite, count in [('measure_units', 166), ('rs_vectors', 90), ('health_units', 66),
                              ('print_attributes', 122), ('graphics_geometry', 69), ('rfc822', 19), ('segments', 5),
                              ('text_boundaries', 3), ('splitter', 6), ('spans', 43), ('sparse_arrays', 52),
-                             ('sparse_objects', 41)]:
+                             ('sparse_objects', 41), ('float_geometry', 56)]:
             with self.subTest(suite=suite):
                 path = summary.site_android.BENCHMARK.with_name(f'android-aosp-{suite}.json')
                 report = json.loads(path.read_text())
@@ -52,7 +52,8 @@ class TimingEvidence(unittest.TestCase):
                 self.assertEqual(summary.check(report, keys, suite), keys)
                 name = next(iter(report['probes']))
                 classes = ['classes/' + owner + '.class' for owner in sorted(summary.VALUE_CLASSES[suite])]
-                for key in ('aosp/value_classes.py', name + '.native', name + '.java', *classes):
+                helpers = ['aosp/graphics_geometry.py'] if suite == 'float_geometry' else []
+                for key in ('aosp/value_classes.py', name + '.native', name + '.java', *classes, *helpers):
                     changed = json.loads(path.read_text())
                     del changed['artifacts'][key]
                     with self.assertRaises(ValueError):

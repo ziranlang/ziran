@@ -429,3 +429,29 @@ trees("microdata", [
     '<article itemscope=""><time itemprop="dtstart" datetime="2026-01-01">January</time></article>'
   ]
 ]);
+
+// Legacy tree construction, distinct from authoring conformance diagnostics.
+// Compare the recovered DOM to independent HTML document and fragment parsing.
+trees("obsolete", [
+  [
+    "frames",
+    "<frameset cols='50%,*'><frame name=left><frameset rows='*'><frame name=right></frameset></frameset>",
+    '<html><head></head><frameset cols="50%,*"><frame name="left"><frameset rows="*"><frame name="right"></frameset></frameset></html>',
+    ""
+  ],
+  [
+    "non-conforming-features",
+    "<p>A<center><font color=red>B</font></center><p>C<dir><li>D</dir>",
+    '<p>A</p><center><font color="red">B</font></center><p>C</p><dir><li>D</li></dir>'
+  ],
+  [
+    "obsolete",
+    "<listing>\nA &amp; B</listing><xmp><b>raw</b></xmp>",
+    "<listing>A &amp; B</listing><xmp><b>raw</b></xmp>"
+  ],
+  [
+    "requirements-for-implementations",
+    "<p><b>one<marquee><i>two</marquee>three",
+    "<p><b>one<marquee><i>two</i></marquee>three</b></p>"
+  ]
+]);

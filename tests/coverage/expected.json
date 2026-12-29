@@ -16,7 +16,7 @@
   "odt": {"passes": 3483, "backends": {"c99/native": 3483}, "known": []},
   "odp": {"passes": 3483, "backends": {"c99/native": 3483}, "known": []},
   "gnumeric": {"passes": 441, "backends": {"c99/native": 418, "typescript/zx-libspreadsheet": 23}, "known": []},
-  "html": {"passes": 1916, "backends": {"native": 1916}, "known": []},
+  "html": {"passes": 1962, "backends": {"native": 1962}, "known": []},
   "itertools": {"passes": 39, "backends": {"c-zx": 39, "java-zx": 39, "js-zx": 39, "lua-zx": 39, "py-native": 39, "py-zx": 39, "ts-zx": 39}, "known": []},
   "java": {"passes": 28962, "backends": {"compile": 28962, "native": 28962, "portable": 28962, "zx": 28962}, "known": []},
   "pascalscript": {"passes": 162, "backends": {"compile": 162, "source": 162, "zx": 162}, "known": []},

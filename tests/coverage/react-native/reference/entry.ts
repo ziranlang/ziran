@@ -1,8 +1,19 @@
+import { listCases } from "../lists.ts";
+import { replacedCases } from "../replaced.ts";
+import { modalCases } from "../modal.ts";
+import { mountDialog, mountList, shapeOf } from "./lists.ts";
 import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
 import { transferCases, transfers, transferTree } from "../transfer.ts";
 import { panCases, panLog, pans, panTree, type PanLog } from "../pan.ts";
 import { cascade, styleControls, styleTag, styledTree } from "../style-cascade.ts";
 import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
+import {
+  modes,
+  retention,
+  retentionID,
+  retentionTag,
+  retentionTree
+} from "../retention.ts";
 import {
   resolvesTab,
   interaction,
@@ -161,6 +172,19 @@ for (const name of pressControls) {
     });
   }
 }
+const retentionLogs: Record<string, any[]> = {};
+for (const name of pressControls) {
+  for (const mode of modes) {
+    const log: any[] = [];
+    retentionLogs[retentionID(name, mode)] = log;
+    renderElement({
+      element: retentionTree(native, createElement, name, mode, log),
+      rootTag: retentionTag(name, mode),
+      useFabric: true,
+      useConcurrentRoot: true
+    });
+  }
+}
 const changes: any[] = [];
 for (const name of editors) {
   renderElement({
@@ -238,6 +262,23 @@ measure(
           )
       };
     }),
+    ...retention((name, mode) => {
+      const id = retentionID(name, mode);
+      return {
+        log: retentionLogs[id],
+        close: () => {},
+        send: (phase, shift) =>
+          (globalThis as any).sendControlEvent(
+            retentionTag(name, mode),
+            id,
+            `topTouch${phase}`,
+            { shift }
+          )
+      };
+    }),
+    ...listCases(native, createElement, mountList),
+    ...modalCases(native, createElement, mountDialog),
+    ...replacedCases(native, createElement, shapeOf),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(
         interactionTag(name, i),

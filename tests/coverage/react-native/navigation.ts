@@ -6,7 +6,10 @@ export const navigators = [
   "Button",
   "TouchableOpacity",
   "TouchableHighlight",
-  "TouchableNativeFeedback"
+  "TouchableNativeFeedback",
+  "FlatList",
+  "SectionList",
+  "VirtualizedList"
 ];
 export const directions = ["Down", "Right", "Forward", "Up", "Left"];
 export const navigationID = (name: string) => `navigate-${name}`;
@@ -47,6 +50,16 @@ export function navigationTree(R: any, create: any, refs: any[], ready: boolean)
             refreshControl: create(R.RefreshControl, { ...props, refreshing: false })
           });
         }
+        if (name.endsWith("List")) {
+          Object.assign(props, {
+            data: [],
+            sections: [],
+            renderItem: () => null,
+            ...(name === "VirtualizedList"
+              ? { getItem: () => null, getItemCount: () => 0 }
+              : {})
+          });
+        }
         if (name.startsWith("Touchable")) {
           return create(R[name], props, create(R.View, {}));
         }
@@ -60,7 +73,10 @@ export function navigation(read: (name: string, direction: string) => number): C
   return navigators.flatMap((name) =>
     directions.map((direction) => ({
       id: `${name}.nextFocus${direction} destination`,
-      covers: [`${name}Props.nextFocus${direction}`],
+      covers: [
+        // A list hands them to its scroll view.
+        `${name.endsWith("List") ? "ScrollView" : name}Props.nextFocus${direction}`
+      ],
       run: () => {
         const index = read(name, direction);
         if (index < 0) {

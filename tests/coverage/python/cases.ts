@@ -9,7 +9,7 @@ import {
 } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
-import { commands, failureDetail } from "./commands.ts";
+import { commands, failureDetail, verifyPageInputs } from "./commands.ts";
 
 export type Result = {
   id: string;
@@ -121,13 +121,18 @@ for (const {
       // Use the engine that a web build picks for this image. The suite cannot
       // feed standard input to a page, so those programs run in Node.
       const program = decode(fs.readFileSync(image));
-      yield !stdin && useCExecutor(webBindings(program))
-        ? ["browser", () => runPage(expected)]
-        : [
-            "portable",
-            () =>
-              executeProgram(process.execPath, webArguments(image, [worker], engine))
-          ];
+      if (!stdin && useCExecutor(webBindings(program))) {
+        // Keep provenance errors outside the per-backend failure handler. A
+        // mixed build invalidates the measurement, not the Python example.
+        verifyPageInputs(root, workerData.pageInputs);
+        yield ["browser", () => runPage(expected)];
+        verifyPageInputs(root, workerData.pageInputs);
+      } else {
+        yield [
+          "portable",
+          () => executeProgram(process.execPath, webArguments(image, [worker], engine))
+        ];
+      }
     }
     const bindings = webBindings(decode(fs.readFileSync(image)));
     const native = usesPage(bindings) ? withHtml : standalone;

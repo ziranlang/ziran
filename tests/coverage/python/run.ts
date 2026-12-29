@@ -107,6 +107,14 @@ export async function python(
       throw Error(`Program changed while freezing ${input}`);
     }
   }
+  const pageInputs = capture.inputs.filter(
+    ({ path: file }) =>
+      file.startsWith("src/zx/") ||
+      file.startsWith("src/platform/web/") ||
+      file.startsWith("tools/web/") ||
+      file === "tests/zx-image/web_browser.mjs" ||
+      (file.startsWith("modules/") && /\.(?:c|h|ts|js|json)$/.test(file))
+  );
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
     throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
@@ -131,6 +139,7 @@ export async function python(
             runner,
             worker,
             engine,
+            pageInputs,
             programs: programs.filter((_, i) => i % count === index)
           }
         });

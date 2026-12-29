@@ -1,6 +1,21 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+
+// Unlike the frozen native executable, each Chromium page is built from the
+// checkout. Hash file contents, including the targets of ZX runtime symlinks.
+export function verifyPageInputs(
+  root: string,
+  inputs: { path: string; sha256: string }[]
+) {
+  for (const input of inputs) {
+    const bytes = fs.readFileSync(path.join(root, input.path));
+    if (createHash("sha256").update(bytes).digest("hex") !== input.sha256) {
+      throw Error(`Python web build input changed: ${input.path}. Rerun measurement.`);
+    }
+  }
+}
 
 /** Run a command and return its output. DIRECTORY holds the program being compiled. */
 export function commands(root: string, directory: string, env: NodeJS.ProcessEnv) {

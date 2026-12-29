@@ -441,3 +441,18 @@ Compiler da28e42 dispatches on the opcode before checking method names, bindings
 `opcode-analysis.json` repeats the seven-round comparison above. The two portable compiler builds used different host executables. Their recorded source inputs differed only in `codegen/link.c` and `codegen/zx01.c`. Timings used the same host and runner for both images. All four outputs matched `pool-refs.json`. On 2,048 calls the median changed from 752.81 to 738.01 ms, with a paired median saving of 7.28 ms and five faster rounds. On 512 calls just two rounds improved and the median rose from 334.28 to 339.67 ms. The host took 22.52 ms versus 25.27 ms for FTLC on the large case. The portable compiler still took 29.2 times as long as FTLC. Compare versions within a run because the one-minute load average fell from 23.3 to 12.2 between experiments.
 
 The timed guest passed the three-stage bootstrap with 16,865,108 bytes and SHA-256 `484de1a9ab3d22163bd44306b97b7a5c319324dfe8d7fd23202af3455e6ddc60` at all stages. The separate C fixture, independent image reader and output failure tests passed.
+
+## Deferred script globals
+
+The C frontend resolves its own names. Compiler 1b123b0 deferred script and browser declarations until another language enters the module graph. The first Hello test exposed an implicit script created by `c99_print_program`. Compiler 6c79cfe initializes its globals before binding the synthetic print import. The SDK regression tests cover both `puts` and an explicit C import of TypeScript.
+
+`lazy-globals.json` compares the corrected image to the guest from `opcode-analysis.json`, using the seven-round setup above. Both use the same runner and host during timing. The compiler sources also differed in `check_expression.c`, `check_types.c` and `generic_types.h` due to concurrent type-checker work. The measured differences cannot be attributed solely to the globals change. All four programs matched the prior run byte for byte and executed correctly.
+
+| Input | Previous ZX median (ms) | New ZX median (ms) | Faster rounds | FTLC median (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 385.44 | 414.60 | 2/7 | 3.77 |
+| Metadata | 228.99 | 231.80 | 2/7 | 4.17 |
+| 512 calls | 340.80 | 326.27 | 4/7 | 4.78 |
+| 2,048 calls | 723.96 | 712.73 | 5/7 | 16.03 |
+
+In separate profiles with `ZIRAN_EXECUTION_PROFILE`, `int main(void){return 0;}` went from 20,780 interpreted calls to 13,927. The mixed C and TypeScript regression went from 1,237,436 to 1,237,438 and printed 41 then 42. The large call chain went from 5,926,459 to 5,919,612. Both versions produced identical output images for each input. The latest host median on 2,048 calls was 17.36 ms. The portable compiler took 44.5 times as long as FTLC in this run.

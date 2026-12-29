@@ -1,0 +1,160 @@
+{
+  "method": "Linux x86-64 CPU 20. Interpreted ZX only, hot code disabled. Durations are [wall ms, CPU ms]. 67-file self-builds on one portable compiler per pair. Each pair passed the independent reader, native image comparison and source checks. Single pairs are exploratory. Source edits between pairs prevent comparisons across pairs.",
+  "entry_constants": "10 million calls with changing and repeated arguments. Output checked against Clang -std=c99 -O2. Six alternating rounds. entrybase is 1acb163, argmove uses separate tag and payload reads. seedmove additionally initializes a frame from its leading constants. Neither call experiment was retained.",
+  "calls": {
+    "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+    "image": "93bbd753ebe3051af9d97e0a26f25c3e1f325b1fa5798889daeff559544f26d9",
+    "output": "2531519158\n",
+    "rows": [
+      {
+        "entrybase": [
+          282.575,
+          281.984
+        ],
+        "argmove": [
+          277.734,
+          275.36
+        ],
+        "seedmove": [
+          297.186,
+          294.749
+        ]
+      },
+      {
+        "seedmove": [
+          269.908,
+          269.505
+        ],
+        "argmove": [
+          255.816,
+          255.503
+        ],
+        "entrybase": [
+          276.052,
+          275.663
+        ]
+      },
+      {
+        "entrybase": [
+          278.685,
+          278.265
+        ],
+        "argmove": [
+          291.151,
+          290.763
+        ],
+        "seedmove": [
+          271.402,
+          270.987
+        ]
+      },
+      {
+        "seedmove": [
+          276.877,
+          276.505
+        ],
+        "argmove": [
+          287.74,
+          287.219
+        ],
+        "entrybase": [
+          266.97,
+          266.618
+        ]
+      },
+      {
+        "entrybase": [
+          265.542,
+          265.067
+        ],
+        "argmove": [
+          255.479,
+          255.194
+        ],
+        "seedmove": [
+          263.881,
+          263.57
+        ]
+      },
+      {
+        "seedmove": [
+          275.15,
+          274.902
+        ],
+        "argmove": [
+          263.043,
+          262.751
+        ],
+        "entrybase": [
+          264.665,
+          264.328
+        ]
+      }
+    ],
+    "median_ms": {
+      "entrybase": 271.511,
+      "argmove": 270.3885,
+      "seedmove": 273.27599999999995
+    }
+  },
+  "experiments": {
+    "seedmove1": "1acb163 vs seedmove. Small self-build difference and no improvement in the focused median.",
+    "loadthread1": "7c8b17c vs dispatching standalone and grouped word loads through separate handlers, retaining only adjacent dependent load pairs. Rejected after a slower self-build."
+  },
+  "self_build": {
+    "seedmove1": {
+      "host": "6c152efa146a9e8562cf19adf3fdb75a7d440a1f2bcf0167bf9ffab242228494",
+      "runner": "bd2de8d6247692a22b60fb533c0273bcb27a72b5fb1eaaec1018a0736857a6d0",
+      "files": 67,
+      "image": "ca7f73d77549e759f43d0beff478dc2918858271218f851d11c2c692f46a3e3e",
+      "bytes": 16978172,
+      "baseline_image": "ca7f73d77549e759f43d0beff478dc2918858271218f851d11c2c692f46a3e3e",
+      "trial_runner": "4bd215d6bda9c35323285db42558e1ac30fc2a4adea467cc32be45bc8e159981",
+      "native": {
+        "ms": 1832.5056,
+        "cpu_ms": 1819.461,
+        "rss_kib": 1041176,
+        "files": 67,
+        "bytes": 16978172,
+        "sha256": "ca7f73d77549e759f43d0beff478dc2918858271218f851d11c2c692f46a3e3e",
+        "host": "6c152efa146a9e8562cf19adf3fdb75a7d440a1f2bcf0167bf9ffab242228494"
+      },
+      "trial_image": "ca7f73d77549e759f43d0beff478dc2918858271218f851d11c2c692f46a3e3e",
+      "trial": [
+        20295.72,
+        20279.283
+      ],
+      "base": [
+        20430.856,
+        20427.107
+      ]
+    },
+    "loadthread1": {
+      "host": "430382224ff2fec646bc21194de06ddff83410e0772a14fd079cf78da80fe885",
+      "runner": "069a41e831ea14698dce0edc3235e0d9a1ebdcef83275a6c9d83e664f1813c4a",
+      "files": 67,
+      "image": "e6d2c0b2f470174329d9d72ac6d48ba4ab0cdc8e3eb65e3200186d2b0d748f94",
+      "bytes": 16978484,
+      "baseline_image": "e6d2c0b2f470174329d9d72ac6d48ba4ab0cdc8e3eb65e3200186d2b0d748f94",
+      "trial_runner": "4e9013c82d3cde3d9d2fbdc19ea8a64fd6f9bc5fd868c4b5f4a5dc60b2c73e67",
+      "native": {
+        "ms": 5758.9834,
+        "cpu_ms": 5470.017,
+        "rss_kib": 1003436,
+        "files": 67,
+        "bytes": 16978484,
+        "sha256": "e6d2c0b2f470174329d9d72ac6d48ba4ab0cdc8e3eb65e3200186d2b0d748f94",
+        "host": "430382224ff2fec646bc21194de06ddff83410e0772a14fd079cf78da80fe885"
+      },
+      "trial_image": "e6d2c0b2f470174329d9d72ac6d48ba4ab0cdc8e3eb65e3200186d2b0d748f94",
+      "base": [
+        22783.577,
+        22758.502
+      ],
+      "trial": [
+        23811.646,
+        23760.548
+      ]
+    }
+  }
+}

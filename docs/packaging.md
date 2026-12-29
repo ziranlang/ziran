@@ -227,6 +227,20 @@ A module whose C provider calls the HTML document itself, such as
 `html_document_parse`, says so with `"html": true` in its `service.json`. The
 Linux runner then loads the document before the provider.
 
+## Native SQLite extensions
+
+An app may load SQLite extensions, which are native code, when its `ziran.toml` says so:
+
+```toml
+[app]
+native_extensions = "sqlite"
+```
+
+The image keeps the setting. It is off by default, and a package that the app uses
+cannot turn it on. `sqlite` is the only value. An extension runs outside the memory
+safety of ZX and fits one operating system and processor; see
+[the SQLite module](../modules/sqlite/README.md#native-extensions).
+
 ## App-owned host services
 
 An app that provides its own host service declares it under `[services]`.

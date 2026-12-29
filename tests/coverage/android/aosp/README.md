@@ -548,11 +548,12 @@ nine timed launches after one warmup. These numbers include process startup.
 
 ## Floating-point graphics geometry
 
-The [four callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
-check 17 `PointF`, 39 `RectF`, all 16 `ColorMatrix` and all 20
-`android.opengl.Matrix` members against API 37.
-Only `CREATOR`, `writeToParcel` and `readFromParcel` on the point and rectangle
-classes remain untested.
+The [five callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
+check 108 members against API 37. They cover 17 `PointF`, 39 `RectF`, all 16
+`ColorMatrix`, all 20 `android.opengl.Matrix` and 16 `Matrix44` members.
+The point and rectangle classes still lack `CREATOR`, `writeToParcel` and
+`readFromParcel` coverage.
+
 `float_geometry.py` uses the pinned Android classes and `FastMath.round`
 with the integer geometry sources above. The SDK jar supplies the caller
 signatures. Every counted member has a direct reference in `main` and a
@@ -579,6 +580,17 @@ bits including the elements outside the requested range. Extra tests cover
 singular and near-singular matrices, signed zero products, invalid ranges and
 12 further inputs for inversion and overlapping multiplication.
 
+`Matrix44` stores its values in row-major order. Its caller checks both map
+overloads, the exact array lengths, copies, transform chaining, inversion,
+identity, equality and hashing. Its loop translates, concatenates and maps
+256 inputs. The pinned source omits the constructor that calls the native
+3×3 `android.graphics.Matrix` and strips framework annotations. That constructor
+and locale-dependent `toString()` remain untested. Separate checks compare
+self-concatenation and inversion on 12 matrices, singular and nearly singular
+inverses, signed zero, NaN, a rotation axis whose components sum to zero,
+nulls and invalid dimensions. The Java adapter retains Android's order of
+rounded 2×2 minors and its axis normalization by component sum.
+
 Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_float_geometry.py`
 for both profiles, invalid calls and additional Android comparisons covering
 signed zero, NaN, infinities, nulls and conversion at the binary32 precision
@@ -589,10 +601,34 @@ All outputs matched during one warmup and nine measured rounds in rotating order
 
 | Caller | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: |
-| PointF | 24.08 | 2.93 | 75.89 | 3.36 |
-| RectF | 29.67 | 3.47 | 104.28 | 4.30 |
-| ColorMatrix | 18.85 | 3.74 | 100.84 | 4.17 |
-| OpenGL Matrix | 18.96 | 5.33 | 197.21 | 4.29 |
+| PointF | 25.36 | 3.15 | 80.15 | 3.79 |
+| RectF | 28.78 | 3.97 | 100.57 | 4.50 |
+| ColorMatrix | 19.50 | 3.81 | 99.04 | 4.01 |
+| OpenGL Matrix | 19.02 | 4.98 | 160.80 | 3.99 |
+| Matrix44 | 19.21 | 5.42 | 182.53 | 4.71 |
+
+### Matrix multiplication cost
+
+The [paired comparison](../../../benchmarks/coverage/android-graphics-product.json)
+uses the same OpenGL and `Matrix44` callers as the four-executor measurement.
+Both use the Java adapter's existing column-major product. Reversing the
+operands computes the row-major product for `Matrix44`. The optimized loop
+reads each right-hand column once for all four output rows, retaining separate
+binary32 rounding for each multiplication and addition. This reduces reads
+from the right-hand array from 64 to 16 per 4×4 product.
+
+| Caller | ZX before (ms) | ZX after (ms) | Portable before (ms) | Portable after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| OpenGL Matrix | 4.66 | 4.21 | 207.82 | 172.61 |
+| Matrix44 | 4.66 | 4.36 | 225.64 | 193.89 |
+
+Run `python3 -B tests/benchmarks/coverage/android_graphics_product.py DIR`
+with a new temporary directory name before changing the product loop in
+`android_gl_matrix.h`. The baseline used the inner `j` loop from compiler
+revision `698f686` with both callers enabled. Rebuild and repeat with
+`DIR OUTPUT.json`. The script checks the caller and Android output hashes,
+alternates the two images on each executor and verifies every launch. Times
+include startup and output, with one warmup and nine measured pairs per target.
 
 ### Portable workload cost before sparse array optimization
 

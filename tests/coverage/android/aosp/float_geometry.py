@@ -111,7 +111,58 @@ GL_MATRIX = [
     ('perspectiveM([FIFFFF)V', 'Matrix.perspectiveM(b, 1, 69, 1.25f, 0.1f, 200);', 'bits(b)'),
 ]
 
+M44 = 'Landroid/graphics/Matrix44;'
+MATRIX44 = [
+    ('<init>()V', 'Matrix44 a = new Matrix44();', 'bits(a) + "/" + exercise()'),
+    ('isIdentity()Z', 'Matrix44 b = new Matrix44();', 'a.isIdentity()'),
+    ('set(IIF)V', 'a.set(2, 3, 16777217);', 'bits(a) + "/" + a.isIdentity()'),
+    ('get(II)F', '', 'Float.floatToIntBits(a.get(2, 3)) + "/" + Float.floatToIntBits(a.get(3, 2))'),
+    ('setValues([F)V', 'float[] data = seed(); a.setValues(data); data[0] = -17;', 'bits(a)'),
+    ('getValues([F)V', 'a.getValues(data); a.set(0, 0, 0.33f);', 'array(data) + "/" + bits(a)'),
+    ('map(FFFF)[F', 'float[] point = a.map(2, -1, 0.25f, 1);', 'array(point)'),
+    ('map(FFFF[F)V', 'a.map(2, -1, 0.25f, 0, point);', 'array(point)'),
+    ('scale(FFF)' + M44, 'Matrix44 c = b.scale(0.75f, -1.2f, 3);', 'same(c,b) + "/" + bits(b)'),
+    ('translate(FFF)' + M44, 'c = b.translate(7, 1.3f, -0.4f);', 'same(c,b) + "/" + bits(b)'),
+    ('rotate(FFFF)' + M44, 'c = b.rotate(31.25f, 1, -0.125f, 2);', 'same(c,b) + "/" + bits(b)'),
+    ('concat(' + M44 + ')' + M44, 'c = a.concat(b);', 'same(c,a) + "/" + bits(a) + "/" + bits(b)'),
+    ('invert()Z', 'boolean ok = a.invert();', 'ok + "/" + bits(a)'),
+    ('hashCode()I', '', 'a.hashCode() + "/" + b.hashCode()'),
+    ('equals(Ljava/lang/Object;)Z', 'a.getValues(data); c = new Matrix44(); c.setValues(data);',
+     'a.equals(c) + "/" + a.equals(b) + "/" + a.equals(null)'),
+    ('reset()V', 'a.reset();', 'bits(a) + "/" + a.isIdentity() + "/" + a.equals(c)'),
+]
+
 HELPERS = {
+    'Matrix44': '''    static boolean same(Matrix44 a, Matrix44 b) { return a == b; }
+    static float[] seed() {
+        float[] data = new float[16];
+        for (int k = 0; k < 16; k++) data[k] = ((k * k + 3) % 13 - 6) * 0.37f;
+        return data;
+    }
+    static String array(float[] a) {
+        String s = "";
+        for (int k = 0; k < a.length; k++) s += ":" + Float.floatToIntBits(a[k]);
+        return s;
+    }
+    static String bits(Matrix44 m) {
+        float[] a = new float[16];
+        m.getValues(a);
+        return array(a);
+    }
+    static int exercise() {
+        Matrix44 a = new Matrix44();
+        Matrix44 b = new Matrix44();
+        b.setValues(seed());
+        float[] v = new float[4];
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {
+            a.reset();
+            a.translate(i % 15, -1.2f, 0.3f).concat(b);
+            a.map(i % 11, -2, 3.25f, 1, v);
+            sum += (int)(v[i % 4] * 1024);
+        }
+        return sum;
+    }''',
     'Matrix': '''    static boolean distinct(Matrix a, Matrix b) { return a != b; }
     static float[] seed() {
         float[] a = new float[20];
@@ -195,11 +246,19 @@ def generate(archive, platform):
     sources[fast] = lines[16] + ''.join(lines[24:31] + lines[32:37])
     probes = {}
     for kind, cases, start, end in [('PointF', POINT, 28, 133), ('RectF', RECT, 37, 550),
-                                    ('ColorMatrix', MATRIX, None, None), ('Matrix', GL_MATRIX, None, None)]:
+                                    ('ColorMatrix', MATRIX, None, None), ('Matrix', GL_MATRIX, None, None),
+                                    ('Matrix44', MATRIX44, None, None)]:
         owner = 'android/opengl/Matrix' if kind == 'Matrix' else geometry.PACKAGE + kind
         source = archive.read('src/' + owner + '.java').decode()
         if kind == 'Matrix':
             sources[owner] = source.replace('import androidx.annotation.NonNull;', '').replace('@NonNull ', '')
+        elif kind == 'Matrix44':
+            # Keep the original arithmetic and array handling. The second constructor
+            # requires the native android.graphics.Matrix implementation.
+            lines = source.splitlines(keepends=True)
+            body = ''.join(lines[34:46] + lines[70:])
+            body = re.sub(r'@FlaggedApi\([^)]*\)|@IntRange\([^)]*\)|@NonNull\b', '', body)
+            sources[owner] = 'package android.graphics; import java.util.Arrays;\n' + body
         elif start is None:
             sources[owner] = source
         else:
@@ -209,6 +268,9 @@ def generate(archive, platform):
                               'import java.io.PrintWriter;\n' + f'public class {kind} {{\n' + body + '}\n')
         ids = [owner + '#' + desc for desc, _, _ in cases]
         api = values.members(platform.read(owner + '.class'), owner)
+        if kind == 'Matrix44':
+            api.remove(owner + '#<init>(Landroid/graphics/Matrix;)V')
+            api.remove(owner + '#toString()Ljava/lang/String;')
         if set(ids) != {key for key in api if 'Landroid/os/Parcel' not in key}:
             raise ValueError('Unexpected SDK surface for ' + kind)
         name = 'Graphics' + kind

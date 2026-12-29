@@ -43,7 +43,7 @@ class TimingEvidence(unittest.TestCase):
         for suite, count in [('measure_units', 166), ('rs_vectors', 147), ('health_units', 66),
                              ('print_attributes', 158), ('graphics_geometry', 69), ('rfc822', 19), ('segments', 5),
                              ('text_boundaries', 3), ('splitter', 6), ('spans', 43), ('sparse_arrays', 52),
-                             ('sparse_objects', 41), ('float_geometry', 92)]:
+                             ('sparse_objects', 41), ('float_geometry', 108)]:
             with self.subTest(suite=suite):
                 path = summary.site_android.BENCHMARK.with_name(f'android-aosp-{suite}.json')
                 report = json.loads(path.read_text())

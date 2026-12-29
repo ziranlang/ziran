@@ -21,6 +21,10 @@ Linux native build dependencies in `modules/love/native.json`, its audio service
 packages, `Xvfb`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,
 PulseAudio with the null sink, remapped source and native protocol modules,
 Emscripten and Chromium (`CHROMIUM` overrides its executable).
+The file-drop case transfers a binary file with Xdnd on the private X11 display
+using the shared `../raylib/drop.c` source. Chromium receives a file from the
+scratch directory through `Input.dispatchDragEvent`. Both hosts check the
+filename, binary contents, stream position, reopening and release after dispatch.
 Native window operations use a private display. The browser uses a private
 headless profile and WebGL2 software rendering. The Lua
 fixture is imported by a TS entry so it can finish without the default game loop.

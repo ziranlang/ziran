@@ -128,7 +128,9 @@ export async function browser(
         const line = message.params.args
           .map((arg: any) => arg.value ?? arg.description ?? "")
           .join(" ");
-        if (line === "LOVE_AUDIO_UNLOCK") {
+        if (line === "LOVE_FILE_DROP") {
+          void dropFile().catch(abort);
+        } else if (line === "LOVE_AUDIO_UNLOCK") {
           const key = { key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 };
           void send("Input.dispatchKeyEvent", { type: "keyDown", ...key }, session)
             .then(() =>
@@ -184,6 +186,25 @@ export async function browser(
       calls.set(id, { resolve, reject });
       input.write(JSON.stringify({ id, method, params, sessionId }) + "\0");
     });
+  }
+  async function dropFile() {
+    const file = path.join(scratch, "love-drop#1.bin");
+    fs.writeFileSync(file, Buffer.from("hello\x00\xffdrop\n", "latin1"));
+    const { result } = await send(
+      "Runtime.evaluate",
+      {
+        expression: `(() => {
+        const rect = document.querySelector("#ziran-love-canvas").getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`,
+        returnByValue: true
+      },
+      session
+    );
+    const data = { items: [], files: [file], dragOperationsMask: 1 };
+    for (const type of ["dragEnter", "dragOver", "drop"]) {
+      await send("Input.dispatchDragEvent", { type, ...result.value, data }, session);
+    }
   }
   const timeout = setTimeout(
     () =>

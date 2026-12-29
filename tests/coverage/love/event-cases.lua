@@ -301,6 +301,44 @@ test("callback-resize", "love.resize", function()
     callback("resize", 2)
 end)
 
+-- The private Xdnd source and Chromium transfer a real binary file. Keep the
+-- object past dispatch and verify its stream independently of the event queue.
+test("host-dropped-file", "DroppedFile", function()
+    local web = love.system.getOS() == "Web"
+    local title, previous = love.window.getTitle(), love.filedropped
+    local file
+    love.filedropped = function(value) file = value end
+    love.event.clear()
+    if web then print("LOVE_FILE_DROP") else love.window.setTitle("Love drop fixture") end
+    for i = 1, 250 do
+        love.event.pump()
+        for name, value in love.event.poll() do
+            if name == "filedropped" then love.handlers.filedropped(value) end
+        end
+        if file then break end
+        love.timer.sleep(0.02)
+    end
+    love.filedropped = previous
+    if not web then love.window.setTitle(title) end
+    love.event.clear()
+    assert(file, "No host file drop received")
+    assert(file:type() == "DroppedFile" and file:typeOf("DroppedFile"))
+    assert(file:typeOf("File") and file:typeOf("Object") and not file:typeOf("Data"))
+    local name = file:getFilename()
+    if web then assert(name == "love-drop#1.bin", name)
+    else assert(name:sub(1,1) == "/" and name:sub(-16) == "/love-drop#1.bin", name) end
+    local expected = "hello" .. string.char(0,255) .. "drop\n"
+    assert(file:getMode() == "c" and file:getSize() == #expected and not file:isOpen())
+    local bytes, count = file:read()
+    assert(bytes == expected and count == #expected and not file:isOpen())
+    assert(file:open("r") and file:read(2) == "he" and file:tell() == 2)
+    assert(file:seek(5) and file:read() == expected:sub(6) and file:isEOF())
+    assert(file:close() and not file:close())
+    assert(file:open("r") and file:read() == expected)
+    assert(file:release() and not file:release())
+    assert(not pcall(function() return file:read() end))
+end)
+
 test("queued-filedropped", "Event/filedropped", function()
     queued("filedropped", object)
 end)

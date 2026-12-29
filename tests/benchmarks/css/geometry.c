@@ -2,6 +2,7 @@
 #include "platform/gpu/raster.h"
 #include "ui/css/css.h"
 #include "ui/layout/internal.h"
+#include "ui/tree.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,7 +45,8 @@ int main(int argc, char **argv) {
     *s = (Style){0};
     css_apply_inline(argv[i], s);
     Node *n = &b->node[0];
-    *n = (Node){.x = 20,
+    *n = (Node){.parent = -1,
+                .x = 20,
                 .y = 30,
                 .w = layout_resolve_width(s, 400, 0, layout_box_edges_x(s, 0, 1)),
                 .h = layout_resolve_height(s, layout_box_edges_y(s, 0, 1))};
@@ -54,9 +56,14 @@ int main(int argc, char **argv) {
       layout_paint(b, PaintTransformBegin, 0);
     }
     layout_add_rect(b, n->x, n->y, n->w, n->h, 0xff0000, 0, 0, 0);
+    ui_layout_clip_path(b, 0, reserve, b->scene.npaint, from);
     ui_layout_transform(b, 0, reserve ? 0 : -1, from);
     AppRect *r = &b->scene.rect[0];
     AppClip bounds = {r->x, r->y, r->w, r->h};
+    const AppPaint *paint = &b->scene.paint[n->transformed ? 1 : 0];
+    if (paint->clipped) {
+      bounds = app_clip_intersect(bounds, paint->clip);
+    }
     if (n->transformed) {
       assert(b->scene.npaint == 3 && b->scene.paint[0].kind == PaintTransformBegin &&
              b->scene.paint[2].kind == PaintTransformEnd);
@@ -73,6 +80,7 @@ int main(int argc, char **argv) {
       for (int x = 0; x < w; x++) {
         int inside = x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y &&
                      y < bounds.y + bounds.h;
+        errors += ui_node_box_hit(b, 0, x, y) != inside;
         errors += pixels[y * w + x] != (inside ? 0xffff0000u : 0xff000000u);
       }
     }

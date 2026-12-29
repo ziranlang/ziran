@@ -753,6 +753,47 @@ static int transform_origin_parse(Style *style, const char *v) {
   return 1;
 }
 
+static int clip_rect_parse(Style *style, const char *value) {
+  short edges[4] = {0};
+  unsigned mask = 0;
+  if (strcasecmp(value, "auto")) {
+    if (strncasecmp(value, "rect(", 5) ||
+        !css_value_matches(value, "rect(<clip-rect>)")) {
+      return 0;
+    }
+    char body[512], parts[4][512];
+    const char *end = css_component_end(value + 5, ")");
+    if (*end != ')' || end[1] || end - (value + 5) >= (int)sizeof body) {
+      return 0;
+    }
+    size_t size = (size_t)(end - (value + 5));
+    memcpy(body, value + 5, size);
+    body[size] = 0;
+    /* Preserve commas inside length functions such as min(). */
+    for (const char *p = css_component_end(body, ","); *p;
+         p = css_component_end(p + 1, ",")) {
+      body[p - body] = ' ';
+    }
+    if (css_value_parts(body, parts, 4, 0) != 4) {
+      return 0;
+    }
+    mask = 16;
+    for (int i = 0; i < 4; i++) {
+      int mode, px;
+      if (!css_parse_length(parts[i], &mode, &px, 1, 0)) {
+        return 0;
+      }
+      if (mode != STYLE_AUTO) {
+        mask |= 1u << i;
+        edges[i] = (short)px;
+      }
+    }
+  }
+  style->clip_rect = (unsigned char)mask;
+  memcpy(style->clip_edge, edges, sizeof edges);
+  return 1;
+}
+
 static int clip_path_parse(Style *style, const char *v) {
   const char *cursor = v;
   CssLexeme token;
@@ -1532,7 +1573,10 @@ int css_property_inherits(const char *p) {
 static int inherit_property(const char *p, Style *style, const Style *parent) {
   static const Style initial;
   const Style *from = parent ? parent : &initial;
-  if (!strcasecmp(p, "flex-direction")) {
+  if (!strcasecmp(p, "clip")) {
+    style->clip_rect = from->clip_rect;
+    memcpy(style->clip_edge, from->clip_edge, sizeof style->clip_edge);
+  } else if (!strcasecmp(p, "flex-direction")) {
     style->direction = from->direction;
     inherit_fields(style, from, STYLE_DIRECTION);
   } else if (!strcasecmp(p, "flex-grow")) {
@@ -4383,6 +4427,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (!transform_origin_parse(style, v)) {
       goto bad;
     }
+  } else if (!strcasecmp(p, "clip")) {
+    return clip_rect_parse(style, v);
   } else if (!strcasecmp(p, "clip-path")) {
     if (!clip_path_parse(style, v)) {
       goto bad;

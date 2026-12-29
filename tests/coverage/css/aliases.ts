@@ -658,3 +658,27 @@ for (const [key, good, bad] of [
     ]
   );
 }
+
+// CSS 2.2 §11.1.2. The leading mask marks rect() and non-auto edges.
+for (const [key, value, rect] of [
+  ["comma", "rect(1px, 20px, 15px, -5px)", [31, 1, 20, 15, -5]],
+  ["spaces", "rect(auto 40px auto 0)", [26, 0, 40, 0, 0]],
+  ["all-auto", "rect(auto,auto,auto,auto)", [16, 0, 0, 0, 0]],
+  ["reset", "rect(1px,2px,3px,4px);clip:initial", [0, 0, 0, 0, 0]],
+  ["bad-count", "rect(0,20px,30px,0);clip:rect(2px,4px,6px)", [31, 0, 20, 30, 0]],
+  ["bad-unit", "rect(0,20px,30px,0);clip:rect(2px,4%,6px,0)", [31, 0, 20, 30, 0]]
+] as const) {
+  aliasCases.push([
+    `crop-${key}`,
+    "properties/clip",
+    `clip:${value}`,
+    { clip_rect: rect }
+  ]);
+}
+aliasCases.push([
+  "crop-inherited",
+  "properties/clip",
+  ".container{clip:rect(1px,2px,3px,4px)}#target{clip:inherit}",
+  { clip_rect: [31, 1, 2, 3, 4] },
+  "sheet"
+]);

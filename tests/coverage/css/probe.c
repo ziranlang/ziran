@@ -314,6 +314,8 @@ int main(int argc, char **argv) {
              css_easing_value(&transition.easing, .5, 0));
     }
   }
+  printf("\"clip_rect\":[%u,%d,%d,%d,%d],", style.clip_rect, style.clip_edge[0],
+         style.clip_edge[1], style.clip_edge[2], style.clip_edge[3]);
   printf("\"box_sizing\":%u,\"transform_set\":%u,\"matrix\":[%g,%g,%g,%g,%g,%g],"
          "\"translation_percent\":[%g,%g,%g,%g],\"origin\":[%u,%g,%u,%g],",
          style.box_sizing, style.transform_set, style.transform[0], style.transform[1],

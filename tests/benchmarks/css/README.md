@@ -104,11 +104,14 @@ and [CSS Transforms](https://www.w3.org/TR/css-transforms-1/#transform-rendering
 to calculate expected box corners independently of the renderer. The cases use
 both standard and WebKit names. The native harness resolves dimensions and emits
 a rectangle into the scene. It checks the shifted rectangle or the bounds of its
-paint group. This checks paint commands before rasterization, without a display.
+paint group. The CPU compositor draws each solid rectangle into a
+320×240 frame. Each pixel must match the red interior or black exterior of the
+verified bounds, including clipping at the viewport. All 3,072,000 pixels matched.
+This covers integer edges and quarter turns, without GPU or antialiasing checks.
 
 ```sh
 bench=tests/benchmarks/css
-cc -O1 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/geometry.c" src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/transform.c src/ui/css/*.c -lm -o "$TMPDIR/geometry"
+cc -O1 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/geometry.c" src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/transform.c src/ui/css/*.c src/platform/gpu/scene.c src/platform/gpu/raster.c src/platform/gpu/pace.c src/ui/glide.c src/ui/masks.c -lm -o "$TMPDIR/geometry"
 python3 "$bench/geometry.py" "$TMPDIR/geometry"
 ```
 

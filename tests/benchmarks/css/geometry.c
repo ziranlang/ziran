@@ -1,4 +1,5 @@
 /* Used geometry from CSS through the native scene, without a window or a font. */
+#include "platform/gpu/raster.h"
 #include "ui/css/css.h"
 #include "ui/layout/internal.h"
 #include <assert.h>
@@ -32,6 +33,11 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
 
 int main(int argc, char **argv) {
   Bundle *b = &bundle;
+  char error[256] = {0};
+  GpuRaster *raster = gpu_raster_create(error, sizeof error);
+  assert(raster);
+  b->scene.w = 320;
+  b->scene.h = 240;
   for (int i = 1; i < argc; i++) {
     app_clear_paint(&b->scene);
     Style *s = &b->style[0];
@@ -47,7 +53,7 @@ int main(int argc, char **argv) {
     if (reserve) {
       layout_paint(b, PaintTransformBegin, 0);
     }
-    layout_add_rect(b, n->x, n->y, n->w, n->h, 0, 0, 0, 0);
+    layout_add_rect(b, n->x, n->y, n->w, n->h, 0xff0000, 0, 0, 0);
     ui_layout_transform(b, 0, reserve ? 0 : -1, from);
     AppRect *r = &b->scene.rect[0];
     AppClip bounds = {r->x, r->y, r->w, r->h};
@@ -58,8 +64,22 @@ int main(int argc, char **argv) {
     } else {
       assert(r->x == n->x && r->y == n->y);
     }
-    printf("%d %d %d %d\n", bounds.x, bounds.y, bounds.w, bounds.h);
+    GpuScene *scene = gpu_scene_capture(&b->scene, NULL, error, sizeof error);
+    assert(scene && gpu_raster_draw(raster, scene, 1) == 1);
+    int w, h, errors = 0;
+    const uint32_t *pixels = gpu_raster_pixels(raster, &w, &h);
+    assert(pixels && w == 320 && h == 240);
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        int inside = x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y &&
+                     y < bounds.y + bounds.h;
+        errors += pixels[y * w + x] != (inside ? 0xffff0000u : 0xff000000u);
+      }
+    }
+    gpu_scene_destroy(scene);
+    printf("%d %d %d %d %d\n", bounds.x, bounds.y, bounds.w, bounds.h, errors);
     css_reset();
   }
+  gpu_raster_destroy(raster);
   return 0;
 }

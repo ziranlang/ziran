@@ -130,10 +130,18 @@ static void render(X11GpuView *view, int late) {
       show = gpu_pace_due(&view->pace, scene, zx_executor_clock(), &hold);
     }
     if (scene && show) {
-      result = gpu_renderer_draw(view->renderer, scene, 0, force);
+      int width, height;
+      gpu_scene_output(scene, &width, &height);
+      if (x11_gpu_size(view->context, width, height, error, sizeof error)) {
+        result = gpu_renderer_draw(view->renderer, scene, 0, force);
+      } else {
+        result = -1;
+      }
     }
     if (result < 0) {
-      snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
+      if (!error[0]) {
+        snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
+      }
       gpu_renderer_forget(view->renderer);
     }
     int damage[4];

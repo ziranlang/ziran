@@ -259,6 +259,15 @@ a color and back. Run
 `python3 tests/window-states/run.py` to check these under xfwm4 on a private
 display.
 
+X11 windows need a server with DRI3 to share pictures with the GPU. A nested server
+such as Xephyr has none, and the driver then draws on the processor. Set
+`ZIRAN_X11_GPU=device` in the environment of such a session. Its windows draw on the
+first hardware GPU that EGL lists and send only changed pixels through shared memory,
+at most once per display refresh. The server needs MIT-SHM and Present on the same
+computer. Without a hardware GPU the app ends with an error. Leave the variable unset
+on a server with DRI3. Run `python3 tests/gpu-ui/run-x11.py --device` to check a
+computer's GPU on a private display.
+
 Run `python3 tests/window-host/run.py` for the [Linux contract](../tests/window-host/run.py)
 and add `--web` to check the [same image in Chromium](../tests/window-host/web.mjs).
 

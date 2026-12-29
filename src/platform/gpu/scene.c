@@ -2542,6 +2542,13 @@ double gpu_scene_time(const GpuScene *s) {
   return s->time;
 }
 
+void gpu_scene_output(const GpuScene *scene, int *width, int *height) {
+  const GpuCapture *capture = &scene->capture;
+  int sized = capture->output_width > 0 && capture->output_height > 0;
+  *width = sized ? capture->output_width : scene->width;
+  *height = sized ? capture->output_height : scene->height;
+}
+
 void gpu_hold_add(GpuHold *hold, int owner, double time) {
   hold->owners |= UINT64_C(1) << owner;
   hold->time[owner] = time;

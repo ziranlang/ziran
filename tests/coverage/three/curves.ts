@@ -94,6 +94,30 @@ export function curves() {
     points[3].toArray(),
     points[points.length - 1].toArray()
   ];
+  const compound = new THREE.ShapePath();
+  const emptyShapes = compound.toShapes(false).length;
+  compound.moveTo(0, 0).lineTo(0, 6).lineTo(6, 6).lineTo(6, 0);
+  compound.moveTo(10, 0).lineTo(10, 6).lineTo(16, 6).lineTo(16, 0);
+  compound.moveTo(1, 1).lineTo(4, 1).lineTo(1, 4);
+  const contours = compound.toShapes(false),
+    reversed = compound.toShapes(true);
+  const contourOnly = new THREE.ShapePath().moveTo(1, 1).lineTo(3, 1).lineTo(3, 2);
+  result["ShapePath.prototype.toShapes"] = [
+    emptyShapes,
+    contourOnly.toShapes(false).length,
+    contours.length,
+    contours[0].curves === compound.subPaths[0].curves,
+    contours[0].holes[0] === compound.subPaths[2],
+    contours[1].holes.length,
+    contours[0].holes[0].getLength(),
+    reversed.length,
+    reversed[0].holes.length
+  ];
+  result["ShapePath.instance.color"] = [
+    compound.color.getHex(),
+    compound.color.setRGB(0.25, 0.5, 1).toArray(),
+    contourOnly.color.toArray()
+  ];
   const shape = new THREE.ShapePath();
   shape.moveTo(2, 3).lineTo(0, 1).moveTo(4, 4).bezierCurveTo(3, 4, 7, 6, 8, 5);
   result.ShapePath = [

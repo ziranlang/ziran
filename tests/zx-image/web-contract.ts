@@ -42,6 +42,41 @@ try {
   fs.writeFileSync(path.join(output, "reader.wasm"), "rebuilt");
   cache().save(["reader.wasm"], read);
   assert.equal(cache().restore(), true);
+
+  const unused = path.join(root, "src", "unrelated.h");
+  const shadow = path.join(root, "src", "override.h");
+  const embedded = path.join(work, "assets");
+  const asset = path.join(embedded, "data.h");
+  fs.mkdirSync(embedded);
+  fs.writeFileSync(asset, "embedded bytes");
+  fs.writeFileSync(unused, "first");
+  const tracked = new Set<string>();
+  const build = () => hostCache(root, output, "preview", [], [], embedded, tracked);
+  const initial = build();
+  assert.equal(initial.restore(), false);
+  assert.throws(
+    () => initial.save(["reader.wasm"], read, [path.join(root, "missing.c")]),
+    /Missing native dependency rule/
+  );
+  initial.save(["reader.wasm"], read);
+  fs.writeFileSync(unused, "second");
+  tracked.clear();
+  assert.equal(build().restore(), true, "unused header forced a relink");
+  assert(!tracked.has(unused));
+  assert(tracked.has(path.join(root, "src", "wire.h")));
+  assert(tracked.has(asset));
+  fs.writeFileSync(shadow, "new search candidate");
+  assert.equal(build().restore(), false);
+  fs.unlinkSync(shadow);
+  fs.writeFileSync(asset, "new bytes");
+  assert.equal(build().restore(), false);
+  fs.writeFileSync(asset, "embedded bytes");
+  fs.writeFileSync(target, "#define ZX01_FEATURES 2\n");
+  const compiling = build();
+  assert.equal(compiling.restore(), false);
+  fs.writeFileSync(target, "#define ZX01_FEATURES 3\n");
+  compiling.save(["reader.wasm"], read);
+  assert.equal(build().restore(), false, "header changed during compilation");
 } finally {
   if (previous === undefined) {
     delete process.env.XDG_CACHE_HOME;

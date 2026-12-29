@@ -23,6 +23,7 @@ export function hostCache(
   const hash = createHash("sha256");
   hash.update(JSON.stringify(identity));
   const files = new Set(sources);
+  const headers = new Set<string>();
   function collect(directory: string, resources = false) {
     inputs?.add(directory);
     for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -36,7 +37,7 @@ export function hostCache(
         (resources || /\.(h|inc|def)$/.test(item.name)) &&
         (item.isFile() || (item.isSymbolicLink() && fs.statSync(file).isFile()))
       ) {
-        files.add(file);
+        (resources ? files : headers).add(file);
       }
     }
   }
@@ -47,6 +48,9 @@ export function hostCache(
   if (assets) {
     collect(assets, true);
   }
+  // New headers can shadow an existing include. Keep every candidate name,
+  // but only compare contents for the ones Clang actually read.
+  hash.update(JSON.stringify([...headers].sort()));
   for (const file of [...files].sort()) {
     inputs?.add(file);
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
@@ -57,20 +61,11 @@ export function hostCache(
     hash.update(path.basename(file)).update("\0").update(fs.readFileSync(file));
   }
   const digest = hash.digest("hex");
-  // The SDK has many unrelated headers. Keep the search directories (so
-  // adding a shadowing header invalidates the host) and the files Clang read.
-  // Explicit sources, including embedded files, are always dependencies.
-  function trackHeaders(used: string[], elsewhere: Record<string, string>) {
-    if (!inputs) {
-      return;
-    }
-    for (const file of Object.keys(elsewhere)) {
-      inputs.add(file);
-    }
-    const required = new Set([...sources, ...used]);
-    for (const file of files) {
-      if (!required.has(file)) {
-        inputs.delete(file);
+  const before = new Map<string, string>();
+  function trackHeaders(dependencies: Record<string, string>) {
+    if (inputs) {
+      for (const file of Object.keys(dependencies)) {
+        inputs.add(file);
       }
     }
   }
@@ -96,8 +91,8 @@ export function hostCache(
       // directories. Only the compiler knows those.
       const current =
         saved.digest === digest &&
-        saved.elsewhere &&
-        Object.entries(saved.elsewhere).every(
+        saved.dependencies &&
+        Object.entries(saved.dependencies).every(
           ([file, hash]) => contentHash(file) === hash
         );
       return current ? saved : undefined;
@@ -114,17 +109,22 @@ export function hostCache(
       });
       // A host replaced while it was copied may have mixed two versions.
       if (!saved || !copied || savedHost()?.id !== saved.id) {
+        // On a miss the next compile may read a different set. Snapshot now
+        // so a concurrent edit cannot label old output with new input hashes.
+        for (const file of headers) {
+          before.set(file, contentHash(file));
+        }
         return false;
       }
-      trackHeaders(saved.used, saved.elsewhere);
+      trackHeaders(saved.dependencies);
       return true;
     },
-    save(names: string[], dependencies: string) {
+    save(names: string[], dependencies: string, units: string[] = []) {
       const rules = dependencies
         .replace(/\\\r?\n/g, " ")
         .trim()
         .split(/\r?\n/);
-      const paths = rules.flatMap((line) => {
+      const paths = rules.map((line) => {
         if (!line.startsWith("zx: ")) {
           throw Error("Invalid native dependency list");
         }
@@ -132,18 +132,24 @@ export function hostCache(
           path.resolve(file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
         );
       });
-      const included = new Set(paths);
-      const used = [...files].filter((file) => included.has(file));
+      const reported = new Set(paths.map(([source]) => source));
+      for (const unit of units) {
+        if (!reported.has(path.resolve(unit))) {
+          throw Error(`Missing native dependency rule for ${unit}`);
+        }
+      }
+      const included = new Set(paths.flat());
       // The build removes its generated files; the identity covers them.
-      const elsewhere = Object.fromEntries(
+      const dependenciesByPath = Object.fromEntries(
         [...included]
           .filter(
             (file) =>
-              !files.has(file) && !file.startsWith(path.resolve(output) + path.sep)
+              !files.has(file) &&
+              (headers.has(file) || !file.startsWith(path.resolve(output) + path.sep))
           )
-          .map((file) => [file, contentHash(file)])
+          .map((file) => [file, before.get(file) ?? contentHash(file)])
       );
-      trackHeaders(used, elsewhere);
+      trackHeaders(dependenciesByPath);
       fs.mkdirSync(path.dirname(directory), { recursive: true });
       const staging = fs.mkdtempSync(directory + "-");
       const older = staging + "-old";
@@ -154,7 +160,12 @@ export function hostCache(
         }
         fs.writeFileSync(
           path.join(staging, "host.json"),
-          JSON.stringify({ id: path.basename(staging), digest, files, used, elsewhere })
+          JSON.stringify({
+            id: path.basename(staging),
+            digest,
+            files,
+            dependencies: dependenciesByPath
+          })
         );
         // Move an older host aside. If another build saves one in between,
         // that one stays; this build already has its own files.

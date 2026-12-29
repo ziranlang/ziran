@@ -1192,3 +1192,8 @@ The C implementation reuses Table measurement, ClickListener hit testing and
 shared ChangeEvent dispatch. The JVM and ZX traces exercise both programmatic
 changes and actual pointer down/up pairs, including cancellation, release
 outside the actor, disabled state and preferred sizes after a drawable edit.
+
+The `ButtonGroup` probes check the constructor's temporary zero minimum,
+changes to live libGDX arrays, removal versus clearing, and the ordering of
+checked buttons under minimum, maximum and replacement rules. ZX uses the
+existing C99 Array module and routes group changes through Button.setChecked.

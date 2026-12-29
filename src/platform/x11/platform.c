@@ -673,9 +673,9 @@ static void control_window(void *payload) {
     request->accepted = XIconifyWindow(x11.d, x11.win, DefaultScreen(x11.d));
   } else if (!strcmp(action, "show") || !strcmp(action, "hide")) {
     request->accepted = show_or_hide(!strcmp(action, "show"));
-  } else if (!strncmp(action, "show ", 5)) {
-    request->accepted = show_or_hide(1);
-    finish_startup(action + 5);
+  } else if (!strncmp(action, "started ", 8)) {
+    finish_startup(action + 8);
+    request->accepted = 1;
   } else if (!strncmp(action, "opacity ", 8)) {
     request->accepted = window_opacity(action + 8);
   } else if (!strcmp(action, "clientFrame") || !strcmp(action, "systemFrame")) {

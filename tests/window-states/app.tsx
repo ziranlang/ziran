@@ -27,7 +27,8 @@ function frame(time: number) {
   // A hidden window has no keyboard focus, so it comes back by itself.
   if (shownAt && time >= shownAt) {
     shownAt = 0;
-    control("show again_TIME99");
+    control("show");
+    control('started again"_TIME99');
   }
   if (text === state.value) {
     return { nextFrame: time + 30 };

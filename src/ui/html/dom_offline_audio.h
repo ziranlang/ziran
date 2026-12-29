@@ -6,6 +6,8 @@ static void offline_state(ZxRuntime *r, ZxValue target, OfflineContext *ctx,
   queue_event(r, target, new_event(r, "Event", "statechange"));
 }
 
+static void audio_render_graph(ZxRuntime *, OfflineContext *, size_t);
+
 static ZxValue render_offline(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)args;
@@ -23,7 +25,7 @@ static ZxValue render_offline(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_promise_resolve(r, pause, zx_void());
       return zx_void();
     }
-    if (!w) {
+    if (!w && !ctx->graph.heap->length) {
       /* Without processors the zero-filled planes already hold silence. */
       ctx->frame = pending->length ? (uint64_t)pending->items[0].number
                                    : ((uint64_t)ctx->length + RENDER_QUANTUM - 1) /
@@ -34,11 +36,16 @@ static ZxValue render_offline(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (frames > RENDER_QUANTUM) {
       frames = RENDER_QUANTUM;
     }
-    put(&w->runtime, w->scope, "currentFrame", zx_number(ctx->frame));
-    put(&w->runtime, w->scope, "currentTime", zx_number(ctx->frame / ctx->rate));
-    for (size_t i = 0; i < ctx->nodes.heap->length; i++) {
-      render_processor(w, ctx->nodes.heap->items[i], ctx->planes, (size_t)ctx->frame,
-                       frames);
+    if (ctx->graph.heap->length) {
+      audio_render_graph(r, ctx, frames);
+    }
+    if (w) {
+      put(&w->runtime, w->scope, "currentFrame", zx_number(ctx->frame));
+      put(&w->runtime, w->scope, "currentTime", zx_number(ctx->frame / ctx->rate));
+      for (size_t i = 0; i < ctx->nodes.heap->length; i++) {
+        render_processor(w, ctx->nodes.heap->items[i], ctx->planes, (size_t)ctx->frame,
+                         frames);
+      }
     }
     ctx->frame += RENDER_QUANTUM;
   }
@@ -207,6 +214,7 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   ZxValue live[] = {zx_userdata(r, &audio_class, ctx, zx_void()), zx_void(), zx_void()};
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
+  ctx->inputs = zx_array(r, NULL, 0);
   ctx->graph = zx_array(r, NULL, 0);
   ctx->prototypes = fn.heap->items[2];
   ctx->modules = zx_object(r, NULL, NULL, 0);
@@ -316,12 +324,18 @@ struct AudioUnit {
   int kind, inputs, outputs, started, ended, assigned, fixed, krate, fft;
   double value, min, max, start, stop, offset, duration, phase, scale;
   ZxValue self, context, links, events, buffer, curve, wave, real, imag, type;
-  AudioUnit *params[9];
+  AudioUnit *params[9], *custom;
+  ZxValue handle, planes;
+  int loop;
+  double position, buffer_rate, buffer_duration, loop_start, loop_end;
+  uint64_t stamp[32], advanced;
+  double sample[32];
 };
 
 static void audio_trace_unit(void *data, void (*mark)(ZxValue)) {
   AudioUnit *u = data;
   mark(u->self);
+  mark(u->planes);
   mark(u->context);
   mark(u->links);
   mark(u->events);
@@ -357,6 +371,7 @@ static AudioUnit *audio_new_unit(ZxRuntime *r, OfflineContext *ctx, ZxValue cont
   u->curve = u->buffer = zx_null();
   u->scale = 1;
   ZxValue handle = zx_userdata(r, &audio_unit_class, u, zx_void());
+  u->handle = handle;
   push(r, ctx->graph, handle);
   ZxValue registry = own_fields(r);
   ZxRoots roots = {r->roots, &registry, 1};
@@ -478,6 +493,7 @@ static ZxValue audio_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       if (token_in("sine square sawtooth triangle", name)) {
         u->type = v;
         u->wave = zx_void();
+        u->custom = NULL;
       }
     }
     return u->type;
@@ -515,6 +531,7 @@ static void audio_wave_set(ZxRuntime *r, AudioUnit *u, ZxValue wave) {
   if (!w || w->kind != AU_WAVE) {
     dom_exception(r, "TypeError", "Expected a periodic wave");
   }
+  u->custom = w;
   u->wave = wave;
   u->type = zx_utf8(r, "custom");
 }
@@ -733,10 +750,465 @@ static ZxValue audio_listener(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return ctx->listener;
 }
 
+/* The timeline is sorted by time, with equal-time operations retaining
+ * insertion order. Ramps describe the interval ending at the event. */
+enum { AT_SET, AT_LINEAR, AT_EXP, AT_TARGET, AT_CURVE, AT_HOLD, AT_CANCEL };
+
+static const char *const audio_automation[] = {
+    "setValueAtTime",       "linearRampToValueAtTime", "exponentialRampToValueAtTime",
+    "setTargetAtTime",      "setValueCurveAtTime",     "cancelAndHoldAtTime",
+    "cancelScheduledValues"};
+
+static double audio_interpolate(ZxValue data, double x) {
+  int kind = 0;
+  size_t n = 0;
+  const float *v = zx_numeric_elements(data, &kind, &n);
+  if (!v || !n || !isfinite(x)) {
+    return 0;
+  }
+  if (x <= 0) {
+    return v[0];
+  }
+  if (x >= n - 1) {
+    return v[n - 1];
+  }
+  size_t i = (size_t)x;
+  return v[i] + (v[i + 1] - v[i]) * (x - i);
+}
+
+static double audio_at(AudioUnit *p, double t) {
+  double value = p->value, previous = 0;
+  for (size_t i = 0; i < p->events.heap->length; i++) {
+    ZxValue *e = p->events.heap->items[i].heap->items;
+    int op = e[0].number;
+    double time = e[1].number, end = e[2].number, duration = e[3].number;
+    if (time > t) {
+      if (op == AT_LINEAR || op == AT_EXP) {
+        double k = (t - previous) / (time - previous);
+        value = op == AT_EXP && value * end > 0 ? value * pow(end / value, k)
+                                                : value + (end - value) * k;
+      }
+      break;
+    }
+    double until = t;
+    if (i + 1 < p->events.heap->length) {
+      until = fmin(t, p->events.heap->items[i + 1].heap->items[1].number);
+    }
+    if (op == AT_TARGET) {
+      value = duration ? end + (value - end) * exp(-(until - time) / duration) : end;
+    } else if (op == AT_CURVE) {
+      value =
+          audio_interpolate(e[4], (until - time) / duration * (audio_length(e[4]) - 1));
+    } else {
+      value = end;
+    }
+    previous = time;
+  }
+  return fmin(p->max, fmax(p->min, value));
+}
+
+static void audio_schedule(ZxRuntime *r, AudioUnit *p, int op, double time,
+                           double value, double duration, ZxValue curve) {
+  ZxValue events = p->events;
+  size_t i = 0;
+  while (i < events.heap->length &&
+         events.heap->items[i].heap->items[1].number < time) {
+    i++;
+  }
+  if (op >= AT_HOLD) {
+    value = audio_at(p, time);
+    int next =
+        i < events.heap->length ? events.heap->items[i].heap->items[0].number : AT_SET;
+    while (events.heap->length > i) {
+      remove_index(events, events.heap->length - 1);
+    }
+    if (op == AT_CANCEL) {
+      return;
+    }
+    op = next == AT_LINEAR || next == AT_EXP ? next : AT_SET;
+  }
+  while (i < events.heap->length &&
+         events.heap->items[i].heap->items[1].number == time) {
+    i++;
+  }
+  ZxValue fields[] = {zx_number(op), zx_number(time), zx_number(value),
+                      zx_number(duration), curve};
+  ZxValue item = zx_array(r, fields, 5);
+  push(r, events, item);
+  memmove(events.heap->items + i + 1, events.heap->items + i,
+          (events.heap->length - i - 1) * sizeof item);
+  events.heap->items[i] = item;
+}
+
+static ZxValue audio_automate(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  int op = args[0].number;
+  ZxValue *a = args[1].heap->items;
+  AudioUnit *p = audio_unit(r, a[0]);
+  if (!p || p->kind != AU_PARAM) {
+    dom_exception(r, "TypeError", "Expected AudioParam");
+  }
+  need_arguments(r, "AudioParam", audio_automation[op], args[1].heap->length - 1,
+                 op >= AT_HOLD     ? 1
+                 : op >= AT_TARGET ? 3
+                                   : 2);
+  double time = audio_finite(r, a[op >= AT_HOLD ? 1 : 2]), v = 0, duration = 0;
+  ZxValue curve = zx_void();
+  if (op == AT_TARGET || op == AT_CURVE) {
+    duration = audio_finite(r, a[3]);
+  }
+  if (op < AT_CURVE) {
+    v = audio_finite(r, a[1]);
+  }
+  if (time < 0 || duration < 0 || (op == AT_CURVE && duration == 0) ||
+      (op == AT_EXP && v == 0)) {
+    dom_exception(r, "RangeError",
+                  "Invalid audio timeline interval or exponential endpoint");
+  }
+  if (op == AT_CURVE) {
+    curve = audio_floats(r, a[1]);
+    if (audio_length(curve) < 2) {
+      dom_exception(r, "InvalidStateError", "Expected at least two curve samples");
+    }
+  }
+  audio_schedule(r, p, op, time, v, duration, curve);
+  return a[0];
+}
+
+/* Store incoming edges, including their port numbers, so connecting twice
+ * does not double the signal and an AudioParam can receive modulation. */
+static int audio_unlink(ZxValue inputs, ZxValue source, int output, int input,
+                        int remove) {
+  int found = 0;
+  for (size_t i = inputs.heap->length; i; i--) {
+    ZxValue *edge = inputs.heap->items[i - 1].heap->items;
+    if (zx_same_value(edge[0], source) && (output < 0 || output == edge[1].number) &&
+        (input < 0 || input == edge[2].number)) {
+      found = 1;
+      if (remove) {
+        remove_index(inputs, i - 1);
+      }
+    }
+  }
+  return found;
+}
+
+static ZxValue audio_link(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  int connect = args[0].number;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  AudioUnit *src = audio_unit(r, a[0]);
+  if (!src || src->kind >= AU_WAVE) {
+    dom_exception(r, "TypeError", "Expected an audio node");
+  }
+  OfflineContext *ctx = audio_context_data(r, src->context);
+  if (!connect && (!n || a[1].type == ZX_NUMBER)) {
+    int output = n ? (int)webidl_uint32(r, a[1]) : -1;
+    if (n && (unsigned)output >= (unsigned)src->outputs) {
+      dom_exception(r, "IndexSizeError", "Output out of range");
+    }
+    audio_unlink(ctx->inputs, src->handle, output, -1, 1);
+    for (size_t i = 0; i < ctx->graph.heap->length; i++) {
+      AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
+      audio_unlink(u->links, src->handle, output, -1, 1);
+    }
+    return zx_void();
+  }
+  if (!n) {
+    dom_exception(r, "TypeError", "Missing destination");
+  }
+  AudioUnit *dst = audio_unit(r, a[1]);
+  int param = dst && dst->kind == AU_PARAM;
+  if (dst ? !zx_same_value(src->context, dst->context)
+          : !zx_same_value(a[1], ctx->destination)) {
+    dom_exception(r, "InvalidAccessError", "Connections require a shared context");
+  }
+  int output = n > 1     ? (int)webidl_uint32(r, a[2])
+               : connect ? 0
+                         : -1,
+      input = n > 2 && !param ? (int)webidl_uint32(r, a[3])
+              : connect       ? 0
+                              : -1;
+  if ((n > 1 && (unsigned)output >= (unsigned)src->outputs) ||
+      (!param && (connect || n > 2) &&
+       (unsigned)input >= (unsigned)(dst ? dst->inputs : 1))) {
+    dom_exception(r, "IndexSizeError", "Audio port out of range");
+  }
+  ZxValue list = dst ? dst->links : ctx->inputs;
+  if (!audio_unlink(list, src->handle, output, input, !connect)) {
+    if (!connect) {
+      dom_exception(r, "InvalidAccessError", "No matching connection");
+    }
+    ZxValue fields[] = {src->handle, zx_number(output), zx_number(input)};
+    push(r, list, zx_array(r, fields, 3));
+  }
+  return connect && !param ? a[1] : zx_void();
+}
+
+static ZxValue audio_control(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  int op = args[0].number;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  AudioUnit *u = audio_unit(r, a[0]);
+  if (!u) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  if (op == 2) {
+    if (!n || u->kind != AU_OSC) {
+      dom_exception(r, "TypeError", "Expected oscillator and wave");
+    }
+    audio_wave_set(r, u, a[1]);
+    return zx_void();
+  }
+  if (op >= 3) {
+    if (u->kind != AU_PANNER && u->kind != AU_LISTENER) {
+      dom_exception(r, "TypeError", "Illegal invocation");
+    }
+    int dim = op == 4 && u->kind == AU_LISTENER ? 6 : 3;
+    double values[6];
+    if (n < (size_t)dim) {
+      dom_exception(r, "TypeError", "Missing coordinates");
+    }
+    for (int i = 0; i < dim; i++) {
+      values[i] = audio_finite(r, a[i + 1]);
+    }
+    OfflineContext *ctx = audio_context_data(r, u->context);
+    for (int i = 0; i < dim; i++) {
+      audio_schedule(r, u->params[(op == 3 ? 0 : 3) + i], AT_SET,
+                     ctx->frame / ctx->rate, values[i], 0, zx_void());
+    }
+    return zx_void();
+  }
+  if (!audio_scheduled(u->kind)) {
+    dom_exception(r, "TypeError", "Expected scheduled source");
+  }
+  double when = n ? audio_finite(r, a[1]) : 0, offset = 0, duration = INFINITY;
+  if (!op && u->kind == AU_BUFFER) {
+    if (n > 1) {
+      offset = audio_finite(r, a[2]);
+    }
+    if (n > 2) {
+      duration = audio_finite(r, a[3]);
+    }
+  }
+  if (when < 0 || offset < 0 || duration < 0) {
+    dom_exception(r, "RangeError", "Negative source time");
+  }
+  if (op) {
+    if (!u->started) {
+      dom_exception(r, "InvalidStateError", "Source not started");
+    }
+    u->stop = when;
+  } else {
+    if (u->started) {
+      dom_exception(r, "InvalidStateError", "Source already started");
+    }
+    u->started = 1;
+    u->start = when;
+    u->offset = offset;
+    u->duration = duration;
+    u->phase = offset;
+  }
+  return zx_void();
+}
+
+/* A source advances once per sample, including when its output fans out.
+ * Each channel caches the current frame and breaks zero-delay cycles. */
+static double audio_fourier(AudioUnit *w, double phase) {
+  int kind = 0;
+  size_t n = 0, m = 0;
+  const float *a = zx_numeric_elements(w->real, &kind, &n),
+              *b = zx_numeric_elements(w->imag, &kind, &m);
+  double sum = 0;
+  if (!n && !m) {
+    return sin(phase);
+  }
+  for (size_t i = 1; i < n; i++) {
+    sum += a[i] * cos(phase * i);
+  }
+  for (size_t i = 1; i < m; i++) {
+    sum += b[i] * sin(phase * i);
+  }
+  return sum;
+}
+
+static double audio_oscillator(AudioUnit *u, double phase) {
+  const double tau = 6.283185307179586;
+  if (u->custom) {
+    AudioUnit *w = u->custom;
+    if (w->scale == 0) {
+      double peak = 0;
+      for (int k = 0; k < 2048; k++) {
+        peak = fmax(peak, fabs(audio_fourier(w, tau * k / 2048)));
+      }
+      w->scale = peak ? 1 / peak : 1;
+    }
+    return w->scale * audio_fourier(w, tau * phase);
+  }
+  char type[64];
+  member_name(u->type, type);
+  if (!strcmp(type, "square")) {
+    return phase < 0.5 ? 1 : -1;
+  }
+  if (!strcmp(type, "triangle")) {
+    return 1 - 4 * fabs(phase - floor(phase + 0.25) - 0.25);
+  }
+  if (!strcmp(type, "sawtooth")) {
+    return 2 * (phase - floor(phase + 0.5));
+  }
+  return sin(phase * tau);
+}
+
+typedef struct {
+  double rate;
+  uint64_t frame;
+  unsigned channel, depth;
+} AudioClock;
+
+static double audio_sample(AudioUnit *, AudioClock);
+
+static double audio_mix(ZxValue links, AudioClock clock, int input) {
+  double sample = 0;
+  for (size_t i = 0; i < links.heap->length; i++) {
+    ZxValue *edge = links.heap->items[i].heap->items;
+    if (input >= 0 && edge[2].number != input) {
+      continue;
+    }
+    AudioUnit *src = zx_userdata_data(edge[0], &audio_unit_class);
+    AudioClock c = clock;
+    if (src->kind == AU_SPLIT) {
+      c.channel = edge[1].number;
+    }
+    sample += audio_sample(src, c);
+  }
+  return sample;
+}
+
+static double audio_sample(AudioUnit *u, AudioClock clock) {
+  unsigned ch = clock.channel;
+  if (ch >= 32 || clock.depth++ >= 256) {
+    return 0;
+  }
+  if (u->stamp[ch] == clock.frame + 1) {
+    return u->sample[ch];
+  }
+  u->stamp[ch] = clock.frame + 1;
+  u->sample[ch] = 0;
+  double time = clock.frame / clock.rate, x = 0;
+  if (u->kind == AU_PARAM) {
+    double at =
+        u->krate ? (clock.frame / RENDER_QUANTUM * RENDER_QUANTUM) / clock.rate : time;
+    x = audio_at(u, at) + audio_mix(u->links, clock, -1);
+  } else if (audio_scheduled(u->kind)) {
+    if (!u->started || time < u->start || time >= u->stop ||
+        time - u->start >= u->duration) {
+      return 0;
+    }
+    if (u->kind == AU_CONSTANT) {
+      x = audio_sample(u->params[0], clock);
+    } else {
+      if (u->advanced != clock.frame + 1) {
+        u->advanced = clock.frame + 1;
+        u->position = u->phase;
+        double rate = audio_sample(u->params[0], clock) *
+                      exp2(audio_sample(u->params[1], clock) / 1200);
+        u->phase += rate / clock.rate;
+        if (u->kind == AU_OSC) {
+          u->phase -= floor(u->phase);
+        }
+      }
+      if (u->kind == AU_OSC) {
+        x = audio_oscillator(u, u->position);
+      } else if (u->planes.type == ZX_ARRAY) {
+        ZxHeap *planes = u->planes.heap;
+        double pos = u->position;
+        if (u->loop && pos >= u->loop_end && u->loop_end > u->loop_start) {
+          pos = u->loop_start + fmod(pos - u->loop_start, u->loop_end - u->loop_start);
+        }
+        if (pos >= 0 && pos < u->buffer_duration &&
+            (planes->length == 1 || ch < planes->length)) {
+          x = audio_interpolate(planes->items[planes->length == 1 ? 0 : ch],
+                                pos * u->buffer_rate);
+        }
+      }
+    }
+  } else {
+    x = audio_mix(u->links, clock, u->kind == AU_MERGE ? (int)ch : -1);
+    if (u->kind == AU_GAIN) {
+      x *= audio_sample(u->params[0], clock);
+    }
+    if (u->kind == AU_STEREO) {
+      double angle = (1 + audio_sample(u->params[0], clock)) * 0.7853981633974483;
+      x *= ch ? sin(angle) : cos(angle);
+    }
+    if (u->kind == AU_SHAPER && u->curve.type != ZX_NULL) {
+      x = audio_interpolate(u->curve, (x + 1) * 0.5 * (audio_length(u->curve) - 1));
+    }
+  }
+  u->sample[ch] = x;
+  return x;
+}
+
+static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames) {
+  for (size_t i = 0; i < ctx->graph.heap->length; i++) {
+    AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
+    if (u->kind == AU_BUFFER && u->buffer.type != ZX_NULL) {
+      ZxValue data = audio_buffer_data(r, u->buffer);
+      if (data.type != ZX_ARRAY) {
+        continue;
+      }
+      u->planes = data.heap->items[BUFFER_PLANES];
+      u->buffer_duration = data.heap->items[BUFFER_DURATION].number;
+      u->buffer_rate = data.heap->items[BUFFER_RATE].number;
+      u->loop = zx_truth(field(r, u->self, "loop"));
+      u->loop_start = fmax(0, field(r, u->self, "loopStart").number);
+      u->loop_end = field(r, u->self, "loopEnd").number;
+      if (u->loop_end <= u->loop_start || u->loop_end > u->buffer_duration) {
+        u->loop_end = u->buffer_duration;
+      }
+    }
+  }
+  for (size_t i = 0; i < frames; i++) {
+    for (unsigned ch = 0; ch < ctx->channels; ch++) {
+      AudioClock clock = {ctx->rate, ctx->frame + i, ch, 0};
+      double x = audio_mix(ctx->inputs, clock, -1);
+      zx_set(r, ctx->planes.heap->items[ch], zx_number(clock.frame), zx_number(x));
+    }
+  }
+  for (size_t i = 0; i < ctx->graph.heap->length; i++) {
+    AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
+    if (!u->started || u->ended) {
+      continue;
+    }
+    double end = fmin(u->stop, u->start + u->duration);
+    if (u->kind == AU_BUFFER && !u->loop && u->phase >= u->buffer_duration) {
+      end = fmin(end, u->start);
+    }
+    if (end <= (ctx->frame + frames) / ctx->rate) {
+      u->ended = 1;
+      queue_event(r, u->self, new_event(r, "Event", "ended"));
+    }
+  }
+}
+
 static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
                                 ZxValue node) {
   ZxValue scheduled = audio_interface(r, fields, "AudioScheduledSourceNode");
   link_parent(r, scheduled, node);
+  put(r, node, "connect", receiver_function(r, audio_link, zx_number(1), "connect", 1));
+  put(r, node, "disconnect",
+      receiver_function(r, audio_link, zx_number(0), "disconnect", 0));
+  put(r, scheduled, "start",
+      receiver_function(r, audio_control, zx_number(0), "start", 0));
+  put(r, scheduled, "stop",
+      receiver_function(r, audio_control, zx_number(1), "stop", 0));
   ZxValue protos = zx_array(r, NULL, 0);
   ZxRoots roots = {r->roots, &protos, 1};
   r->roots = &roots;
@@ -758,7 +1230,25 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
           receiver_function(r, audio_factory, id, method,
                             k == AU_IIR || k == AU_WAVE ? 2 : 0));
     }
+    if (k == AU_PANNER || k == AU_LISTENER) {
+      put(r, proto, "setPosition",
+          receiver_function(r, audio_control, zx_number(3), "setPosition", 3));
+      put(r, proto, "setOrientation",
+          receiver_function(r, audio_control, zx_number(4), "setOrientation",
+                            k == AU_PANNER ? 3 : 6));
+    }
+    if (k == AU_OSC) {
+      put(r, proto, "setPeriodicWave",
+          receiver_function(r, audio_control, zx_number(2), "setPeriodicWave", 1));
+    }
     if (k == AU_PARAM) {
+      for (int op = AT_SET; op <= AT_CANCEL; op++) {
+        put(r, proto, audio_automation[op],
+            receiver_function(r, audio_automate, zx_number(op), audio_automation[op],
+                              op >= AT_HOLD     ? 1
+                              : op >= AT_TARGET ? 3
+                                                : 2));
+      }
       audio_accessor(r, proto, "value", AP_VALUE);
       audio_accessor(r, proto, "automationRate", AP_RATE);
     }

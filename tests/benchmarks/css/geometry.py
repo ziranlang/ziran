@@ -96,7 +96,47 @@ for value, rect in [
     for transform, want in [('', rect), (';transform:translate(20px,10px)', (x+20,y+10,w,h)),
                             (';transform:scale(2);transform-origin:0 0', scaled)]:
         cases.append((base + 'clip-path:' + value + transform, want))
-rows = subprocess.check_output([sys.argv[1], *(css for css, _ in cases)], text=True).splitlines()
+# CSS Masking 1 §5.1. Reference edges computed independently from the
+# fixture's 2px border, TRBL padding 4/0/12/16 and margins 6/8/14/12.
+fixture = base + 'padding:4px 0 12px 16px;margin:6px 8px 14px 12px;clip-path:'
+circles = {}
+for box, (x,y,w,h) in [
+    ('margin-box', (8,24,140,100)), ('border-box', (20,30,120,80)),
+    ('padding-box', (22,32,116,76)), ('content-box', (38,36,100,60)),
+    ('fill-box', (38,36,100,60)), ('stroke-box', (20,30,120,80)),
+    ('view-box', (20,30,120,80)),
+]:
+    cases.append((fixture + box, (20,30,120,80) if box == 'margin-box' else (x,y,w,h)))
+    for shape in ['inset(25%)', 'rect(25% 75% 75% 25%)', 'xywh(25% 25% 50% 50%)']:
+        for value in [shape + ' ' + box, box + ' ' + shape]:
+            left, top = x+w//4, y+h//4
+            cases.append((fixture + value, (left,top,w//2,h//2)))
+            cases.append((fixture + value + ';transform:scale(2);transform-origin:0 0',
+                          (2*left-20,2*top-30,w,h)))
+    for value in [box + ' circle(9px at 25% 25%)', 'circle(9px at 25% 25%) ' + box]:
+        circles[fixture + value] = (x+w//4,y+h//4,9)
+        cases.append((fixture + value, (20,30,120,80)))
+for value, want in [
+    ('content-box inset(1.25px 2.75px 3.5px 4.25px)', (42,37,93,56)),
+    ('rect(2.5% 87.5% 97.5% 12.5%) padding-box', (37,34,87,72)),
+    ('xywh(1.25px 2.75px 10.5px 20.5px) content-box', (39,39,11,20)),
+    ('content-box inset(-0.5px)', (37,35,102,62)),
+    ('content-box;clip-path:padding-box border-box', (38,36,100,60)),
+    ('content-box;clip-path:none padding-box', (38,36,100,60)),
+    ('content-box;clip-path:inset(0) bogus', (38,36,100,60)),
+    ('content-box;clip-path:initial', (20,30,120,80)),
+]:
+    cases.append((fixture + value, want))
+# 10% of the normalized content diagonal is 8.246px. The scene stores
+# the enclosing integer circle bounds, so the resulting radius is 9px.
+css = fixture + 'circle(10% at center) content-box'
+circles[css] = (88,66,9)
+cases.append((css, (20,30,120,80)))
+cases.append((fixture + 'margin-box;margin:-3px -4px -5px -6px', (26,33,110,72)))
+args = [sys.argv[1]]
+for css, want in cases:
+    args.extend([css, ' '.join(map(str, want + circles.get(css, (0,0,0))))])
+rows = subprocess.check_output(args, text=True).splitlines()
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)
           if tuple(map(int, row.split())) != (*want, 0)]

@@ -4,6 +4,7 @@
 #include "ui/layout/internal.h"
 #include "ui/tree.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -33,9 +34,9 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
 }
 
 static void reference_inheritance(void) {
-  CssNode parent = {.tag = "div",
-                    .inline_style =
-                        "transform-box:content-box;clip-path:inset(10% 25%)"};
+  CssNode parent = {
+      .tag = "div",
+      .inline_style = "transform-box:content-box;clip-path:inset(10% 25%) content-box"};
   Style base, child;
   css_compute(&parent, &base);
   parent.computed = &base;
@@ -45,6 +46,7 @@ static void reference_inheritance(void) {
   node.inline_style = "transform-box:inherit;clip-path:inherit";
   css_compute(&node, &child);
   assert(child.transform_box == CSS_BOX_CONTENT &&
+         child.clip_path.box == CSS_BOX_CONTENT &&
          child.clip_path.kind == CSS_CLIP_INSET);
   AppClip rect;
   Node box = {.x = 10, .y = 20, .w = 200, .h = 100};
@@ -61,7 +63,12 @@ int main(int argc, char **argv) {
   assert(raster);
   b->scene.w = 320;
   b->scene.h = 240;
-  for (int i = 1; i < argc; i++) {
+  for (int i = 1; i < argc; i += 2) {
+    AppClip expected;
+    int cx, cy, radius;
+    assert(i + 1 < argc &&
+           sscanf(argv[i + 1], "%d %d %d %d %d %d %d", &expected.x, &expected.y,
+                  &expected.w, &expected.h, &cx, &cy, &radius) == 7);
     app_clear_paint(&b->scene);
     Style *s = &b->style[0];
     *s = (Style){0};
@@ -100,10 +107,18 @@ int main(int argc, char **argv) {
     assert(pixels && w == 320 && h == 240);
     for (int y = 0; y < h; y++) {
       for (int x = 0; x < w; x++) {
-        int inside = x >= bounds.x && x < bounds.x + bounds.w && y >= bounds.y &&
-                     y < bounds.y + bounds.h;
+        int inside = x >= expected.x && x < expected.x + expected.w &&
+                     y >= expected.y && y < expected.y + expected.h;
+        unsigned red = inside ? 255 : 0;
+        if (inside && radius) {
+          int dx = 2 * (x - cx) + 1, dy = 2 * (y - cy) + 1;
+          inside = dx * dx + dy * dy <= 4 * radius * radius;
+          /* Signed distance in screen pixels gives one pixel of edge smoothing. */
+          double coverage = radius + 0.5 - hypot(dx, dy) * 0.5;
+          red = (unsigned)round(255 * fmin(1, fmax(0, coverage)));
+        }
         errors += ui_node_box_hit(b, 0, x, y) != inside;
-        errors += pixels[y * w + x] != (inside ? 0xffff0000u : 0xff000000u);
+        errors += pixels[y * w + x] != (0xff000000u | (red << 16));
       }
     }
     gpu_scene_destroy(scene);

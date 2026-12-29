@@ -523,3 +523,19 @@ On 2,048 calls the median fell from 701.74 to 687.93 ms (2.0%). The new compiler
 On 2,048 calls the median fell from 722.65 to 706.38 ms, but only four of nine pairs improved and the median within-pair time ratio was 1.018. Metadata rose 4.32%. Hello and 512 calls won five of nine pairs each. FTLC 0.5.0 ranged from 14.25 to 174.46 ms on the largest input. The count reduction is reproducible, while these shared-machine timings do not establish a consistent speedup. The test in `tests/compiler/graph_cleanup.c` checks that module initializers survive, changed function IDs use private storage and unchanged code stays shared.
 
 `prune-startup.json` runs `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/startup.py" "$d/prune-queue.zx" OUTPUT.json` with a fresh cache directory and nine rotating rounds. Median times were 97.33 ms for the usage diagnostic, 131.30 ms for an empty `main` and 207.59 ms for that same program with `stdio.h`. The first usage invocation took 1,091.12 ms and remains in the data. The usage path includes process startup, image loading, module initialization and error handling. It does not isolate the loader. Both successful cases were checked with the independent reader and run after each build.
+
+## Image text loading
+
+`text-load.json` isolates `zx_load_indexed_providers` on the same 16,857,952-byte compiler image as `prune-startup.json`. The harness reads the file once, times only the loader with the process CPU clock, compares every one of 6,481,494 decoded units in 10,729 texts with its wire bytes, and disposes the runtime after every load. It exercises all six orders of three executables. Each process warms up once, then records 15 loads. The median across 90 samples per version fell from 9.05 ms to 4.27 ms with the new validator and to 3.14 ms with the runtime changes (65.3% below baseline). Combined medians beat the original in all six rounds.
+
+Build `text-load.c` at each step with the runtime library from that step. The baseline used runtime `eec948d` with spec `81c4284`. The validator measurement compiled `zx-runtime/src/zx/load.c` with spec `bd1939d` before linking to the baseline library. The final build used runtime `969e975` and the new spec. Keep only the three test executables in the temporary directory.
+
+```sh
+make -j1 -C zx-runtime SPEC=../spec/zx-spec build/libzx.a
+cc -O2 -std=c11 -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src -D_DEFAULT_SOURCE "$b/text-load.c" zx-runtime/src/zx/context.c zx-runtime/build/libzx.a -lm -o "$d/text-new"
+taskset -c 9 python3 -B "$b/text_load.py" "$d/compiler.zx" "$d/loads.json" "$d/text-old" "$d/text-wire" "$d/text-new"
+```
+
+`text-startup.json` repeats `prune-startup.json` on its original portable compiler after rebuilding the host and runner. Medians fell from 97.33 to 71.56 ms for usage, 131.30 to 102.71 ms for an empty program and 207.59 to 172.34 ms with stdio. These separate runs include machine load and intervening checkout changes. They cannot isolate the effect of the loader alone.
+
+`text-inputs.json` uses a fresh compiler built from 67 units and `paired.py --additional --all-hosts --rounds 9 --guest COMPILER.zx` on CPU 9 with `ZIRAN_HOT_CODE=0`. Every Ziran image matched between host and guest, passed the independent reader and ran with expected output. The metadata source now also checks unaligned text and high bits across word boundaries, so compare that row only within this run. FTLC 0.5.0 took 22.73 ms on 2,048 calls, compared with 643.47 ms for the portable compiler. Ziran produces ZX images and the four C toolchains produce Linux executables.

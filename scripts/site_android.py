@@ -275,7 +275,8 @@ CAPTURES = {
     'data': 'Properties and CRC32C', 'framework_dispatch': 'Android framework overrides',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
-    'types': 'Bootstrap types', 'utilities': 'Java utilities', 'xml_dispatch': 'Abstract XML calls',
+    'types': 'Bootstrap types', 'utilities': 'Java utilities', 'versions': 'ICU version values',
+    'xml_dispatch': 'Abstract XML calls',
 }
 
 

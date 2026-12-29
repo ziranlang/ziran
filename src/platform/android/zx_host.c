@@ -1386,8 +1386,10 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePanTouch(
   return JNI_FALSE;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTouchMenu(
-    JNIEnv *env, jobject self, jint x, jint y) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeTouchMenu(JNIEnv *env,
+                                                                          jobject self,
+                                                                          jint x,
+                                                                          jint y) {
   assert_runtime_owner();
   (void)self;
   jni = env;

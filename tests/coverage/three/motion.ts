@@ -95,6 +95,67 @@ export function motion() {
   const storage: number[] = [0, 0];
   binding.getValue(storage, 1);
   binding.setValue([12], 0);
+  const tableTarget: any = new THREE.Object3D();
+  tableTarget.weights = [2, 3];
+  const dispatch: any = new THREE.PropertyBinding(tableTarget, ".weights");
+  const types = dispatch.BindingType,
+    modes = dispatch.Versioning;
+  dispatch.bind();
+  const dataOut = [-1, -2, -3, -4];
+  dispatch.getValue(dataOut, 1);
+  const beforeDispatch = dataOut.slice();
+  tableTarget.matrixWorldNeedsUpdate = false;
+  dispatch.setValue([0, 7, 8], 1);
+  const dirtyTarget = tableTarget.matrixWorldNeedsUpdate;
+  const component: any = new THREE.PropertyBinding(tableTarget, ".position[z]");
+  component.bind();
+  component.setValue([1, 6], 1);
+  const allAxes: any = new THREE.PropertyBinding(tableTarget, ".position");
+  allAxes.bind();
+  allAxes.getValue(dataOut, 1);
+  const coat = new THREE.MeshBasicMaterial();
+  const opacity: any = new THREE.PropertyBinding(coat as any, ".opacity");
+  opacity.bind();
+  const oldVersion = coat.version;
+  opacity.setValue([0, 0.25], 1);
+  const plain: any = { name: "plain", weight: 4 };
+  const scalar: any = new THREE.PropertyBinding(plain, ".weight");
+  scalar.bind();
+  scalar.setValue([12], 0);
+  result["PropertyBinding.prototype.BindingType"] = [
+    types.Direct,
+    types.EntireArray,
+    types.ArrayElement,
+    types.HasFromToArray,
+    dispatch.getValue === dispatch.GetterByBindingType[types.EntireArray]
+  ];
+  result["PropertyBinding.prototype.Versioning"] = [
+    modes.None,
+    modes.NeedsUpdate,
+    modes.MatrixWorldNeedsUpdate,
+    dirtyTarget,
+    coat.version - oldVersion,
+    plain.weight,
+    plain.matrixWorldNeedsUpdate === undefined
+  ];
+  result["PropertyBinding.prototype.GetterByBindingType"] = [
+    beforeDispatch,
+    dataOut,
+    component.getValue === component.GetterByBindingType[types.ArrayElement],
+    allAxes.getValue === allAxes.GetterByBindingType[types.HasFromToArray]
+  ];
+  result["PropertyBinding.prototype.SetterByBindingTypeAndVersioning"] = [
+    tableTarget.weights,
+    coat.opacity,
+    opacity.setValue ===
+      opacity.SetterByBindingTypeAndVersioning[types.Direct][modes.NeedsUpdate],
+    scalar.setValue ===
+      scalar.SetterByBindingTypeAndVersioning[types.Direct][modes.None],
+    component.setValue ===
+      component.SetterByBindingTypeAndVersioning[types.ArrayElement][
+        modes.MatrixWorldNeedsUpdate
+      ]
+  ];
   result.PropertyBinding = [storage[1], object.position.x];
   const property = new THREE.PropertyMixer(binding, "number", 1);
   property.saveOriginalState();

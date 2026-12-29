@@ -140,3 +140,15 @@ At 4,096 strings this is a 3.73× speedup. ZX still took 9.64× FTLC's elapsed t
 | 2,048 | 1,826.88 | 1,603.29 | 14.75 |
 
 Direct lookup removed two repeated list scans. The largest build took 12.2% less time and still took 108.7 times as long as FTLC. The smallest took 12.2% longer. The machine was busy and FTLC also varied substantially. These results apply only to these workloads.
+
+## Signed integer tables
+
+Run `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py results.json --signed --guest NEW/compiler.zx --reference-guest OLD/compiler.zx --all-hosts --rounds 7`. Each executable checks every integer against its expected value. The final eighth of each table starts at zero and descends into negative values. The reference includes `4e9d91c` and the newer compiler includes `67efded`. Other frontends changed between compiler builds. Both ran with the same driver and runner.
+
+| Entries | Earlier ZX median (ms) | New ZX median (ms) | FTLC median (ms) |
+| ---: | ---: | ---: | ---: |
+| 256 | 182.29 | 127.42 | 1.72 |
+| 4,096 | 544.80 | 158.13 | 1.81 |
+| 32,768 | 3,274.64 | 370.59 | 3.82 |
+
+At 32,768 entries the portable compiler improved by 8.84× and took 97.0 times as long as FTLC. The compiler image shrank from 17,888,344 to 16,336,184 bytes. Across all `__c_init` functions the instruction count fell from 310,448 to 98,860.

@@ -43,6 +43,18 @@ def static_inputs(work):
         yield f'statics-{count}', source, b''
 
 
+def signed_inputs(work):
+    # Mimic dense offset tables ending in negative sentinel values.
+    for count in (256, 4096, 32768):
+        source = work / f'signed-{count}.c'
+        start = count * 7 // 8
+        rows = ','.join(str(start - i) for i in range(count))
+        source.write_text('static const int offsets[]={' + rows + '};\n'
+                          'int main(void){for(int i=0;i<' + str(count) + ';i++)'
+                          'if(offsets[i]!=' + str(start) + '-i)return 1;return 0;}\n')
+        yield f'signed-{count}', source, b''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
@@ -52,6 +64,7 @@ def main():
     suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
     suite.add_argument('--literals', action='store_const', dest='cases', const=literal_inputs)
     suite.add_argument('--statics', action='store_const', dest='cases', const=static_inputs)
+    suite.add_argument('--signed', action='store_const', dest='cases', const=signed_inputs)
     parser.set_defaults(cases=inputs)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--guest', type=Path)

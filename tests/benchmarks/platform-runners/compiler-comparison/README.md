@@ -1141,3 +1141,17 @@ These trials used CPU 9, hot code disabled and the same 2,048-call input. All co
 | `store-fields-pairs.json` | Fold a dead temporary address into a checked field store | 7/21 | 345.80 → 344.27 | 345.18 → 335.17 | Runner only |
 
 The first two trials include driver startup. The field store trial held the guest and provider binaries fixed and omitted driver startup. Its median paired elapsed time increased by 17.99 ms. Runtime test 851164c retains coverage for unaligned field stores and bounds errors.
+
+### Checking simple integer declarations and leaf functions
+
+Three trials used the 67-source portable compiler with `ZIRAN_HOT_CODE=0` on logical CPU 9. The `-launch.json` files contain 15 alternating pairs from `paired.py --additional --case calls-2048 --rounds 15`. The independent reader and execution checks passed. Every guest produced the same 235,972-byte image as the native compiler. Separate `-phases.json` files record 13 profiled pairs. Entry counts come from separate execution profiles.
+
+| File prefix | Trial | Interpreted entries | Elapsed medians, ms | Faster pairs | Median paired saving, ms |
+|---|---|---:|---:|---:|---:|
+| `c-integer-specifier` | Recognize a single signed, unsigned or int specifier before an ordinary identifier | 1,941,555 → 1,919,815 | 573.74 → 546.57 | 4/15 | −55.88 |
+| `c-leaf-scan` | Reuse the numeric entry check during reachability and static data collection | 1,941,486 → 1,890,286 | 595.30 → 464.48 | 6/15 | −16.84 |
+| `c-integer-leaf` | Both changes in one checkout | 1,941,486 → 1,868,546 | 268.14 → 275.06 | 6/15 | −5.11 |
+
+The declaration trial reduced median parsing time from 72.15 to 61.11 ms. A further 27 profiles in `c-integer-specifier-confirm.json` showed a smaller change from 38.02 to 35.82 ms. `parse_share` is the fraction of total profiled time in the parser. The leaf trial reduced preparation time in all 13 pairs from 7.67 to 4.42 ms at the median. It retained traversal for possible reserved parameter names and rechecked the final direct call count before choosing the entry signature.
+
+The phase savings did not hold up in full launches. `c-integer-leaf-confirm.json` records 31 more alternating launch pairs. The combined trial took 396.96 ms versus 344.22 ms for the reference and lost 23 pairs. The paired median increased by 16.66 ms. Both source changes were discarded.

@@ -1,6 +1,5 @@
 # Changelog
 ## [Unreleased]
-- Java supports Android framework subclasses and qualified byte buffer factories. Android coverage adds timed SDK and physical ARM64 NDK comparisons.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
 - Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
 - Compile Kotlin programs and scripts to ZX, including coroutines, collection operations and Android callbacks.
@@ -24,9 +23,12 @@
 - Web builds select the engine automatically, include time zones and explain when a native module is required.
 - The web reader supports current ZX images, including raylib and raygui programs that use browser services.
 - Linux apps show their icons, support popovers, exit safely at startup and report X11 move and link drops.
+- On repeat launches, ZX Runner on Linux reuses a verified index of functions that call host services.
 - Windows builds package DLLs, icons and publisher information. Set `renderer = "cpu"` to run without ANGLE.
 - Windows apps display SVG and bitmap icons at startup, scroll correctly and free scene data on close.
-- Java supports more reflection, generics, exceptions and Android SDK classes, including overloaded callbacks and abstract XML subclasses.
+- Java adds reflection, generics, exceptions, overloaded callbacks and qualified byte buffer factories.
+- Java programs can extend Android framework and XML classes and compare ICU versions.
+- Android coverage includes timed SDK tests and NDK comparisons on ARM64 hardware.
 - C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts.
 - C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
 - Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`. Missing archive inputs report the path and leave readable archives.

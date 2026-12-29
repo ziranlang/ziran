@@ -1,5 +1,6 @@
 #include "scenes.h"
 #include <math.h>
+#include <stdlib.h>
 
 static unsigned char pixels[128][192][4];
 
@@ -1033,6 +1034,160 @@ static void format_layout(cui_ctx *ui) {
 #undef MENU
 }
 
+static void emoji_canvas(cui_ctx *ui, cui_rect r, void *user) {
+  (void)user;
+  assert(r.w == 64 && r.h == 32);
+  cui_draw_emoji(ui, "😀!", 4, r);
+}
+
+// Deliver a glyph rasterized by the font-backed context through the platform
+// interface of a second context that has no font installed.
+static bool platform_glyph(void *user, const char *text, int len, int px,
+                           unsigned char *rgba) {
+  int *calls = user;
+  (*calls)++;
+  assert(px == 32 && len == 4 && !memcmp(text, "😀", 4));
+  for (int y = 0; y < px; y++) {
+    memcpy(rgba + y * px * 4, surface[y], px * 4);
+  }
+  return true;
+}
+
+static void emoji_platform(void) {
+  CuiEngine other;
+  assert(zx_cui_engine_init(&other));
+  int calls = 0;
+  cui_set_platform(other.ui,
+                   &(cui_platform_iface){.user = &calls, .draw_emoji = platform_glyph});
+  for (int frame = 0; frame < 2; frame++) {
+    zx_cui_engine_begin(&other, 64, 32, .016f, false);
+    cui_emoji(other.ui, "😀", 32);
+    zx_cui_engine_end(&other);
+    zx_cui_engine_render(&other, pixels, 64, 32, sizeof pixels[0]);
+    assert(calls == 1);
+    for (int y = 0; y < 32; y++) {
+      assert(!memcmp(surface[y], pixels[y], 32 * 4));
+    }
+  }
+  zx_cui_engine_close(&other);
+  puts("emoji-cache cui_platform_iface.draw_emoji");
+}
+
+static void emoji_fonts(cui_ctx *ui) {
+  assert(cui_emoji_font_load_system(ui));
+  assert(cui_emoji_supported(ui, "👍🏽", -1) && !cui_emoji_supported(ui, "A", 1));
+  char path[1024];
+  FILE *match = popen("fc-match -f '%{file}' 'Noto Color Emoji'", "r");
+  assert(match && fgets(path, sizeof path, match) && !pclose(match));
+  assert(cui_emoji_font_load_file(ui, path));
+  assert(cui_emoji_supported(ui, "😀", -1));
+  FILE *font = fopen(path, "rb");
+  assert(font && !fseek(font, 0, SEEK_END));
+  long length = ftell(font);
+  assert(length > 0);
+  rewind(font);
+  unsigned char *bytes = malloc(length);
+  assert(bytes && fread(bytes, 1, length, font) == (size_t)length);
+  fclose(font);
+  assert(!cui_emoji_font_load_memory(ui, bytes, 8, true));
+  assert(cui_emoji_font_load_memory(ui, bytes, length, true));
+  free(bytes);
+  begin(8400);
+  cui_emoji(ui, "😀", 32);
+  cui_canvas(ui, "emoji", CUI_PX(64), CUI_PX(32), emoji_canvas, NULL, 0);
+  finish();
+  // The glyph centered in the wider canvas must match the component exactly.
+  int yellow = 0;
+  for (int y = 0; y < 32; y++) {
+    assert(!memcmp(surface[y], surface[y + 32][16], 32 * 4));
+    for (int x = 0; x < 32; x++) {
+      const unsigned char *c = surface[y][x];
+      yellow += c[0] > 200 && c[1] > 140 && c[2] < 100;
+    }
+  }
+  assert(yellow > 100);
+  puts("emoji-glyph cui_emoji_font_load_system cui_emoji_font_load_file "
+       "cui_emoji_font_load_memory "
+       "cui_emoji_supported cui_emoji cui_draw_emoji");
+}
+
+static void emoji_picker(cui_ctx *ui) {
+  cui_input_mouse_leave(ui);
+  cui_focus_id(ui, 0);
+  int tone = 7;
+  char recent[16] = "😀 🚀";
+  recent[14] = '!';
+  for (int frame = 0; frame < 10; frame++) {
+    if (frame == 1 || frame == 2) {
+      cui_input_mouse_move(ui, 100, 28);
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 1);
+    } else if (frame == 3) {
+      cui_input_text(ui, "thumbs up");
+    } else if (frame == 5 || frame == 7) {
+      cui_input_key(ui, CUI_KEY_ENTER, true, 0);
+      cui_input_key(ui, CUI_KEY_ENTER, false, 0);
+    }
+    begin(8500);
+    const char *picked = cui_emoji_picker(ui, "choose", .height = 140, .tone = &tone,
+                                          .recent = recent, .recent_cap = 14);
+    assert(tone == 5 && recent[14] == '!');
+    if (frame == 5 || frame == 7) {
+      assert(picked && !strcmp(picked, "👍🏿"));
+    } else {
+      assert(!picked);
+    }
+    assert(!strcmp(recent, frame < 5 ? "😀 🚀" : "👍🏿 😀"));
+    finish();
+  }
+  puts("emoji-search cui_emoji_picker cui_emoji_picker_ex cui_emoji_picker_opts "
+       "cui_emoji_picker_opts.tone cui_emoji_picker_opts.recent "
+       "cui_emoji_picker_opts.recent_cap");
+}
+
+static void emoji_layout(cui_ctx *ui) {
+  const char *groups[] = {"History", "Faces", "People", "Wildlife", "Kitchen",
+                          "Places",  "Games", "Things", "Signs",    "Flags"};
+  cui_input_mouse_leave(ui);
+  cui_focus_id(ui, 0);
+  // The atlas rasterizes a limited number of new glyphs each frame.
+  for (int i = 0; i < 12; i++) {
+    begin(8600);
+    assert(!cui_emoji_picker(ui, "symbols", .height = 160));
+    finish();
+  }
+#define PICKER(field, value)                                                           \
+  SHOW(cui_emoji_picker_opts.field, cui_emoji_picker_opts o = {.height = 160};         \
+       if (alt) o.field = value; assert(!cui_emoji_picker_ex(ui, "symbols", &o)))
+  PICKER(width, CUI_PX(280));
+  PICKER(height, 80);
+  PICKER(placeholder, "Find a face");
+  PICKER(hint, "Choose a symbol");
+  PICKER(group_names, groups);
+  PICKER(no_search, true);
+  PICKER(no_tone, true);
+  PICKER(no_preview, true);
+  PICKER(size, 30);
+#undef PICKER
+  for (int frame = 0; frame < 8; frame++) {
+    if (frame == 1 || frame == 2) {
+      cui_input_mouse_move(ui, 95, 25);
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 1);
+    } else if (frame == 3) {
+      cui_input_text(ui, "no-such-symbol");
+    } else if (frame == 4) {
+      cui_input_key(ui, CUI_KEY_ENTER, true, 0);
+      cui_input_key(ui, CUI_KEY_ENTER, false, 0);
+    }
+    begin(8700);
+    assert(!cui_emoji_picker(ui, "empty", .height = 160,
+                             .empty_text = frame == 6 ? "No results" : NULL));
+    finish();
+    if (frame >= 5) {
+      check(frame - 5, "cui_emoji_picker_opts.empty_text");
+    }
+  }
+}
+
 void drawing(void) {
   assert(zx_cui_engine_init(&engine));
   scale(&engine);
@@ -1055,5 +1210,9 @@ void drawing(void) {
   gradient_editor(engine.ui);
   format_bar(engine.ui);
   format_layout(engine.ui);
+  emoji_fonts(engine.ui);
+  emoji_platform();
+  emoji_picker(engine.ui);
+  emoji_layout(engine.ui);
   zx_cui_engine_close(&engine);
 }

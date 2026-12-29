@@ -1,3 +1,4 @@
+import { slots } from "./slots.ts";
 import { helpers } from "./helpers.ts";
 import { classes } from "./classes.ts";
 import { variants } from "./variants.ts";
@@ -14,6 +15,7 @@ import type { Probe } from "../components/run.ts";
 export const cases: Probe[] = [
   ...classes,
   ...helpers,
+  ...slots,
   ...surfaces,
   ...forms,
   ...navigation,

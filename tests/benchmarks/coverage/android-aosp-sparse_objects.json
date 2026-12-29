@@ -60,14 +60,14 @@
     }
   },
   "frozen_imports_sha256": "acecb5eb7da98a3aec5f54e8acb65beabfe18b47d88886890fa48baaf120c2d7",
-  "capture_sha256": "5dbedb700b72255143455c8b6bd26ece0d7e85cdb550f63765b5358d7cbc81b3",
+  "capture_sha256": "9065879d67f4102aa9f4cb4cced1e3deda4a3410e2544b28700c867b11907ca8",
   "artifacts": {
-    "compiler": "920ff5c0ee76726c6ef01ec7b03be769bcc31743dc021e64732efbad11304c7a",
-    "runner": "2f2aee91ab55e6e29663bfcc826a11aa15a223e9b149f052a8894a8dbf21a088",
-    "worker": "1e7a3ee842d866ba8b6286227a2a97aa3a7cef4a18069b6e088d7923405989dc",
-    "native_runtime": "e529282c2689a5c63a87ea0792024a9eeb835de058b114404c9f5c20521efdb4",
-    "native_headers": "d6e445d79bd00a595d7ed729ea0718df80a998925d1bbac0987fa990d0a0e7a8",
-    "aosp/measure.ts": "c489f98b2c3aae505f405f64b7b9ec0ac6c8177c9b5891ac4ad9f8b5c6a3670e",
+    "compiler": "e12c3e5e99fdceeab7f08b8343ef6ad30de14b4e6f2513a823208c3578b9092f",
+    "runner": "623f4c6c7efb78989350e3be0f21dd008b92e6e32e313d66db1eef7b2e89253b",
+    "worker": "696046c97b16dd2d43f0b2aa64f9d3121e1d3e376b999f3c8d557145ee6979cc",
+    "native_runtime": "b586515733c7c450159443b7ffd78d7a94bb9f304f31698c50e0af66eb9dfd04",
+    "native_headers": "42bdb8dccb9084a111ee6f3a836a650da01ef7a1a1ce455f45b93cbaa604013e",
+    "aosp/measure.ts": "61d1bd2b0b28920bc1259b56ad2a9e7a51474c34de8712b7b268781444a695ee",
     "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
     "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
     "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
@@ -83,11 +83,11 @@
     "classes/android/util/UtilConfig.class": "b11d28132940c0adfc0bef92e6e520fe932a275999305cf451db9277ff63cf08",
     "classes/com/android/internal/util/ArrayUtils.class": "a49655da324dcad0520f37d0eee57b21959c9f0e890f2093e95961b5f8e9f723",
     "classes/com/android/internal/util/GrowingArrayUtils.class": "95e36b4dfd852ac7a90f85b9200487c284ebaef6fa305d1e58f9e9b9e4b539b3",
-    "CheckSparseArray.zx": "e47a0958848f1d5e8290f2791a3641afbd054472e6a58136e5c9abbf716be5ee",
-    "CheckSparseArray.native": "65005e69d7cef87b22a4f8bf801ce2f6ad86f16790f67d1e00a02b5486e5dc7d",
+    "CheckSparseArray.zx": "cf27d0bb496ccd16c80a428ab29f63f3ff9dbe1bee6dafb9d01a3a25b5bbdd89",
+    "CheckSparseArray.native": "358d8c5b4ec2f99ef4a31ec8b4f1662123ed428539987dbeac28ba18425a2b37",
     "CheckSparseArray.java": "2be85680565c13be551b8c23b7cef2743fa852c6771065554b1184d5a21b1c1c",
-    "CheckLongSparseArray.zx": "b2622336b9881a945e0b91c8e4df358590c91ce6aee6f844d653cb1f19d82006",
-    "CheckLongSparseArray.native": "c575e9917b5668cc06e98a3102aa2258723b9c28bd29091c0964346b3041af2e",
+    "CheckLongSparseArray.zx": "d323ad36e0ee54add39e8eca194bc9d06fc37bdae2cc1310303ba2cf7dc3b6c5",
+    "CheckLongSparseArray.native": "896521f8a6b5b7541021913b7ce0faba498017b19d9e9c5e868d91565410cbb3",
     "CheckLongSparseArray.java": "a71ade4440f8b7d38460903d732fb39ff3fe49ef18fc32cac69c2ae8b27ffa0f",
     "reference": "b034d4e691aba55026d695ae374063ed03f34c5b3947a451733e22463ae815c2"
   },
@@ -98,109 +98,109 @@
   "samples_ns": {
     "CheckSparseArray": {
       "zx": [
-        6744455,
-        6311903,
-        6063122,
-        6767794,
-        5754612,
-        6185504,
-        6980794,
-        7025435,
-        8233129
+        4481820,
+        4772621,
+        4949000,
+        4941090,
+        5232851,
+        4897880,
+        6522874,
+        4787610,
+        5005801
       ],
       "portable": [
-        233204261,
-        215372013,
-        201126794,
-        216980845,
-        238692272,
-        215586773,
-        244140104,
-        214644931,
-        218942829
+        158562104,
+        167897334,
+        160404479,
+        164610418,
+        154825056,
+        176138462,
+        170896732,
+        172713725,
+        169580118
       ],
       "native": [
-        5683901,
-        5753593,
-        4609099,
-        5619773,
-        5227640,
-        5437212,
-        4614989,
-        5856572,
-        5173451
+        3913189,
+        4139220,
+        3978979,
+        4256789,
+        4706760,
+        4054750,
+        3561998,
+        6007833,
+        4121019
       ],
       "reference": [
-        23273069,
-        23154959,
-        19542562,
-        18605509,
-        17214487,
-        20457073,
-        19323001,
-        23538329,
-        19245881
+        29318233,
+        19291841,
+        17982979,
+        29356724,
+        18804251,
+        20405264,
+        20351734,
+        20874505,
+        19889063
       ]
     },
     "CheckLongSparseArray": {
       "zx": [
-        6350543,
-        5622903,
-        5739003,
-        5493502,
-        6187683,
-        6025662,
-        6016492,
-        6178093,
-        6268193
+        4961891,
+        5276602,
+        5936683,
+        5470953,
+        5027730,
+        4841201,
+        4877700,
+        4734020,
+        4704150
       ],
       "portable": [
-        222026758,
-        219051991,
-        211205394,
-        206372324,
-        205064361,
-        340713547,
-        217137997,
-        197887266,
-        228070360
+        163553095,
+        168470515,
+        176763323,
+        166445730,
+        169146797,
+        174735069,
+        177564206,
+        187089266,
+        169463907
       ],
       "native": [
-        5297900,
-        4996071,
-        4119829,
-        5655371,
-        7547846,
-        5336821,
-        4917650,
-        5602712,
-        4771070
+        4157039,
+        5612932,
+        4062738,
+        4556251,
+        4287029,
+        3983049,
+        3416658,
+        4364880,
+        4396890
       ],
       "reference": [
-        18792840,
-        17373245,
-        17591846,
-        17115606,
-        174633328,
-        19740842,
-        18695179,
-        18266329,
-        19954272
+        20400345,
+        30150565,
+        23351561,
+        19792983,
+        23828692,
+        22192617,
+        19425612,
+        19812553,
+        19007951
       ]
     }
   },
   "median_ns": {
     "CheckSparseArray": {
-      "zx": 6744455,
-      "portable": 216980845,
-      "native": 5437212,
-      "reference": 19542562
+      "zx": 4941090,
+      "portable": 167897334,
+      "native": 4121019,
+      "reference": 20351734
     },
     "CheckLongSparseArray": {
-      "zx": 6025662,
-      "portable": 217137997,
-      "native": 5297900,
-      "reference": 18695179
+      "zx": 4961891,
+      "portable": 169463907,
+      "native": 4287029,
+      "reference": 20400345
     }
   }
 }

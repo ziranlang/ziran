@@ -3,7 +3,7 @@
   "profile": "android-37.0-source",
   "host": "linux 7.2.12+deb13-amd64 x64",
   "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
-  "verified": 56,
+  "verified": 72,
   "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
   "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
   "probes": {
@@ -72,26 +72,49 @@
         "android/graphics/RectF#describeContents()I"
       ],
       "output": "RectF(0.0, 0.0, 0.0, 0.0)/60938\nRectF(-8.25, -9.0, 5.0, 8.5)\nRectF(-8.25, -9.0, 5.0, 8.5)\nRectF(-2.0, 1.0, 3.0, 7.0)\n12.5\n10.0\n-3.5\n-12.0\ntrue/false\n-16.0/13.25\n-22.0/17.5\n-1.625\n-0.25\nRectF(-3.5, -12.0, 12.5, 10.0)\ntrue/false/false\ntrue/false\ntrue/false\nfalse/true\ntrue\nfalse/RectF(-3.5, -12.0, 12.5, 10.0)\ntrue/RectF(-3.5, -9.0, 5.0, 8.5)\ntrue/RectF(1.0, -9.0, 5.0, 8.5)\nRectF(0.0, 0.0, 0.0, 0.0)\nRectF(1.0, -9.0, 5.0, 8.5)\nRectF(-8.25, -9.0, 5.0, 12.0)/false\nRectF(-8.25, -9.0, 9.5, 12.0)\nRectF(-8.25, -9.0, 5.0, 8.5)\ntrue/false/false\nRectF(-1.75, -18.0, 11.5, -0.5)\nRectF(-4.25, 7.0, 9.0, 24.5)\nRectF(-5.25, 9.25, 10.0, 22.25)\n[-5.25,9.25][10.0,22.25]\nRectF(-2.5, -0.75, 3.5, 4.125)\n[-2,-1][4,4]\n[-3,-1][4,5]\n-951844864/1643642880\n[-3.0,-1.0][4.0,5.0]\nRectF(-3.0, -1.0, 4.0, 5.0)/RectF(-2.0, 1.0, 3.0, 7.0)\n0\n"
+    },
+    "GraphicsColorMatrix": {
+      "ids": [
+        "android/graphics/ColorMatrix#<init>()V",
+        "android/graphics/ColorMatrix#getArray()[F",
+        "android/graphics/ColorMatrix#<init>([F)V",
+        "android/graphics/ColorMatrix#<init>(Landroid/graphics/ColorMatrix;)V",
+        "android/graphics/ColorMatrix#setScale(FFFF)V",
+        "android/graphics/ColorMatrix#setConcat(Landroid/graphics/ColorMatrix;Landroid/graphics/ColorMatrix;)V",
+        "android/graphics/ColorMatrix#preConcat(Landroid/graphics/ColorMatrix;)V",
+        "android/graphics/ColorMatrix#postConcat(Landroid/graphics/ColorMatrix;)V",
+        "android/graphics/ColorMatrix#set([F)V",
+        "android/graphics/ColorMatrix#set(Landroid/graphics/ColorMatrix;)V",
+        "android/graphics/ColorMatrix#equals(Ljava/lang/Object;)Z",
+        "android/graphics/ColorMatrix#setRotate(IF)V",
+        "android/graphics/ColorMatrix#setSaturation(F)V",
+        "android/graphics/ColorMatrix#setRGB2YUV()V",
+        "android/graphics/ColorMatrix#setYUV2RGB()V",
+        "android/graphics/ColorMatrix#reset()V"
+      ],
+      "output": ":1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:0/597221\n:1065353216:0:0:0:1078984704:0:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:-1073741824\n:1065353216:0:0:0:1078984704:0:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:-1073741824\n:1065353216:0:0:0:-1059061760:0:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:-1073741824\n:1073741824:0:0:0:0:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:0\n:1073741824:0:0:0:1087373312:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:-1077936128\n:1073741824:0:0:0:1095761920:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:-1069547520\n:1073741824:0:0:0:1099038720:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:-1063256064\n:1073741824:0:0:0:1099038720:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:-1063256064\n:1073741824:1056964608:0:0:1099038720:0:-1082130432:0:0:0:0:0:1040187392:0:0:0:0:0:1061158912:-1063256064\nfalse/true/false\n:1063105495:-1090519040:0:0:0:1056964608:1063105495:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:0/short/2.0/axis/1.0\n:1057100923:1055182028:1027101163:0:0:1040732652:1062364774:1027101163:0:0:1040732652:1055182028:1054280253:0:0:0:0:0:1065353216:0\n:1050220167:1058424226:1038710997:0:0:-1104360914:-1096181015:1056964608:0:0:1056964608:-1093247351:-1113160229:0:0:0:0:0:1065353216:0\n:1065353216:0:1068725436:0:0:1065353216:-1095748834:-1086926367:0:0:1065353216:1071829221:0:0:0:0:0:0:1065353216:0\n:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:0:0:0:0:0:1065353216:0/0\n"
     }
   },
   "frozen_imports_sha256": "acecb5eb7da98a3aec5f54e8acb65beabfe18b47d88886890fa48baaf120c2d7",
-  "capture_sha256": "4016e7a7c1548dd3676aa8f2dc795eb153c294da90778515c92026103622acbb",
+  "capture_sha256": "9065879d67f4102aa9f4cb4cced1e3deda4a3410e2544b28700c867b11907ca8",
   "artifacts": {
-    "compiler": "3ae221a81013d5f14153ad6909eb5ddf403b4a767775c2c33672a0add57d55f7",
-    "runner": "6f6d0e0a8fe8bb0e7db9e9b3a8488170c7753200f325d6552d6ca20ce4b40b7c",
-    "worker": "1e7a3ee842d866ba8b6286227a2a97aa3a7cef4a18069b6e088d7923405989dc",
-    "native_runtime": "7cb7c47f7fc47164edf96848d147bdaa916883ec5311afe94c1059bc1cc49ae7",
-    "native_headers": "7538c06bb3a2ccf4300781cedf0a405acf85fcec433d92e811ba7687b4319caf",
+    "compiler": "82ecfd22da0b4cbf192081f4e7e749916b80caaebbeb157c75224c290c443bf0",
+    "runner": "623f4c6c7efb78989350e3be0f21dd008b92e6e32e313d66db1eef7b2e89253b",
+    "worker": "696046c97b16dd2d43f0b2aa64f9d3121e1d3e376b999f3c8d557145ee6979cc",
+    "native_runtime": "b586515733c7c450159443b7ffd78d7a94bb9f304f31698c50e0af66eb9dfd04",
+    "native_headers": "42bdb8dccb9084a111ee6f3a836a650da01ef7a1a1ce455f45b93cbaa604013e",
     "aosp/measure.ts": "61d1bd2b0b28920bc1259b56ad2a9e7a51474c34de8712b7b268781444a695ee",
     "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
     "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
     "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
     "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
-    "aosp/float_geometry.py": "33c04f96be50bab30fefd13e9ae7a9d3c46687985b775d6e1eab03f94ac8d9c4",
+    "aosp/float_geometry.py": "a5d12e198a4b68aeb22e710a23936ce72c755fee5edb240e1a923fae943d1896",
     "aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
     "aosp/graphics_geometry.py": "ab348f0febc76afe71867248f6149f218e8f2400ee6a703538fd10c88650c71b",
+    "classes/GraphicsColorMatrix.class": "ff1fad18f8a9e9667b2fd44d0c885ec2a126ec9759e46d66f1571d26be63613e",
     "classes/GraphicsPointF.class": "8bc9616524e40a9f60f50ec05e05154d4724db5d19c47647d8a0979aa4f88c98",
     "classes/GraphicsRectF.class": "edad09abe4f1efe30cfef2ed0839d22673a8ea84adf5fbd3b5a4adfc69c69cfd",
+    "classes/android/graphics/ColorMatrix.class": "42335fa9dc35aa0b306f708166086d7e176963942c8dc796eb0d375b0c393708",
     "classes/android/graphics/Insets.class": "219538c09c1863d541b2ae329cb0ffcbf81a56c7dbc829f480d90a576bc7f890",
     "classes/android/graphics/Point.class": "06d1db27973092f779676ee49e4eb419089755c2dcebf15fdc2476d8284e144b",
     "classes/android/graphics/PointF.class": "bd0fa6d16891fca00e659b9c57c837491cfebb4b54e33b18b761312e8fc40dc2",
@@ -101,12 +124,15 @@
     "classes/android/text/TextUtils.class": "01e52ae14a8dec9a5727af1a5ea627df6b45dea674686a121903a484ae2ace8e",
     "classes/com/android/internal/util/FastMath.class": "01a20535790b452b18b17551661b48caf30984af7a3a622762c55edecbbe462e",
     "GraphicsPointF.zx": "596ed7196b53d97acdb70fcf8e44e57196d1835de442a1d82b1a28dee878104f",
-    "GraphicsPointF.native": "5e97836f4d190d93b81a4e613d3c8600235624bbfbe832b0f87bec4783106770",
+    "GraphicsPointF.native": "d522e6f53c52a681dae56d19fc389429776c1801b8ec8bcbe06a7b0497d22b6a",
     "GraphicsPointF.java": "e53d52cc2db8443f878d13d419ebc73fe4dd31179be61b4e9a02de9151faab8d",
     "GraphicsRectF.zx": "73f2ecbc75f70726c64b5005ec1b9ff400e132736da49d4cf321028531b2852f",
-    "GraphicsRectF.native": "3b504605e0e03a45ff1e2b0c04894809d831512a2ad1fb838ae841284964b950",
+    "GraphicsRectF.native": "a7871b55e7da4de70e84c74d7fc67f36bfe56777b47573d6efc88584226ef47c",
     "GraphicsRectF.java": "80b18754f17a10f4284d155e444917461f5cccd431d260947719e792286d9358",
-    "reference": "777df0df9135faf6f1438ece5d32ace1ac847a778d8d8e07e8888a2c9d342f3f"
+    "GraphicsColorMatrix.zx": "34d5ea05b880bfbcc3bebc1ad4d3609a037ee3a163b42b4ae6cd8a92ad6ba742",
+    "GraphicsColorMatrix.native": "fa56456598f95781b1907c0abddd649161474e22e67a40a5d93470a576783514",
+    "GraphicsColorMatrix.java": "ad7b525666a1fbb3e7adf210cf1abe9372344ca2c8b9957b8d092844fdc61776",
+    "reference": "9ce111871a147acf2875fd959949b7a32dacd8431b57ca43d35c7adb6fd52de6"
   },
   "validated_before_and_after_freeze": true,
   "artifacts_stable": true,
@@ -115,109 +141,161 @@
   "samples_ns": {
     "GraphicsPointF": {
       "zx": [
-        2837966,
-        3386097,
-        3064316,
-        3444237,
-        2923637,
-        4112798,
-        4111028,
-        4316988,
-        2752346
+        2794376,
+        3829309,
+        4149138,
+        3580687,
+        2850605,
+        3520658,
+        3557238,
+        3502777,
+        3042867
       ],
       "portable": [
-        82511584,
-        70596810,
-        67027762,
-        87705775,
-        70999290,
-        73100994,
-        74097117,
-        86084632,
-        88239056
+        82892990,
+        72921099,
+        70768454,
+        70146163,
+        83296141,
+        83794442,
+        71044335,
+        67686208,
+        83508932
       ],
       "native": [
-        3709568,
-        3523347,
-        3660608,
-        4023158,
-        3675157,
-        3515988,
-        3185937,
-        3835988,
-        3831188
+        3742789,
+        3479077,
+        3466967,
+        3619349,
+        3673767,
+        3891529,
+        3233467,
+        3356397,
+        4005568
       ],
       "reference": [
-        25627183,
-        25975825,
-        23954150,
-        24847612,
-        25468284,
-        31225476,
-        27771089,
-        34142242,
-        24853312
+        24590083,
+        26088527,
+        24187673,
+        33298631,
+        25872026,
+        24490624,
+        26837837,
+        24618903,
+        24785333
       ]
     },
     "GraphicsRectF": {
       "zx": [
-        3370767,
-        3718948,
-        3951559,
-        4011818,
-        3263526,
-        4726370,
-        4678300,
-        4101318,
-        3555648
+        3773349,
+        4402290,
+        3941488,
+        4310170,
+        3844259,
+        4389439,
+        3997019,
+        3860797,
+        3249197
       ],
       "portable": [
-        107746347,
-        109749722,
-        103675128,
-        103278538,
-        111288704,
-        105409993,
-        108941590,
-        97716886,
-        105853093
+        104324716,
+        106883192,
+        104682437,
+        118151046,
+        108137164,
+        101471980,
+        98992674,
+        101238372,
+        98122584
       ],
       "native": [
-        4948131,
-        4857651,
-        3363496,
-        4198189,
-        4331259,
-        4316259,
-        4099269,
-        4190218,
-        3852588
+        4627930,
+        4082250,
+        4591001,
+        4710221,
+        4599740,
+        4087300,
+        4445699,
+        4511419,
+        3734677
       ],
       "reference": [
-        30168313,
-        28979431,
-        26357026,
-        30741425,
-        31276756,
-        31990787,
-        32087177,
-        31362176,
-        27673989
+        29872915,
+        28945811,
+        27329500,
+        29982575,
+        30321786,
+        26303927,
+        29088354,
+        27741871,
+        27365889
+      ]
+    },
+    "GraphicsColorMatrix": {
+      "zx": [
+        3948439,
+        4325049,
+        3895138,
+        4197369,
+        3511367,
+        3744438,
+        3882338,
+        3756247,
+        3454208
+      ],
+      "portable": [
+        106988252,
+        113266596,
+        109013477,
+        104476366,
+        105154349,
+        105774460,
+        109927019,
+        108948387,
+        105861399
+      ],
+      "native": [
+        4180439,
+        4189458,
+        4288529,
+        4098870,
+        4186229,
+        4032469,
+        3266977,
+        4135569,
+        4443260
+      ],
+      "reference": [
+        19947404,
+        19635734,
+        21520517,
+        21142916,
+        22651389,
+        18881851,
+        17290228,
+        18348199,
+        19647043
       ]
     }
   },
   "median_ns": {
     "GraphicsPointF": {
-      "zx": 3386097,
-      "portable": 74097117,
-      "native": 3675157,
-      "reference": 25627183
+      "zx": 3520658,
+      "portable": 72921099,
+      "native": 3619349,
+      "reference": 24785333
     },
     "GraphicsRectF": {
-      "zx": 3951559,
-      "portable": 105853093,
-      "native": 4198189,
-      "reference": 30741425
+      "zx": 3941488,
+      "portable": 104324716,
+      "native": 4511419,
+      "reference": 28945811
+    },
+    "GraphicsColorMatrix": {
+      "zx": 3882338,
+      "portable": 106988252,
+      "native": 4180439,
+      "reference": 19647043
     }
   }
 }

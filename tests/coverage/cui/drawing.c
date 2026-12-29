@@ -133,10 +133,87 @@ static void images(CuiEngine *e) {
        "cui_image_opts.tint cui_draw_image cui_vertex.u cui_vertex.v CUI_SHADE_IMAGE");
 }
 
+static void primitives(cui_ctx *ui, cui_rect r, void *user) {
+  assert(r.w == 192 && r.h == 128);
+  cui_color ink = CUI_RGB(0x203060);
+  cui_vec2 path[] = {{50, 8}, {80, 8}, {80, 38}};
+  cui_vec2 triangle[] = {{90, 8}, {120, 8}, {105, 38}};
+  cui_draw_line(ui, (cui_vec2){6, 10}, (cui_vec2){36, 10}, 4, ink);
+  cui_draw_polyline(ui, path, 3, 5, ink, *(bool *)user);
+  cui_draw_polygon(ui, triangle, 3, ink);
+  cui_draw_circle(ui, (cui_vec2){145, 24}, 14, ink);
+  cui_draw_arc(ui, (cui_vec2){168, 20}, 16, 0, 1.57079633f, 5, ink);
+  cui_draw_rect_gradient(ui, (cui_rect){6, 50, 30, 60}, CUI_CORNERS(6),
+                         CUI_RGB(0xff0000), CUI_RGB(0x0000ff));
+  cui_draw_shadow(ui, (cui_rect){50, 60, 24, 24}, CUI_CORNERS(2), 6, 2,
+                  (cui_vec2){10, 8}, CUI_RGB(0));
+  cui_draw_text(ui, CUI_FONT_BODY, 18, (cui_vec2){100, 60}, ink, "Hi hidden", 2);
+  cui_draw_icon(ui, CUI_ICON_PLUS, (cui_rect){148, 56, 32, 32}, 24, ink);
+}
+
+static void shapes(CuiEngine *e) {
+  for (int i = 0; i < 2; i++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    bool close = i != 0;
+    cui_canvas(e->ui, "shapes", CUI_PX(192), CUI_PX(128), primitives, &close,
+               sizeof close);
+    close = !close; /* The deferred paint callback must see the original copy. */
+    zx_cui_engine_end(e);
+    const cui_draw_data *data = cui_get_draw_data(e->ui);
+    int text = 0, shadow = 0, solid = 0;
+    for (int j = 0; j < data->vertex_count; j++) {
+      const cui_vertex *v = &data->vertices[j];
+      text += v->mode == CUI_SHADE_TEXT;
+      solid += v->mode == CUI_SHADE_SOLID;
+      if (v->mode == CUI_SHADE_SHADOW) {
+        shadow++;
+        assert(v->hw == 14 && v->hh == 14 && v->x - v->lx == 72 && v->y - v->ly == 80);
+      }
+    }
+    assert(data->font_atlas && text >= 12 && solid >= 3 && shadow == 4);
+    assert(zx_cui_engine_render(e, pixels, 192, 128, 768));
+    rgb(20, 10, 0x203060);
+    rgb(20, 14, 0xffffff);
+    rgb(65, 8, 0x203060);
+    rgb(65, 23, i ? 0x203060 : 0xffffff);
+    rgb(105, 18, 0x203060);
+    rgb(94, 30, 0xffffff);
+    rgb(145, 24, 0x203060);
+    rgb(133, 12, 0xffffff);
+    rgb(179, 31, 0x203060);
+    rgb(157, 9, 0xffffff);
+    rgb(168, 20, 0xffffff);
+    rgb(6, 50, 0xffffff);
+    assert(pixels[54][20][0] > 220 && pixels[54][20][2] < 35);
+    assert(pixels[105][20][2] > 220 && pixels[105][20][0] < 35);
+    assert(pixels[80][72][0] < 5 && pixels[80][86][0] > 90 && pixels[80][86][0] < 190);
+    rgb(46, 80, 0xffffff);
+    int glyph = 0;
+    for (int y = 52; y < 92; y++) {
+      for (int x = 98; x < 124; x++) {
+        glyph += pixels[y][x][0] < 160;
+      }
+      for (int x = 124; x < 148; x++) {
+        rgb(x, y, 0xffffff);
+      }
+    }
+    assert(glyph > 20);
+    /* The plus has two perpendicular strokes and empty diagonals. */
+    assert(pixels[72][164][0] < 120 && pixels[72][158][0] < 120 &&
+           pixels[66][164][0] < 120);
+    rgb(158, 66, 0xffffff);
+  }
+  puts("shapes cui_draw_line cui_draw_polyline cui_draw_polygon cui_draw_circle "
+       "cui_draw_arc cui_draw_rect_gradient CUI_CORNERS cui_draw_shadow cui_draw_text "
+       "cui_draw_icon CUI_ICON_PLUS cui_draw_data.font_atlas CUI_SHADE_SOLID "
+       "CUI_SHADE_TEXT CUI_SHADE_SHADOW");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   scale(&e);
   images(&e);
+  shapes(&e);
   zx_cui_engine_close(&e);
 }

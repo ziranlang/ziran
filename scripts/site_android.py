@@ -357,19 +357,25 @@ def combine(base, captures):
                 scope=base['scope'] + ' Additional host comparisons use the pinned SDK and Android sources.')
 
 
-def sdk_only(report):
-    # Rendering again must start from the original SDK measurement. Reject
-    # changed attribution, totals or outcomes before extracting that input.
+def _sdk_base(report):
+    # Discard all credit from the previous source comparisons. Their fixtures
+    # can change independently of the frozen SDK probes and inventory.
     if 'captures' not in report:
         return report
     base = dict(report)
-    captures = base.pop('captures')
+    del base['captures']
     base['scope'] = base.pop('sdk_scope')
     base['verified'] = base.pop('sdk_verified')
     base['untested'] = base['total'] - base['verified'] - base['failed']
     base['results'] = [dict(id=r['id'], name=r['name'], kind=r['kind'], status='untested')
                        if 'capture' in r else r for r in report['results']]
-    if combine(base, captures) != report:
+    return base
+
+
+def sdk_only(report):
+    # A combined report being displayed must reproduce every attributed row.
+    base = _sdk_base(report)
+    if 'captures' in report and combine(base, report['captures']) != report:
         raise ValueError('Inconsistent Android capture results')
     return base
 
@@ -387,7 +393,9 @@ def combined_report():
 
 
 def read_report():
-    report = sdk_only(coverage_shards.restore(json.loads(REPORT.read_text())))
+    # Validate the SDK measurement against its own probes. combined_report()
+    # validates the current captures before awarding any additional passes.
+    report = _sdk_base(coverage_shards.restore(json.loads(REPORT.read_text())))
     pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
     if report['pin'] != pin or report['total'] != sum(pin['reference'].values()):
         raise ValueError('Android measurement does not match the pinned SDK')

@@ -298,11 +298,33 @@ class NativeReports(unittest.TestCase):
                 del inputs[header]
                 site_ndk.merge_capture(prior, dict(report, inputs=inputs), probe)
 
+    def test_ndk_arm64_receipt_binds_device_inputs_samples_and_output(self):
+        key = 'arm64-base'
+        report = json.loads(site_ndk.CAPTURES[key][0].read_text())
+        path = site_ndk.ROOT / 'tests/benchmarks/coverage/android-ndk-arm64-base.json'
+        timing = json.loads(path.read_text())
+        site_ndk.check_receipt(key, report, timing)
+        for field, changes in [('device', {'model': 'Other'}), ('inputs', {'native.py': '0' * 64}),
+                               ('artifacts', {'arm64_capture': '0' * 64})]:
+            invalid = {**report, field: {**report[field], **changes}}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'ARM64'):
+                site_ndk.check_receipt(key, invalid, timing)
+        samples = timing['benchmark']['samples_ns'][site_ndk.targets.ARM64]
+        samples[0] += 1
+        with self.assertRaisesRegex(ValueError, 'ARM64 measurements'):
+            site_ndk.check_receipt(key, report, timing)
+        samples[0] -= 1
+        row = next(r for r in report['results'] if 0 in r['reference'])
+        index = row['reference'].index(0)
+        row['reference'][index] *= -1
+        with self.assertRaisesRegex(ValueError, 'ARM64 output'):
+            site_ndk.check_receipt(key, report, timing)
+
     def test_ndk_table_reports_whole_program_medians_by_executor(self):
         report = site_ndk.read_report()
         table = site_ndk.benchmark_table(report['timings'])
         self.assertEqual(table.count('<th scope="row">'), 1 + len(site_ndk.CAPTURES))
-        references = {*site_ndk.targets.HOST, site_ndk.targets.ARM}
+        references = {*site_ndk.targets.HOST, site_ndk.targets.ARM, site_ndk.targets.ARM64}
         self.assertEqual(table.count('Untested'), sum(len(references - medians.keys())
                                                       for _, medians in report['timings'].values()))
         for cases, medians in report['timings'].values():
@@ -704,7 +726,7 @@ class NativeReports(unittest.TestCase):
             probe = site_ndk.CAPTURES[key][1]
             for abi in report['abis']:
                 self.assertEqual(sum(row['id'].startswith(abi + '/') for row in report['results']),
-                                 len(probe.groups()))
+                                 len(probe.groups()) if probe else len(list(site_ndk.behavior.cases())))
         del captures['io']
         with self.assertRaisesRegex(ValueError, 'Missing'):
             site_ndk.combine(base, captures)

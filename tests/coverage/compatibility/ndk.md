@@ -11,7 +11,7 @@ verifies the serial, ABI and uploaded executable hash, runs the probe in
 `/data/local/tmp` and verifies removal before releasing the lock.
 The Moto runs Android API 28. The statically linked NDK code targets API 35.
 The test exercises that static code and makes no claim about Android 35 OS
-services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
+services. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
 Run `python3 -B tests/coverage/compatibility/ndk_arm64_reference.py` to
@@ -20,7 +20,7 @@ such as `base zlib cxxabi threadexit` to select a subset. This checks each
 export against its library in the pinned inventory, verifies the NDK archive
 hashes and checks the resulting ELF architecture. The 115 programs linked
 1,743 distinct exports, including self-process vector transfers, thread lifecycle, heap, child process,
-session, credential and namespace calls. No ARM64 program was executed. This check writes
+session, credential and namespace calls. The link check executes no ARM64 programs and writes
 no benchmark or coverage report.
 
 For a reserved physical ARM64 device, the separate driver
@@ -40,6 +40,12 @@ and supply identical ZX and native outputs across the full inventory. Add
 `--output NEW_DIR` during a quiet timing window to save a disjoint ARM64
 report and benchmark. The runner leaves existing reports untouched. Each
 ARM64 program must still pass report validation before publication.
+
+The Pixel 4a (API 33) ran the static API 35 base, extensions, POSIX and I/O
+programs. The four receipts in `tests/benchmarks/coverage/android-ndk-arm64/`
+cover 839 distinct ARM64 exports and 2,503 cases after both executor comparisons.
+The separate phone timings include wireless ADB. The report rechecks the device,
+program identity, raw output and all nine phone samples for each capture.
 
 Run `python3 -B tests/coverage/compatibility/ndk_auxv_reference.py` for eleven
 `getauxval` checks on each x86 ABI and an ARMv7 link check. They cover real

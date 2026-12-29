@@ -1287,3 +1287,9 @@ SelectBox uses a separate List inside a ScrollPane. Compare width modes,
 item synchronization, label placement and color against 1.14.2. Attach the
 popup to a Stage to check positioning, scroll focus restoration, Escape,
 actor removal and fade actions. Popup drawing is a separate ScrollPane gap.
+
+TextField editing compares the pinned JVM with ZX using the same bitmap font
+and a per-case Clipboard recorder. Install it during construction and restore
+the prior application before editing. Check password copy/cut restrictions,
+length and glyph filtering, reversed and clamped ranges, history truncation,
+undo/redo selection state and cancellation via a real ChangeEvent.

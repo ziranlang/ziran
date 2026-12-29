@@ -46,7 +46,7 @@ struct Node {
   int selection_cleared, option_dirty;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue attributes, attribute_map; /* their objects */
-  ZxValue current_script;
+  ZxValue current_script, nonce;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
@@ -156,6 +156,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->dataset);
   mark(node->handlers);
   mark(node->checked);
+  mark(node->nonce);
   mark(node->focus);
   mark(node->stream);
   mark(node->implementation);
@@ -825,6 +826,7 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
           list_state(attr_of(r, source, a->name))[ATTR_SPACE];
     }
   }
+  copy->nonce = source->nonce;
   if (deep) {
     for (Node *child = first(source); child; child = next(child)) {
       append(r, copy, clone_tree(r, child, 1));
@@ -907,7 +909,18 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return document_stream(r, node, method, args, count);
   }
   if (!strcmp(method, "focus") || !strcmp(method, "blur")) {
-    focus_node(r, node, !strcmp(method, "focus"));
+    int focus = !strcmp(method, "focus");
+    int prevent = focus && count && args[0].type == ZX_OBJECT &&
+                  zx_truth(field(r, args[0], "preventScroll"));
+    Node *root = tree_root(node);
+    int already = zx_same_value(root->focus, node->self);
+    focus_node(r, node, focus);
+    if (focus && !prevent && !already && zx_same_value(root->focus, node->self)) {
+      ZxValue options = zx_object(r, NULL, NULL, 0);
+      put(r, options, "block", zx_utf8(r, "center"));
+      put(r, options, "inline", zx_utf8(r, "center"));
+      scroll_into_view(r, node, &options, 1);
+    }
   } else if (!strcmp(method, "click")) {
     activate(r, node);
   } else if (!strcmp(method, "insertAdjacentHTML")) {
@@ -1225,6 +1238,13 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                       : html->type == HTML_DOCUMENT          ? "#document"
                       : html->type == HTML_DOCUMENT_FRAGMENT ? "#document-fragment"
                                                              : html->name);
+  }
+  if (html->type == HTML_ELEMENT && !strcmp(name, "nonce")) {
+    if (node->nonce.type == ZX_STRING) {
+      return node->nonce;
+    }
+    const char *nonce = attribute(node, "nonce");
+    return zx_utf8(r, nonce ? nonce : "");
   }
   if (!strcmp(name, "async") && element_in(node, "script")) {
     return zx_boolean(node->force_async || attribute(node, "async") != NULL);
@@ -1580,6 +1600,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         }
       }
     }
+  } else if (node->html.type == HTML_ELEMENT && !strcmp(name, "nonce")) {
+    node->nonce = zx_text(r, args[2]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
     write_attribute(r, node, name, args[2], 0);
   } else if (node->html.type == HTML_DOCUMENT &&

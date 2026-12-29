@@ -930,3 +930,5 @@ Runtime `bbfb4d9` collects scalar call counts and the highest resource index dur
 | 2,048 calls | 506.31 | 489.94 | 61.97 | 42.65 | 3.84 | 146.57 | 356.08 | 6/11 | 137.291 / 136.990 |
 
 The largest build improved in six of eleven launch pairs. Encoding improved in eight of eleven pairs on that input, but regressed on Metadata. FTLC took 42.65 ms on 2,048 calls in this run, compared with 8.82 ms in `prefix-launch.json`. The 11.5× gap here reflects substantial timing variation across runs. It does not establish a sustained narrowing of the gap.
+
+`checks-entries.json` records a separate `ZIRAN_EXECUTION_PROFILE` run on CPU 7 using the same guest, source and output hashes as the 2,048-call launch comparison. Interpreted calls fell from 3,643,527 to 3,606,580. The entire difference comes from avoiding 36,947 calls to `check_operand01` for instructions without arithmetic function operands. Both versions decoded 32,891 instructions and resolved 4,100 calls. These are function entry counts, independent of the timing results.

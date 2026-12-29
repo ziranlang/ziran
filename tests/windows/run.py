@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from app import run_app_tests
+from app import CONSOLE, WINDOW, run_app_tests, subsystem
 from objects import run_object_tests
 from providers import run_link_option_tests, run_provider_tests
 
@@ -44,7 +44,7 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     wine = os.name != 'nt'
     if not args.contracts:
-        for name in ('ziran-compile.exe', 'ziran-run.exe'):
+        for name in ('ziran-compile.exe', 'ziran-run.exe', 'ziran-runw.exe'):
             if not (args.build_dir / name).is_file():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
@@ -179,6 +179,16 @@ def main():
             observed = run(runner, '--call', 'answer', '[2]', path(image))
             assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
             assert run(runner, path(image)).strip() == 'Windows Ω 世界'
+            # Explorer opens .zx files with the same runner marked for the GUI
+            # subsystem. It has no console, but a caller's pipes and files work.
+            windowless = args.build_dir / 'ziran-runw.exe'
+            assert (subsystem(runner), subsystem(windowless)) == (CONSOLE, WINDOW)
+            plain, marked = runner.read_bytes(), windowless.read_bytes()
+            assert len(plain) == len(marked)
+            assert sum(a != b for a, b in zip(plain, marked)) == 1
+            assert run(windowless, path(image)).strip() == 'Windows Ω 世界'
+            observed = run(windowless, '--call', 'answer', '[2]', path(image))
+            assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
             assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
             # The scalar data host persists strings and 32-bit integers in a
             # SQLite store under the profile's AppData, across runner
@@ -250,6 +260,7 @@ def main():
             invalid = source_dir / 'bad.zx'
             invalid.write_bytes(b'not a ZX image\r\n\x1a\0')
             run(runner, path(invalid), success=False)
+            run(windowless, path(invalid), success=False)
             # Both invocations use a Windows compiler, not the Linux cross compiler.
             native = source_dir / 'native.exe'
             run(compiler, 'build', path(source), '--target', 'native', '-o', path(native))

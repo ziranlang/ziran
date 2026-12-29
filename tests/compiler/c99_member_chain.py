@@ -6,19 +6,20 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / 'build/ziran-compile'
+# Functions that are not static keep a body of their own to look at.
 SOURCE = '''
 struct leaf { int value; volatile int observed; unsigned bits : 3; };
 struct node { struct leaf *data; struct leaf *volatile link; };
 struct root { struct node *child; volatile struct node *watched; };
-static int read_chain(struct root *r) { return r->child->data->value; }
+int read_chain(struct root *r) { return r->child->data->value; }
 static int match(struct root *r) { return r->child->data->value == 17; }
 static int reverse(struct root *r) { return 17 == r->child->data->value; }
 static int valid(struct root *r) { return r && r->child && r->child->data->value == 17; }
-static int guarded(struct root *r) { return r && r->child && r->child->data->value; }
-static int observed(struct root *r) { return r->child->data->observed == 31; }
-static int link_read(struct root *r) { return r->child->link->value == 17; }
-static int watched(struct root *r) { return r->watched->data->value == 17; }
-static int bits(struct root *r) { return r->child->data->bits == 5; }
+int guarded(struct root *r) { return r && r->child && r->child->data->value; }
+int observed(struct root *r) { return r->child->data->observed == 31; }
+int link_read(struct root *r) { return r->child->link->value == 17; }
+int watched(struct root *r) { return r->watched->data->value == 17; }
+int bits(struct root *r) { return r->child->data->bits == 5; }
 int main(void) {
     struct leaf f = {17, 31, 5};
     struct node n = {&f, &f};

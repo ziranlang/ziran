@@ -6,15 +6,16 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / 'build/ziran-compile'
+# Functions that are not static keep a body of their own to look at.
 SOURCE = '''
 #include <stdint.h>
 #define WORD(p,q) ((uint32_t)p[0] | ((uint32_t)p[1] << 8) | \\
                    ((uint32_t)p[2] << 16) | ((uint32_t)q[3] << 24))
 static uint32_t packed(const unsigned char *p) { return WORD(p,p); }
-static uint32_t observed(const volatile unsigned char *p) { return WORD(p,p); }
-static uint32_t split(const unsigned char *p, const unsigned char *q) { return WORD(p,q); }
-static uint32_t signed_bytes(const signed char *p) { return WORD(p,p); }
-static uint32_t swapped(const unsigned char *p) {
+uint32_t observed(const volatile unsigned char *p) { return WORD(p,p); }
+uint32_t split(const unsigned char *p, const unsigned char *q) { return WORD(p,q); }
+uint32_t signed_bytes(const signed char *p) { return WORD(p,p); }
+uint32_t swapped(const unsigned char *p) {
     return (uint32_t)p[1] | ((uint32_t)p[0] << 8) |
            ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }

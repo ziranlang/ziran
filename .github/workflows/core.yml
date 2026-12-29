@@ -31,6 +31,8 @@ on:
       - tools/check-repository-layout.py
       - tools/vscode
       - tests/repository-layout/**
+      - tests/compiler/c99_*.py
+      - tools/packages/tests/all_images.py
       - package.json
       - tools/core_modules.py
       - Makefile
@@ -67,12 +69,26 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git submodule update --init --depth 1 --jobs 4 -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+          # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
+          git submodule update --init --depth 1 --jobs 4 -- "$@" || {
+            git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
+            git submodule update --init --depth 1 --jobs 4 -- "$@"
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm run check:layout
       - run: npm ci
+      - name: Check what the compiler makes of C
+        run: |
+          make -s -j4 build/ziran-compile build/ziran-run
+          make -s -C spec/zx-spec
+          for test in tests/compiler/c99_*.py; do python3 "$test"; done
+      - name: Link every package image into one program
+        run: |
+          sh modules/oqs/prepare.sh
+          npm run check:package-images
       - name: Check dependencies, shared algorithms, output and performance budgets
         run: npm run check:core
       # The ocr example links UI-backed providers, so its first run would

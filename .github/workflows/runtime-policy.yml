@@ -51,7 +51,12 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git submodule update --init --depth 1 --jobs 4 --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler modules
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler modules
+          # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
+          git submodule update --init --depth 1 --jobs 4 --recursive -- "$@" || {
+            git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
+            git submodule update --init --depth 1 --jobs 4 --recursive -- "$@"
+          }
       - name: Check the pinned ZX01 specification independently
         run: make -C spec/zx-spec -j1 check
       - name: Test the policy gate and build the current archive

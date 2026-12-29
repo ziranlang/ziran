@@ -85,42 +85,12 @@ function record(name: string, fields: string[]) {
   );
 }
 
-for (const map of [
-  "GlobalEventHandlersEventMap",
-  "ElementEventMap",
-  "HTMLElementEventMap",
-  "HTMLMediaElementEventMap",
-  "AudioScheduledSourceNodeEventMap",
-  "ScriptProcessorNodeEventMap",
-  "TextTrackCueEventMap",
-  "TextTrackEventMap",
-  "TextTrackListEventMap",
-  "RemotePlaybackEventMap",
-  "MediaDevicesEventMap",
-  "MediaKeySessionEventMap",
-  "GPUDeviceEventMap",
-  "PaymentResponseEventMap",
-  "PictureInPictureWindowEventMap",
-  "FileReaderEventMap",
-  "FontFaceSetEventMap",
-  "XMLHttpRequestEventTargetEventMap",
-  "XMLHttpRequestEventMap",
-  "AnimationEventMap",
-  "MediaQueryListEventMap",
-  "NavigationEventMap",
-  "NavigationHistoryEntryEventMap",
-  "MediaStreamEventMap",
-  "MediaStreamTrackEventMap",
-  "MediaRecorderEventMap",
-  "WebSocketEventMap",
-  "MessagePortEventMap",
-  "MessageEventTargetEventMap",
-  "BroadcastChannelEventMap",
-  "EventSourceEventMap",
-  "OffscreenCanvasEventMap",
-  "ScreenOrientationEventMap",
-  "VisualViewportEventMap"
-]) {
+// Read every event map from the pinned library. Inherited keys come from the
+// checker, including maps such as MIDIInputEventMap with multiple sources.
+for (const map of interfaces.keys()) {
+  if (!map.endsWith("EventMap")) {
+    continue;
+  }
   record(
     map,
     declared(map)
@@ -149,6 +119,17 @@ for (const map of [
 for (const name of [
   "Touch",
   "GPUError",
+  "DeviceMotionEventAcceleration",
+  "DeviceMotionEventRotationRate",
+  "GamepadButton",
+  "GamepadHapticActuator",
+  "RTCError",
+  "RTCIceCandidate",
+  "RTCIceCandidatePair",
+  "RTCRtpReceiver",
+  "RTCRtpSender",
+  "RTCRtpTransceiver",
+  "SpeechSynthesisVoice",
   "BlobEvent",
   "StorageEvent",
   "PopStateEvent",
@@ -181,10 +162,20 @@ for (const name of [
   "AudioDataInit",
   "MediaStreamAudioSourceOptions",
   "MediaKeySystemConfiguration",
+  "RTCRtpParameters",
+  "RTCRtpReceiveParameters",
+  "RTCRtpSendParameters",
+  "PaymentDetailsInit",
   "PaymentDetailsUpdate",
   "PaymentDetailsModifier",
   "PaymentItem",
   "PaymentShippingOption",
+  "AudioDecoderConfig",
+  "AudioEncoderConfig",
+  "VideoDecoderConfig",
+  "VideoEncoderConfig",
+  "EncodedAudioChunkMetadata",
+  "EncodedVideoChunkMetadata",
   "EncodedAudioChunkInit",
   "EncodedVideoChunkInit",
   "VideoFrameBufferInit",
@@ -213,6 +204,7 @@ for (const name of [
 // DOM callbacks are callable interfaces. Render their call signature as a
 // function so contextual typing also applies inside options dictionaries.
 for (const name of [
+  "EventListener",
   "ViewTransitionUpdateCallback",
   "VideoFrameRequestCallback",
   "NavigationInterceptHandler",
@@ -224,6 +216,12 @@ for (const name of [
   );
 }
 for (const name of [
+  "Gamepad",
+  "EventListenerObject",
+  "RTCRtpScriptTransform",
+  "RTCSetParameterOptions",
+  "EncodedAudioChunk",
+  "EncodedVideoChunk",
   "DocumentOrShadowRoot",
   "CaretPosition",
   "CaretPositionFromPointOptions",
@@ -282,6 +280,34 @@ const stateMembers = listMembers("CustomStateSet").map(mediaMember).join(" ");
 lines.push(
   `{"CustomStateSet", 0, ${JSON.stringify(`{ ${stateMembers} } & Set<string>`)}},`
 );
+// The DOM declaration merges the callback with ReadonlyMap in a second interface.
+const statsMembers = listMembers("RTCStatsReport").map(mediaMember).join(" ");
+lines.push(
+  `{"RTCStatsReport", 0, ${JSON.stringify(`{ ${statsMembers} } & ReadonlyMap<string, any>`)}},`
+);
+// Keep the declaration's keyof overload so a listener for a particular event
+// receives that event's fields, even when the target also emits plain Events.
+for (const name of [
+  "MIDIPort",
+  "RTCDataChannel",
+  "RTCDtlsTransport",
+  "RTCIceTransport",
+  "RTCDTMFSender",
+  "SpeechSynthesisUtterance",
+  "TaskSignal"
+]) {
+  const inherited =
+    name === "TaskSignal"
+      ? listMembers("AbortSignal").filter(
+          (member) => !member.name?.getText().endsWith("EventListener")
+        )
+      : [];
+  record(name, [
+    ...inherited.map(mediaMember),
+    ...listMembers(name).map(mediaMember),
+    "dispatchEvent(event: Event): boolean;"
+  ]);
+}
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [
@@ -358,6 +384,10 @@ for (const node of statements) {
       lines.push(`{"${node.name.text}", 0, ${JSON.stringify(render(type))}},`);
     } else if (
       [
+        "EventListenerOrEventListenerObject",
+        "DOMHighResTimeStamp",
+        "RTCRtpReceiverTransform",
+        "RTCRtpSenderTransform",
         "CSSNumberish",
         "BufferSource",
         "AllowSharedBufferSource",

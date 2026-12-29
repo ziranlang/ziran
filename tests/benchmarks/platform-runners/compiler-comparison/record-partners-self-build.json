@@ -1,0 +1,150 @@
+{
+  "base_compiler": "5c02e087af3b1089ccaad146d889d896270d5050",
+  "compiler": "2c0cbaffca5e523a3e7804e58903398db8f55e7a",
+  "runtime": "fc7942de68de596b8cda9ac6d0b0fcd466fcce81",
+  "method": "Omega Linux x86-64 CPU 20, 67 sources. ZIRAN_HOT_CODE=0, warmed time and process providers. Before and after portable compilers rebuild identical input on the same interpreter. Durations in [elapsed_ms, cpu_ms] in execution order. Every output matched native bootstrap bytes and passed the independent reader. Source digests checked within each pair. Compiler images stayed fixed across pairs, source edits between pairs changed the native reference image. Separate instrumented counts cover threaded dispatches, excluding internal batch iterations.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "cf9d3301778a0f7049f8a00415a4b8dc9a754e83fd4eae9a74a5e8e2c98471c1",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "d54cee386308c5042cdb1bf85ebd8dde87b84d8db2330ef5b597fe6283d473f5",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "204be1175f5263f0b9ea8aad51f3515a579448cde87766c9cf7e8d3f1636378f",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
+      "output": "627471616\n"
+    }
+  },
+  "correctness": "Both compiler images produced identical ZX programs for these cases and their outputs matched Clang -std=c99 -O2. The C translation unit suite includes repeated recursive type checks across 132 peers, incomplete nested tags and an incompatible final field.",
+  "runs": [
+    {
+      "host": "94f69d123d8cbdf72c8147f4e4c6fd706227c89782e3397a11680f3d308f21cc",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "1118d1df2be913e2eda5c2b1de29cc772b4e5abdabac469617a67ed9900f912f",
+      "bytes": 16974472,
+      "baseline_image": "0a6beff234478f98f3df2968d3d55732b1333d46592929facd886a37c185432e",
+      "trial_runner": null,
+      "native": {
+        "ms": 3350.7206,
+        "cpu_ms": 3350.219,
+        "rss_kib": 1092800,
+        "files": 67,
+        "bytes": 16974472,
+        "sha256": "1118d1df2be913e2eda5c2b1de29cc772b4e5abdabac469617a67ed9900f912f",
+        "host": "94f69d123d8cbdf72c8147f4e4c6fd706227c89782e3397a11680f3d308f21cc"
+      },
+      "trial_image": "1118d1df2be913e2eda5c2b1de29cc772b4e5abdabac469617a67ed9900f912f",
+      "trial": [
+        25330.376,
+        25233.428
+      ],
+      "base": [
+        24805.035,
+        24782.628
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
+    },
+    {
+      "host": "5450c9d54eeb42ebe6451764b99e00c0dfdeeb6ccd5bff3173b32ba6acca2c60",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "206f3b6cf72b6cddf988bcfd4b979ca457cbb3f85836ffb93a95bc1b4875b89d",
+      "bytes": 16975128,
+      "baseline_image": "0a6beff234478f98f3df2968d3d55732b1333d46592929facd886a37c185432e",
+      "trial_runner": null,
+      "native": {
+        "ms": 2073.5067,
+        "cpu_ms": 2067.45,
+        "rss_kib": 1010652,
+        "files": 67,
+        "bytes": 16975128,
+        "sha256": "206f3b6cf72b6cddf988bcfd4b979ca457cbb3f85836ffb93a95bc1b4875b89d",
+        "host": "5450c9d54eeb42ebe6451764b99e00c0dfdeeb6ccd5bff3173b32ba6acca2c60"
+      },
+      "trial_image": "1118d1df2be913e2eda5c2b1de29cc772b4e5abdabac469617a67ed9900f912f",
+      "base": [
+        22732.596,
+        22718.545
+      ],
+      "trial": [
+        21120.269,
+        20920.119
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    }
+  ],
+  "profiles": {
+    "countbase": {
+      "dispatches": 8232374448,
+      "functions": {
+        "compatible_type": {
+          "dispatches": 368878577,
+          "direct_calls": 13952163
+        },
+        "same_name": {
+          "dispatches": 55316739,
+          "direct_calls": 11788147
+        },
+        "visited_record": {
+          "dispatches": 120852168,
+          "direct_calls": 3193787
+        },
+        "c99_compatible_type": {
+          "dispatches": 12922819,
+          "direct_calls": 256204
+        }
+      }
+    },
+    "counttrial": {
+      "dispatches": 7757777632,
+      "functions": {
+        "compatible_type": {
+          "dispatches": 66220268,
+          "direct_calls": 2715596
+        },
+        "same_name": {
+          "dispatches": 8182796,
+          "direct_calls": 1770175
+        },
+        "visited_record": {
+          "dispatches": 13167652,
+          "direct_calls": 443241
+        },
+        "c99_compatible_type": {
+          "dispatches": 8051894,
+          "direct_calls": 256204
+        }
+      }
+    }
+  },
+  "mean_elapsed_ms": {
+    "base": 23768.816,
+    "trial": 23225.323
+  },
+  "median_elapsed_ms": {
+    "base": 23768.816,
+    "trial": 23225.323
+  }
+}

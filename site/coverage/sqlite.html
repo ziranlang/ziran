@@ -163,8 +163,8 @@
           <div>
             <h1>SQLite</h1>
             <p>
-              <strong>308 / 333 passed</strong> · Linux ZX adapter and SQL ·
-              2026-12-29T13:13:51Z
+              <strong>310 / 333 passed</strong> · Linux ZX adapter and SQL ·
+              2026-12-29T13:17:53Z
             </p>
             <p>
               Each row measures a Ziran database method, the C statement provider, a SQL
@@ -186,7 +186,7 @@
             aria-labelledby="sqlite-diagram-title"
           >
             <title id="sqlite-diagram-title">
-              SQLite · 308 passed, 25 failing, 0 untested
+              SQLite · 310 passed, 23 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -194,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="255.70489 276.46015"
+              stroke-dasharray="257.36531 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -202,11 +202,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="20.75527 276.46015"
-              stroke-dashoffset="-255.70489"
+              stroke-dasharray="19.09485 276.46015"
+              stroke-dashoffset="-257.36531"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">92.5%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">93.1%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -264,13 +264,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/sqlite?state=pass&amp;category=Core+functions#sqlite-features"
-                    >48</a
+                    >49</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/sqlite?state=fail&amp;category=Core+functions#sqlite-features"
-                    >3</a
+                    >2</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -291,13 +291,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/sqlite?state=pass&amp;category=Expressions#sqlite-features"
-                    >19</a
+                    >20</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/sqlite?state=fail&amp;category=Expressions#sqlite-features"
-                    >2</a
+                    >1</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -491,20 +491,24 @@ python3 -B scripts/site_databases.py</code></pre>
           "reference": "SQLite 3.50.4",
           "url": "https://sqlite.org/releaselog/3_50_4.html",
           "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-          "utc": "2026-12-29T13:13:51Z",
+          "utc": "2026-12-29T13:17:53Z",
           "inputs": {
             "tests/coverage/databases/sqlite/probe.c": "28cc51ac41e039de1b788e324c70381b0d1b410472bde55fed8bff64303d4033",
             "tests/coverage/databases/sqlite/extension.c": "daddd7c11945d619295886d70088a214f804849f6412ddb59dee871875191172",
-            "tests/coverage/databases/sqlite/run.py": "26d32bb4b13415d90672d2a74dfe865d92d4b78dc21e1ee9b10b159e077b2742",
+            "tests/coverage/databases/sqlite/run.py": "198e339502eec44365ffaa57b84c577c10f3a59311f258b6159dc57a275dc291",
             "tests/coverage/databases/sqlite/cases.txt": "7a9db24b0603381b21949ddc23836e9b424c621569256236e05cb5a1c6ffbef9",
             "modules/sqlite/sqlite.ts": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
-            "modules/sqlite/database.c": "52d0a996b7e9d7daeadb61a53e25c6d2fb77ba5d494cfd4f5df68feec4329cd0",
-            "modules/sqlite/database.h": "89b8fd2efea66595cfb6ce923408661cad51bc2d97afa7beeb54950f9bce4766",
+            "modules/sqlite/database.c": "f9284447525ed37dc6e308d12fe8d88453e7bfef106bb7e071fca4dfcfe07dd0",
+            "modules/sqlite/database.h": "8f11ed5d7873dd7b6cd88d57b78fc7ab1b4adedcfb32c01743eaf2c920206e4f",
             "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
             "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
             "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
             "modules/sqlite/statement_ops.h": "c59156b718d821a43528e1cc83aa06afa4da32613b094952c19d212c9b6fe4e9",
-            "modules/sqlite/statement_provider.h": "d986adfd9dad7c05ac0fdb82ed6eb9f7932f06790d849fe35e0de80084c56f6b",
+            "modules/sqlite/statement_provider.h": "2d7bd815594e579e7bc322fb92719290a1b41917d543ba5eb53b2f98c3b52b22",
+            "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
+            "modules/text/regex.h": "5dce18b58d217efe5eb1bd60d2ffb0b4ba4f25c8bb2c1f997a13338c681f1a4e",
+            "modules/text/unicode.h": "334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11",
+            "modules/text/ziran_text.h": "9b5aa0083294ee8097d0ae4e2af77d890bd64b9d0f757bc49560a1ff700b97bb",
             "src/zx/context.c": "5942d45a8adb5470845d0cabc38f35b4bae46c1507a7a446c956f51a20b7ecff",
             "src/zx/runtime.h": "c70df563469823f53401135b6a09c4cc51fa79ed44dd3e4badc0e091511cc543"
           },
@@ -528,8 +532,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 333
           },
           "shards": {
-            "features": ["/assets/coverage/sqlite/features-0.json?v=9912aca94f6ef652"],
-            "results": ["/assets/coverage/sqlite/results-0.json?v=2ef98ac2229e13ac"]
+            "features": ["/assets/coverage/sqlite/features-0.json?v=f4032b0eabddd8ad"],
+            "results": ["/assets/coverage/sqlite/results-0.json?v=0bba4780cab2f85f"]
           }
         },
         "groups": {}

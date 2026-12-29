@@ -32,7 +32,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "7c9fa3bcbca857b8e719b5d25ac703e7d34714d81a66916d3ec6cda1dcbcbe91",
+        "sha256": "ff40b26c75f2dfba4eed7a8a55cc41ba86f28a722359cd8495242b3cf440a8c5",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",

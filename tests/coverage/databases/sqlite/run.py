@@ -139,7 +139,8 @@ if __name__ == '__main__':
         inventory()
     paths = [HERE / name for name in ('probe.c', 'extension.c', 'run.py', 'cases.txt')]
     paths += [MODULE / name for name in ('sqlite.ts', 'database.c', 'database.h', 'file.c', 'posix.c', 'native.json')]
-    paths += [MODULE / name for name in ('statement_ops.h', 'statement_provider.h')]
+    paths += [MODULE / name for name in ('statement_ops.h', 'statement_provider.h', 'sql_text.h')]
+    paths += [ROOT / 'modules/text' / name for name in ('regex.h', 'unicode.h', 'ziran_text.h')]
     paths += [ROOT / 'src/zx/context.c', ROOT / 'src/zx/runtime.h']
     report = dict(title='SQLite', reference='SQLite ' + VERSION,
                   url=BASE + 'releaselog/3_50_4.html',

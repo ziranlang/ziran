@@ -6,6 +6,7 @@ module's commit is pushed at once and the SDK's pins at the end; after a
 refused push the same command continues where it stopped.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -70,6 +71,12 @@ def manifest(directory, commit):
     return align.git(directory, "show", "%s:%s" % (commit, MANIFEST))
 
 
+def inspect_module(module):
+    tip = inspect(module["path"], "modules/" + module["dir"], [MANIFEST])
+    data = json.loads(manifest(module["path"], tip))
+    return tip, dict(data.get("dependencies") or {})
+
+
 def pinned(text, commits):
     """TEXT with every exact pin of a package in COMMITS set to its commit."""
     return re.sub(r'"([\w.-]+/[\w.-]+)"(\s*[:=]\s*)"([0-9a-f]{40})"',
@@ -111,14 +118,14 @@ def raise_modules(root, names, dry):
     start = {by_dir[name] for name in names} | set(align.plan(modules)["wrong"])
     # Newer manifests may add pins, so look again until the set stays the same.
     tips, chain = {}, dependents(modules, start)
-    while any(name not in tips for name in chain):
-        for name in chain:
-            if name not in tips:
-                module = modules[name]
-                tips[name] = inspect(module["path"], "modules/" + module["dir"], [MANIFEST])
-                data = json.loads(manifest(module["path"], tips[name]))
-                module["dependencies"] = dict(data.get("dependencies") or {})
-        chain = dependents(modules, start)
+    # Fetch independent repositories together. Apply results in graph order
+    # and finish every preflight before changing the first manifest.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        while pending := [name for name in chain if name not in tips]:
+            results = pool.map(inspect_module, (modules[name] for name in pending))
+            for name, result in zip(pending, results):
+                tips[name], modules[name]["dependencies"] = result
+            chain = dependents(modules, start)
     align.graph(modules)  # refuses a cycle, which no raise can settle
     align.refuse_newer_operations(root, "HEAD", modules, {name: tips[name] for name in chain})
     if dry:

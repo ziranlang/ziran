@@ -231,6 +231,7 @@ void timeline(void);
 void structures(void);
 void monitoring(void);
 void photograph(void);
+void diagrammer(void);
 
 int main(void) {
   tools();
@@ -240,6 +241,7 @@ int main(void) {
   structures();
   monitoring();
   photograph();
+  diagrammer();
   drawing();
   renderer();
   voice();

@@ -142,12 +142,20 @@ for (const name of [
   "TrackEvent",
   "PageSwapEvent",
   "PageRevealEvent",
-  "PromiseRejectionEvent"
+  "PromiseRejectionEvent",
+  "DOMPointReadOnly",
+  "DOMPoint",
+  "DOMMatrixReadOnly",
+  "DOMMatrix",
+  "DOMQuad",
+  "DOMRectReadOnly",
+  "DOMRect"
 ]) {
   events.set(name, declared(name));
 }
 const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
 for (const name of [
+  "DOMQuadInit",
   "EventModifierInit",
   "AudioBufferSourceOptions",
   "OscillatorOptions",

@@ -795,7 +795,189 @@ const lineAxis = `${axisData} ${axisValues}`;
 const scatterAxis = `${axisData} ${pickSeries}`;
 const offGuides = `axisHighlight={{x:"none",y:"none"}}`;
 
+const keyboardData = {
+  BarChart: `xAxis={[{data:["Sun","Mon","Tue"]}]} series={[{label:"Load",data:[4,7,8]}]}`,
+  LineChart: `xAxis={[{scaleType:"point",data:["A","B","C"]}]} series={[{label:"Rate",data:[1,3,2]}]}`,
+  ScatterChart: `series={[{label:"Dots",data:[{x:1,y:4},{x:3,y:7},{x:5,y:9}]}]}`,
+  PieChart: `series={[{data:[{value:2,label:"Red"},{value:3,label:"Blue"},{value:5,label:"Gold"}]}]}`,
+  RadarChart: `radar={{metrics:["A","B","C"],max:10}} series={[{label:"North",data:[2,3,4]}]}`
+};
+type KeyboardChart = keyof typeof keyboardData;
+
+function keyboardChart(
+  chart: KeyboardChart,
+  name: string,
+  props: string,
+  keys: string[],
+  feature = `${chart}.disableKeyboardNavigation`
+): Probe {
+  return {
+    id: `x-charts-keyboard-${chart}-${name}`,
+    feature,
+    materialImports: [chart],
+    source: `function App(){return <div id="probe"><${chart} ${size} hideLegend ${props}/><button id="after">After</button></div>;}`,
+    steps: keys.map((key) => ({ key })),
+    read: (node) => {
+      const surface = node.querySelector(".MuiChartsLayerContainer-root")!;
+      const tab = surface.querySelector('[tabindex="0"]');
+      const label = tab?.getAttribute("aria-labelledby");
+      const status = surface.querySelector('[role="status"]');
+      const where =
+        document.activeElement === node.querySelector("#after")
+          ? "after"
+          : surface.contains(document.activeElement)
+            ? "chart"
+            : "outside";
+      return [
+        where,
+        tab?.getAttribute("role"),
+        status?.getAttribute("aria-live"),
+        label ? document.getElementById(label)?.textContent : ""
+      ].join("/");
+    },
+    expected: []
+  };
+}
+
+const navigation = [
+  "Tab",
+  "ArrowRight",
+  "ArrowRight",
+  "End",
+  "ArrowRight",
+  "Home",
+  "ArrowLeft",
+  "Tab"
+];
+
+function activateChart(chart: KeyboardChart, enabled: boolean): Probe {
+  const callback =
+    chart === "LineChart"
+      ? "onLineClick"
+      : chart === "RadarChart"
+        ? "onMarkClick"
+        : "onItemClick";
+  const data = keyboardData[chart].replace("series={[{", 'series={[{id:"s",');
+  const pie = chart === "PieChart";
+  const type = chart.slice(0, -5).toLowerCase();
+  const first = enabled ? type + ":s:0" + (pie ? ":Red:2" : "") : "ready";
+  const last = enabled ? type + ":s:2" + (pie ? ":Gold:5" : "") : "ready";
+  return {
+    id: `x-charts-keyboard-${chart}-activation-${enabled}-item`,
+    feature: `${chart}.experimentalFeatures`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe"><${chart} ${size} hideLegend ${data} experimentalFeatures={{keyboardActivation:${enabled}}} ${chart === "ScatterChart" ? "disableHitArea" : ""} ${callback}={(event,item${pie ? ",slice" : ""})=>setLog(item.type+":"+item.seriesId+":"+item.dataIndex${pie ? '+":"+slice.label+":"+slice.formattedValue' : ""})}/><span id="log">{log}</span></div>;}`,
+    steps: ["Tab", "Enter", "ArrowRight", "Enter", "End", "Space"].map((key) => ({
+      key
+    })),
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["ready", "ready", "ready", "ready", first, first, last]
+  };
+}
+
+const multiKeys = [
+  "Tab",
+  "ArrowRight",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Control+Home",
+  "Control+End"
+];
 export const cases: Probe[] = [
+  ...(Object.keys(keyboardData) as KeyboardChart[]).flatMap((chart) => [
+    activateChart(chart, true),
+    activateChart(chart, false)
+  ]),
+  ...(["BarChart", "LineChart"] as const).flatMap((chart) => [
+    keyboardChart(
+      chart,
+      "formatter",
+      `xAxis={[{data:["A","B","C"],scaleType:"band",valueFormatter:(v,c)=>c.location+"/"+v}]} series={[{label:place=>"Load-"+place,data:[2,null,8],valueFormatter:(v,c)=>c.dataIndex+"/"+v+" kg"}]}`,
+      navigation,
+      `${chart.slice(0, -5)}Series.valueFormatter`
+    ),
+    keyboardChart(
+      chart,
+      "dataset",
+      `dataset={[{day:"Mon",n:12},{day:"Tue",n:7},{day:"Wed",n:4}]} xAxis={[{dataKey:"day",scaleType:"band",valueFormatter:v=>"Day "+v}]} series={[{label:"Watts",dataKey:"n",valueFormatter:(v,c)=>c.dataIndex+"/"+v}]}`,
+      navigation,
+      `${chart.slice(0, -5)}Series.valueFormatter`
+    ),
+    keyboardChart(
+      chart,
+      "series",
+      `series={[{id:"a",label:"A",data:[1,2,3]},{id:"b",label:"B",data:[4,5,6]},{id:"c",label:"C",data:[7,8,9]}]} hiddenItems={[{seriesId:"b"}]}`,
+      multiKeys
+    ),
+    keyboardChart(
+      chart,
+      "missing",
+      `series={[{label:"A",data:[1]},{label:"B",data:[4,5,6]}]} localeText={{a11yConnector:" / ",a11yNoValue:"missing"}}`,
+      multiKeys
+    )
+  ]),
+  keyboardChart(
+    "BarChart",
+    "horizontal",
+    `layout="horizontal" yAxis={[{data:["A","B","C"],valueFormatter:v=>"Group "+v}]} series={[{label:"Volume",data:[5,7,9],valueFormatter:(v,c)=>c.dataIndex+"/"+v}]}`,
+    navigation,
+    "BarSeries.valueFormatter"
+  ),
+  keyboardChart(
+    "RadarChart",
+    "formatter",
+    `radar={{metrics:["Speed","Price","Size"],max:10,labelFormatter:(v,c)=>c.location+"/"+v}} series={[{label:"West",data:[2,3,4],valueFormatter:(v,c)=>c.dataIndex+"/"+v}]}`,
+    navigation,
+    "RadarSeries.valueFormatter"
+  ),
+  keyboardChart(
+    "RadarChart",
+    "series",
+    `radar={{metrics:["Speed","Price","Size"],max:10}} series={[{label:"West",data:[2,3,4],valueFormatter:v=>v+" kg"},{label:"East",data:[4,6,8],valueFormatter:v=>v+" g"}]}`,
+    multiKeys,
+    "RadarSeries.valueFormatter"
+  ),
+  keyboardChart(
+    "ScatterChart",
+    "coordinates",
+    `xAxis={[{valueFormatter:(v,c)=>c.location+"/"+v}]} yAxis={[{valueFormatter:v=>v+" m"}]} ${keyboardData.ScatterChart}`,
+    navigation
+  ),
+  keyboardChart(
+    "PieChart",
+    "formatter",
+    `series={[{data:[{label:place=>"A-"+place,value:1},{label:"B",value:2},{label:"C",value:5}],valueFormatter:(d,c)=>d.index+"/"+c.dataIndex+"/"+d.value}]}`,
+    navigation,
+    "PieSeries.valueFormatter"
+  ),
+  keyboardChart(
+    "PieChart",
+    "hidden",
+    `hiddenItems={[{seriesId:"s",dataIndex:1}]} series={[{id:"s",data:[{label:"A",value:1},{label:"B",value:2},{label:"C",value:5}]}]}`,
+    navigation
+  ),
+
+  ...(Object.keys(keyboardData) as KeyboardChart[]).flatMap((chart) => [
+    keyboardChart(chart, "default", keyboardData[chart], navigation),
+    keyboardChart(
+      chart,
+      "disabled",
+      `disableKeyboardNavigation ${keyboardData[chart]}`,
+      ["Tab", "ArrowRight"]
+    ),
+    keyboardChart(
+      chart,
+      "enabled",
+      `disableKeyboardNavigation={false} ${keyboardData[chart]}`,
+      ["Tab", "End", "ArrowLeft", "Home"]
+    )
+  ]),
+
   ...(["BarChart", "ScatterChart"] as const).map((chart): Probe => ({
     id: `x-charts-axis-input-combined-${chart}`,
     feature: `${chart}.onAxisClick`,

@@ -274,7 +274,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   typed_style_globals(r, doc, fields, css);
   animation_globals(r, doc, fields);
   highlight_globals(r, fields, css);
-  codec_globals(r, fields);
+  codec_globals(r, doc, fields);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
   for (size_t i = 0; i < fields.heap->length; i++) {

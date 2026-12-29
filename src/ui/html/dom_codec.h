@@ -1,11 +1,19 @@
 /* WebCodecs data objects own immutable snapshots. A clone shares the private
  * bytes but has independent lifetime and metadata. Only copyTo exposes bytes. */
-enum { CODEC_AUDIO_CHUNK, CODEC_VIDEO_CHUNK, CODEC_COLOR, CODEC_AUDIO, CODEC_COUNT };
+enum {
+  CODEC_AUDIO_CHUNK,
+  CODEC_VIDEO_CHUNK,
+  CODEC_COLOR,
+  CODEC_AUDIO,
+  CODEC_VIDEO,
+  CODEC_COUNT
+};
 
 static const char *const codec_names[] = {"EncodedAudioChunk", "EncodedVideoChunk",
-                                          "VideoColorSpace", "AudioData"};
+                                          "VideoColorSpace", "AudioData", "VideoFrame"};
 static const int codec_keys[] = {HOST_ENCODED_AUDIO_KEY, HOST_ENCODED_VIDEO_KEY,
-                                 HOST_VIDEO_COLOR_KEY, HOST_AUDIO_DATA_KEY};
+                                 HOST_VIDEO_COLOR_KEY, HOST_AUDIO_DATA_KEY,
+                                 HOST_VIDEO_FRAME_KEY};
 
 static ZxValue codec_ctor(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
@@ -367,8 +375,13 @@ static ZxValue pcm_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return pcm_copy(r, s, a[copy ? 2 : 1], a[1], copy);
 }
 
+#include "dom_video_frame.h"
+
 static ZxValue construct_codec(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   int kind = (int)ctor.heap->items[0].number;
+  if (kind == CODEC_VIDEO) {
+    return construct_vf(r, ctor, args);
+  }
   ZxValue init = args.heap->length ? args.heap->items[0] : zx_void();
   ZxValue proto = field(r, ctor, "prototype");
   if (!webidl_object(init) &&
@@ -384,16 +397,21 @@ static ZxValue construct_codec(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   return codec_chunk(r, kind, proto, init);
 }
 
-static void codec_globals(ZxRuntime *r, ZxValue fields) {
+static void codec_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   for (int kind = 0; kind < CODEC_COUNT; kind++) {
-    ZxValue tag = zx_number(kind);
-    ZxValue ctor = zx_native_closure(r, codec_ctor, &tag, 1);
+    ZxValue tag[] = {zx_number(kind), doc->self,
+                     kind == CODEC_VIDEO
+                         ? field(r, field(r, fields, "VideoColorSpace"), "prototype")
+                         : zx_void()};
+    ZxValue ctor = zx_native_closure(r, codec_ctor, tag, kind == CODEC_VIDEO ? 3 : 1);
     put(r, fields, codec_names[kind], ctor);
     give_prototype(r, ctor, zx_utf8(r, codec_names[kind]));
     define_with(r, ctor, zx_utf8(r, "length"),
                 property_of(r, zx_number(kind != CODEC_COLOR), 0, 0));
     ZxValue proto = field(r, ctor, "prototype");
-    if (kind == CODEC_AUDIO) {
+    if (kind == CODEC_VIDEO) {
+      vf_members(r, proto);
+    } else if (kind == CODEC_AUDIO) {
       for (int i = 0; i < PCM_BYTES; i++) {
         webidl_getter(r, proto, pcm_props[i], pcm_member, i);
       }

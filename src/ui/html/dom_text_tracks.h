@@ -2,6 +2,8 @@
  * lists retain the backing array, including while the track is disabled. */
 static const ZxClass track_list_class = {"TextTrackList", NULL, NULL};
 static const ZxClass cue_list_class = {"TextTrackCueList", NULL, NULL};
+static const ZxClass video_list_class = {"VideoTrackList", NULL, NULL};
+static const ZxClass audio_list_class = {"AudioTrackList", NULL, NULL};
 static ZxValue media_tracks(ZxRuntime *, Node *);
 static void update_active_cues(ZxRuntime *, ZxValue, double);
 
@@ -17,7 +19,17 @@ static ZxValue track_list_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (key.type == ZX_STRING) {
     member_name(key, name);
   }
-  int tracks = fn.heap->items[0].type != ZX_ARRAY;
+  int tracks = args[0].heap->userdata_class != &cue_list_class;
+  if (count == 2 && args[0].heap->userdata_class == &video_list_class &&
+      !strcmp(name, "selectedIndex")) {
+    ZxValue items = track_items(r, args[0]);
+    for (size_t i = 0; i < items.heap->length; i++) {
+      if (zx_truth(field(r, items.heap->items[i], "selected"))) {
+        return zx_number((double)i);
+      }
+    }
+    return zx_number(-1);
+  }
   if (tracks && token_in("onaddtrack onremovetrack onchange", name)) {
     ZxValue store = fn.heap->items[1];
     if (count == 3) {
@@ -59,7 +71,9 @@ static ZxValue track_lookup(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)fn;
   (void)count;
   ZxValue *call = args[1].heap->items;
-  const ZxClass *type = zx_truth(args[0]) ? &track_list_class : &cue_list_class;
+  const ZxClass *types[] = {&cue_list_class, &track_list_class, &audio_list_class,
+                            &video_list_class};
+  const ZxClass *type = types[(int)args[0].number];
   if (call[0].type != ZX_USERDATA || call[0].heap->userdata_class != type ||
       args[1].heap->length < 2) {
     dom_exception(r, "TypeError", "expected a track list and id");
@@ -202,13 +216,15 @@ static void text_track_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue vtt = class_prototype(r, fields, "VTTCue");
   link_parent(r, vtt, cue);
   om_method(r, vtt, "getCueAsHTML", cue_fragment, zx_void(), 0);
-  for (int i = 0; i < 2; i++) {
-    ZxValue proto =
-        webidl_interface(r, fields, i ? "TextTrackList" : "TextTrackCueList");
+  webidl_interface(r, fields, "VideoTrack");
+  const char *lists[] = {"TextTrackCueList", "TextTrackList", "AudioTrackList",
+                         "VideoTrackList"};
+  for (int i = 0; i < 4; i++) {
+    ZxValue proto = webidl_interface(r, fields, lists[i]);
     if (i) {
       link_parent(r, proto, event);
     }
-    om_method(r, proto, i ? "getTrackById" : "getCueById", track_lookup, zx_boolean(i),
+    om_method(r, proto, i ? "getTrackById" : "getCueById", track_lookup, zx_number(i),
               1);
     ZxValue key = well_known(r, "iterator");
     define_with(r, proto, key,

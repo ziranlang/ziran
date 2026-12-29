@@ -486,10 +486,11 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
     const char *is = value.heap->userdata_class->name;
     return node ? !strcmp(name, "EventTarget") ||
                       (!strcmp(name, "HTMLElement") && node->html.type == HTML_ELEMENT)
-                : !strcmp(is, name) ||
-                      (!strcmp(name, "EventTarget") &&
-                       (token_in("Window MessagePort TextTrackList", is) ||
-                        is_offscreen_canvas(value)));
+                : !strcmp(is, name) || (!strcmp(name, "EventTarget") &&
+                                        (token_in("Window MessagePort TextTrackList "
+                                                  "VideoTrackList AudioTrackList",
+                                                  is) ||
+                                         is_offscreen_canvas(value)));
   }
   if (!strcmp(name, "EventTarget")) {
     return hidden_state(r, value).type == ZX_OBJECT;

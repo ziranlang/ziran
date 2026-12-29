@@ -27,6 +27,17 @@ On Omega with 99,518 Android entries, median time including layout fell from
 28.15 ms and 3.25 ms respectively. Browsing requested 12 of 15 shards, saving
 3,623,807 uncompressed bytes until the full report was requested.
 
+## Building the compiler for coverage
+
+Run `python3 -B tests/benchmarks/coverage/site_compiler.py` with ccache on PATH.
+The React DOM export check needs the SDK compiler. This measures seven of its
+C files outside the language frontend archives, using the SDK build flags and
+object builder. Each of three alternating pairs checks the object bytes and
+dependency paths against the cold run. On Omega with ccache 4.11.2, the first
+build took 1.458 s. Median time fell from 1.298 s uncached to 0.118 s warm
+(10.99×), with 21 preprocessed hits. This excludes linking, coverage rendering,
+the gallery builds and publication.
+
 ## Compiling gallery previews
 
 Run `python3 -B tests/benchmarks/coverage/gallery.py` with `emcc` and `ccache`

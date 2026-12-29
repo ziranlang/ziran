@@ -657,7 +657,7 @@ int platform_open(const App *a) {
   char error[256];
   win.gpu = windows_gpu_view_open(win.window, windows_gpu_capture(),
                                   windows_gpu_render_host(), windows_gpu_render_close,
-                                  error, sizeof error);
+                                  window_options.renderer, error, sizeof error);
   if (!win.gpu) {
     fprintf(stderr, "windows: cannot open the GPU renderer: %s\n", error);
     win.opened = 0;

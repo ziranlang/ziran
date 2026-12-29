@@ -8,7 +8,8 @@
  *   - after a move to a display with another scale the window keeps its size in
  *     layout units, takes the place Windows suggests and draws at the new scale;
  *   - a resize and platform_window_bounds use layout units;
- *   - a font the page names after the window opened is measured and used.
+ *   - a font the page names after the window opened is measured and used;
+ *   - the view opens with the renderer that the window options bring from the image.
  * All input is sent as window messages, so no real pointer moves.
  */
 #include "platform.h"
@@ -22,16 +23,17 @@
 
 enum { WIDTH = 400, HEIGHT = 301 };
 
-static int failures, invalidated;
+static int failures, invalidated, renderer_opened;
 static HWND window;
 
 /* ---- the GPU view, which only counts here ---- */
 WindowsGpuView *windows_gpu_view_open(HWND handle, const GpuCapture *capture,
                                       const GpuRenderHost *host,
-                                      void (*render_close)(void), char *error,
-                                      size_t capacity) {
+                                      void (*render_close)(void), int renderer,
+                                      char *error, size_t capacity) {
   (void)capture, (void)host, (void)render_close, (void)error, (void)capacity;
   window = handle;
+  renderer_opened = renderer;
   return (WindowsGpuView *)&window;
 }
 
@@ -145,12 +147,16 @@ static int size_is(int dpi, int width, int height) {
   return right;
 }
 
-static void open_window(App *app, int decorated) {
-  platform_window_options(&(PlatformWindowOptions){.decorated = decorated});
+/* RENDERER stands for the [app] renderer that the runtime reads from the image. */
+static void open_window(App *app, int decorated, int renderer) {
+  platform_window_options(
+      &(PlatformWindowOptions){.decorated = decorated, .renderer = renderer});
   if (!platform_open(app)) {
     printf("FAIL the window did not open\n");
     exit(1);
   }
+  check(renderer_opened == renderer, "the view opens with the image's renderer",
+        (int)GetDpiForWindow(window));
 }
 
 /* What Windows does when a window reaches a display with another scale. */
@@ -205,7 +211,7 @@ int main(int argc, char **argv) {
   app->nfontstacks = app->fontstack_len[0] = 1;
   strcpy(app->fontstacks[0][0], "Arial");
 
-  open_window(app, 1);
+  open_window(app, 1, PlatformRendererCpu);
   int width = WIDTH, height = HEIGHT;
   drain(&width, &height);
   int own = (int)GetDpiForWindow(window);
@@ -222,7 +228,7 @@ int main(int argc, char **argv) {
         "platform_window_bounds takes layout units", dpi);
   platform_close();
 
-  open_window(app, 0);
+  open_window(app, 0, 0);
   drain(&width, &height);
   static const int others[] = {120, 144, 192, 96, 144};
   for (int i = 0; i < 5; i++) {

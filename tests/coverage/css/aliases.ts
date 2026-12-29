@@ -682,3 +682,100 @@ aliasCases.push([
   { clip_rect: [31, 1, 2, 3, 4] },
   "sheet"
 ]);
+
+// https://compat.spec.whatwg.org/#text-fill-and-stroking
+for (const [name, good, bad] of [
+  ["fill-color", "red", "2px"],
+  ["stroke-color", "transparent", "thin"],
+  ["stroke-width", "0.5px", "-1px"],
+  ["stroke", "blue thick", "red green"]
+]) {
+  const property = `-webkit-text-${name}`;
+  aliasCases.push([
+    `ink-supports-${name}`,
+    `properties/${property}`,
+    `@supports (${property}:${good}){#target{width:37px}}@supports (${property}:${bad}){#target{width:91px}}`,
+    { width: 37 },
+    "sheet"
+  ]);
+}
+for (const [key, name, value, expected] of [
+  ["independent", "fill-color", "red", { text_fill: 0xff0000, color: 0x123456 }],
+  ["alpha", "fill-color", "rgb(1 2 3 / 50%)", { text_fill: 0x81010203 }],
+  [
+    "invalid",
+    "fill-color",
+    "transparent;-webkit-text-fill-color:bogus",
+    { text_fill: 0x1000000 }
+  ],
+  [
+    "current",
+    "fill-color",
+    "red;-webkit-text-fill-color:currentColor",
+    { text_fill: 0x123456 }
+  ],
+  ["stroke", "stroke-color", "blue", { stroke_color: 255, stroke_width: 0 }],
+  ["fraction", "stroke-width", "1.25px", { stroke_width: 1.25 }],
+  [
+    "negative",
+    "stroke-width",
+    "thin;-webkit-text-stroke-width:-2px",
+    { stroke_width: 1 }
+  ],
+  ["units", "stroke-width", "medium;-webkit-text-stroke-width:4", { stroke_width: 3 }],
+  ["both", "stroke", "2px rgb(1 2 3)", { stroke_width: 2, stroke_color: 0x010203 }],
+  ["reverse", "stroke", "red thick", { stroke_width: 5, stroke_color: 0xff0000 }],
+  [
+    "color-reset",
+    "stroke",
+    "blue 3px;-webkit-text-stroke:1px",
+    { stroke_width: 1, stroke_color: 0x123456 }
+  ],
+  [
+    "width-reset",
+    "stroke",
+    "blue 3px;-webkit-text-stroke:red",
+    { stroke_width: 0, stroke_color: 0xff0000 }
+  ],
+  [
+    "duplicate",
+    "stroke",
+    "blue 3px;-webkit-text-stroke:1px 2px",
+    { stroke_width: 3, stroke_color: 255 }
+  ],
+  [
+    "extra",
+    "stroke",
+    "blue 3px;-webkit-text-stroke:red thin green",
+    { stroke_width: 3, stroke_color: 255 }
+  ],
+  ["variable", "stroke", "var(--ink)", { stroke_width: 2, stroke_color: 255 }]
+] as const) {
+  aliasCases.push([
+    `ink-${key}`,
+    `properties/-webkit-text-${name}`,
+    `color:#123456;--ink:blue 2px;-webkit-text-${name}:${value}`,
+    expected
+  ]);
+}
+for (const [key, child, expected] of [
+  ["inherit", "", { text_fill: 255, stroke_width: 2, stroke_color: 0x123456 }],
+  [
+    "reset",
+    "-webkit-text-fill-color:initial;-webkit-text-stroke:initial",
+    { text_fill: 0x123456, stroke_width: 0, stroke_color: 0x123456 }
+  ],
+  [
+    "unset",
+    "-webkit-text-fill-color:red;-webkit-text-fill-color:unset;-webkit-text-stroke-width:unset",
+    { text_fill: 255, stroke_width: 2 }
+  ]
+] as const) {
+  aliasCases.push([
+    `ink-${key}`,
+    "properties/-webkit-text-fill-color",
+    `.container{color:red;-webkit-text-fill-color:blue;-webkit-text-stroke:2px currentColor}#target{color:#123456;${child}}`,
+    expected,
+    "sheet"
+  ]);
+}

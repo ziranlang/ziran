@@ -272,6 +272,13 @@ typedef struct {
 #define STYLE_SIZE_MAX 20000000
 
 typedef struct {
+  uint32_t fill, stroke;
+  float width;
+  unsigned char fill_set,
+      stroke_set; /* Unset follows currentColor, even on descendants. */
+} CssTextPaint;
+
+typedef struct {
   const struct CssWidth *width_expression;
   float aspect_ratio;
   unsigned char margin_auto, html, inline_box, object_fit;
@@ -394,7 +401,12 @@ typedef struct {
   unsigned char text_font, text_weight, text_italic;
   /* The size comes from px or rem, and the family is monospace alone: see css_page. */
   unsigned char size_fixed, monospace;
+  CssTextPaint text_paint;
 } Style;
+
+static inline unsigned long style_text_fill(const Style *style, unsigned long color) {
+  return style->text_paint.fill_set ? style->text_paint.fill : color;
+}
 
 enum { LINE_HEIGHT_PERCENT = 2 };
 

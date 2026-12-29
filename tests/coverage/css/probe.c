@@ -314,6 +314,11 @@ int main(int argc, char **argv) {
              css_easing_value(&transition.easing, .5, 0));
     }
   }
+  printf("\"text_fill\":%lu,\"stroke_color\":%lu,\"stroke_width\":%g,",
+         style_text_fill(&style, style.color),
+         (unsigned long)(style.text_paint.stroke_set ? style.text_paint.stroke
+                                                     : style.color),
+         style.text_paint.width);
   printf("\"clip_rect\":[%u,%d,%d,%d,%d],", style.clip_rect, style.clip_edge[0],
          style.clip_edge[1], style.clip_edge[2], style.clip_edge[3]);
   printf("\"box_sizing\":%u,\"transform_set\":%u,\"matrix\":[%g,%g,%g,%g,%g,%g],"

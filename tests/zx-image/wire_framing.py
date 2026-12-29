@@ -285,7 +285,8 @@ def main():
                           'await new Runtime(decode(fs.readFileSync(process.argv[2]))).start();\n')
         run('node', '--experimental-transform-types', runner, memory, env=env)
         # Include closure is evidence for the remaining split, not a runtime link.
-        dependencies = run(cc, '-std=c99', '-Isrc/zx', '-MM', 'tests/zx-image/wire-framing.c', env=env)
+        dependencies = run(ROOT / 'tests/standalone-cc', '-std=c99', '-Isrc/zx', '-MM',
+                           'tests/zx-image/wire-framing.c', env=env)
         assert 'src/zx/wire.h' in dependencies
         assert 'src/zx/descriptors.h' in dependencies
         assert 'src/zx/ssa.h' in dependencies

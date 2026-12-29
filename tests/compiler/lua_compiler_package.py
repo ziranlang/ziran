@@ -5,8 +5,10 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+CC = ROOT / 'tests/standalone-cc'
 
 
 def main():
@@ -18,12 +20,21 @@ def main():
     package = json.loads(manifest.read_text())
     sources = [ROOT / 'src/compiler' / item for item in package['sources']]
     executable = build / 'lua-compiler-package-check'
-    subprocess.run([os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-g',
-                    '-Wall', '-Wextra', '-Werror', '-DZIRAN_NATIVE', '-Isrc',
-                    'tests/compiler/lua_compiler_package.c', 'src/zx/context.c',
-                    *map(str, sources),
-                    str(build / 'libzx.a'), '-lm', '-ldl', '-pthread',
-                    '-o', str(executable)], cwd=ROOT, check=True)
+    # Build the runtime with its own flags, keeping -Werror on the package and test.
+    with tempfile.TemporaryDirectory(dir=build) as directory:
+        objects = []
+        runtime = (ROOT / 'zx-runtime/portable.mk').read_text().split()
+        portable = [path for path in runtime if path.endswith('.c')]
+        package_sources = ['tests/compiler/lua_compiler_package.c', 'src/zx/context.c', *sources]
+        for files, flags in [
+            (portable, ['-std=c11', '-O2', '-DZX_PORTABLE']),
+            (package_sources, ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-DZIRAN_NATIVE']),
+        ]:
+            for path in files:
+                obj = Path(directory) / (Path(path).name + '.o')
+                subprocess.run([CC, *flags, '-Isrc', '-pthread', '-c', path, '-o', obj], cwd=ROOT, check=True)
+                objects.append(obj)
+        subprocess.run([CC, *objects, '-lm', '-ldl', '-pthread', '-o', executable], cwd=ROOT, check=True)
     subprocess.run([str(executable)], cwd=ROOT, check=True)
     env = {**os.environ, 'ZIRAN_ROOT': str(ROOT), 'BUILD_DIR': str(build)}
     compiler = build / 'ziran-compile'

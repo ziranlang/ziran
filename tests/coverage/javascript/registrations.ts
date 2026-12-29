@@ -21,6 +21,7 @@ import { globalHandlers } from "./global-handlers.ts";
 import { animations } from "./animations.ts";
 import { fonts } from "./fonts.ts";
 import { webgl, webglDrawing } from "./webgl.ts";
+import { webglExtensions } from "./webgl-extensions.ts";
 import { typedStyle } from "./typed-style.ts";
 import { browserValues } from "./browser-values.ts";
 import { geometry } from "./geometry.ts";
@@ -109,4 +110,5 @@ export function registerLibrary(probes: Probes) {
   webglDrawing(probes);
   animations(probes);
   fonts(probes);
+  webglExtensions(probes);
 }

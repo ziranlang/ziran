@@ -1172,3 +1172,21 @@ test("offline audio graphs compare rendered samples and scheduled events", () =>
     assert.equal(program.expected, undefined);
   }
 });
+
+test("WebGL extension comparisons use actual context state and compressed uploads", () => {
+  const programs = checkBrowserSelection([
+    "WEBGL_draw_buffers.drawBuffersWEBGL",
+    "WEBGL_compressed_texture_astc.COMPRESSED_RGBA_ASTC_5x4_KHR",
+    "WEBGL_compressed_texture_etc.COMPRESSED_R11_EAC",
+    "OES_vertex_array_object.bindVertexArrayOES",
+    "OVR_multiview2.framebufferTextureMultiviewOVR",
+    "OES_draw_buffers_indexed.colorMaskiOES"
+  ]);
+  for (const p of programs) {
+    assert.match(p.source, /gl\.getExtension\(/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[1].source, /value,5,4,0,new Uint8Array\(16\)/);
+  assert.match(programs[2].source, /value,4,4,0,new Uint8Array\(7\)/);
+  assert.match(programs[4].source, /getContext\('webgl2'\)/);
+});

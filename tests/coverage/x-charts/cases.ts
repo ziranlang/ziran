@@ -665,6 +665,153 @@ function stackVisibilityCases() {
 }
 
 export const cases: Probe[] = [
+  bars(
+    "BarSeries.baseline",
+    "axis-guide-log-min",
+    `xAxis={[{id:"t",data:[1,2,3]}]} yAxis={[{min:1,max:100,scaleType:"log"}]} series={[{baseline:"min",data:[2,10,80]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  bars(
+    "BarSeries.baseline",
+    "axis-guide-log-horizontal",
+    `layout="horizontal" xAxis={[{scaleType:"log"}]} yAxis={[{id:"t",scaleType:"band",data:[1,2]}]} series={[{data:[1,100]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  ...[
+    [1, 100, 4],
+    [0.1, 10, 6],
+    [2, 8, 8],
+    [1, 100000, 3]
+  ].map(([min, max, ticks]) =>
+    lines(
+      "XAxis.scaleType",
+      `axis-guide-log-${min}-${max}`,
+      `xAxis={[{id:"t",scaleType:"log",data:[${min},${max}],min:${min},max:${max},tickNumber:${ticks}}]} grid={{vertical:true}} series={[{data:[1,3]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+    )
+  ),
+  bars(
+    "YAxis.scaleType",
+    "axis-guide-log-bars",
+    `xAxis={[{id:"t",data:[1,2,3]}]} yAxis={[{min:1,max:100,scaleType:"log"}]} series={[{data:[2,10,80]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  ...(["BarChart", "LineChart"] as const).map((chart) => ({
+    id: `x-charts-axis-guide-update-${chart}`,
+    feature: `${chart}.highlightedAxis`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [row,setRow]=useState(0);return <div id="probe"><button id="change" onClick={()=>setRow(row+1)}>Next</button><${chart} ${size} xAxis={[{id:"t",scaleType:"band",data:["A","B","C"]}]} series={[{data:[2,4,3]}]} highlightedAxis={row===3?[]:[{axisId:"t",dataIndex:row}]}/></div>;}`,
+    steps: ["#change", "#change", "#change"],
+    read: drawing,
+    expected: []
+  })),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-secondary",
+    `xAxis={[{id:"left",data:[0,1,2],scaleType:"linear"},{id:"right",data:[20,40,100],scaleType:"linear",position:"top"}]} series={[{data:[1,3,1]},{data:[2,1,2],xAxisId:"right"}]} highlightedAxis={[{axisId:"right",dataIndex:1},{axisId:"left",dataIndex:0}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-default",
+    `series={[{data:[1,3,1]}]} highlightedAxis={[{axisId:"DEFAULT_X_AXIS_KEY",dataIndex:1}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-log",
+    `xAxis={[{id:"t",scaleType:"log",data:[1,10,100],min:1,max:100}]} series={[{data:[1,3,1]},{data:[2,1,2],shape:"circle"}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  lines(
+    "LineChart.axisHighlight",
+    "axis-guide-one-point",
+    `xAxis={[{id:"t",data:[1],scaleType:"point"}]} series={[{data:[4]}]} highlightedAxis={[{axisId:"t",dataIndex:0}]} axisHighlight={{x:"band"}}`
+  ),
+  ...[
+    ["band", ""],
+    ["line", `axisHighlight={{x:"line"}}`],
+    ["off", `axisHighlight={{x:"none"}}`],
+    ["reversed", `axisHighlight={{x:"band"}}`]
+  ].map(([name, option]) =>
+    bars(
+      name === "band" ? "BarChart.highlightedAxis" : "BarChart.axisHighlight",
+      `axis-guide-bars-${name}`,
+      `xAxis={[{id:"time",data:["A","B","C","D"],categoryGapRatio:0.4,reverse:${name === "reversed"}}]} series={[{data:[2,5,3,1]}]} highlightedAxis={[{axisId:"time",dataIndex:0},{axisId:"time",dataIndex:2}]} ${option}`
+    )
+  ),
+  ...["band", "line"].map((kind) =>
+    bars(
+      "BarChart.axisHighlight",
+      `axis-guide-horizontal-${kind}`,
+      `layout="horizontal" yAxis={[{id:7,data:["A","B","C"],reverse:true}]} series={[{data:[2,5,3]}]} highlightedAxis={[{axisId:7,dataIndex:2}]} axisHighlight={{y:"${kind}"}}`
+    )
+  ),
+  bars(
+    "BarChart.highlightedAxis",
+    "axis-guide-bars-invalid",
+    `xAxis={[{id:"time",data:["A","B","C"]}]} series={[{data:[3,4,1]}]} highlightedAxis={[{axisId:"other",dataIndex:1},{axisId:"time",dataIndex:30},{axisId:"time",dataIndex:2}]}`
+  ),
+  bars(
+    "BarChart.axisHighlight",
+    "axis-guide-both",
+    `xAxis={[{id:"x",data:["A","B","C"]}]} yAxis={[{id:"y",data:[0,3,6],min:0,max:6}]} series={[{data:[3,4,1]}]} highlightedAxis={[{axisId:"y",dataIndex:1},{axisId:"x",dataIndex:2}]} axisHighlight={{y:"line"}}`
+  ),
+  ...[
+    ["line", ""],
+    ["band", `axisHighlight={{x:"band"}}`],
+    ["off", `axisHighlight={{x:"none"}}`],
+    ["disabled", "disableLineItemHighlight"],
+    ["override", "disableLineItemHighlight"]
+  ].map(([name, option]) =>
+    lines(
+      name === "line"
+        ? "LineChart.highlightedAxis"
+        : name === "disabled"
+          ? "LineChart.disableLineItemHighlight"
+          : name === "override"
+            ? "LineSeries.disableHighlight"
+            : "LineChart.axisHighlight",
+      `axis-guide-lines-${name}`,
+      `xAxis={[{id:"time",scaleType:"point",data:["A","B","C"]}]} series={[{data:[3,4,2],showMark:true},{data:[1,2,3],shape:"square",${name === "override" ? "disableHighlight:false" : ""}}]} highlightedAxis={[{axisId:"time",dataIndex:1}]} ${option}`
+    )
+  ),
+  lines(
+    "LineSeries.disableHighlight",
+    "axis-guide-lines-one",
+    `xAxis={[{id:"t",scaleType:"band",data:[1,2,3]}]} series={[{data:[2,3,1],disableHighlight:true},{data:[1,2,3],shape:"diamond",color:"red"}]} highlightedAxis={[{axisId:"t",dataIndex:2}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-lines-multiple",
+    `xAxis={[{id:"t",data:[1,2,3,4],reverse:true}]} series={[{data:[2,3,1,4],curve:"linear",colorGetter:({dataIndex})=>dataIndex===3?"red":"green"}]} highlightedAxis={[{axisId:"t",dataIndex:0},{axisId:"t",dataIndex:3}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-lines-stack",
+    `xAxis={[{id:"t",data:[1,2,3]}]} series={[{stack:"a",data:[2,3,1]},{stack:"a",data:[1,2,3],shape:"circle"},{data:[1,null,2]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-lines-hidden",
+    `xAxis={[{id:"t",data:[0,1,2]}]} yAxis={[{min:0,max:5}]} hiddenItems={[{type:"line",seriesId:"a"}]} series={[{id:"a",data:[2,3,1]},{data:[1,7,3]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  lines(
+    "LineChart.axisHighlight",
+    "axis-guide-continuous",
+    `xAxis={[{id:"t",scaleType:"linear",data:[1,4,8]}]} series={[{data:[2,3,1]}]} axisHighlight={{x:"band"}} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  lines(
+    "LineChart.highlightedAxis",
+    "axis-guide-long-domain",
+    `xAxis={[{id:"t",scaleType:"linear",data:[-10,0,10,20,30,40]}]} series={[{data:[1,3,1],shape:"circle"},{data:[2,1,2],shape:"circle"}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
+  ...["start", "end"].map((mark) =>
+    lines(
+      "LineSeries.showMark",
+      `axis-guide-endpoint-${mark}`,
+      `series={[{showMark:"${mark}",data:[null,2,3,5,null]},{showMark:"${mark}",data:[null,null,null,null,null]}]}`
+    )
+  ),
+  lines(
+    "LineSeries.showMark",
+    "axis-guide-endpoint-controlled",
+    `xAxis={[{id:"t",data:[0,1,2]}]} series={[{showMark:"end",data:[2,3,1]},{showMark:"start",disableHighlight:true,data:[1,2,3]}]} highlightedAxis={[{axisId:"t",dataIndex:1}]}`
+  ),
   ...["step", "stepBefore", "stepAfter"].flatMap((curve) =>
     [true, false].map((strict) =>
       lines(

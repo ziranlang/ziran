@@ -14,5 +14,6 @@ import "./canvas-state.ts";
 import "./form-api.ts";
 import "./page-api.ts";
 import "./media-api.ts";
+import "./interaction-api.ts";
 
 export { programs };

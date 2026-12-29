@@ -1,3 +1,11 @@
+import {
+  resolvesTab,
+  interaction,
+  interactionTree,
+  interactionTag,
+  interactionID,
+  variants
+} from "../interaction.ts";
 import { editing, editingID, editingTag, editor, editors } from "../editing.ts";
 import { navigation, navigationTree, navigationID } from "../navigation.ts";
 import { accessibility, readerTree, readers, readerID } from "../accessibility.ts";
@@ -87,6 +95,16 @@ renderElement({
   useFabric: true,
   useConcurrentRoot: true
 });
+for (const name of readers) {
+  for (const variant of variants(name)) {
+    renderElement({
+      element: interactionTree(native, createElement, name, variant),
+      rootTag: interactionTag(name, variant),
+      useFabric: true,
+      useConcurrentRoot: true
+    });
+  }
+}
 const changes: any[] = [];
 for (const name of editors) {
   renderElement({
@@ -128,6 +146,13 @@ measure(
       }
       return [hits, log];
     }),
+    ...interaction((name, i) =>
+      (globalThis as any).readInteraction(
+        interactionTag(name, i),
+        interactionID(name, i),
+        resolvesTab.includes(name)
+      )
+    ),
     ...editing((name) => {
       changes.length = 0;
       (globalThis as any).sendEditing(editingTag(name), editingID(name), name);

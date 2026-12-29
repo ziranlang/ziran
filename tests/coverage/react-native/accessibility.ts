@@ -63,6 +63,10 @@ export function readerTree(R: any, create: any, name: string, alias: boolean) {
       ? Object.fromEntries(fields(name, true).map((k) => [k, (aliases as any)[k]]))
       : {})
   };
+  return controlTree(R, create, name, props);
+}
+
+export function controlTree(R: any, create: any, name: string, props: any) {
   if (name === "Image" || name === "ImageBackground") {
     props.source = { uri: "sample.png" };
   }

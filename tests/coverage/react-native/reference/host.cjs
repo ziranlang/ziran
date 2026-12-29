@@ -187,3 +187,4 @@ globalThis.readDestination = (root, id, key) => {
 globalThis.readAccess = require("./accessibility.cjs");
 
 globalThis.sendEditing = require("./editing.cjs");
+globalThis.readInteraction = require("./interaction.cjs");

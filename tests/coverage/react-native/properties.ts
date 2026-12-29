@@ -261,16 +261,19 @@ async function tried(
     for (const [property, values] of Object.entries(properties)) {
       // Scroll views decide for themselves at touch start. Claim movement to
       // exercise the callbacks that run once the view holds the responder.
+      // The cloned child must not mask testID with its own nativeID.
       const condition =
-        ["ScrollView", ...lists].includes(name) &&
-        [
-          "onResponderGrant",
-          "onResponderMove",
-          "onResponderEnd",
-          "onResponderRelease"
-        ].includes(property)
-          ? "onMoveShouldSetResponder: () => true"
-          : needs[property];
+        name === "TouchableWithoutFeedback" && property === "testID"
+          ? "children: React.createElement(View, {})"
+          : ["ScrollView", ...lists].includes(name) &&
+              [
+                "onResponderGrant",
+                "onResponderMove",
+                "onResponderEnd",
+                "onResponderRelease"
+              ].includes(property)
+            ? "onMoveShouldSetResponder: () => true"
+            : needs[property];
       const more = condition ? `, ...{ ${condition} }` : "";
       tries.push(
         `[${JSON.stringify(name)}, ${JSON.stringify(property)}, () => ({ ...{ ${base[name]} }${more} }), ` +

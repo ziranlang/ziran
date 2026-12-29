@@ -93,6 +93,7 @@ static const struct {
     {"HTMLScriptElement", "HTMLElement", "script", ""},
     {"HTMLSelectElement", "HTMLElement", "select",
      "add checkValidity reportValidity item namedItem setCustomValidity"},
+    {"HTMLSelectedContentElement", "HTMLElement", "selectedcontent", ""},
     {"HTMLSlotElement", "HTMLElement", "slot", "assign assignedElements assignedNodes"},
     {"HTMLSourceElement", "HTMLElement", "source", ""},
     {"HTMLSpanElement", "HTMLElement", "span", ""},

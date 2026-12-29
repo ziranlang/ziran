@@ -1,0 +1,36 @@
+{
+  "host": "aa6b391100b98fdec8b8c9270c5f9dcc355ba1d8b268ebb6c25c7c98603de766",
+  "runner": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+  "files": 67,
+  "image": "81752a4b0a541b323695a751f1d6b6da69527e237d12e81c1e5bbad81ff6b6b5",
+  "bytes": 16948240,
+  "baseline_image": "524108b5eba4107290ff66e6ace32dcc391d241a731d671b27427f5f0d49af95",
+  "native": {
+    "ms": 1560.7916,
+    "cpu_ms": 1559.237,
+    "rss_kib": 1072836,
+    "files": 67,
+    "bytes": 16948240,
+    "sha256": "81752a4b0a541b323695a751f1d6b6da69527e237d12e81c1e5bbad81ff6b6b5",
+    "host": "aa6b391100b98fdec8b8c9270c5f9dcc355ba1d8b268ebb6c25c7c98603de766"
+  },
+  "trial": [
+    28574.949,
+    28500.018
+  ],
+  "base": [
+    32125.636,
+    32126.613
+  ],
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. Native bootstrap then portable compiler rebuilds via runner_pairs.run using the same pinned ZX runner and warmed process and time providers. ZIRAN_HOT_CODE=0, ZIRAN_COMPILER_PROFILE=0. Pairs are [elapsed_ms, cpu_ms]. All listed runs passed input checks, the independent reader and a byte comparison against native Ziran.",
+  "runtime": "1fea6458082853179469b757589026aa7ef1f28d",
+  "change": "6d73c6a8a89119d89a63945eedf73f89ded46526",
+  "order": [
+    "native",
+    "trial",
+    "base"
+  ],
+  "excluded": "A separate profile ran after both timed rebuilds had passed. A TypeScript compiler input changed during profiling, so it is excluded.",
+  "cross_check": "17 C99 branch and loop cases spanning 1 through 129 local accumulators. Native Ziran, the original portable compiler and the revised portable compiler emitted identical images verified by the independent reader. All executions matched Clang -O2.",
+  "cross_check_image": "5a45f56adc38854f02d0b7bd61f757e0801fc61f68f888c69c76436d7ba886c9"
+}

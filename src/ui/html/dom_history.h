@@ -72,16 +72,9 @@ static ZxValue clone_value(ZxRuntime *r, ZxValue source) {
   return clone_item(r, source, zx_array(r, NULL, 0), 0, 0);
 }
 
-static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  (void)fn;
-  if (!count) {
-    dom_exception(r, "TypeError", "structuredClone requires a value");
-  }
-  ZxValue list = count > 1 && args[1].type == ZX_OBJECT ? field(r, args[1], "transfer")
-                                                        : zx_void();
+static void validate_transfers(ZxRuntime *r, ZxValue list) {
   if (list.type == ZX_VOID) {
-    return clone_value(r, args[0]);
+    return;
   }
   if (list.type != ZX_ARRAY) {
     dom_exception(r, "TypeError", "transfer list must be an array");
@@ -97,11 +90,29 @@ static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       }
     }
   }
-  /* Serialize the whole graph successfully before detaching any input. */
-  ZxValue copy = clone_value(r, args[0]);
+}
+
+static void detach_transfers(ZxValue list) {
+  if (list.type == ZX_VOID) {
+    return;
+  }
   for (size_t i = 0; i < list.heap->length; i++) {
     zx_buffer_detach(list.heap->items[i]);
   }
+}
+
+static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  if (!count) {
+    dom_exception(r, "TypeError", "structuredClone requires a value");
+  }
+  ZxValue list = count > 1 && args[1].type == ZX_OBJECT ? field(r, args[1], "transfer")
+                                                        : zx_void();
+  validate_transfers(r, list);
+  /* Serialize the whole graph successfully before detaching any input. */
+  ZxValue copy = clone_value(r, args[0]);
+  detach_transfers(list);
   return copy;
 }
 

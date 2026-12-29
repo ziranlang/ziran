@@ -26,8 +26,11 @@ export type App = keyof typeof apps;
 
 function source(app: App) {
   const info = apps[app];
-  const original = fs.readFileSync(path.join(root, info.file), "utf8");
   const css = "style" in info ? info.style : undefined;
+  // Both pages get the stylesheet from here, not through the example's import.
+  const original = fs
+    .readFileSync(path.join(root, info.file), "utf8")
+    .replace(css ? `import "./${path.basename(css)}";\n` : "", "");
   return { original, css, entry: info.entry };
 }
 
@@ -36,8 +39,8 @@ function source(app: App) {
 export function reference(app: App) {
   const { original, css, entry } = source(app);
   let body = original
-    .replace(/from "(?:\.\.\/)+modules\/react"/, 'from "react"')
-    .replace(/from "(?:\.\.\/)+modules\/mui\/material"/, 'from "@mui/material"');
+    .replace('from "ziran/react"', 'from "react"')
+    .replace('from "ziran/mui/material"', 'from "@mui/material"');
   if (app === "poll") {
     const end = body.indexOf("const render = createRoot(App);");
     assert(
@@ -49,8 +52,7 @@ export function reference(app: App) {
       .replace(
         'import { component, createRoot, useState } from "react";',
         'import { useState } from "react";\nconst component = (view) => view;'
-      )
-      .replace('import "./brew.css";', "");
+      );
   }
   assert(body.includes('from "react"') && body.includes('from "@mui/material"'));
   const result = buildSync({
@@ -80,8 +82,8 @@ export function ziran(app: App, dir: string) {
     const react = relative("modules/react");
     const material = relative("modules/mui/material");
     const body = original
-      .replace(/from "(?:(?:\.\.\/)+modules\/)?react"/, `from ${react}`)
-      .replace(/from "(?:(?:\.\.\/)+modules\/|@)mui\/material"/, `from ${material}`);
+      .replace(/from "(?:ziran\/)?react"/, `from ${react}`)
+      .replace(/from "(?:ziran\/|@)mui\/material"/, `from ${material}`);
     assert(body.includes(`from ${react}`) && body.includes(`from ${material}`));
     fs.writeFileSync(path.join(dir, "app.tsx"), body);
     input = path.join(dir, "main.tsx");
@@ -91,7 +93,7 @@ export function ziran(app: App, dir: string) {
       import { ${entry} } from "./app";
       ${css ? `import ${relative(css)};` : ""}
       const render = createRoot(${entry});
-      export default <main className="mui">{render()}</main>;`
+      export default <window title="${entry}"><main className="mui">{render()}</main></window>;`
     );
   }
   compileWeb(input, dir, process.env);

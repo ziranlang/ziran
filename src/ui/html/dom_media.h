@@ -210,6 +210,21 @@ static void track_membership(ZxRuntime *r, Node *owner, Node *child, int added) 
   }
 }
 
+static int load_wave(ZxRuntime *, Node *, const char *);
+static void start_wave(ZxRuntime *, Node *);
+static void wave_track(ZxRuntime *, Node *, int);
+static void media_seek(ZxRuntime *, Node *, double);
+static void settle_play(ZxRuntime *, Node *, const char *);
+
+static void clear_wave(ZxRuntime *r, Node *node) {
+  wave_track(r, node, 0);
+  put(r, node->media, "wave", zx_void());
+  put(r, node->media, "seekTask", zx_void());
+  put(r, node->media, "seeking", zx_boolean(0));
+  put(r, node->media, "ended", zx_boolean(0));
+  put(r, node->media, "currentSrc", zx_utf8(r, ""));
+}
+
 static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)args;
   (void)count;
@@ -227,6 +242,9 @@ static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       if (!candidates++) {
         queue_event(r, node->self, new_event(r, "Event", "loadstart"));
       }
+      if (load_wave(r, node, attribute(n, "src"))) {
+        return zx_void();
+      }
       queue_event(r, n->self, new_event(r, "Event", "error"));
     }
     put(r, node->media, "networkState", zx_number(candidates ? 3 : 0));
@@ -236,8 +254,11 @@ static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
     return zx_void();
   }
-  /* The DOM host has no audio/video decoder. Report a failed selection
-   * asynchronously, and never expose an undecoded resource as playable. */
+  if (load_wave(r, node, attribute(node, "src"))) {
+    return zx_void();
+  }
+  settle_play(r, node, "NotSupportedError");
+  put(r, node->media, "paused", zx_boolean(1));
   ZxValue error = zx_object(r, NULL, NULL, 0);
   link_parent(r, error, class_prototype(r, class_fields(r), "MediaError"));
   define_hidden(r, error, "code", zx_number(4), 0);
@@ -260,11 +281,42 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue offset = zx_number(NAN);
     return zx_call(r, create, &offset, 1);
   }
+  if (!strcmp(name, "fastSeek")) {
+    if (!count || args[0].type != ZX_NUMBER || !isfinite(args[0].number)) {
+      dom_exception(r, "TypeError", "invalid seek position");
+    }
+    if (field(r, node->media, "wave").type != ZX_VOID) {
+      media_seek(r, node, args[0].number);
+    }
+    return zx_void();
+  }
   if (!strcmp(name, "canPlayType")) {
-    return zx_utf8(r, "");
+    if (!count) {
+      dom_exception(r, "TypeError", "media type required");
+    }
+    char *type = zx_to_utf8(r, args[0]);
+    char *params = strchr(type, ';');
+    if (params) {
+      *params++ = 0;
+    }
+    const char *result = "";
+    if (!strcasecmp(type, "audio/wav") || !strcasecmp(type, "audio/x-wav") ||
+        !strcasecmp(type, "audio/wave")) {
+      if (!params) {
+        result = "maybe";
+      } else {
+        params += strspn(params, " \t");
+        if (!strcasecmp(params, "codecs=\"1\"") || !strcasecmp(params, "codecs=1")) {
+          result = "probably";
+        }
+      }
+    }
+    free(type);
+    return zx_utf8(r, result);
   }
   if (!strcmp(name, "load")) {
     pause_capture(r, node);
+    clear_wave(r, node);
     ZxValue gen = zx_number(field(r, node->media, "loadId").number + 1);
     put(r, node->media, "loadId", gen);
     /* Resource selection starts at NETWORK_NO_SOURCE. With no metadata,
@@ -356,7 +408,7 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     }
     return list;
   }
-  if (token_in("addTextTrack load canPlayType getStartDate", name)) {
+  if (token_in("addTextTrack load canPlayType fastSeek getStartDate", name)) {
     ZxValue pair[] = {node->self, zx_utf8(r, name)};
     return zx_native_closure(r, media_method, pair, 2);
   }

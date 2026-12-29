@@ -41,7 +41,7 @@ static const struct {
     {"HTMLAnchorElement", "HTMLElement", "a", "toString"},
     {"HTMLAreaElement", "HTMLElement", "area", "toString"},
     {"HTMLMediaElement", "HTMLElement", "",
-     "addTextTrack canPlayType getStartDate load play pause"},
+     "addTextTrack canPlayType fastSeek getStartDate load play pause"},
     {"HTMLAudioElement", "HTMLMediaElement", "audio", ""},
     {"HTMLVideoElement", "HTMLMediaElement", "video",
      "requestPictureInPicture requestVideoFrameCallback cancelVideoFrameCallback "

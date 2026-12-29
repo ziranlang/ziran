@@ -51,6 +51,7 @@ static void disconnect_capture(ZxRuntime *r, Node *node) {
 
 static void pause_capture(ZxRuntime *r, Node *node) {
   disconnect_capture(r, node);
+  put(r, node->media, "output", zx_void());
   put(r, node->media, "paused", zx_boolean(1));
   settle_play(r, node, "AbortError");
 }
@@ -61,6 +62,7 @@ static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
   }
   (void)read_media(r, node, "paused");
   pause_capture(r, node);
+  clear_wave(r, node);
   ZxValue media = node->media;
   int network = (int)field(r, media, "networkState").number;
   if (network == 1 || network == 2) {
@@ -237,7 +239,8 @@ static ZxValue play_capture(ZxRuntime *r, Node *node) {
   }
   push(r, promises, promise);
   if (!zx_truth(field(r, media, "paused"))) {
-    if (field(r, media, "frame").type == ZX_USERDATA) {
+    if (field(r, media, "frame").type == ZX_USERDATA ||
+        field(r, media, "wave").type != ZX_VOID) {
       settle_play(r, node, NULL);
     }
     return promise;
@@ -246,6 +249,14 @@ static ZxValue play_capture(ZxRuntime *r, Node *node) {
   queue_event(r, node->self, new_event(r, "Event", "play"));
   if (field(r, media, "readyState").number < 3) {
     queue_event(r, node->self, new_event(r, "Event", "waiting"));
+  }
+  if (field(r, media, "wave").type != ZX_VOID) {
+    start_wave(r, node);
+    return promise;
+  }
+  if (field(r, media, "networkState").number == 3 &&
+      field(r, media, "error").type == ZX_NULL && attribute(node, "src")) {
+    return promise;
   }
   ZxValue tracks = field(r, media, "videoTracks");
   for (size_t i = 0; i < tracks.heap->length; i++) {

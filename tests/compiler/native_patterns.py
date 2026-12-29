@@ -78,8 +78,13 @@ def main():
         image, host = work / 'pattern.zx', work / 'host'
         built = run(compiler, 'build', 'tests/zx-image/pattern.c', '-o', image)
         assert built.returncode == 0, built.stderr
-        built = run('cc', '-std=gnu11', '-O1', '-Isrc', 'tests/zx-image/consumer.c', 'src/zx/context.c',
-                    'src/zx/pattern_missing.c', 'build/libzx.a', '-lm', '-o', host)
+        # Link the missing-pattern provider in place of the runtime's PCRE2 implementation.
+        portable = (ROOT / 'zx-runtime/portable.mk').read_text().split()
+        sources = [path for path in portable if path.endswith('.c')
+                   and path not in ('src/zx/pattern.c', 'src/pcre2.c')]
+        built = run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-O1', '-Isrc', '-DZX_PORTABLE',
+                    'tests/zx-image/consumer.c', 'src/zx/context.c', 'src/zx/pattern_missing.c',
+                    *sources, '-lm', '-o', host)
         assert built.returncode == 0, built.stderr[-2000:]
         ran = run(host, image, 'valid')
         assert ran.returncode == 1 and MESSAGE in ran.stderr, (ran.returncode, ran.stdout, ran.stderr)

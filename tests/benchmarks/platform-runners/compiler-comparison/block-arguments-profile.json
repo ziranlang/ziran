@@ -1,0 +1,155 @@
+{
+  "total": 17039,
+  "functions": {
+    "zx_run_steps": 13166,
+    "zx_step_enter": 1214,
+    "zx_trace_run": 768,
+    "zx_i32.isra.0": 476,
+    "zx_typed_load.isra.0": 302,
+    "zx_step_any": 266,
+    "other": 239,
+    "zx_trace_plan_body.constprop.0": 164,
+    "zx_direct_closure": 122,
+    "zx_trace_batch": 41,
+    "zx_truth": 35,
+    "zx_raise_runtime": 32,
+    "zx_typed": 28,
+    "zx_memory_operation": 25,
+    "zx_typed_convert": 24,
+    "zx_boolean": 22,
+    "zx_memory_copy.part.0": 21,
+    "zx_memory_alloc": 13,
+    "zx_byte_string": 12,
+    "zx_userdata_data": 12
+  },
+  "steps": [
+    [
+      "0x318bb",
+      1040,
+      "movl $0x1,(%rax)"
+    ],
+    [
+      "0x31478",
+      451,
+      "add %r12,%rax"
+    ],
+    [
+      "0x318c6",
+      356,
+      "movsd %xmm0,0x8(%rax)"
+    ],
+    [
+      "0x31473",
+      262,
+      "movslq 0x0(%r13,%rax,4),%rax"
+    ],
+    [
+      "0x3147b",
+      230,
+      "jmp *%rax"
+    ],
+    [
+      "0x314ed",
+      229,
+      "mov 0x14(%rbx),%eax"
+    ],
+    [
+      "0x31645",
+      196,
+      "jbe 31470 <zx_run_steps+0x50>"
+    ],
+    [
+      "0x3188d",
+      176,
+      "mov 0x3130(%r14),%ecx"
+    ],
+    [
+      "0x34297",
+      175,
+      "mov %rcx,0x1d88(%r14)"
+    ],
+    [
+      "0x31529",
+      170,
+      "shl $0x4,%rax"
+    ],
+    [
+      "0x35517",
+      167,
+      "movups %xmm0,(%r8,%rdx,4)"
+    ],
+    [
+      "0x33498",
+      154,
+      "movsd %xmm0,0x8(%rax)"
+    ],
+    [
+      "0x324ab",
+      147,
+      "shl $0x4,%rax"
+    ],
+    [
+      "0x31640",
+      134,
+      "cmp $0x8c,%dx"
+    ],
+    [
+      "0x314c6",
+      120,
+      "ja 31640 <zx_run_steps+0x220>"
+    ],
+    [
+      "0x321c0",
+      113,
+      "movl $0x1,(%rax)"
+    ],
+    [
+      "0x334e1",
+      113,
+      "movl $0x1,(%rax)"
+    ],
+    [
+      "0x314df",
+      111,
+      "movzwl (%rbx),%ecx"
+    ],
+    [
+      "0x3474a",
+      109,
+      "pxor %xmm0,%xmm0"
+    ],
+    [
+      "0x314a2",
+      97,
+      "cmovne %ecx,%eax"
+    ],
+    [
+      "0x32502",
+      96,
+      "movsd %xmm0,0x8(%rdx)"
+    ],
+    [
+      "0x34748",
+      87,
+      "jp 34750 <zx_run_steps+0x3330>"
+    ],
+    [
+      "0x32104",
+      86,
+      "ucomisd 0x8(%rbp,%rax,1),%xmm0"
+    ],
+    [
+      "0x3149a",
+      81,
+      "ucomisd 0x18(%rbx),%xmm0"
+    ]
+  ],
+  "runtime": "ce620db84f457bd932459c9add4443752a66f974",
+  "method": "Linux x86-64 CPU 20. Separate diagnostic run of the 67-source bootstrap using compiler-speed-analysis/sample-hotspots.c with argv[0] filter compiler.zx, ITIMER_PROF requested interval 1 ms. Hot code and guest profiling disabled. The native compiler and the portable compiler built the same inputs with unchanged input_digests. Both results matched, and the independent reader accepted the output. The input revision changed between the original bootstrap and this diagnostic. No benchmark timing is inferred. The symbol build and stripped runner had identical .text. Steps are the 24 most sampled PCs in zx_run_steps, with image-relative address, samples and disassembly. A PC does not identify the precise instruction causing a stall.",
+  "hashes": {
+    "direct": "65e06b8503ada9c939a0b0d34925629daca0be68374a39af1b1016ee91f8f261",
+    "full/compiler.zx": "c4ba7aea965e19296774cc622d835172a8738027e076a8efb71cfe219b90247b",
+    "profiled.zx": "d8b2f0748a7baecbffe36c0085ec2485e45b8bbcf5ae9c23797605219c6fcfa6",
+    "reference.zx": "d8b2f0748a7baecbffe36c0085ec2485e45b8bbcf5ae9c23797605219c6fcfa6"
+  }
+}

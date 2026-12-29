@@ -850,8 +850,31 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     return 0;
   }
   int even = even_edge(b, 0) && even_edge(b, 2);
+  /* A horizontal gradient has the same color at every height. Repeat and
+   * round leave no gaps. Between the corners, solid side edges also repeat. */
+  uint32_t *across = NULL;
+  if (h > 1 && has_gradient && !gradient.gradient->kind && gradient.axis_y == 0 &&
+      (bgpaint->repeat[1] == 0 || bgpaint->repeat[1] == 2)) {
+    /* Keep the composited background in the last output row. Its final pass
+     * consumes each color before overwriting it with the finished pixel. */
+    across = pixels + (size_t)(h - 1) * stride;
+    css_background_row(bgpaint, &gradient, x + .5, y + .5, w, across);
+    for (unsigned col = 0; col < w; col++) {
+      across[col] = over(across[col], background);
+    }
+  }
+  int repeat_row = across && !shadows.count && even_edge(b, 1) && even_edge(b, 3);
+  const uint32_t *straight = NULL;
   for (unsigned row = 0; row < h; row++) {
     double top = (double)y + row, bottom = r->h - top - 1;
+    if (repeat_row && top >= margin && bottom >= margin) {
+      uint32_t *line = pixels + row * stride;
+      if (straight) {
+        memcpy(line, straight, w * sizeof *line);
+        continue;
+      }
+      straight = line;
+    }
     unsigned begin = 0, end = 0;
     if (top >= inset[0] && bottom >= inset[2]) {
       float left = inset[3], right = inset[1];
@@ -873,12 +896,14 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     if ((has_gradient && !vertical) || shadows.count) {
       inset_row(&shadows, y + row + .5f);
       uint32_t *line = pixels + row * stride;
-      if (has_gradient) {
+      if (has_gradient && !across) {
         css_background_row(bgpaint, &gradient, x + .5, y + row + .5, w, line);
       }
       uint32_t image = 0, blended = background;
       for (unsigned col = 0; col < w; col++) {
-        if (has_gradient && (!col || line[col] != image)) {
+        if (across) {
+          blended = across[col];
+        } else if (has_gradient && (!col || line[col] != image)) {
           image = line[col];
           blended = over(image, background);
         }

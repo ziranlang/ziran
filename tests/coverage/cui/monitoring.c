@@ -1,4 +1,6 @@
 #include "scenes.h"
+#include <stdlib.h>
+#include <time.h>
 
 static void requests(cui_ctx *ui) {
   cui_net_request req = {"index.html",           "GET", 200, "html", 65536, 20,
@@ -158,10 +160,162 @@ static void indicators(cui_ctx *ui) {
        "CUI_TASK_FAILED CUI_TASK_SKIPPED");
 }
 
+static void history(cui_ctx *ui);
+static void bars(cui_ctx *ui);
+
 void monitoring(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
   requests(engine.ui);
   indicators(engine.ui);
+  history(engine.ui);
+  bars(engine.ui);
   zx_cui_engine_close(&engine);
+}
+
+static void history(cui_ctx *ui) {
+  float days[] = {1, .2f, 1, .98f, -1, .8f}, normal[] = {1, 1, 1, 1, 1, 1};
+  cui_uptime_service service = {"API", days, 6};
+#define SERVICE(field, value)                                                          \
+  SHOW(cui_uptime_service.field, cui_uptime_service row = service;                     \
+       if (alt) row.field = value; cui_uptime(ui, "service", &row, 1))
+  SERVICE(name, "Website");
+  SERVICE(days, normal);
+  SERVICE(day_count, 3);
+  SHOW(cui_uptime_opts.width,
+       cui_uptime(ui, "service", &service, 1, .width = alt ? CUI_PX(415) : CUI_FILL));
+  for (int pass = 0; pass < 3; pass++) {
+    for (int f = 0; f < 50; f++) {
+      cui_input_mouse_move(ui, 40, 40);
+      begin(1800 + pass);
+      cui_date day = {2024, 3, pass == 1 ? 10 : 21};
+      cui_uptime_result r = cui_uptime(ui, "service", &service, 1, .last_day = day);
+      finish();
+      if (f >= 2) {
+        assert(r.service == 0 && r.day == 2);
+      }
+    }
+    check(pass, "cui_uptime_opts.last_day");
+  }
+  puts("uptime-hover cui_uptime_service cui_uptime_opts cui_uptime cui_uptime_ex "
+       "cui_uptime_result cui_uptime_result.service cui_uptime_result.day");
+  float a[] = {1, 3, 6, 4, 2, 1}, b[] = {4, 2, 1, 3, 2, 1};
+  cui_histogram_series series[] = {{"Visits", a, CUI_TONE_SUCCESS},
+                                   {"Orders", b, CUI_TONE_DANGER}};
+  cui_input_mouse_move(ui, -1, -1);
+  const double start = 1704067200;
+#define SERIES(field, v)                                                               \
+  SHOW(cui_histogram_series.field,                                                     \
+       cui_histogram_series rows[] = {series[0], series[1]};                           \
+       if (alt) rows[0].field = v;                                                     \
+       cui_time_histogram(ui, "traffic", start, 600, 6, rows, 2, NULL, NULL))
+  SERIES(name, "Views");
+  SERIES(counts, b);
+  SERIES(tone, CUI_TONE_DANGER);
+#define HIST(field, v)                                                                 \
+  SHOW(cui_time_histogram_opts.field, cui_time_histogram_opts o = {0};                 \
+       if (alt) o.field = v;                                                           \
+       cui_time_histogram_ex(ui, "traffic", start, 600, 6, series, 2, NULL, NULL, &o))
+  HIST(width, CUI_PX(440));
+  HIST(height, 230);
+  char *zone = getenv("TZ");
+  char *saved = zone ? strdup(zone) : NULL;
+  assert(setenv("TZ", "EST5", 1) == 0);
+  tzset();
+  HIST(utc, true);
+  if (saved) {
+    assert(setenv("TZ", saved, 1) == 0);
+    free(saved);
+  } else {
+    assert(unsetenv("TZ") == 0);
+  }
+  tzset();
+  double lo = 0, hi = 0;
+  for (int f = 0; f < 7; f++) {
+    cui_input_mouse_move(ui, f < 3 ? 210 : 510, 70);
+    if (f == 2 || f >= 4) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 2 || f == 5);
+    }
+    begin(1850);
+    cui_time_histogram_result r =
+        cui_time_histogram(ui, "range", start, 600, 6, series, 2, &lo, &hi);
+    finish();
+    if (f == 1) {
+      assert(r.hovered == 1);
+    }
+    if (f == 4) {
+      assert(r.hovered == 3);
+    }
+    assert(r.selection_changed == (f == 3 || f == 6));
+    if (f >= 3 && f < 6) {
+      assert(lo == start + 600 && hi == start + 2400);
+    } else {
+      assert(lo == 0 && hi == 0);
+    }
+  }
+  puts("time-range cui_histogram_series cui_time_histogram cui_time_histogram_ex "
+       "cui_time_histogram_opts cui_time_histogram_result "
+       "cui_time_histogram_result.selection_changed cui_time_histogram_result.hovered");
+}
+
+static void bars(cui_ctx *ui) {
+  cui_input_mouse_move(ui, -1, -1);
+#define STATUS(field, v)                                                               \
+  SHOW(                                                                                \
+      cui_status_item_opts.field, cui_status_item_opts o = {0}; if (alt) o.field = v;  \
+      cui_status_bar(ui, "bar") {                                                      \
+        cui_status_bar_item(ui, "Ready", .field = o.field);                            \
+      })
+  STATUS(icon, CUI_ICON_X);
+  SHOW(
+      cui_status_item_opts.tone, cui_status_bar(ui, "bar") {
+        cui_status_bar_text(ui, "Warning", .icon = CUI_ICON_X,
+                            .tone = alt ? CUI_TONE_DANGER : CUI_TONE_SUCCESS);
+      });
+  STATUS(disabled, true);
+#define PROGRESS(field, v)                                                             \
+  SHOW(                                                                                \
+      cui_status_progress_opts.field, cui_status_progress_opts o = {0};                \
+      if (alt) o.field = v; cui_status_bar(ui, "bar") {                                \
+        cui_status_bar_progress(ui, .4f, .field = o.field);                            \
+      })
+  PROGRESS(label, "Build");
+  PROGRESS(width, 230);
+  PROGRESS(indeterminate, true);
+  SHOW(
+      cui_status_bar_opts.no_border,
+      cui_status_bar(ui, "bar", .no_border = alt) { cui_status_bar_text(ui, "OK"); });
+  SHOW(
+      cui_status_bar_spacer, cui_status_bar(ui, "bar") {
+        cui_status_bar_text(ui, "Ready");
+        if (alt) {
+          cui_status_bar_spacer(ui);
+        }
+        cui_status_bar_text(ui, "Done");
+      });
+  for (int pass = 0; pass < 3; pass++) {
+    for (int f = 0; f < 55; f++) {
+      cui_input_mouse_move(ui, 24, 12);
+      begin(1900 + pass);
+      cui_status_bar(ui, "bar") {
+        cui_status_bar_item(
+            ui, "Ready", .tooltip = pass == 1 ? "Build details" : "More information");
+      }
+      finish();
+    }
+    check(pass, "cui_status_item_opts.tooltip");
+  }
+  puts("status-strip cui_status_item_opts cui_status_bar_opts cui_status_progress_opts "
+       "cui_status_bar cui_status_bar_begin cui_status_bar_end cui_status_bar_item "
+       "cui_status_bar_item_ex cui_status_bar_text cui_status_bar_text_ex "
+       "cui_status_bar_progress cui_status_bar_progress_ex");
+#define REASON(field, v)                                                               \
+  SHOW(                                                                                \
+      cui_reasoning_opts.field, cui_reasoning_opts o = {0}; if (alt) o.field = v;      \
+      cui_reasoning(ui, "steps", .field = o.field) { cui_text(ui, "First step"); })
+  REASON(title, "Review");
+  REASON(seconds, 12);
+  REASON(thinking, true);
+  puts("reasoning-panel cui_reasoning cui_reasoning_begin cui_reasoning_end "
+       "cui_reasoning_opts");
 }

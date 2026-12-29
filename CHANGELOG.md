@@ -1,5 +1,15 @@
 # Changelog
 ## [Unreleased]
+
+## [0.12.0] - 2026-12-28
+### Highlights
+
+- Rebuild older `.zx` images, then open them with ZX Runner on Linux, Windows, Android or the web.
+- Build Kotlin and Compose apps, use more Android classes from Java, and access more of the Python and C99 standard libraries.
+- Package Windows apps with `zx2exe` and use Android widgets, alarms, Bluetooth, camera and health data.
+- Edit spreadsheets with charts and pivot tables. Web and React apps gain more consistent layout, gestures and accessibility.
+
+### All changes
 - Compile single-file Go programs and compare examples for all 166 Go grammar rules with Go 1.27.4 on three executors.
 - Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
@@ -45,10 +55,3 @@
 - Native builds reuse headers, C tokens, package imports and verified links. Arithmetic and repeated calls run faster.
 - Check jq filters against jq 1.7 and compare language, UI, platform, time and file format APIs with reference results.
 - Explore updated guides, ZX byte maps and benchmarks for Shovey, Jungle Academy and native and self-hosted compilers.
-
-## [0.11.0] - 2026-12-13
-- Compile an experimental subset of Java directly to ZX. Try [Petal Catch](https://ziran-lang.org/docs/libgdx) with the shared math and libGDX bindings. Running the game requires no JVM.
-- Use Java array initializers, enhanced loops, switch expressions, numeric casts, text blocks and simple generic classes. The [Java guide](https://ziran-lang.org/docs/java) explains the supported forms of overloading, boxing, lambdas and class checks.
-- Translate a saved ZX image into C with the standalone `zx2c` tool. Java, TypeScript, JavaScript, Lua and C programs share the ZX execution model.
-- Explore separate [Java](https://ziran-lang.org/coverage/java) and [libGDX](https://ziran-lang.org/coverage/libgdx) reports. The [coverage page](https://ziran-lang.org/coverage) links to individual failures, identifies overlapping TypeScript checks and shows SDK and platform results.
-- See multiple TypeScript errors in one run, including uninitialized fields, implicit parameter types and reads before assignment. Material controls expose consistent accessible names, and CSS scale factors accept percentages and reject lengths.

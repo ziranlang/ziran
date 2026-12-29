@@ -1,11 +1,11 @@
 # Changelog
 ## [Unreleased]
+- Drain Python FIFO queues faster and validate timeouts and nonblocking arguments before changing queue contents.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
 - Support legacy layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
 - Use Go slice views, map lookups and updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 288 functions across 13 standard packages.
 ## [0.12.0] - 2026-12-28
 ### Highlights
-
 - Rebuild older `.zx` images, then open them with ZX Runner on Linux, Windows, Android or the web.
 - Build Kotlin and Compose apps, use more Android classes from Java, and access more of the Python and C99 standard libraries.
 - Package Windows apps with `zx2exe` and use Android widgets, alarms, Bluetooth, camera and health data.

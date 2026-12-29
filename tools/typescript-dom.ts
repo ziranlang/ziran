@@ -97,6 +97,8 @@ for (const map of [
   "TextTrackListEventMap",
   "RemotePlaybackEventMap",
   "MediaDevicesEventMap",
+  "MediaKeySessionEventMap",
+  "PictureInPictureWindowEventMap",
   "FileReaderEventMap",
   "FontFaceSetEventMap",
   "XMLHttpRequestEventTargetEventMap",
@@ -149,6 +151,7 @@ for (const name of [
   "PopStateEvent",
   "CommandEvent",
   "TrackEvent",
+  "PictureInPictureEvent",
   "PageSwapEvent",
   "PageRevealEvent",
   "PromiseRejectionEvent",
@@ -174,6 +177,7 @@ for (const name of [
   "AudioBufferSourceOptions",
   "AudioDataInit",
   "MediaStreamAudioSourceOptions",
+  "MediaKeySystemConfiguration",
   "EncodedAudioChunkInit",
   "EncodedVideoChunkInit",
   "VideoFrameBufferInit",
@@ -218,6 +222,8 @@ for (const name of [
   "CustomElementRegistry",
   "CustomElementConstructor",
   "TimeRanges",
+  "MediaKeySystemAccess",
+  "MediaKeys",
   "ViewTransition",
   "FontFace",
   "URL",
@@ -251,7 +257,7 @@ function mediaMember(member: ts.TypeElement) {
     : member.getText();
 }
 
-for (const name of ["StyleSheetList", "TextTrackCueList"]) {
+for (const name of ["StyleSheetList", "TextTrackCueList", "MediaKeyStatusMap"]) {
   record(name, listMembers(name).map(mediaMember));
 }
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
@@ -264,7 +270,9 @@ for (const name of [
   "MediaStream",
   "MediaStreamTrack",
   "CanvasCaptureMediaStreamTrack",
-  "MediaRecorder"
+  "MediaRecorder",
+  "MediaKeySession",
+  "PictureInPictureWindow"
 ]) {
   const base = name === "CanvasCaptureMediaStreamTrack" ? "MediaStreamTrack" : name;
   const members = [...new Set([base, name])].flatMap((owner) =>

@@ -40,7 +40,35 @@ async def accumulate():
         print('final total', total)
 
 
+async def finish_later(label):
+    try:
+        yield label
+    finally:
+        await asyncio.sleep(0)
+        value = yield 'cleaning'
+        await asyncio.sleep(0)
+        print('finished', label, value)
+
+
+async def check_finalizers():
+    left = finish_later('left')
+    right = finish_later('right')
+    print(await left.asend(None), await right.asend(None))
+    first = KeyError('pending')
+    print(await left.athrow(first), await right.athrow(IndexError('other')))
+    try:
+        await right.athrow(ValueError('replace'))
+    except ValueError as error:
+        print(str(error))
+    try:
+        await left.asend(7)
+    except KeyError as error:
+        print('original', error is first)
+    print(await left.aclose(), await right.aclose())
+
+
 async def main():
+    await check_finalizers()
     # Several requests may coexist. Only the one being awaited owns the frame.
     pending = accumulate()
     first = pending.asend(2)

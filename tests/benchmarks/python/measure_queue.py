@@ -13,7 +13,9 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUNNER = ROOT / 'build/ziran-run'
+GENERATORS = ('sync_generator', 'async_generator', 'async_stream')
 ADAPTERS = {
+    'sync_generator': ROOT / 'src/compiler/frontends/python/intrinsics.h',
     'async_generator': ROOT / 'modules/python/awaiting.c',
     'async_stream': ROOT / 'modules/python/awaiting.c',
     'queue_fifo': ROOT / 'modules/python-collections/queue.c',
@@ -30,17 +32,19 @@ def measure(case='queue_fifo'):
     with tempfile.TemporaryDirectory() as scratch:
         image = Path(scratch) / (case + '.zx')
         inputs = (source, ADAPTERS[case], RUNNER)
-        if case in ('async_generator', 'async_stream'):
+        if case in GENERATORS:
             inputs += (ROOT / 'src/compiler/frontends/python/parser.c',
+                       ROOT / 'src/compiler/frontends/typescript/parse_generator.h')
+        if case in ('async_generator', 'async_stream'):
+            inputs += (ROOT / 'src/compiler/frontends/python/intrinsics.h',
                        ROOT / 'src/compiler/frontends/python/module_support.h',
-                       ROOT / 'src/compiler/frontends/typescript/parse_generator.h',
                        ROOT / 'modules/python/py_coroutine.h')
         hashes = {file.name: digest(file) for file in inputs}
         subprocess.run([ROOT / 'ziran', 'source', source, '-o', image], cwd=ROOT,
                        stdout=subprocess.DEVNULL, check=True, timeout=120)
         commands = {'CPython': [sys.executable, '-I', source], 'ZX': [RUNNER, image]}
         modes = ['']
-        if case in ('async_generator', 'async_stream'):
+        if case in GENERATORS:
             modes = ['1024', '16384']
         elif case == 'deque_repeat':
             modes = [f'{op} {n}' for n in (16384, 65536) for op in ('deque', 'list')]

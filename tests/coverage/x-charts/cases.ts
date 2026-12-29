@@ -219,7 +219,83 @@ const chartProbes = [
   ["Radar", radars, `radar={{ metrics: ["A","B","C"] }} ${one}`]
 ] as const;
 
+const allCharts = [...chartProbes, ["Bar", bars, one]] as const;
+
 export const cases: Probe[] = [
+  ...allCharts.flatMap(([name, probe, data]) => [
+    probe(
+      `${name}Chart.localeText`,
+      `${name}-custom-loading`,
+      `loading localeText={{loading:"Preparing chart"}} ${data}`
+    ),
+    probe(
+      `${name}Chart.localeText`,
+      `${name}-custom-empty`,
+      `localeText={{noData:"No observations"}} ${name === "Radar" ? 'radar={{metrics:["A","B"]}}' : ""} series={[]}`
+    ),
+    ...(["Scatter", "Radar", "Pie"].includes(name)
+      ? [probe(`${name}Chart.loading`, `${name}-loading`, `loading ${data}`)]
+      : [])
+  ]),
+  pies(
+    "PieSeries.arcLabelMinAngle",
+    "pie-angle-filter",
+    `series={[{arcLabel:"value", arcLabelMinAngle:90,data:[{value:1},{value:2},{value:5}]}]}`
+  ),
+  pies(
+    "PieSeries.cy",
+    "pie-center-y",
+    `series={[{cy:"40%",outerRadius:80,data:[{value:1},{value:2}]}]}`,
+    {
+      read: (node) =>
+        node.querySelector(".MuiPieChart-series")!.getAttribute("transform")!
+    }
+  ),
+  pies(
+    "PieChart.series",
+    "pie-two-rings",
+    `series={[{innerRadius:30,outerRadius:70,data:[{value:1},{value:3}]},{innerRadius:80,outerRadius:110,data:[{value:2},{value:1}]}]}`
+  ),
+  pies(
+    "PieSeries.type",
+    "pie-type",
+    `series={[{type:"pie",data:[{value:2},{value:3}]}]}`
+  ),
+  lines(
+    "LineSeries.dataKey",
+    "line-key-gap",
+    `dataset={[{v:1},{v:null},{v:4}]} series={[{dataKey:"v"}]}`
+  ),
+  lines(
+    "LineSeries.label",
+    "line-legend-function",
+    `series={[{label:(place)=>"Line "+place,data:[4,5]}]}`,
+    { read: legend }
+  ),
+  lines(
+    "LineSeries.id",
+    "line-series-id",
+    `series={[{id:"sales",label:"Sales",data:[4,5]}]}`,
+    { read: legend }
+  ),
+  scatters(
+    "ScatterSeries.type",
+    "scatter-type",
+    `series={[{type:"scatter",data:[{x:2,y:3},{x:5,y:7}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.id",
+    "scatter-id",
+    `series={[{id:"visits",label:"Visits",data:[{x:2,y:3}]}]}`,
+    { read: legend }
+  ),
+  scatters(
+    "ScatterSeries.label",
+    "scatter-legend-function",
+    `series={[{label:(place)=>"Dots "+place,data:[{x:2,y:3}]}]}`,
+    { read: legend }
+  ),
+
   ...chartProbes.flatMap(([name, probe, data]) => [
     probe(`${name}Chart.desc`, `${name}-description`, `desc="Monthly totals" ${data}`, {
       read: (node) => {
@@ -284,7 +360,7 @@ export const cases: Probe[] = [
     `series={[${Array.from({ length: 33 }, (_, i) => `{data:[${((i * 5) % 7) + 1}],stack:"a",stackOrder:"ascending"}`).join(",")}]}`
   ),
 
-  ...([...chartProbes, ["Bar", bars, one]] as const).map(([name, probe, data]) => {
+  ...allCharts.map(([name, probe, data]) => {
     const test = probe(`${name}Chart.children`, `${name}-children`, data, {
       read: (node) =>
         [...node.querySelectorAll(".MuiChartsSvgLayer-root > .annotation")]

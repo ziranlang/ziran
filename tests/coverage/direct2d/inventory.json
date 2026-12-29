@@ -92,6 +92,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/renderer-wine.txt",
       "sha256": "e2ee77b82f0ceda254588d243347089ecc66c7fde7c4cc67edcd5f5c8acf3c32",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D analysis (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/analysis-wine.txt",
+      "sha256": "73b8f26972c14fe72f057fe40191ce276e718402b623618fea57b6a65e08d99a",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

@@ -1,0 +1,16 @@
+IDWriteFactory_CreateTextAnalyzer 0 1
+IDWriteTextAnalysisSource_GetTextAtPosition 2 32
+IDWriteTextAnalysisSource_GetTextBeforePosition 4 1489
+IDWriteTextAnalysisSource_GetLocaleName 7 97
+IDWriteTextAnalysisSource_GetNumberSubstitution 2 1
+IDWriteTextAnalysisSource_GetParagraphReadingDirection 0
+IDWriteTextAnalysisSink_SetScriptAnalysis 0/2/1/0 2/3/0/0 5/1/1/0 7/2/1/0
+IDWriteTextAnalyzer_AnalyzeScript 00000000 4
+IDWriteTextAnalysisSink_SetBidiLevel 0/2/0/0 2/2/0/1 4/2/0/0 7/2/0/0
+IDWriteTextAnalyzer_AnalyzeBidi 00000000 4
+IDWriteTextAnalysisSink_SetLineBreakpoints 2200 2110 1200 2200 2110 1200 2310 3200 2100 0300
+IDWriteTextAnalyzer_AnalyzeLineBreakpoints 00000000 10
+IDWriteTextAnalysisSink_SetNumberSubstitution 7/2/1
+IDWriteTextAnalyzer_GetGlyphs 3 0/2/1/2 1/1/1/4 2/2/1/2
+IDWriteTextAnalyzer_GetGlyphPlacements 00000000 17.25 17.25 17.25 0.00
+IDWriteTextAnalyzer_GetGdiCompatibleGlyphPlacements 00000000 17.00 17.00 17.00 0.00

@@ -44,6 +44,7 @@ import { browserProbes } from "./browser.ts";
 import { svgGeometry } from "./svg-geometry.ts";
 import { speechEvents } from "./speech-events.ts";
 import { mediaSource } from "./media-source.ts";
+import { wasmModules } from "./wasm-modules.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -125,4 +126,5 @@ export function registerLibrary(probes: Probes) {
   svgGeometry(browser);
   speechEvents(browser);
   mediaSource(browser);
+  wasmModules(browser);
 }

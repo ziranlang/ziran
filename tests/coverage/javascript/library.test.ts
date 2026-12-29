@@ -1294,3 +1294,18 @@ test("MediaSource comparisons open a buffer and release its object URL", () => {
   assert.match(programs[2].source, /b\.appendBuffer\(.*await done/);
   assert.match(programs[3].source, /b\.remove\(1,2\).*await done/);
 });
+
+test("WebAssembly compiles and runs the imported function from bytes and streams", () => {
+  const programs = checkBrowserSelection([
+    "WebAssembly.compile",
+    "WebAssembly.instantiate",
+    "WebAssembly.compileStreaming",
+    "WebAssembly.instantiateStreaming"
+  ]);
+  for (const [index, p] of programs.entries()) {
+    assert.match(p.source, /0,97,115,109,1,0,0,0/);
+    assert.match(p.source, /step\(41\),step\(-3\)/);
+    assert.equal(p.source.includes("application/wasm"), index >= 2);
+    assert.equal(p.expected, undefined);
+  }
+});

@@ -483,3 +483,22 @@ locale rules remain outside this reader's page inputs.
 before and 0.2805 ms after across six alternating pairs. `--optional-usage`
 starts all 512 groups disabled and applies View and Zoom to the indexed
 groups. The same 262,144 pixels passed at a median of 0.791 ms.
+
+[PDF 1.7, pp. 385–386](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=385)
+applies the initial OFF list before viewer adjustments. Two controls hold
+ViewState ON fixed and toggle only the View rule. The band appears only
+with that rule. The six Ghostscript 10.05.1 comparisons above differ in
+3,200 of 57,600 pixels because its screen output retains the initial OFF.
+
+Ten pages combine annotation and appearance form visibility for direct and
+named normal appearances. Each object can independently hide the mark.
+The form references either a group or an AllOn membership dictionary.
+The reader matched 96,000 of 96,000 analytical pixels, correcting 12,800
+pixels across four pages. Ghostscript matched 89,600 pixels, painting two
+hidden annotations. Poppler 25.03.0 matched 83,200 pixels, painting four
+hidden forms. Each reference's full raster is checked separately.
+
+Against `9433686`, six alternating pairs gave median read times of 0.319
+and 0.292 ms for `--optional-dense`, and 0.430 and 0.4235 ms for
+`--optional-usage` before and after the appearance change. Both verified
+all 262,144 pixels per read.

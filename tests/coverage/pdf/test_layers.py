@@ -80,6 +80,30 @@ def configuration_cases(document):
                                  for v in ('1', '1.01')], '000 100'
 
 
+def appearance_cases(document):
+    # Independent gates on the annotation and the selected normal form.
+    catalog = f'/OCProperties << /OCGs [{ALL}] /D << /BaseState /ON /OFF [9 0 R] >> >>'
+    for named in (False, True):
+        normal = '/AS /Shown /AP << /N << /Shown 12 0 R >> >>' if named else '/AP << /N 12 0 R >>'
+        for parent, layer, member, pattern in [(8, 8, 8, '100'), (8, 9, 8, '000'), (9, 8, 8, '000'),
+                                               (8, 13, 8, '100'), (8, 13, 9, '000')]:
+            note = (f'<< /Type /Annot /Subtype /Square /Rect [0 0 40 80] /F 4 '
+                    f'/OC {parent} 0 R {normal} >>').encode()
+            form = stream(f'/Type /XObject /Subtype /Form /BBox [0 0 40 80] /OC {layer} 0 R',
+                          '0 0 40 80 re f')
+            md = f'<< /Type /OCMD /P /AllOn /OCGs [10 0 R {member} 0 R] >>'.encode()
+            pdf = document('', attributes='/Annots [11 0 R]', catalog=catalog,
+                           extra=[*GROUPS, note, form, md])
+            yield pdf, pattern, parent == 8, layer == 8 or (layer == 13 and member == 8)
+
+
+def ghostscript(pdf):
+    ppm = subprocess.check_output(['gs', '-q', '-dBATCH', '-dNOPAUSE', '-sDEVICE=ppmraw',
+                                   '-dLastPage=1', '-dPrinted=false', '-sOutputFile=-', '-'],
+                                  input=pdf, timeout=10)
+    return ppm.split(b'\n255\n', 1)[1]
+
+
 def compare_layers(document, read, check, reference=None):
     def bands(pdf):
         paint = read(pdf)[4]
@@ -113,7 +137,13 @@ def compare_layers(document, read, check, reference=None):
                                            for g in ('8 0 R', '9 0 R')], '101 100')
     for kind in ('Form', 'Image', 'ImageMask'):
         key = 'XObjectFormType1' if kind == 'Form' else 'XObject' + kind
-        compare(key+'/OC', [objects(document, g, kind) for g in ('8 0 R', '9 0 R')], '100 000')
+        pages = [objects(document, g, kind) for g in ('8 0 R', '9 0 R')]
+        patterns = ['100', '000']
+        if kind == 'Form' and not reference:
+            for pdf, pattern, _, _ in appearance_cases(document):
+                pages.append(pdf)
+                patterns.append(pattern)
+        compare(key+'/OC', pages, ' '.join(patterns))
     compare('OptContentMembership/OCGs', [membership(document, '/OCGs '+g) for g in ('9 0 R', '[8 0 R 9 0 R]')], '001 101')
     compare('OptContentMembership/P', [membership(document, '/OCGs [8 0 R 9 0 R] /P /'+mode)
                                         for mode in ('AllOn', 'AnyOn', 'AllOff', 'AnyOff')], '001 101 001 101')
@@ -158,16 +188,31 @@ def verify(probe):
             # Ghostscript consults ViewState even without AS. Compare only
             # explicit View rules targeting all groups for these paired cases.
             if key in ('OptContentGroup/Usage', 'OptContentUsage/View', 'OptContentView/ViewState'):
-                ppm = subprocess.check_output(['gs', '-q', '-dBATCH', '-dNOPAUSE', '-sDEVICE=ppmraw',
-                                               '-dLastPage=1', '-dPrinted=false', '-sOutputFile=-', '-'],
-                                              input=pdf, timeout=10)
-                # Ghostscript keeps an explicit OFF despite ViewState ON.
-                other = ppm.split(b'\n255\n', 1)[1]
+                # PDF 1.7 pp. 382, 385-386: viewer AS adjustments follow
+                # the initial OFF list. Ghostscript retains that OFF here.
+                other = ghostscript(pdf)
                 if key == 'OptContentView/ViewState' and pattern == '111':
                     assert other == (b'\xff'*120 + b'\0'*240)*80
                 else:
                     assert other == expected, (key, pattern)
             count += 1
+    # Hold Usage fixed while toggling only the automatic adjustment.
+    # An initial OFF is reversed by ViewState ON only with a View rule.
+    for rules, shown in [('', False), ('/AS ['+rule()+']', True)]:
+        pdf = configured(document, '/BaseState /ON /OFF [8 0 R] '+rules,
+                         '/Usage << /View << /ViewState /ON >> >>')
+        expected = (b'\0' if shown else b'\xff')*120 + b'\0'*240
+        assert render(probe, pdf, 120, 80) == expected*80
+    painted = (b'\0'*120 + b'\xff'*240)*80
+    blank = b'\xff'*28800
+    for index, (pdf, pattern, parent_on, form_on) in enumerate(appearance_cases(document)):
+        expected = painted if pattern == '100' else blank
+        assert render(probe, pdf, 120, 80) == expected, ('appearance', index)
+        # Ghostscript observes the form gate, Splash the parent gate.
+        # The viewer must honor both, including after selecting a named state.
+        assert ghostscript(pdf) == (painted if form_on else blank), ('Ghostscript', index)
+        assert splash(pdf) == (painted if parent_on else blank), ('Splash', index)
+    print('10 appearance pages, 96000 analytical pixels')
     # Reuse the same file across scales, including both boundaries.
     pdf = configured(document, '/AS ['+rule('Zoom')+']', '/Usage << /Zoom << /min 1 /max 2 >> >>')
     for edge, visible in [(60, False), (120, True), (180, True), (240, False)]:

@@ -328,3 +328,20 @@ offset rounded mask on the transform group of each of the 16 scaled corner
 scenes. It intersects the independent hit regions and takes the lesser of the
 two reference coverages at each pixel. All 16 passed. The separate Mesa
 llvmpipe comparison passed the raster suite's tolerance across 1,556 frames.
+
+## Bounding the curved edge on each row
+
+A second pass bounds the antialiasing band with two concentric arcs. It skips
+transparent corners and extends solid runs up to the inner arc. Five alternating
+runs against the straight-span implementation above used the same private
+Xvfb command with `taskset -c 7` before `python3` to keep both binaries on one
+logical CPU. Compare medians within this run, since CPU speeds varied between runs.
+
+| Scenes | User before (ms) | User after (ms) | Raster before (ms) | Raster after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 324 controls | 674.147 | 661.605 | 20.403 | 17.183 |
+| 48 distinct and elliptical corners | 151.698 | 134.982 | 18.798 | 5.520 |
+
+All 372 scenes and 19 untimed overlapping masks passed, including three extra
+ellipse cases with horizontal and vertical radii of 59×3, 4×39 and 58×39 CSS
+pixels at double scale. The 1,556-frame Mesa comparison also passed.

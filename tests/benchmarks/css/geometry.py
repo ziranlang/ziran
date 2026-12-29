@@ -241,6 +241,12 @@ errors = [(css, want, row) for (css, want), row in zip(cases, rows)
           if tuple(map(int, row.split())) != (*want, 0)]
 print(len(cases), 'scene bounds and', len(rows)*320*240, 'pixels and hit tests,', len(errors), 'mismatches', errors[:3])
 overlaps = [(css, want) for css, want in cases[controls:] if 'transform:scale(' in css]
+# Nearly flat and nearly vertical arcs put very different bounds on the
+# same scanline. Keep these stress cases outside the timed populations.
+for rx, ry in [(59, 3), (4, 39), (58, 39)]:
+    css = base + f'clip-path:inset(0 round {rx}px / {ry}px);transform:scale(2);transform-origin:0 0'
+    arcs[css] = (2 * rx, 2 * ry) * 4
+    overlaps.append((css, (20,30,240,160)))
 for css, want in overlaps:
     rounds[css] = want + (-2,)
 results = run(sys.argv[-1], overlaps)

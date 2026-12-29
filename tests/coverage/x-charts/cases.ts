@@ -733,7 +733,227 @@ function markChanges(
   }));
 }
 
+const pointerSteps: [number, number][] = [
+  [105, 205],
+  [266, 134],
+  [439, 56]
+];
+const axisData = `xAxis={[{id:"t",scaleType:"linear",min:0,max:415,data:[40,200,375]}]} yAxis={[{id:"v",min:0,max:235,data:[50,120,200]}]}`;
+const axisValues = `series={[{id:"a",data:[3,null,7]},{id:"b",data:[1,4,8]}]}`;
+const bandData = `xAxis={[{id:"t",scaleType:"band",data:["M","N","O"]}]}`;
+const horizontalData = `layout="horizontal" yAxis={[{id:"v",scaleType:"band",data:["M","N","O"],reverse:true}]}`;
+
+type CartesianChart = "BarChart" | "LineChart" | "ScatterChart";
+
+function axisClick(
+  chart: CartesianChart,
+  name: string,
+  props: string,
+  items: string[],
+  points = pointerSteps
+): Probe {
+  return {
+    id: `x-charts-axis-input-click-${chart}-${name}`,
+    feature: `${chart}.onAxisClick`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} onAxisClick={(event,item)=>setLog(item.dataIndex+":"+item.axisValue+":"+Object.keys(item.seriesValues).map(key=>key+"="+item.seriesValues[key]).join(","))}/><span id="log">{log}</span></div>;}`,
+    steps: points.map((at) => ({ at })),
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["ready", ...items]
+  };
+}
+
+function axisChanges(
+  chart: CartesianChart,
+  name: string,
+  props: string,
+  items: string[],
+  feature?: string
+): Probe[] {
+  return (
+    chart === "ScatterChart"
+      ? ["onTooltipAxisChange"]
+      : ["onHighlightedAxisChange", "onTooltipAxisChange"]
+  ).map((prop) => ({
+    id: `x-charts-axis-input-${chart}-${prop}-${name}`,
+    feature: `${chart}.${feature ?? prop}`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} ${prop}={axes=>setLog(axes.length?axes.map(axis=>axis.axisId+":"+axis.dataIndex).join(","):"clear")}/><button id="outside">Outside</button><span id="log">{log}</span></div>;}`,
+    steps: [...pointerSteps.map((at) => ({ at })), { hover: "#outside" }],
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["ready", ...items, items[2] === "ready" ? "ready" : "clear"]
+  }));
+}
+
+const axisRows = ["t:0,v:0", "t:1,v:1", "t:2,v:2"];
+const noRows = ["ready", "ready", "ready"];
+const bandRows = ["t:0", "t:1", "t:2"];
+const barAxis = `${bandData} ${axisValues}`;
+const lineAxis = `${axisData} ${axisValues}`;
+const scatterAxis = `${axisData} ${pickSeries}`;
+const offGuides = `axisHighlight={{x:"none",y:"none"}}`;
+
 export const cases: Probe[] = [
+  ...(["BarChart", "ScatterChart"] as const).map((chart): Probe => ({
+    id: `x-charts-axis-input-combined-${chart}`,
+    feature: `${chart}.onAxisClick`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [axis,setAxis]=useState("-");const [item,setItem]=useState("-");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${chart === "BarChart" ? `${bandData} yAxis={[{min:0,max:10}]} series={[{id:"a",data:[8,8,8]}]}` : scatterAxis} onItemClick={(event,i)=>setItem(i.seriesId+":"+i.dataIndex)} onAxisClick={(event,a)=>setAxis("row"+a.dataIndex)}/><span id="log">{axis+"/"+item}</span></div>;}`,
+    steps: [{ at: [140, 150] }, { at: [420, 100] }],
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["-/-", "row0/a:0", chart === "BarChart" ? "row2/a:2" : "row2/a:1"]
+  })),
+  ...(["ascending", "descending", "unsorted"] as const).map((name) => {
+    const data = Array.from({ length: 20 }, (_, i) => Math.floor(i / 2) * 40);
+    if (name === "descending") {
+      data.reverse();
+    }
+    if (name === "unsorted") {
+      [data[3], data[17]] = [data[17], data[3]];
+    }
+    const values = Array.from({ length: 20 }, (_, i) => i + 1);
+    const candidates = [-20, 20, 40, 61, 179, 180, 320, 390];
+    const expected = candidates.map((value) => {
+      const nearest = [...new Set(data)].sort(
+        (a, b) => Math.abs(value - a) - Math.abs(value - b) || b - a
+      )[0];
+      const row = data.lastIndexOf(nearest);
+      return `${row}:${nearest}:a=${row + 1}`;
+    });
+    return axisClick(
+      "LineChart",
+      name,
+      `xAxis={[{id:"time",scaleType:"linear",min:0,max:415,data:${JSON.stringify(data)}}]} series={[{id:"a",data:${JSON.stringify(values)},showMark:false}]}`,
+      expected,
+      candidates.map((x) => [65 + x, 100])
+    );
+  }),
+  axisClick(
+    "BarChart",
+    "dataset",
+    `dataset={[{k:"A",a:8},{k:"B",a:2},{k:"C",a:4}]} xAxis={[{id:"k",dataKey:"k"}]} series={[{id:"a",dataKey:"a"}]}`,
+    ["0:A:a=8", "1:B:a=2", "2:C:a=4"]
+  ),
+  axisClick(
+    "LineChart",
+    "secondary",
+    `xAxis={[{id:"t",scaleType:"point",data:["A","B","C"]},{id:"other",scaleType:"point",data:["X","Y","Z"]}]} series={[{id:"a",xAxisId:"t",data:[2,3,4]},{id:"b",xAxisId:"other",data:[8,5,9]}]}`,
+    ["0:A:a=2", "1:B:a=3", "2:C:a=4"]
+  ),
+  axisClick(
+    "ScatterChart",
+    "vertical",
+    `xAxis={[{min:0,max:415}]} yAxis={[{id:"v",min:0,max:235,data:[50,120,200]}]} ${pickSeries}`,
+    ["0:50:", "1:120:", "2:200:"]
+  ),
+  axisClick("ScatterChart", "disabled", `disableAxisListener ${scatterAxis}`, [
+    "0:40:",
+    "1:200:",
+    "2:375:"
+  ]),
+  ...axisChanges(
+    "LineChart",
+    "secondary",
+    `xAxis={[{id:"t",scaleType:"point",data:["A","B","C"]},{id:"r",scaleType:"point",data:["X","Y","Z"],reverse:true}]} ${axisValues}`,
+    ["t:0,r:2", "t:1,r:1", "t:2,r:0"]
+  ),
+  ...axisChanges(
+    "LineChart",
+    "log",
+    `xAxis={[{id:"l",scaleType:"log",min:1,max:1000,data:[1,10,100,1000]}]} ${axisValues}`,
+    ["l:0", "l:1", "l:2"]
+  ),
+  ...axisChanges("BarChart", "default", axisValues, [
+    "DEFAULT_X_AXIS_KEY:0",
+    "DEFAULT_X_AXIS_KEY:1",
+    "DEFAULT_X_AXIS_KEY:2"
+  ]),
+  ...axisChanges(
+    "BarChart",
+    "controlled",
+    `highlightedAxis={[{axisId:"t",dataIndex:1}]} ${barAxis}`,
+    bandRows
+  ),
+  ...(["BarChart", "LineChart"] as const).flatMap((chart) =>
+    [false, true].map((controlled): Probe => ({
+      id: `x-charts-axis-input-guide-${chart}-${controlled}`,
+      feature: `${chart}.axisHighlight`,
+      materialImports: [chart],
+      source: `function App(){return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${barAxis} ${controlled ? 'highlightedAxis={[{axisId:"t",dataIndex:1}]}' : ""}/><button id="outside">Outside</button></div>;}`,
+      steps: [...pointerSteps.map((at) => ({ at })), { hover: "#outside" }],
+      read: drawing,
+      expected: []
+    }))
+  ),
+
+  axisClick("BarChart", "band", barAxis, [
+    "0:M:a=3,b=1",
+    "1:N:a=null,b=4",
+    "2:O:a=7,b=8"
+  ]),
+  axisClick("BarChart", "horizontal", `${horizontalData} ${axisValues}`, [
+    "0:M:a=3,b=1",
+    "1:N:a=null,b=4",
+    "2:O:a=7,b=8"
+  ]),
+  axisClick("LineChart", "linear", lineAxis, [
+    "0:40:a=3,b=1",
+    "1:200:a=null,b=4",
+    "2:375:a=7,b=8"
+  ]),
+  axisClick("ScatterChart", "xy", scatterAxis, ["0:40:", "1:200:", "2:375:"]),
+  axisClick("ScatterChart", "no-data", `${pickAxes} ${pickSeries}`, noRows),
+  ...axisChanges("BarChart", "band", barAxis, bandRows),
+  ...axisChanges("BarChart", "horizontal", `${horizontalData} ${axisValues}`, [
+    "v:0",
+    "v:1",
+    "v:2"
+  ]),
+  ...axisChanges("LineChart", "linear", lineAxis, axisRows),
+  ...axisChanges("ScatterChart", "xy", scatterAxis, axisRows),
+  ...axisChanges(
+    "ScatterChart",
+    "off",
+    `disableAxisListener ${scatterAxis}`,
+    noRows,
+    "disableAxisListener"
+  ),
+  ...(["BarChart", "LineChart"] as const).flatMap((chart) => [
+    ...axisChanges(
+      chart,
+      "explicit",
+      `disableAxisListener ${barAxis}`,
+      bandRows,
+      "disableAxisListener"
+    ),
+    ...axisChanges(
+      chart,
+      "off",
+      `${offGuides} ${barAxis}`,
+      noRows,
+      "disableAxisListener"
+    ),
+    ...axisChanges(
+      chart,
+      "trigger",
+      `${offGuides} slotProps={{tooltip:{trigger:"axis"}}} ${barAxis}`,
+      bandRows,
+      "disableAxisListener"
+    )
+  ]),
+  ...(["x", "y", "both", "none"] as const).map((mode): Probe => ({
+    id: `x-charts-axis-input-scatter-guide-${mode}`,
+    feature: "ScatterChart.axisHighlight",
+    materialImports: ["ScatterChart"],
+    source: `function App(){return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><ScatterChart ${size} hideLegend ${scatterAxis} axisHighlight={{x:"${mode === "both" || mode === "x" ? "line" : "none"}",y:"${mode === "both" || mode === "y" ? "line" : "none"}"}}/><button id="outside">Outside</button></div>;}`,
+    steps: [...pointerSteps.map((at) => ({ at })), { hover: "#outside" }],
+    read: drawing,
+    expected: []
+  })),
+
   ...(["PieChart", "BarChart"] as const).flatMap((chart) =>
     [false, true].map((controlled): Probe => {
       const pie = chart === "PieChart";

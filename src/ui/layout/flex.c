@@ -198,8 +198,36 @@ void *layout_items(int count, size_t size) {
   return items;
 }
 
+/* Stable low-byte then high-byte passes preserve source order for ties.
+ * Bias the signed CSS order so negative values sort before zero. */
+static void order_pass(const Bundle *b, const int *src, int *dst, int count,
+                       unsigned shift) {
+  int offsets[256] = {0};
+  for (int i = 0; i < count; i++) {
+    unsigned key = b->style[b->node[src[i]].style_id].order + 32768;
+    offsets[(key >> shift) & 255]++;
+  }
+  int start = 0;
+  for (int i = 0; i < 256; i++) {
+    int size = offsets[i];
+    offsets[i] = start;
+    start += size;
+  }
+  for (int i = 0; i < count; i++) {
+    unsigned key = b->style[b->node[src[i]].style_id].order + 32768;
+    dst[offsets[(key >> shift) & 255]++] = src[i];
+  }
+}
+
 void flex_order_items(Bundle *b, int *kids, int count) {
-  for (int i = 1; i < count; i++) {
+  /* Keep small and nearly ordered lists allocation-free. */
+  int first = 1;
+  while (first < count && b->style[b->node[kids[first - 1]].style_id].order <=
+                              b->style[b->node[kids[first]].style_id].order) {
+    first++;
+  }
+  int budget = count;
+  for (int i = first; i < count; i++) {
     int kid = kids[i];
     short order = b->style[b->node[kid].style_id].order;
     int j = i - 1;
@@ -208,6 +236,14 @@ void flex_order_items(Bundle *b, int *kids, int count) {
       j--;
     }
     kids[j + 1] = kid;
+    budget -= i - j - 1;
+    if (count >= 64 && budget < 0 && i + 1 < count) {
+      int *scratch = layout_items(count, sizeof *scratch);
+      order_pass(b, kids, scratch, count, 0);
+      order_pass(b, scratch, kids, count, 8);
+      free(scratch);
+      return;
+    }
   }
 }
 

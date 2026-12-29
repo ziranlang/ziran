@@ -1,0 +1,38 @@
+# CSS attribute queries and layout ordering
+
+Run from the repository root. Use the same compiler and harness on both revisions.
+Set `tag` to `old` for the baseline and `new` for the optimized build. The baseline
+was d2539d5f2 with the test drivers added before editing the production files.
+
+```sh
+flags='-O2 -std=gnu11 -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc'
+bench=tests/benchmarks/css
+cc $flags "$bench/attributes.c" src/ui/css/*.c -lm -o "$TMPDIR/attr-$tag"
+cc $flags "$bench/order.c" src/ui/layout/flex.c -lm -o "$TMPDIR/order-$tag"
+python3 "$bench/attributes.py" "$TMPDIR/attr-$tag"
+python3 "$bench/compare.py" "$TMPDIR/attr-old" "$TMPDIR/attr-new"
+python3 "$bench/compare.py" "$TMPDIR/order-old" "$TMPDIR/order-new"
+```
+
+The cssselect2 0.9.0 differential went from 18 failing cases to zero across 1,188
+inputs, each checked through both matchers. Ordering checks all positions against
+`qsort` with original position as the tie breaker for 528 lists. The timings below
+are local CPU medians in milliseconds over five alternating runs. Each query row
+uses 10,000 matches against a 2,048-byte value with identical hit counts before
+and after. Layout rows include resetting and sorting 1,024 children 100 times.
+These isolate selector and ordering costs within CSS and layout.
+
+| Operator | Direct before → after | Compiled before → after |
+| --- | --- | --- |
+| Prefix miss | 52.947 → 0.989 | 55.482 → 0.279 |
+| Case-insensitive suffix hit | 74.720 → 0.904 | 74.483 → 0.364 |
+| Dash miss | 54.056 → 0.808 | 52.505 → 0.252 |
+| Word hit | 52.360 → 1.917 | 59.356 → 1.340 |
+| Substring miss | 45.545 → 1.153 | 45.178 → 0.400 |
+
+| CSS order pattern | Before → after |
+| --- | --- |
+| 0, sorted with ties | 0.179 → 0.162 |
+| 1, reversed | 49.931 → 0.906 |
+| 2, repeated keys | 26.633 → 0.865 |
+| 3, mixed signed keys | 32.005 → 1.022 |

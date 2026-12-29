@@ -135,6 +135,112 @@ static void note(CuiEngine *e) {
        "CUI_PLAYER_TOGGLE CUI_PLAYER_SPEED CUI_PLAYER_SEEK");
 }
 
+static void session(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  float levels[] = {1, 1, 1, 1, 1, 1};
+  uint8_t owners[] = {1, 1, 1, 1, 1, 1};
+  const cui_voice_state states[] = {CUI_VOICE_IDLE, CUI_VOICE_LISTENING,
+                                    CUI_VOICE_THINKING, CUI_VOICE_SPEAKING,
+                                    CUI_VOICE_MUTED};
+  const char *labels[] = {"Waiting", "Listening", "Thinking…", "Speaking", "Muted"};
+  static unsigned char original[sizeof pixels];
+  bool muted = false;
+  cui_voice_session_opts opts = {.width = CUI_PX(400), .no_end = true};
+  for (int i = 0; i < 5; i++) {
+    /* Replacing the default label with its literal spelling must preserve every glyph.
+     */
+    for (int pass = 0; pass < 3; pass++) {
+      opts.label = pass == 0 ? NULL : pass == 1 ? labels[i] : "Custom";
+      zx_cui_engine_begin(e, 480, 180, .016f, false);
+      assert(!cui_voice_session_ex(ui, "call", states[i], levels, 6, &opts));
+      cui_id id = cui_last_id(ui);
+      finish(e);
+      assert(cui_get_rect(ui, id).w == 400);
+      if (!pass) {
+        memcpy(original, pixels, sizeof pixels);
+      } else {
+        assert((memcmp(original, pixels, sizeof pixels) == 0) == (pass == 1));
+      }
+    }
+  }
+  puts(
+      "call-labels cui_voice_state CUI_VOICE_IDLE CUI_VOICE_LISTENING "
+      "CUI_VOICE_THINKING CUI_VOICE_SPEAKING CUI_VOICE_MUTED cui_voice_session_opts "
+      "cui_voice_session_opts.label cui_voice_session_opts.width cui_voice_session_ex");
+  opts.label = NULL;
+  opts.transcript = "Ready";
+  opts.upcoming = " to record";
+  opts.you = "Lee";
+  opts.assistant = "Bo";
+  opts.speaker = CUI_VOICE_REPLY;
+  opts.owners = owners;
+  for (int i = 0; i < 7; i++) {
+    cui_voice_session_opts altered = opts;
+    switch (i) {
+    case 1:
+      altered.owners = NULL;
+      break;
+    case 2:
+      altered.you = NULL;
+      break;
+    case 3:
+      altered.assistant = NULL;
+      break;
+    case 4:
+      altered.speaker = CUI_VOICE_YOU;
+      break;
+    case 5:
+      altered.transcript = NULL;
+      break;
+    case 6:
+      altered.upcoming = NULL;
+      break;
+    }
+    zx_cui_engine_begin(e, 480, 180, .016f, false);
+    assert(!cui_voice_session_ex(ui, "call", CUI_VOICE_SPEAKING, levels, 6, &altered));
+    finish(e);
+    if (!i) {
+      memcpy(original, pixels, sizeof pixels);
+    } else {
+      int top = i == 1 ? 28 : i < 4 ? 0 : 92;
+      int bottom = i == 1 ? 85 : i < 4 ? 24 : 140;
+      assert(memcmp(original + top * sizeof pixels[0], pixels[top],
+                    (bottom - top) * sizeof pixels[0]));
+    }
+  }
+  puts("call-transcript cui_voice_session_opts.owners cui_voice_session_opts.you "
+       "cui_voice_session_opts.assistant cui_voice_session_opts.speaker "
+       "cui_voice_session_opts.transcript cui_voice_session_opts.upcoming");
+  cui_id mute = 0, end = 0;
+  for (int i = 0; i < 6; i++) {
+    if (i >= 1 && i <= 4) {
+      cui_rect target = cui_get_rect(ui, i <= 2 ? mute : end);
+      zx_cui_engine_pointer(
+          e, &(CuiPointerEvent){.action = i % 2 ? CUI_POINTER_DOWN : CUI_POINTER_UP,
+                                .has_position = true,
+                                .x = target.x + target.w / 2,
+                                .y = target.y + target.h / 2});
+    }
+    zx_cui_engine_begin(e, 480, 180, .016f, false);
+    int event = cui_voice_session(ui, "call", CUI_VOICE_LISTENING, levels, 6,
+                                  .muted = &muted, .no_end = i == 5);
+    cui_push_id(ui, "call");
+    mute = cui_make_id(ui, "Mute###mute");
+    end = cui_make_id(ui, "End###end");
+    cui_pop_id(ui);
+    finish(e);
+    assert(event == (i == 2   ? CUI_VOICE_SESSION_MUTE
+                     : i == 4 ? CUI_VOICE_SESSION_END
+                              : 0));
+    assert(muted == (i >= 2));
+    assert(cui_get_rect(ui, mute).w > 0);
+    cui_rect button = cui_get_rect(ui, mute);
+    assert((fabsf(button.x + button.w / 2 - 240) < 1) == (i == 5));
+  }
+  puts("call-controls cui_voice_session cui_voice_session_opts.muted "
+       "cui_voice_session_opts.no_end CUI_VOICE_SESSION_MUTE CUI_VOICE_SESSION_END");
+}
+
 void voice(void) {
   search();
   CuiEngine e = {0};
@@ -143,5 +249,6 @@ void voice(void) {
   cui_set_accent(e.ui, CUI_ACCENT_BLUE);
   waveform(&e);
   note(&e);
+  session(&e);
   zx_cui_engine_close(&e);
 }

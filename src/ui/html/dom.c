@@ -52,6 +52,7 @@ struct Node {
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue session; /* the documents of a popup */
+  ZxValue pdf;     /* the file that the document shows */
   ZxValue address, inherited_base, history, navigation, entries;
   ZxValue media, image_url, svg_values;
   ZxValue registry, definition, internals, states, form_value, node_classes;
@@ -123,6 +124,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->window);
   mark(node->address);
   mark(node->session);
+  mark(node->pdf);
   mark(node->inherited_base);
   mark(node->history);
   mark(node->navigation);
@@ -765,6 +767,7 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_css_text.h"
 #include "dom_style_sheets.h"
 #include "dom_canvas.h"
+#include "dom_pdf.h"
 #include "dom_cookies.h"
 #include "dom_history.h"
 #include "dom_messages.h"
@@ -799,6 +802,7 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_highlight.h"
 #include "dom_codec.h"
 #include "dom_window.h"
+#include "dom_user_input.h"
 
 /* A clone copies the content attribute state, not live control state. Text
  * and name storage is duplicated so later edits cannot alias the original. */
@@ -1192,9 +1196,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return zx_utf8(r, standard_document(node) ? "CSS1Compat" : "BackCompat");
     }
     if (!strcmp(name, "contentType")) {
-      return zx_utf8(r, node->mime         ? node->mime
-                        : node->plain_text ? "text/plain"
-                                           : "text/html");
+      return zx_utf8(r, node->pdf.type == ZX_USERDATA ? "application/pdf"
+                        : node->mime                  ? node->mime
+                        : node->plain_text            ? "text/plain"
+                                                      : "text/html");
     }
     if (!strcmp(name, "createElementNS") || !strcmp(name, "createElement") ||
         token_in("createTextNode createComment", name)) {
@@ -2088,6 +2093,9 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_ACTIVATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_PLUGINS_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_MIME_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_PLUGIN_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_MIME_TYPE_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_LANGUAGES] = zx_number(user_input.generation),
                        [HOST_WASM_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_ENCODED_AUDIO_KEY] = zx_object(r, NULL, NULL, 0),

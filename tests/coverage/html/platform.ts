@@ -33,5 +33,6 @@ import "./paint-api.ts";
 import "./options-api.ts";
 import "./wave-api.ts";
 import "./context-api.ts";
+import "./input-api.ts";
 
 export { programs };

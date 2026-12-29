@@ -11,6 +11,14 @@ static ZxValue transfer_type(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
+/* What a page may do with a transfer. One that a script made has no mode. That of a
+ * drag loses its data after the event. */
+enum { TRANSFER_CLOSED, TRANSFER_PROTECTED, TRANSFER_READ, TRANSFER_WRITE };
+
+static int transfer_mode(ZxValue mode) {
+  return mode.type == ZX_ARRAY ? (int)mode.heap->items[0].number : TRANSFER_WRITE;
+}
+
 /* Each store entry is a pair of MIME type and string or File. Neither the
  * indexed views nor the wrappers returned by add() expose the pair itself. */
 static ZxValue item_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -18,7 +26,8 @@ static ZxValue item_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!count) {
     dom_exception(r, "TypeError", "missing callback");
   }
-  if (args[0].type == ZX_FUNCTION && fn.heap->items[0].type == ZX_STRING) {
+  if (args[0].type == ZX_FUNCTION && fn.heap->items[0].type == ZX_STRING &&
+      transfer_mode(fn.heap->items[1]) >= TRANSFER_READ) {
     queue_task(r, args[0], zx_array(r, fn.heap->items, 1), 0, 0, 0);
   }
   return zx_void();
@@ -28,20 +37,23 @@ static ZxValue item_file(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
   (void)r;
   (void)args;
   (void)count;
-  return fn.heap->items[0];
+  return transfer_mode(fn.heap->items[1]) >= TRANSFER_READ ? fn.heap->items[0]
+                                                           : zx_null();
 }
 
-static ZxValue transfer_item(ZxRuntime *r, ZxValue record, ZxValue fields) {
+static ZxValue transfer_item(ZxRuntime *r, ZxValue record, ZxValue fields,
+                             ZxValue mode) {
   ZxValue item = zx_object(r, NULL, NULL, 0), value = record.heap->items[1];
-  ZxValue file = value.type == ZX_STRING ? zx_null() : value, empty = zx_null();
+  ZxValue text[] = {value, mode}, empty[] = {zx_null(), mode};
+  ZxValue file[] = {value.type == ZX_STRING ? zx_null() : value, mode};
   link_parent(r, item, class_prototype(r, fields, "DataTransferItem"));
   define_hidden(r, item, "kind",
                 zx_utf8(r, value.type == ZX_STRING ? "string" : "file"), 0);
   define_hidden(r, item, "type", record.heap->items[0], 0);
-  put(r, item, "getAsString", zx_native_closure(r, item_string, &value, 1));
-  put(r, item, "getAsFile", zx_native_closure(r, item_file, &file, 1));
+  put(r, item, "getAsString", zx_native_closure(r, item_string, text, 2));
+  put(r, item, "getAsFile", zx_native_closure(r, item_file, file, 2));
   /* Synthetic transfers have no backing filesystem entry. */
-  put(r, item, "webkitGetAsEntry", zx_native_closure(r, item_file, &empty, 1));
+  put(r, item, "webkitGetAsEntry", zx_native_closure(r, item_file, empty, 2));
   return item;
 }
 
@@ -64,6 +76,21 @@ static ZxValue transfer_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   member_name(fn.heap->items[1], op);
   if (!strcmp(op, "[symbol]")) {
     return zx_list_iterator(r, fn.heap->items[3], 0, 1);
+  }
+  int mode = transfer_mode(fn.heap->items[4]);
+  if (mode != TRANSFER_WRITE) {
+    if (!strcmp(op, "remove")) {
+      dom_exception(r, "InvalidStateError", "the drag data store cannot change");
+    }
+    if (token_in("clear clearData setData setDragImage add", op)) {
+      return !strcmp(op, "add") ? zx_null() : zx_void();
+    }
+    if (mode < TRANSFER_READ && !strcmp(op, "getData")) {
+      return zx_utf8(r, "");
+    }
+    if (mode < TRANSFER_READ && !strcmp(op, "item")) {
+      return zx_null();
+    }
   }
   if (!strcmp(op, "clear")) {
     items.heap->length = 0;
@@ -98,7 +125,7 @@ static ZxValue transfer_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     (void)webidl_uint32(r, args[1]);
     (void)webidl_uint32(r, args[2]);
-    return zx_void(); /* A transfer made by a script has no drag to draw. */
+    return zx_void(); /* No host draws what is being dragged. */
   }
   int add = !strcmp(op, "add");
   ZxValue pair[2];
@@ -137,7 +164,7 @@ static ZxValue transfer_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue record = zx_array(r, pair, 2);
   push(r, items, record);
-  return add ? transfer_item(r, record, fields) : zx_void();
+  return add ? transfer_item(r, record, fields, fn.heap->items[4]) : zx_void();
 }
 
 static const ZxClass transfer_list_class = {"DataTransferItemList", NULL, NULL};
@@ -148,6 +175,8 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   ZxValue items = fn.heap->items[0], fields = fn.heap->items[1], key = args[1];
   const ZxClass *cls = args[0].heap->userdata_class;
+  ZxValue phase = fn.heap->items[3];
+  int mode = transfer_mode(phase);
   int files = cls == &file_list_class, list = cls == &transfer_list_class;
   char name[64] = "";
   double index = key.type == ZX_NUMBER ? key.number : -1;
@@ -156,19 +185,45 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     index = named_index(name);
   }
   if (count == 3) {
-    /* No drag operation is in progress for a script-created transfer. */
+    /* The effects of a transfer that a script made stay as they are. */
+    if (phase.type == ZX_ARRAY && token_in("dropEffect effectAllowed", name)) {
+      char value[32] = "";
+      if (args[2].type == ZX_STRING && args[2].heap->length < sizeof value) {
+        member_name(args[2], value);
+      }
+      int effect = !strcmp(name, "dropEffect");
+      if (*value && (effect || mode == TRANSFER_WRITE) &&
+          token_in(effect ? "none copy link move"
+                          : "none copy copyLink copyMove link linkMove move all "
+                            "uninitialized",
+                   value)) {
+        zx_set(r, fn.heap->items[2], key, args[2]);
+      }
+      return zx_void();
+    }
     if (!list && !files &&
         !token_in("dropEffect effectAllowed files items types", name)) {
       zx_set(r, fn.heap->items[2], key, args[2]);
     }
     return zx_void();
   }
+  if (mode == TRANSFER_CLOSED || (files && mode < TRANSFER_READ)) {
+    if ((files || list) && index >= 0) {
+      return zx_void();
+    }
+    if ((files || list) && !strcmp(name, "length")) {
+      return zx_number(0);
+    }
+    if (!strcmp(name, "types")) {
+      return frozen_list(r, zx_array(r, NULL, 0));
+    }
+  }
   if ((list || files) && index >= 0) {
     if (files) {
       return transfer_files(items, index);
     }
     return index < items.heap->length && index == trunc(index)
-               ? transfer_item(r, items.heap->items[(size_t)index], fields)
+               ? transfer_item(r, items.heap->items[(size_t)index], fields, phase)
                : zx_void();
   }
   if ((files || list) && !strcmp(name, "length")) {
@@ -180,8 +235,8 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                name) ||
       ((list || files) && zx_is_symbol(key) &&
        zx_same_value(key, well_known(r, "iterator")))) {
-    ZxValue data[] = {items, key, fields, args[0]};
-    return zx_native_closure(r, transfer_action, data, 4);
+    ZxValue data[] = {items, key, fields, args[0], phase};
+    return zx_native_closure(r, transfer_action, data, 5);
   }
   if (list || files) {
     return zx_void();
@@ -210,17 +265,23 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_get(r, fn.heap->items[2], key);
 }
 
-static ZxValue data_transfer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  (void)args;
-  (void)count;
-  ZxValue fields = fn.heap->items[0], own = own_fields(r);
-  ZxValue captures[] = {zx_array(r, NULL, 0), fields, own};
-  ZxValue access = zx_native_closure(r, transfer_access, captures, 3);
+static ZxValue transfer_new(ZxRuntime *r, ZxValue fields, ZxValue items, ZxValue mode) {
+  ZxValue own = own_fields(r);
+  ZxValue captures[] = {items, fields, own, mode};
+  ZxValue access = zx_native_closure(r, transfer_access, captures, 4);
   ZxValue files = zx_userdata(r, &file_list_class, NULL, access);
   link_parent(r, files, class_prototype(r, fields, "FileList"));
   put(r, own, "files", files);
   put(r, own, "dropEffect", zx_utf8(r, "none"));
   put(r, own, "effectAllowed", zx_utf8(r, "none"));
-  return zx_userdata(r, &transfer_class, NULL, access);
+  ZxValue transfer = zx_userdata(r, &transfer_class, NULL, access);
+  link_parent(r, transfer, class_prototype(r, fields, "DataTransfer"));
+  return transfer;
+}
+
+static ZxValue data_transfer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)args;
+  (void)count;
+  return transfer_new(r, fn.heap->items[0], zx_array(r, NULL, 0), zx_void());
 }

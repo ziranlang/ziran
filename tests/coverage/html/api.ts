@@ -3,11 +3,14 @@
 // to the same observable behavior, e.g. an algorithm and its public interface.
 // An isolated program needs shared memory, which browsers allow only a document
 // with cross-origin isolation. A network program loses and regains its network.
+// The lines of an input are what the user does, as src/ui/html/dom_user_input.h says.
+// They reach the page through the host, never through an event that the page makes.
 export type ApiProbe = {
   features: string[];
   body: string;
   expected: string;
   host?: "isolated" | "network";
+  input?: string;
 };
 export const programs: ApiProbe[] = [];
 
@@ -51,7 +54,12 @@ export function api(chapter: string) {
 }
 
 // Members sharing one program each have an observable assertion in its body.
-export function verify(members: string[], body: string, host?: ApiProbe["host"]) {
+export function verify(
+  members: string[],
+  body: string,
+  host?: ApiProbe["host"],
+  input?: string
+) {
   programs.push({
     features: members.map((m) =>
       m.startsWith("sections/")
@@ -60,6 +68,7 @@ export function verify(members: string[], body: string, host?: ApiProbe["host"])
     ),
     body,
     expected: "true",
-    ...(host ? { host } : {})
+    ...(host ? { host } : {}),
+    ...(input ? { input } : {})
   });
 }

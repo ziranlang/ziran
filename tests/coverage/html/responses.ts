@@ -3,6 +3,24 @@
 import { createServer } from "node:http";
 import { parentPort } from "node:worker_threads";
 
+// One page of 200 by 100 points, whose left half is red.
+function paper() {
+  const drawing = "1 0 0 rg 0 0 100 100 re f";
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R>>",
+    `<</Length ${drawing.length}>>stream\n${drawing}\nendstream`
+  ];
+  let file = "%PDF-1.4\n";
+  let places = "0000000000 65535 f \n";
+  objects.forEach((object, i) => {
+    places += `${String(file.length).padStart(10, "0")} 00000 n \n`;
+    file += `${i + 1} 0 obj${object}endobj\n`;
+  });
+  return `${file}xref\n0 5\n${places}trailer<</Size 5/Root 1 0 R>>\nstartxref\n${file.length}\n%%EOF`;
+}
+
 const hits = new Map<string, Record<string, string | undefined>>();
 const server = createServer((req, res) => {
   const route = req.url!;
@@ -81,6 +99,19 @@ children:why.children.map(x=>({src:x.src,id:x.id,name:x.name,url:x.url,reasons:x
       res.end(
         "<script>onload=()=>{setTimeout(()=>{if(performance.getEntriesByType('navigation')[0].notRestoredReasons===null && history.length===2)history.back();},50);};</script>"
       );
+      break;
+    case "/paper":
+      // Browsers draw a PDF file inside a document of its type. Only the canvases of
+      // Ziran's viewer let a page look at the result, so they come as an extra.
+      res.end(
+        `<iframe src=/paper.pdf></iframe><script>onload=()=>{const shown=document.querySelector('iframe').contentDocument;
+const canvas=shown.querySelector('canvas');const at=x=>[...canvas.getContext('2d').getImageData(x,60,1,1).data].join();
+parent.postMessage({type:shown.contentType,pages:canvas && [canvas.width,canvas.height,at(20),at(240)].join(';')},'*');};</script>`
+      );
+      break;
+    case "/paper.pdf":
+      res.setHeader("Content-Type", "application/pdf");
+      res.end(paper());
       break;
     case "/pixel.svg":
       res.setHeader("Content-Type", "image/svg+xml");

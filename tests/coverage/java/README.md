@@ -129,6 +129,9 @@ inclusive and exclusive endpoints, rejected writes and mutations from both
 sides of a live view. Descending views clear a nested range. Comparator cases
 use distinct keys that compare equal. The concurrent collection checks cover
 single-threaded behavior, including mapped key additions and removals.
+`callbacks.ts` uses a parallelism threshold above the map size to compare bulk
+visits, searches, transformations and reductions on `ConcurrentHashMap`. The
+frontend rejects requests for parallel bulk execution on multi-entry maps.
 
 `vectors.ts` exercises
 fixed 64-, 128-, 256- and 512-bit species, then compares eight lanes across

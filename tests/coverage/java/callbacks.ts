@@ -155,3 +155,63 @@ for (const type of [
     );
   }
 }
+
+// A threshold above the map size requests sequential traversal. Use order-independent
+// observations because the JDK does not specify the encounter order of hash keys.
+const concurrentMap = "java.util.concurrent.ConcurrentHashMap";
+const bulkSeed = `var a=new ${concurrentMap}<String,String>();a.put("a","one");a.put("bb","four");a.put("ccc","seven");`;
+
+function bulk(method: string, types: string[], args: string, visit = false) {
+  const parameters = types.map((t) =>
+    t === t.toLowerCase() ? t : `java.util.function.${t}`
+  );
+  const api = `${concurrentMap}.${method}(long,${parameters.join(",")})`;
+  if (!inventory.has(api)) {
+    throw Error(`Unknown Java bulk API ${api}`);
+  }
+  const call = `a.${method}(1000L,${args})`;
+  const setup =
+    bulkSeed +
+    (visit ? `int[] seen=new int[]{0};${call};` : `var result=${call};a.clear();`);
+  const expression = visit ? "seen[0]" : `result+"/"+${call}`;
+  callbacks.push({
+    api,
+    id: "bulk-" + api,
+    batch: true,
+    section: "",
+    setup,
+    expression
+  });
+}
+
+for (const [part, plural, arg, key] of [
+  ["", "", "(k,v)", 'k+"/"+v'],
+  ["Key", "Keys", "k", "k"],
+  ["Value", "Values", "v", "v"],
+  ["Entry", "Entries", "e", 'e.getKey()+"/"+e.getValue()']
+]) {
+  const bi = part ? "" : "Bi";
+  const length = `(${key}).length()`;
+  const middle = part === "Value" ? 4 : part === "Key" ? 2 : 7;
+  const transform = `${arg}->${length}==${middle}?null:${key}`;
+  const input = bi + "Function";
+  const visit = "forEach" + part;
+  bulk(visit, [bi + "Consumer"], `${arg}->{seen[0]+=${length};}`, true);
+  bulk(visit, [input, "Consumer"], `${transform},x->{seen[0]+=(""+x).length();}`, true);
+  bulk("search" + plural, [input], `${arg}->${length}==${middle}?${key}:null`);
+  const reduce = "reduce" + plural;
+  const longer = '(x,y)->(""+x).length()>(""+y).length()?x:y';
+  if (part) {
+    bulk(reduce, ["BiFunction"], longer);
+  }
+  bulk(reduce, [input, "BiFunction"], `${transform},${longer}`);
+  for (const number of ["Int", "Long", "Double"]) {
+    const weight = number === "Double" ? "*0.5" : "";
+    const basis = number === "Double" ? "0.0" : number === "Long" ? "0L" : "0";
+    bulk(
+      reduce + "To" + number,
+      [`To${number}${input}`, number.toLowerCase(), `${number}BinaryOperator`],
+      `${arg}->${length}${weight},${basis},(x,y)->x+y`
+    );
+  }
+}

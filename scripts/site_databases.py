@@ -14,18 +14,22 @@ DATA = ROOT / 'tests/coverage/databases'
 spec = spec_from_file_location('database_inventory', DATA / 'inventory.py')
 inventory = module_from_spec(spec)
 spec.loader.exec_module(inventory)
-TAGS = {'sqlite': 'SQLite 3.50.4', **{key: row[1] for key, row in inventory.SOURCES.items()},
+TAGS = {'sqlite': 'SQLite 3.50.4', 'sqlite-extensions': 'SQLite 3.50.4',
+        **{key: row[1] for key, row in inventory.SOURCES.items()},
         'database-calls': 'C client tests'}
 
 
-def sqlite():
-    suite = json.loads((DATA / 'sqlite/results.json').read_bytes())
+def sqlite(extended=False):
+    source = DATA / 'sqlite' / ('extensions.json' if extended else 'results.json')
+    suite = json.loads(source.read_bytes())
+    if ('modules/sqlite/build-linux.py' in suite['inputs']) != extended:
+        raise ValueError('Incorrect SQLite engine profile')
     if suite['reference'] != TAGS['sqlite'] or not suite['inputs']:
         raise ValueError('Missing SQLite measurement inputs or unexpected reference')
     for path, digest in suite['inputs'].items():
         source = (ROOT / path).resolve()
         if not source.is_relative_to(ROOT) or not source.is_file() or sha256(source.read_bytes()).hexdigest() != digest:
-            site_evidence.changed('tests/coverage/databases/sqlite/results.json', f'Rerun SQLite coverage after changes to {path}')
+            site_evidence.changed(str(source.relative_to(ROOT)), f'Rerun SQLite coverage after changes to {path}')
     return suite
 
 
@@ -155,6 +159,17 @@ def refresh(site, catalog):
         'Each row measures a Ziran database method, the C statement provider, a SQL statement or expression, a named function, a pragma or a selected virtual table. '
         'Overloads share a row. An unavailable optional extension can fail a query. Results apply to this Linux build.',
         'python3 tests/coverage/databases/sqlite/run.py\npython3 -B scripts/site_databases.py')
+    extended = sqlite(extended=True)
+    base = [row['id'] for row in suite['features']]
+    if base != [row['id'] for row in extended['features'][:len(base)]]:
+        raise ValueError('The extended SQLite run must include every standard probe')
+    site_assembly.report(site, catalog, 'sqlite-extensions', extended, 'Databases',
+        'SQLite with extensions', 'Linux ZX adapter with full-text search and spatial indexes', extended['url'],
+        'The SQLite module builds this Linux library from pinned source. It runs the same SQL checks as the '
+        'standard Linux report and adds queries for full-text search, R-Tree and Geopoly. '
+        'The totals overlap. Other SQLite installations may enable different extensions.',
+        'python3 -B modules/sqlite/build-linux.py\npython3 -B tests/coverage/databases/sqlite/run.py --extensions\n'
+        'python3 -B scripts/site_databases.py')
     for key, (title, release, path, digest) in inventory.SOURCES.items():
         row = data[key]
         if row['sha256'] != digest:

@@ -250,7 +250,7 @@ def reference_tag_anchor(name, href, version):
 CORE_EXAMPLES = {
     **dict.fromkeys(site_assembly.MODES, '/core/asm'),
     **{name: f'https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/{module}_{module}'
-       for name, module in [('sqlite', 'sqlite'), ('postgresql', 'libpq'), ('mysql', 'mysql'), ('duckdb', 'duckdb')]},
+       for name, module in [('sqlite', 'sqlite'), ('sqlite-extensions', 'sqlite'), ('postgresql', 'libpq'), ('mysql', 'mysql'), ('duckdb', 'duckdb')]},
     'txt': '/core/text',
     'tcpip': '/core/tcpip', 'ip': '/core/ip',
     'json': '/core/json',
@@ -525,6 +525,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
 def date_kept_pages(kept):
     """Date every page whose numbers are older than the current sources."""
     reports = {'tests/coverage/databases/sqlite/results.json': ['sqlite'],
+               'tests/coverage/databases/sqlite/extensions.json': ['sqlite-extensions'],
                'site/assets/numerics.json': site_numerics.INFO,
                'tests/coverage/dates/results.json': site_dates.TOTALS,
                'tests/benchmarks/coverage/windows.json': ['windows']}

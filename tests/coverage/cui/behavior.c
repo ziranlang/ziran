@@ -218,10 +218,12 @@ void widgets(void);
 void overlays(void);
 void drawing(void);
 void calendar(void);
+void pickers(void);
 
 int main(void) {
   drawing();
   calendar();
+  pickers();
   overlays();
   widgets();
   actions();

@@ -13,8 +13,9 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
                     here / 'behavior.c', here / 'editing.c', here / 'interaction.c',
                     here / 'layout.c', here / 'lifecycle.c', here / 'palette.c',
                     here / 'actions.c', here / 'widgets.c', here / 'overlays.c',
-                    here / 'drawing.c', here / 'calendar.c',
+                    here / 'drawing.c', here / 'calendar.c', here / 'pickers.c',
                     module / 'engine.c', module / 'actions.c', module / 'dates.c',
+                    module / 'pickers.c',
                     *(module / s for s in sources if s.startswith('upstream/')),
                     '-lm', '-o', exe], check=True)
     subprocess.run([exe], check=True)

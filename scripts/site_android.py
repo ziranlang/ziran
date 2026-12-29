@@ -268,6 +268,7 @@ def check_imports(measurement):
 # These are separate frozen comparisons against the same SDK inventory. Keep
 # their original hashes, batch timings and references in the download.
 CAPTURES = {
+    'archives': 'ZIP, GZIP and JAR streams', 'arithmetic': 'Math and StrictMath',
     'blocks': 'Unicode blocks', 'boot_dispatch': 'Bootstrap interface calls',
     'collections': 'Collections', 'dispatch': 'SDK interface calls', 'exceptions': 'Exception constructors',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
@@ -279,6 +280,8 @@ CAPTURES = {
 # Bind the original ordered inventory and generated Java callers together.
 # Several batches have identical output, so stdout alone cannot identify them.
 CALLER_HASHES = {
+    'archives': '99726dd1b88b9e253722f919263471b4dface4f964fc1d143c4b516949c8f1c9',
+    'arithmetic': '30c69f99b6b26e79fe207962cbccf96fa6a792c71468853a95ffcf92acac9166',
     'blocks': '88a801f996ca3267fb571ed90042cf1dd248064ec33ccee62765a622a4cd011c',
     'collections': '6faecb374c13908558418e7dbdf988ddabf49ee9342b10caa548288576f52f7f',
     'exceptions': '510b7ed1d34616d600e99e043e10715466ba82c64e28c80c13f555e47c23d3f0',

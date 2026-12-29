@@ -46,6 +46,15 @@ an offline inventory with no observations. `-- --require-complete` fails when
 any pinned entry fails or lacks a passing observation. An inventory can pass
 while visual layout, platform parity and broader prose requirements remain open.
 
+To update one reader, select the same suite in both commands. The publisher
+checks its observations and source hashes and leaves unrelated pages untouched.
+Omit `--suite` for a complete `coverage:documents` report.
+
+```sh
+npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"
+python3 -B scripts/site_coverage.py documents --suite pdf --report "$TMPDIR/pdf.json"
+```
+
 The TXT suite compares the ZX codec with Python strict UTF-8. It checks both
 ends of each RFC 3629 section 4 alternative, every continuation byte, mixed
 text, BOM preservation and malformed sequences. The PDF suite distinguishes

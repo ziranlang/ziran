@@ -125,6 +125,21 @@ class CoverageEvidenceTest(unittest.TestCase):
                 site.update_documents(report)
             write.assert_not_called()
 
+    def test_single_document_requires_explicit_matching_reader_and_current_inputs(self):
+        saved = site.read_snapshot('txt')
+        suite = dict(saved['txt'], measurement=saved['measurements']['txt'])
+        suite['measurement']['inputs'][0]['sha256'] = '0' * 64
+        with TemporaryDirectory() as directory, patch.object(site, 'write_suite') as write:
+            report = Path(directory) / 'report.json'
+            for rows, name in [([suite], 'pdf'), ([suite, suite], 'txt'), ([{'name': 'react'}], 'react')]:
+                report.write_text(json.dumps({'suites': rows}))
+                with self.assertRaisesRegex(ValueError, 'Expected a single'):
+                    site.update_documents(report, name)
+            report.write_text(json.dumps({'suites': [suite]}))
+            with self.assertRaisesRegex(ValueError, 'txt: changed input'):
+                site.update_documents(report, 'txt')
+            write.assert_not_called()
+
     def test_pdf_distinguishes_page_results_from_structure_only(self):
         suite = dict(name='pdf', features=[
             dict(status='pass', cases=['structure/font', 'font/render', 'font/text']),

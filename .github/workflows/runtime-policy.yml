@@ -1,0 +1,67 @@
+name: Runtime language policy
+# GitHub's machines run this from the mirrored master branch. The Build server
+# only builds ZX images.
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/runtime-policy.yml
+      - AGENTS.md
+      - Makefile
+      - package.json
+      - src/**
+      - .gitmodules
+      - spec/zx-spec
+      - zx-runtime
+      - zx-runner
+      - src/compiler
+      - modules/**
+      - tools/packages/manifest.py
+      - tools/web/**
+      - tests/runtime-neutral/**
+      - docs/architecture.md
+      - docs/zx/image.md
+  pull_request:
+  workflow_dispatch:
+
+# Let a running check finish, or frequent pushes leave master without a result.
+# Only the newest waiting push stays in the queue. Keep explicitly requested runs
+# and pull requests independent of the push queue.
+concurrency:
+  group: ziran-runtime-policy-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ZIRAN_CLANG: clang-18
+    steps:
+      - uses: actions/checkout@v4
+      # Modules come from their GitHub mirrors, so a check here does not load Gitea.
+      # These three have no public mirror.
+      - name: Fetch modules from GitHub
+        run: |
+          git config --global url."https://github.com/ziranlang/".insteadOf "https://git.waozi.xyz/ziran/"
+          for name in ziran-compiler mesh gdx; do
+            git config --global url."https://git.waozi.xyz/ziran/$name".insteadOf "https://git.waozi.xyz/ziran/$name"
+          done
+      - name: Load runtime and numeric dependencies
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git submodule update --init --depth 1 --jobs 4 --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler modules
+      - name: Check the pinned ZX01 specification independently
+        run: make -C spec/zx-spec -j1 check
+      - name: Test the policy gate and build the current archive
+        run: |
+          python3 tests/runtime-neutral/test_check.py
+          python3 tests/runtime-neutral/test_math_core.py
+          make -s -j1 build/libzx.a
+      - name: Reject new debt and expose unfinished conformance
+        run: python3 tests/runtime-neutral/check.py --archive build/libzx.a
+      - name: Run standalone ZX01 images without a Lua runtime
+        run: |
+          make -s -j1 build/ziran-compile build/ziran-run build/zx-core build/zx-modules.so build/zx-data.so
+          ZIRAN_BUILD_JOBS=1 python3 tests/runtime-neutral/lua_removal.py --build-dir build

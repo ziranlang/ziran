@@ -1,0 +1,98 @@
+name: Core module checks
+# GitHub's machines run this from the mirrored master branch. The Build server
+# only builds ZX images.
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/core.yml
+      - .gitmodules
+      - spec/zx-spec
+      - zx-runtime
+      - zx-runner
+      - src/compiler
+      - modules/**
+      - examples/core/**
+      - examples/module-libraries/**
+      - examples/python-libs/**
+      - scripts/site_core.py
+      - scripts/site_core_api.mjs
+      - scripts/site_core_docs.py
+      - scripts/site_core_links.py
+      - site/assets/core.css
+      - site/assets/core.js
+      - site/core.html
+      - site/core/**
+      - src/**
+      - tests/benchmarks/core/**
+      - tests/benchmarks/modules/peak.c
+      - tests/benchmarks/tk/run.py
+      - site/assets/core-results.json
+      - tools/check-repository-layout.py
+      - tools/vscode
+      - tests/repository-layout/**
+      - package.json
+      - tools/core_modules.py
+      - Makefile
+  workflow_dispatch:
+
+# Let a running check finish, or frequent pushes leave master without a result.
+# Only the newest waiting push stays in the queue. Keep explicitly requested runs
+# and pull requests independent of the push queue.
+concurrency:
+  group: ziran-core-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # Modules come from their GitHub mirrors, so a check here does not load Gitea.
+      # These three have no public mirror.
+      - name: Fetch modules from GitHub
+        run: |
+          git config --global url."https://github.com/ziranlang/".insteadOf "https://git.waozi.xyz/ziran/"
+          for name in ziran-compiler mesh gdx; do
+            git config --global url."https://git.waozi.xyz/ziran/$name".insteadOf "https://git.waozi.xyz/ziran/$name"
+          done
+      - name: Install the libraries the graphical runner links
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth clang-18 libavif-dev libgles-dev libegl-dev \
+            libgtk-3-dev libxrandr-dev libxft-dev libxss-dev libxml2-dev libwebp-dev libsqlite3-dev \
+            libcurl4-openssl-dev libpng-dev libsecret-1-dev libasound2-dev libpulse-dev meson ninja-build nasm
+      - name: Load the pinned SDK modules
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git submodule update --init --depth 1 --jobs 4 -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check:layout
+      - run: npm ci
+      - name: Check dependencies, shared algorithms, output and performance budgets
+        run: npm run check:core
+      # The ocr example links UI-backed providers, so its first run would
+      # build the graphical runner inside check-examples' per-example timeout.
+      - name: Build the graphical runner the UI-backed examples use
+        run: make -s build/ziran-ui
+      - name: Install the app example's locked packages
+        # Modules are checked out at their pins alone. The example may lock older commits.
+        run: |
+          cd examples/core/app
+          for name in rpc app; do
+            commit=$(sed -n "s|^\"ziran/$name\" = \"\([0-9a-f]\{40\}\)\"$|\1|p" ziran.toml)
+            git -C "../../../modules/$name" cat-file -e "$commit^{commit}" 2>/dev/null ||
+              git -C "../../../modules/$name" fetch -q --depth 1 origin "$commit"
+          done
+          ../../../ziran update
+      # The pages name every module's commit, so each new pin changes them.
+      # scripts/site_deploy.py refuses outdated pages; here they only have to build.
+      - name: Build the core pages and run their examples
+        run: |
+          npm run site:core
+          npm run site:core -- --check-examples --offline
+          git diff --exit-code -- examples/core/app/ziran.lock

@@ -286,7 +286,7 @@ CAPTURES = {
     'sparse_arrays': 'Primitive sparse arrays, ordered lookup and cloning',
     'sparse_objects': 'Object sparse arrays, deferred removal and content comparison',
     'health_units': 'Health Connect unit factories and value methods',
-    'print_attributes': 'Print media sizes, margins and resolutions',
+    'print_attributes': 'Print attributes, document information and page ranges',
     'rs_vectors': 'RenderScript vector constructors and mutable components',
     'measure_units': 'ICU measurement units, aliases and time unit order',
     'text_classification': 'TextUtils graphic characters, digits and capitalization',

@@ -1073,14 +1073,7 @@ static void emoji_platform(void) {
   puts("emoji-cache cui_platform_iface.draw_emoji");
 }
 
-static void emoji_fonts(cui_ctx *ui) {
-  assert(cui_emoji_font_load_system(ui));
-  assert(cui_emoji_supported(ui, "👍🏽", -1) && !cui_emoji_supported(ui, "A", 1));
-  char path[1024];
-  FILE *match = popen("fc-match -f '%{file}' 'Noto Color Emoji'", "r");
-  assert(match && fgets(path, sizeof path, match) && !pclose(match));
-  assert(cui_emoji_font_load_file(ui, path));
-  assert(cui_emoji_supported(ui, "😀", -1));
+static unsigned char *font_bytes(const char *path, size_t *size) {
   FILE *font = fopen(path, "rb");
   assert(font && !fseek(font, 0, SEEK_END));
   long length = ftell(font);
@@ -1089,6 +1082,51 @@ static void emoji_fonts(cui_ctx *ui) {
   unsigned char *bytes = malloc(length);
   assert(bytes && fread(bytes, 1, length, font) == (size_t)length);
   fclose(font);
+  *size = (size_t)length;
+  return bytes;
+}
+
+static float advance(cui_ctx *ui, cui_font font, const char *label) {
+  return cui_measure_text(ui, font, 24, label, -1).width;
+}
+
+static void font_roles(cui_ctx *ui) {
+  char path[1024];
+  FILE *match = popen("fc-match -f '%{file}' 'DejaVu Sans Mono'", "r");
+  assert(match && fgets(path, sizeof path, match) && !pclose(match));
+  cui_font file = cui_font_load_file(ui, path);
+  size_t length;
+  unsigned char *bytes = font_bytes(path, &length);
+  cui_font memory = cui_font_load_memory(ui, bytes, length, true);
+  free(bytes);
+  assert(file >= 0 && memory >= 0 && memory != file);
+  float width = advance(ui, file, "WWWW");
+  assert(width > 0 && advance(ui, memory, "iiii") == width);
+  assert(advance(ui, CUI_FONT_BODY, "iiii") != width);
+  // Lucide has no Latin text. Verify the explicit font takes priority over
+  // the default search order for missing glyphs without replacing the icons.
+  float icon = advance(ui, CUI_FONT_ICONS, CUI_ICON_PLUS);
+  assert(icon > 0 && advance(ui, CUI_FONT_ICONS, "iiii") != width);
+  cui_font_add_fallback(ui, CUI_FONT_ICONS, memory);
+  assert(advance(ui, CUI_FONT_ICONS, "iiii") == width);
+  assert(advance(ui, CUI_FONT_ICONS, CUI_ICON_PLUS) == icon);
+  cui_font_set_role(ui, CUI_FONT_BODY, file);
+  assert(advance(ui, CUI_FONT_BODY, "iiii") == width &&
+         advance(ui, CUI_FONT_BODY, "WWWW") == width);
+  puts("text-widths cui_font_load_memory cui_font_load_file cui_font_set_role "
+       "cui_font_add_fallback");
+}
+
+static void emoji_fonts(cui_ctx *ui) {
+  assert(cui_emoji_font_load_system(ui));
+  assert(cui_emoji_supported(ui, "👍🏽", -1) && !cui_emoji_supported(ui, "A", 1));
+  char path[1024];
+  FILE *match = popen("fc-match -f '%{file}' 'Noto Color Emoji'", "r");
+  assert(match && fgets(path, sizeof path, match) && !pclose(match));
+  assert(cui_emoji_font_load_file(ui, path));
+  assert(cui_emoji_supported(ui, "😀", -1));
+  size_t length;
+  unsigned char *bytes = font_bytes(path, &length);
   assert(!cui_emoji_font_load_memory(ui, bytes, 8, true));
   assert(cui_emoji_font_load_memory(ui, bytes, length, true));
   free(bytes);
@@ -1283,5 +1321,6 @@ void drawing(void) {
   emoji_picker(engine.ui);
   emoji_layout(engine.ui);
   canvas_controls(engine.ui);
+  font_roles(engine.ui);
   zx_cui_engine_close(&engine);
 }

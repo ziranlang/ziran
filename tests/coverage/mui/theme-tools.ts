@@ -72,3 +72,11 @@ themeTools.push(
     ["createTheme"]
   )
 );
+themeTools.push(
+  expression(
+    "unstable_enhanceDensity",
+    `(() => {const theme=createTheme({spacing:6,components:{MuiCircularProgress:{defaultProps:{size:23}},MuiCheckbox:{styleOverrides:{root:{color:"red"}}}}});const d=unstable_enhanceDensity(theme,{touchTarget:40,spacing:{small:11}});const v=unstable_enhanceDensity(extendTheme({cssVarPrefix:"app"}));return JSON.stringify([d.spacing("small",2,"-xxSmall"),d.touchTarget,d.iconSize,d.components.MuiCircularProgress.defaultProps,d.components.MuiCheckbox.styleOverrides.root[0].width,d.components.MuiCheckbox.styleOverrides.root[1],d.mixins.toolbar.minHeight,theme.spacing(2),v.vars.iconSize,v.spacing("-medium"),unstable_enhanceDensity(d)===d]);})()`,
+    "",
+    ["createTheme", "extendTheme"]
+  )
+);

@@ -16,6 +16,15 @@ static int element_in(Node *node, const char *names) {
          token_in(names, node->html.name);
 }
 
+static int svg_tag(Node *node, const char *names) {
+  return node && node->html.type == HTML_ELEMENT && node->html.ns == HTML_NS_SVG &&
+         token_in(names, node->html.name);
+}
+
+static int style_element(Node *node) {
+  return element_in(node, "style") || svg_tag(node, "style");
+}
+
 static const char *input_type(Node *node) {
   static const char *const types[] = {
       "hidden",   "text",  "search", "tel",      "url",   "email",

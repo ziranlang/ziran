@@ -272,6 +272,7 @@ CAPTURES = {
     'blocks': 'Unicode blocks', 'boot_dispatch': 'Bootstrap interface calls',
     'camera': 'Camera metadata keys', 'fields': 'Java object fields',
     'collections': 'Collections', 'dispatch': 'SDK interface calls', 'exceptions': 'Exception constructors',
+    'framework_dispatch': 'Android framework overrides',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
     'types': 'Bootstrap types', 'utilities': 'Java utilities', 'xml_dispatch': 'Abstract XML calls',

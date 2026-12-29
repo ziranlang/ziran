@@ -120,7 +120,13 @@ jobs:
       - name: Render the coverage pages
         run: python3 scripts/site_coverage.py render --keep-stale
       - name: Build the galleries and previews
-        run: python3 scripts/site_assets.py
+        run: |
+          set -eu
+          # Reuse unchanged C objects across the gallery's language variants.
+          export CCACHE_DIR="$RUNNER_TEMP/gallery-objects"
+          export EM_COMPILER_WRAPPER="$PWD/scripts/site_ccache.sh"
+          python3 scripts/site_assets.py
+          ccache --show-stats
       - name: Check and publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

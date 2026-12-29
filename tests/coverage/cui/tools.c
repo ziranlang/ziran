@@ -135,9 +135,154 @@ static void curves(void) {
        "cui_gradient_stop cui_gradient_stop.pos cui_gradient_stop.color");
 }
 
+static void query(void) {
+  const cui_query_field fields[] = {{"Name", CUI_QUERY_TEXT},
+                                    {"Age", CUI_QUERY_NUMBER},
+                                    {"Role", CUI_QUERY_CHOICE},
+                                    {"Active", CUI_QUERY_BOOL}};
+  const cui_query_node rules[] = {{.group = true},
+                                  {.depth = 1, .field = 0, .op = 4, .value = "Al"},
+                                  {.depth = 1, .group = true, .any = true},
+                                  {.depth = 2, .field = 1, .op = 3, .value = "18"},
+                                  {.depth = 2, .field = 2, .value = "guest"},
+                                  {.depth = 1, .field = 3}};
+  char text[128];
+  const char expected[] =
+      "Name starts with \"Al\" and (Age >= 18 or Role is guest) and Active is true";
+  assert(cui_query_text(fields, 4, rules, 6, text, sizeof text) == strlen(expected) &&
+         !strcmp(text, expected));
+  assert(!strcmp(cui_query_op_name(CUI_QUERY_TEXT, 5), "ends with") &&
+         !cui_query_op_name(CUI_QUERY_CHOICE, 2));
+  for (int i = 0; i < 16; i++) {
+    const char *values[] = {i & 1 ? "alice" : "Val", i & 2 ? "18" : "9",
+                            i & 4 ? "guest" : "Guest", i & 8 ? "true" : "0"};
+    assert(cui_query_match(fields, 4, rules, 6, values) ==
+           ((i & 1) && (i & 6) && (i & 8)));
+  }
+  puts("nested-filter cui_query_type CUI_QUERY_TEXT CUI_QUERY_NUMBER CUI_QUERY_CHOICE "
+       "CUI_QUERY_BOOL cui_query_field cui_query_field.name cui_query_field.type "
+       "cui_query_node cui_query_node.depth cui_query_node.group cui_query_node.any "
+       "cui_query_node.field cui_query_node.op cui_query_node.value cui_query_text "
+       "cui_query_match cui_query_op_name");
+}
+
+static void labels(CuiEngine *e) {
+  zx_cui_engine_begin(e, 320, 180, .016f, false);
+  cui_key_combo combo = {.mods = CUI_MOD_SHIFT | CUI_MOD_CTRL,
+                         .key = CUI_KEY_PAGE_DOWN};
+  assert(!strcmp(cui_key_name(combo.key), "PgDn"));
+  assert(!strcmp(cui_shortcut_label(e->ui, combo), "Ctrl Shift PgDn"));
+  combo.mods = CUI_MOD_CTRL;
+  combo.key = CUI_KEY_F9;
+  assert(!strcmp(cui_shortcut_label(e->ui, combo), "Ctrl F9"));
+  int64_t next;
+  assert(cui_cron_next("30 1 * JAN THU", 0, 60, &next) && next == 1800);
+  assert(cui_cron_next("*/15 * * * *", 900, 0, &next) && next == 1800);
+  assert(!cui_cron_next("60 * * * *", 0, 0, &next));
+  assert(!strcmp(cui_cron_describe(e->ui, "*/15 * * * *"), "Every 15 minutes"));
+  assert(!cui_cron_describe(e->ui, "invalid"));
+  zx_cui_engine_end(e);
+  puts("frame-labels cui_key_combo cui_key_combo.mods cui_key_combo.key cui_key_name "
+       "cui_shortcut_label cui_cron_describe cui_cron_next");
+}
+
+/* Render each variant on a fresh surface so cursor blink, animation time,
+   scroll position and cached damage cannot distinguish identical options. */
+typedef unsigned char Image[180][320][4];
+
+static void panel(Image image, const cui_log_view_opts *log,
+                  const cui_terminal_opts *term) {
+  CuiEngine e = {0};
+  assert(zx_cui_engine_init(&e));
+  char bytes[256];
+  cui_terminal_buffer t;
+  cui_terminal_line tl[4];
+  cui_log_buffer b;
+  cui_log_line ll[4];
+  cui_log_init(&b, ll, 4, bytes, sizeof bytes);
+  cui_terminal_init(&t, bytes, sizeof bytes, tl, 4);
+  if (log) {
+    cui_log_append_text(&b, CUI_LOG_WARN, 123.5, "Build warning", -1);
+  } else {
+    cui_terminal_write(&t, "Build output", -1);
+  }
+  for (int i = 0; i < 2; i++) {
+    zx_cui_engine_begin(&e, 320, 180, .016f, false);
+    if (log) {
+      cui_log_view_ex(e.ui, "log", &b, log);
+    } else {
+      cui_terminal_ex(e.ui, "term", &t, term);
+    }
+    zx_cui_engine_end(&e);
+    zx_cui_engine_render(&e, image, 320, 180, 1280);
+  }
+  zx_cui_engine_close(&e);
+}
+
+static int changes(Image a, Image b, int x0, int y0, int x1, int y1) {
+  int n = 0;
+  for (int y = y0; y < y1; y++) {
+    for (int x = x0; x < x1; x++) {
+      n += memcmp(a[y][x], b[y][x], 4) != 0;
+    }
+  }
+  return n;
+}
+
+static void panels(void) {
+  static Image base, variant;
+  cui_terminal_opts t = {
+      .width = CUI_PX(280), .height = 150, .prompt = "$ ", .size = 12};
+  cui_log_view_opts l = {
+      .width = CUI_PX(280), .height = 150, .no_toolbar = true, .size = 12};
+  for (int log = 0; log <= 1; log++) {
+    panel(base, log ? &l : NULL, &t);
+    panel(variant, log ? &l : NULL, &t);
+    assert(!changes(base, variant, 0, 0, 320, 180));
+    cui_terminal_opts u = t;
+    cui_log_view_opts m = l;
+    u.width = m.width = CUI_PX(180);
+    panel(variant, log ? &m : NULL, &u);
+    assert(changes(base, variant, 190, 0, 285, 150) > 50);
+    u = t;
+    m = l;
+    u.height = m.height = 90;
+    panel(variant, log ? &m : NULL, &u);
+    assert(changes(base, variant, 0, 100, 280, 155) > 50);
+    u = t;
+    m = l;
+    u.size = m.size = 20;
+    panel(variant, log ? &m : NULL, &u);
+    assert(changes(base, variant, 0, 0, 200, 45) > 50);
+    u = t;
+    m = l;
+    u.prompt = "run > ";
+    m.timestamps = true;
+    panel(variant, log ? &m : NULL, &u);
+    assert(changes(base, variant, 0, log ? 0 : 100, 200, log ? 45 : 150) > 20);
+    u = t;
+    m = l;
+    u.no_input = true;
+    m.no_toolbar = false;
+    panel(variant, log ? &m : NULL, &u);
+    assert(changes(base, variant, 0, log ? 0 : 100, 280, log ? 60 : 150) > 50);
+  }
+  puts("panel-options cui_terminal_ex cui_terminal_opts cui_terminal_opts.width "
+       "cui_terminal_opts.height cui_terminal_opts.size cui_terminal_opts.prompt "
+       "cui_terminal_opts.no_input cui_log_view_ex cui_log_view_opts "
+       "cui_log_view_opts.width cui_log_view_opts.height cui_log_view_opts.size "
+       "cui_log_view_opts.timestamps cui_log_view_opts.no_toolbar");
+}
+
 void tools(void) {
   logs();
   terminal();
   requests();
   curves();
+  query();
+  CuiEngine e = {0};
+  assert(zx_cui_engine_init(&e));
+  labels(&e);
+  zx_cui_engine_close(&e);
+  panels();
 }

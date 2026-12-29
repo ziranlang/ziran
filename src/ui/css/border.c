@@ -506,19 +506,22 @@ int css_border_declaration(const char *p, const char *text, Style *out,
 }
 
 void css_border_radii(const Style *s, int w, int h, float radius[8]) {
+  for (int i = 0; i < 8; i++) {
+    radius[i] = (s->border_css.radius_set & (1u << (i / 2))) ? s->border_css.radius[i]
+                                                             : s->radius;
+  }
+  css_resolve_radii(radius, s->border_css.percent, w, h);
+}
+
+void css_resolve_radii(float radius[8], unsigned percent, int w, int h) {
+  for (int i = 0; i < 8; i++) {
+    if (percent & (1u << i)) {
+      radius[i] = (float)(radius[i] * (double)(i % 2 ? h : w) / 100);
+    }
+  }
   /* Round only the final radius. A float scale turns a 99px radius on a
    * 28px circle into 13.999999px and defeats integral canvas drawing. */
   double factor = 1;
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 2; j++) {
-      float r = (s->border_css.radius_set & (1u << i)) ? s->border_css.radius[2 * i + j]
-                                                       : s->radius;
-      if (s->border_css.percent & (1u << (2 * i + j))) {
-        r *= (j ? h : w) / 100.0f;
-      }
-      radius[2 * i + j] = r;
-    }
-  }
   float sums[] = {radius[0] + radius[2], radius[6] + radius[4], radius[1] + radius[7],
                   radius[3] + radius[5]};
   for (int i = 0; i < 4; i++) {

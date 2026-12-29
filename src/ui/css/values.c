@@ -796,30 +796,44 @@ static int clip_rect_parse(Style *style, const char *value) {
 
 /* Keep percentages until the final reference box is known. For rect(), auto
  * means the start edge on top/left and the end edge on right/bottom. */
-static int rectangular_path(Style *style, const char *v, int kind) {
+static int rectangular_path(Style *style, const char *v, int kind,
+                            const CssNumericContext *ctx) {
   const char *start = strchr(v, '(') + 1;
   const char *end = css_component_end(start, ")");
-  char body[512], parts[6][512];
+  char body[512], parts[4][512];
   if (*end != ')' || end[1] || end - start >= (int)sizeof body) {
     return 0;
   }
   memcpy(body, start, (size_t)(end - start));
   body[end - start] = 0;
   CssClipPath path = {.kind = kind};
-  int count = css_value_parts(body, parts, 6, 0);
-  if (count >= 3 && !strcasecmp(parts[count - 2], "round")) {
-    const char *radius = parts[count - 1];
-    int mode;
-    double value;
-    if (strlen(radius) >= 256 || !css_value_matches(radius, "<nonnegative-lp>") ||
-        !css_parse_length_float(radius, &mode, &value, 0, 1) ||
-        (mode != STYLE_PX && mode != STYLE_PERCENT) || value < 0) {
-      return 0;
+  /* Split only at the top-level round keyword. The radius shorthand
+   * uses the same slash, expansion and unit rules as border-radius. */
+  const char *cursor = body;
+  int depth = 0;
+  for (;;) {
+    CssLexeme t;
+    css_token_next(&cursor, &t);
+    if (!t.kind) {
+      break;
     }
-    path.round_radius = (float)value;
-    path.round_percent = mode == STYLE_PERCENT;
-    count -= 2;
+    if (t.kind == CSS_TOKEN_FUNCTION || t.kind == '(') {
+      depth++;
+    } else if (t.kind == ')') {
+      depth--;
+    } else if (!depth && t.kind == CSS_TOKEN_IDENT && !strcasecmp(t.text, "round")) {
+      Style radii = {0};
+      if (!css_value_matches(t.start, "<round>") ||
+          css_border_declaration("border-radius", cursor, &radii, NULL, ctx) != 1) {
+        return 0;
+      }
+      memcpy(path.round_radius, radii.border_css.radius, sizeof path.round_radius);
+      path.round_percent = radii.border_css.percent;
+      body[t.start - body] = 0;
+      break;
+    }
   }
+  int count = css_value_parts(body, parts, 4, 0);
   if (!count || count > 4 || (kind != CSS_CLIP_INSET && count != 4)) {
     return 0;
   }
@@ -845,15 +859,16 @@ static int rectangular_path(Style *style, const char *v, int kind) {
   return 1;
 }
 
-static int basic_shape_parse(Style *style, const char *v) {
+static int basic_shape_parse(Style *style, const char *v,
+                             const CssNumericContext *ctx) {
   if (!strncasecmp(v, "inset(", 6)) {
-    return rectangular_path(style, v, CSS_CLIP_INSET);
+    return rectangular_path(style, v, CSS_CLIP_INSET, ctx);
   }
   if (!strncasecmp(v, "rect(", 5)) {
-    return rectangular_path(style, v, CSS_CLIP_RECT);
+    return rectangular_path(style, v, CSS_CLIP_RECT, ctx);
   }
   if (!strncasecmp(v, "xywh(", 5)) {
-    return rectangular_path(style, v, CSS_CLIP_XYWH);
+    return rectangular_path(style, v, CSS_CLIP_XYWH, ctx);
   }
   const char *cursor = v;
   CssLexeme token;
@@ -906,7 +921,7 @@ static int geometry_box(const char *value) {
   return -1;
 }
 
-static int clip_path_parse(Style *style, const char *v) {
+static int clip_path_parse(Style *style, const char *v, const CssNumericContext *ctx) {
   if (!strcasecmp(v, "none")) {
     style->clip_path = (CssClipPath){0};
     return 1;
@@ -929,7 +944,7 @@ static int clip_path_parse(Style *style, const char *v) {
   } else {
     box = geometry_box(parts[1]);
   }
-  if (box < 0 || !basic_shape_parse(style, shape)) {
+  if (box < 0 || !basic_shape_parse(style, shape, ctx)) {
     return 0;
   }
   style->clip_path.box = box;
@@ -4625,7 +4640,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (!strcasecmp(p, "clip")) {
     return clip_rect_parse(style, v);
   } else if (!strcasecmp(p, "clip-path")) {
-    if (!clip_path_parse(style, v)) {
+    if (!clip_path_parse(style, v, &image_context)) {
       goto bad;
     }
   } else if (!strcasecmp(p, "pointer-events")) {

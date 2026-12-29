@@ -133,7 +133,6 @@ css = fixture + 'circle(10% at center) content-box'
 circles[css] = (88,66,9)
 cases.append((css, (20,30,120,80)))
 cases.append((fixture + 'margin-box;margin:-3px -4px -5px -6px', (26,33,110,72)))
-controls = len(cases)
 rounds = {}
 # CSS Backgrounds 3 §4.2. The padding and content arcs share the border
 # arc's center, with 2px and 10px respectively removed from its radius.
@@ -175,25 +174,64 @@ css = base + 'position:absolute;clip:rect(0,100px,80px,0);clip-path:inset(0 roun
 rounds[css] = (20,30,120,80,20)
 cases.append((css, (20,30,100,80)))
 
+controls = len(cases)
+arcs = {}
+# CSS Backgrounds 3 §4.5. Each pair is the used horizontal and vertical
+# radius, clockwise from top left. The 120x80 box loses 10px per side
+# for its content. Oversize radii all shrink by the same limiting ratio.
+for style, rect, radii in [
+    ('border-radius:30px 12px 18px 6px;clip-path:border-box', (20,30,120,80), (30,30,12,12,18,18,6,6)),
+    ('border-radius:30px 12px 18px 6px;clip-path:content-box', (30,40,100,60), (20,20,2,2,8,8,0,0)),
+    ('border-radius:25% 10% 15% 5%;clip-path:padding-box', (22,32,116,76), (28,18,10,6,16,10,4,2)),
+    ('border-radius:120px 40px 60px 40px;clip-path:border-box', (20,30,120,80), (60,60,20,20,30,30,20,20)),
+    ('padding:4px 0 12px 16px;border-radius:24px;clip-path:content-box', (38,36,100,60), (6,18,22,18,22,10,6,10)),
+    ('clip-path:inset(0 round 30px 10px)', (20,30,120,80), (30,30,10,10,30,30,10,10)),
+    ('clip-path:rect(0 100% 100% 0 round 30px 10px 20px)', (20,30,120,80), (30,30,10,10,20,20,10,10)),
+    ('clip-path:xywh(10px 10px 100px 60px round 20% 10% 30% 0)', (30,40,100,60), (20,12,10,6,30,18,0,0)),
+    ('clip-path:content-box inset(0 round 80% 120% 40% 20% / 20% 40% 60% 80%)', (30,40,100,60), (40,6,60,12,20,18,10,24)),
+    ('clip-path:inset(0 round 30px 0 10px 15px / 15px 12px 20px 30px)', (20,30,120,80), (30,15,0,12,10,20,15,30)),
+    ('clip-path:inset(0 round 75px 5px 0 5px)', (20,30,120,80), (75,75,5,5,0,0,5,5)),
+    ('clip-path:inset(0 round 0 12.5px 8px 16.5px)', (20,30,120,80), (0,0,12.5,12.5,8,8,16.5,16.5)),
+    ('clip-path:inset(10px round 12px 20% 5px 10%/10% 9px 25% 6px)', (30,40,100,60), (12,6,20,9,5,15,10,6)),
+    ('clip-path:inset(0 round 120px 40px 60px 40px)', (20,30,120,80), (60,60,20,20,30,30,20,20)),
+    ('clip-path:inset(0 round 25%)', (20,30,120,80), (30,20,30,20,30,20,30,20)),
+    ('clip-path:inset(0 round 18px 6px);clip-path:inset(0 round 1px -1px)', (20,30,120,80), (18,18,6,6,18,18,6,6)),
+]:
+    for suffix, scale, tx, ty in [('',1,0,0), (';transform:translate(7px,9px)',1,7,9),
+                                  (';transform:scale(2);transform-origin:0 0',2,-20,-30)]:
+        css = base + style + suffix
+        x,y,w,h = rect
+        want = (scale*x+tx,scale*y+ty,scale*w,scale*h)
+        rounds[css] = want + (-1,)
+        arcs[css] = tuple(scale*r for r in radii)
+        cases.append((css, want))
+
 def run(binary, scenes):
     args = [binary]
     for css, want in scenes:
         reference = want + circles.get(css, (0,0,0)) + rounds.get(css, (0,0,0,0,0))
-        args.extend([css, ' '.join(map(str, reference))])
+        extra = ':' + ' '.join(map(str, arcs[css])) if css in arcs else ''
+        args.extend([css, ' '.join(map(str, reference)) + extra])
     return subprocess.check_output(args, text=True).splitlines()
 
 if len(sys.argv) == 3:
+    import os
     import resource
     import statistics
-    samples = [[], []]
-    for trial in range(5):
-        for index in ([1,0] if trial % 2 else [0,1]):
-            start = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
-            result = run(sys.argv[index+1], cases[:controls])
-            elapsed = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime - start
-            assert result == [' '.join(map(str, want + (0,))) for _, want in cases[:controls]]
-            samples[index].append(elapsed * 1000)
-    print(controls, 'controls, median user CPU ms', *(round(statistics.median(s), 3) for s in samples))
+    os.environ['CSS_GEOMETRY_TIMING'] = '1'
+    for label, scenes in [('controls', cases[:controls]), ('corner cases', cases[controls:])]:
+        samples = [[], []]
+        expected = [' '.join(map(str, want + (0,))) for _, want in scenes]
+        for trial in range(5):
+            for index in ([1,0] if trial % 2 else [0,1]):
+                start = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
+                result = run(sys.argv[index+1], scenes)
+                elapsed = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime - start
+                if index or label == 'controls':
+                    assert result == expected
+                samples[index].append(elapsed * 1000)
+        print(len(scenes), label, 'median user CPU ms', *(round(statistics.median(s), 3) for s in samples))
+    del os.environ['CSS_GEOMETRY_TIMING']
 rows = run(sys.argv[-1], cases)
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)

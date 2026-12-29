@@ -100,7 +100,7 @@ static AppShape circle_clip(const Node *n, const Style *style) {
 
 /* A geometry box alone follows its border curves. A basic shape instead
  * supplies its own radius. Keep the original arcs when legacy clip trims
- * the rectangle. The native shape supports uniform arcs and full ellipses. */
+ * the rectangle. */
 static AppShape rounded_clip(const Node *n, const Style *style, AppClip rect) {
   const CssClipPath *path = &style->clip_path;
   if (style->clip_rect) {
@@ -109,32 +109,34 @@ static AppShape rounded_clip(const Node *n, const Style *style, AppClip rect) {
   if (rect.w <= 0 || rect.h <= 0) {
     return (AppShape){0};
   }
-  double rx = path->round_radius, ry = rx;
+  AppShape shape = {.x = rect.x, .y = rect.y, .w = rect.w, .h = rect.h};
+  float *r = shape.corners;
   if (path->kind == CSS_CLIP_BOX) {
-    float radii[8];
-    css_border_radii(style, n->w, n->h, radii);
+    css_border_radii(style, n->w, n->h, r);
     int left = rect.x - n->x, top = rect.y - n->y;
     int right = n->w - rect.w - left, bottom = n->h - rect.h - top;
-    rx = fmax(0, radii[0] - left);
-    ry = fmax(0, radii[1] - top);
-    for (int i = 1; i < 4; i++) {
-      if (rx != fmax(0, radii[2 * i] - (i == 3 ? left : right)) ||
-          ry != fmax(0, radii[2 * i + 1] - (i < 2 ? top : bottom))) {
-        return (AppShape){0};
-      }
+    for (int i = 0; i < 4; i++) {
+      r[2 * i] = fmaxf(0, r[2 * i] - (i == 0 || i == 3 ? left : right));
+      r[2 * i + 1] = fmaxf(0, r[2 * i + 1] - (i < 2 ? top : bottom));
     }
-  } else if (path->round_percent) {
-    rx = rect.w * fmin(rx, 50) / 100;
-    ry = rect.h * fmin(ry, 50) / 100;
+  } else {
+    memcpy(r, path->round_radius, sizeof shape.corners);
+    css_resolve_radii(r, path->round_percent, rect.w, rect.h);
   }
-  AppShape shape = {.x = rect.x, .y = rect.y, .w = rect.w, .h = rect.h};
-  if (rx * 2 == rect.w && ry * 2 == rect.h) {
-    shape.kind = APP_SHAPE_CIRCLE;
-  } else if (rx == ry && rx > 0) {
-    shape.radius = (int)fmin(round(rx), (rect.w < rect.h ? rect.w : rect.h) / 2);
-    if (shape.radius) {
-      shape.kind = APP_SHAPE_ROUND;
+  int uniform = 1;
+  for (int i = 0; i < 8; i += 2) {
+    if (!r[i] || !r[i + 1]) {
+      r[i] = r[i + 1] = 0;
+    } else {
+      shape.kind = APP_SHAPE_CORNERS;
     }
+    uniform &= r[i] == r[0] && r[i + 1] == r[1];
+  }
+  if (uniform && r[0] * 2 == rect.w && r[1] * 2 == rect.h) {
+    shape.kind = APP_SHAPE_CIRCLE;
+  } else if (uniform && r[0] > 0 && r[0] == r[1] && r[0] == floorf(r[0])) {
+    shape.kind = APP_SHAPE_ROUND;
+    shape.radius = (int)r[0];
   }
   return shape;
 }
@@ -164,7 +166,8 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
       layout_scene_restore(b, all_from);
       return;
     }
-  } else if (style->clip_path.round_radius > 0 ||
+  } else if (style->clip_path.round_radius[0] || style->clip_path.round_radius[2] ||
+             style->clip_path.round_radius[4] || style->clip_path.round_radius[6] ||
              (style->clip_path.kind == CSS_CLIP_BOX &&
               (style->radius || style->border_css.radius_set))) {
     shape = rounded_clip(n, style, rect);

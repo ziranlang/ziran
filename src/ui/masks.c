@@ -55,6 +55,20 @@ int ui_shape_row(const AppShape *shape, int y, int x0, int x1, int *span_x,
       left += cut;
       right -= cut;
     }
+  } else if (shape->kind == APP_SHAPE_CORNERS) {
+    for (int i = 0; i < 4; i++) {
+      double rx = shape->corners[2 * i], ry = shape->corners[2 * i + 1];
+      double depth = i < 2 ? py - shape->y : shape->y + shape->h - py;
+      if (depth < ry) {
+        double t = 1 - depth / ry;
+        double cut = rx * (1 - sqrt(1 - t * t));
+        if (i == 0 || i == 3) {
+          left = fmax(left, shape->x + cut);
+        } else {
+          right = fmin(right, shape->x + shape->w - cut);
+        }
+      }
+    }
   } else {
     return 0;
   }

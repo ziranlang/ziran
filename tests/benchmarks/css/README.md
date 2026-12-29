@@ -284,6 +284,27 @@ median user CPU time, including scene construction, CPU rasterization, hit tests
 and reference checks. The 324-scene suite went from 33 failing scenes to zero
 across 24,883,200 pixels and as many hit tests.
 
-The native shape stores one integer radius or a full ellipse. Distinct corner
-radii, partial elliptical arcs, and intersections of multiple curved masks
-remain outside this implementation.
+## Distinct clip corners
+
+The same two-binary command now times the 324 controls and 48 new corner
+scenes separately. Build both with the current geometry driver. The reference
+uses explicit horizontal and vertical radius pairs in screen pixels, including
+[proportional overlap reduction](https://www.w3.org/TR/css-backgrounds-3/#corner-overlap),
+percentage resolution, slash syntax, inner edges and transformed boxes. It
+checks the quarter ellipse equation at pixel centers and applies its gradient
+for antialiasing. The untimed run also checks untransformed row spans.
+
+Five alternating runs gave these median user CPU times, including the reference
+checks. The earlier implementation failed all 48 new cases, so their timing
+measures the cost of adding the missing curves. The new implementation passed
+372 scenes, 28,569,600 pixels and the same number of pointer hit tests.
+
+| Scenes | Before (ms) | After (ms) |
+| --- | ---: | ---: |
+| 324 controls | 404.286 | 390.317 |
+| 48 distinct and elliptical corner cases | 49.028 | 124.522 |
+
+The native scene intersects up to four rounded clips for a distinct-corner
+shape, plus its rectangular bounds, within the existing 16-clip limit. These
+checks exercise CPU rasterization of the captured scene. They do not cover
+hardware shader output or composition of multiple curved shapes on one paint.

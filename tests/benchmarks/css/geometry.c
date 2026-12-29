@@ -3,10 +3,12 @@
 #include "ui/css/css.h"
 #include "ui/layout/internal.h"
 #include "ui/tree.h"
+#include "ui/masks.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static Bundle bundle;
 
@@ -57,6 +59,7 @@ static void reference_inheritance(void) {
 
 int main(int argc, char **argv) {
   reference_inheritance();
+  int check_rows = !getenv("CSS_GEOMETRY_TIMING");
   Bundle *b = &bundle;
   char error[256] = {0};
   GpuRaster *raster = gpu_raster_create(error, sizeof error);
@@ -71,6 +74,13 @@ int main(int argc, char **argv) {
            sscanf(argv[i + 1], "%d %d %d %d %d %d %d %d %d %d %d %d", &expected.x,
                   &expected.y, &expected.w, &expected.h, &cx, &cy, &radius, &outer.x,
                   &outer.y, &outer.w, &outer.h, &corner) == 12);
+    double arcs[8];
+    if (corner < 0) {
+      const char *spec = strchr(argv[i + 1], ':');
+      assert(spec &&
+             sscanf(spec + 1, "%lf %lf %lf %lf %lf %lf %lf %lf", &arcs[0], &arcs[1],
+                    &arcs[2], &arcs[3], &arcs[4], &arcs[5], &arcs[6], &arcs[7]) == 8);
+    }
     app_clear_paint(&b->scene);
     Style *s = &b->style[0];
     *s = (Style){0};
@@ -108,11 +118,37 @@ int main(int argc, char **argv) {
     const uint32_t *pixels = gpu_raster_pixels(raster, &w, &h);
     assert(pixels && w == 320 && h == 240);
     for (int y = 0; y < h; y++) {
+      int row_x = 0, row_w = 0;
+      int check_row = check_rows && corner < 0 && !n->transformed;
+      if (check_row) {
+        ui_shape_row(&n->shape, y, 0, w, &row_x, &row_w);
+      }
       for (int x = 0; x < w; x++) {
         int inside = x >= expected.x && x < expected.x + expected.w &&
                      y >= expected.y && y < expected.y + expected.h;
         unsigned red = inside ? 255 : 0;
-        if (inside && corner) {
+        if (inside && corner < 0) {
+          /* Each quarter ellipse starts at the two tangents. Use its implicit
+           * equation for hits and the gradient in screen pixels for coverage. */
+          for (int k = 0; k < 4; k++) {
+            double rx = arcs[2 * k], ry = arcs[2 * k + 1];
+            double u = x + 0.5 - outer.x, v = y + 0.5 - outer.y;
+            if (k == 1 || k == 2) {
+              u = outer.w - u;
+            }
+            if (k >= 2) {
+              v = outer.h - v;
+            }
+            if (u >= rx || v >= ry) {
+              continue;
+            }
+            double a = 1 - u / rx, b0 = 1 - v / ry;
+            double length = hypot(a, b0);
+            inside = inside && length <= 1;
+            double distance = (length - 1) * length / hypot(a / rx, b0 / ry);
+            red = (unsigned)fmin(red, round(255 * fmax(0, 0.5 - distance)));
+          }
+        } else if (inside && corner) {
           /* Nearest point on the rectangle connecting the four arc centers. */
           double px = x + 0.5, py = y + 0.5;
           double ax = fmin(outer.x + outer.w - corner, fmax(outer.x + corner, px));
@@ -127,8 +163,17 @@ int main(int argc, char **argv) {
           double coverage = radius + 0.5 - hypot(dx, dy) * 0.5;
           red = (unsigned)round(255 * fmin(1, fmax(0, coverage)));
         }
-        errors += ui_node_box_hit(b, 0, x, y) != inside;
-        errors += pixels[y * w + x] != (0xff000000u | (red << 16));
+        if (check_row) {
+          errors += (x >= row_x && x < row_x + row_w) != inside;
+        }
+        int hit = ui_node_box_hit(b, 0, x, y);
+        uint32_t pixel = pixels[y * w + x], want = 0xff000000u | (red << 16);
+        if (check_rows && !errors && (hit != inside || pixel != want)) {
+          fprintf(stderr, "Scene %d at (%d,%d) hit %d/%d pixel %08x/%08x\n",
+                  (i + 1) / 2, x, y, hit, inside, pixel, want);
+        }
+        errors += hit != inside;
+        errors += pixel != want;
       }
     }
     gpu_scene_destroy(scene);

@@ -259,12 +259,13 @@ enum {
 
 /* Clip shapes shared by styles and paint commands. A circle is inscribed
  * in its box; a rounded box clips its corners with radius arcs. */
-enum { APP_SHAPE_NONE = 0, APP_SHAPE_ROUND, APP_SHAPE_CIRCLE };
+enum { APP_SHAPE_NONE = 0, APP_SHAPE_ROUND, APP_SHAPE_CIRCLE, APP_SHAPE_CORNERS };
 
 typedef struct {
   unsigned char kind;
   int x, y, w, h;
   int radius;
+  float corners[8]; /* Horizontal, vertical pairs clockwise from top left. */
 } AppShape;
 
 /* A list keeps one spacer for all rows that are not built, so a box can be far
@@ -282,7 +283,7 @@ enum {
 
 typedef struct {
   unsigned char kind, percent, box, round_percent;
-  float round_radius;
+  float round_radius[8];
 
   union {
     float value[4];

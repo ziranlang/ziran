@@ -201,12 +201,22 @@ static float box_cover(const float *dx, const float *dy, float px, float py,
                        const float *b, float r) {
   float vx = px - b[0] - b[2] * .5f, vy = py - b[1] - b[3] * .5f;
   float qx = fabsf(vx) - b[2] * .5f + r, qy = fabsf(vy) - b[3] * .5f + r;
-  float ox = fmaxf(qx, 0), oy = fmaxf(qy, 0), l = sqrtf(ox * ox + oy * oy);
-  float gx = l > 0 ? ox / l : qx > qy ? 1 : 0, gy = l > 0 ? oy / l : qx > qy ? 0 : 1;
-  gx = vx < 0 ? -gx : gx;
-  gy = vy < 0 ? -gy : gy;
+  /* Outside the arc quadrant the nearest edge is straight. A corner
+   * clip covers most of its box this way, with an axis-aligned normal. */
+  if (qx <= 0 || qy <= 0) {
+    int axis = qx > qy ? 0 : 1;
+    float aa = dy[axis] == 0   ? fabsf(dx[axis])
+               : dx[axis] == 0 ? fabsf(dy[axis])
+                               : hypotf(dx[axis], dy[axis]);
+    return coverage((axis ? qy : qx) - r, aa);
+  }
+  /* Preserve subpixel differences when the distance to the arc center
+   * nearly equals the radius. */
+  double l = sqrt((double)qx * qx + (double)qy * qy);
+  float gx = (float)((vx < 0 ? -qx : qx) / l);
+  float gy = (float)((vy < 0 ? -qy : qy) / l);
   float aa = hypotf(gx * dx[0] + gy * dx[1], gx * dy[0] + gy * dy[1]);
-  return coverage(box_distance(px, py, b, r), aa);
+  return coverage((float)(l - r), aa);
 }
 
 /* The quad's own shape at pixel X, Y. Box and border hole as box_cover(); the ring's

@@ -447,6 +447,7 @@ export function freeze(
   }
   if (
     [
+      "go-stdlib",
       "ip",
       "json",
       "re",
@@ -630,7 +631,9 @@ export function freeze(
       ...httpSources,
       ...audioSources,
       ...windowSources,
-      ...(suite === "python" ? ["modules/time/clock-host.c"] : []),
+      ...(suite === "python" || suite === "go-stdlib"
+        ? ["modules/time/clock-host.c"]
+        : []),
       ...(audio || http || suite === "typescript" || suite === "python"
         ? ["modules/host/services.c"]
         : [])
@@ -654,7 +657,7 @@ export function freeze(
     compiler,
     includes,
     runtime,
-    audio?.prepare ?? http?.prepare,
+    suite === "go-stdlib" ? "zx_time_register" : (audio?.prepare ?? http?.prepare),
     [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
   const htmlNative =

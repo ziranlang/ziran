@@ -388,6 +388,10 @@ function clockTimer(
 // time.clock uses separate seconds and nanoseconds. Keep absolute deadlines
 // in the same monotonic domain as hrtime, even across repeated waits.
 function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
+  if (op === 0 && id === 0) {
+    const ms = Date.now();
+    return [0, Math.floor(ms / 1000), (ms % 1000) * 1000000];
+  }
   if (id !== 1) {
     return [ENOSYS];
   }
@@ -441,6 +445,31 @@ export function nodeNative(name: string) {
     }
     if (name === "host.clockTimer") {
       return clockTimer;
+    }
+    if (name === "time.zoneFile") {
+      return (key: string) => {
+        if (
+          !key ||
+          key.length >= 1024 ||
+          key.startsWith("/") ||
+          key.includes("..") ||
+          /[\\:\0]/.test(key)
+        ) {
+          return null;
+        }
+        try {
+          const data = readFileSync(
+            key === "Local" ? "/etc/localtime" : `/usr/share/zoneinfo/${key}`
+          );
+          return data.length >= 44 &&
+            data.length < 65536 &&
+            data.toString("ascii", 0, 4) === "TZif"
+            ? data.toString("latin1")
+            : null;
+        } catch {
+          return null;
+        }
+      };
     }
     if (name === "time.clock") {
       return clock;

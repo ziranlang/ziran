@@ -1,0 +1,223 @@
+{
+  "suite": "float_geometry",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 56,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "GraphicsPointF": {
+      "ids": [
+        "android/graphics/PointF#<init>()V",
+        "android/graphics/PointF#<init>(FF)V",
+        "android/graphics/PointF#<init>(Landroid/graphics/PointF;)V",
+        "android/graphics/PointF#<init>(Landroid/graphics/Point;)V",
+        "android/graphics/PointF#x:F",
+        "android/graphics/PointF#y:F",
+        "android/graphics/PointF#negate()V",
+        "android/graphics/PointF#offset(FF)V",
+        "android/graphics/PointF#equals(FF)Z",
+        "android/graphics/PointF#equals(Ljava/lang/Object;)Z",
+        "android/graphics/PointF#hashCode()I",
+        "android/graphics/PointF#length()F",
+        "android/graphics/PointF#length(FF)F",
+        "android/graphics/PointF#set(FF)V",
+        "android/graphics/PointF#set(Landroid/graphics/PointF;)V",
+        "android/graphics/PointF#toString()Ljava/lang/String;",
+        "android/graphics/PointF#describeContents()I"
+      ],
+      "output": "PointF(0.0, 0.0)/53252\nPointF(-3.75, 5.0)\nPointF(-3.75, 5.0)\n1266679808\n1.25\n-4.5\nPointF(-1.25, 4.5)\nPointF(-3.75, 5.0)\ntrue/false\ntrue/false/false\n-1909456896/530579456\n6.25\n10.0/1068827891\n1266679808\nPointF(8.0, 5.0)\nPointF(0.1, -0.0)\n0\n"
+    },
+    "GraphicsRectF": {
+      "ids": [
+        "android/graphics/RectF#<init>()V",
+        "android/graphics/RectF#<init>(FFFF)V",
+        "android/graphics/RectF#<init>(Landroid/graphics/RectF;)V",
+        "android/graphics/RectF#<init>(Landroid/graphics/Rect;)V",
+        "android/graphics/RectF#left:F",
+        "android/graphics/RectF#top:F",
+        "android/graphics/RectF#right:F",
+        "android/graphics/RectF#bottom:F",
+        "android/graphics/RectF#isEmpty()Z",
+        "android/graphics/RectF#width()F",
+        "android/graphics/RectF#height()F",
+        "android/graphics/RectF#centerX()F",
+        "android/graphics/RectF#centerY()F",
+        "android/graphics/RectF#sort()V",
+        "android/graphics/RectF#contains(FF)Z",
+        "android/graphics/RectF#contains(FFFF)Z",
+        "android/graphics/RectF#contains(Landroid/graphics/RectF;)Z",
+        "android/graphics/RectF#intersects(FFFF)Z",
+        "android/graphics/RectF#intersects(Landroid/graphics/RectF;Landroid/graphics/RectF;)Z",
+        "android/graphics/RectF#intersect(FFFF)Z",
+        "android/graphics/RectF#intersect(Landroid/graphics/RectF;)Z",
+        "android/graphics/RectF#setIntersect(Landroid/graphics/RectF;Landroid/graphics/RectF;)Z",
+        "android/graphics/RectF#setEmpty()V",
+        "android/graphics/RectF#union(Landroid/graphics/RectF;)V",
+        "android/graphics/RectF#union(FF)V",
+        "android/graphics/RectF#union(FFFF)V",
+        "android/graphics/RectF#set(Landroid/graphics/RectF;)V",
+        "android/graphics/RectF#equals(Ljava/lang/Object;)Z",
+        "android/graphics/RectF#offset(FF)V",
+        "android/graphics/RectF#offsetTo(FF)V",
+        "android/graphics/RectF#inset(FF)V",
+        "android/graphics/RectF#toShortString()Ljava/lang/String;",
+        "android/graphics/RectF#set(FFFF)V",
+        "android/graphics/RectF#round(Landroid/graphics/Rect;)V",
+        "android/graphics/RectF#roundOut(Landroid/graphics/Rect;)V",
+        "android/graphics/RectF#hashCode()I",
+        "android/graphics/RectF#set(Landroid/graphics/Rect;)V",
+        "android/graphics/RectF#toString()Ljava/lang/String;",
+        "android/graphics/RectF#describeContents()I"
+      ],
+      "output": "RectF(0.0, 0.0, 0.0, 0.0)/60938\nRectF(-8.25, -9.0, 5.0, 8.5)\nRectF(-8.25, -9.0, 5.0, 8.5)\nRectF(-2.0, 1.0, 3.0, 7.0)\n12.5\n10.0\n-3.5\n-12.0\ntrue/false\n-16.0/13.25\n-22.0/17.5\n-1.625\n-0.25\nRectF(-3.5, -12.0, 12.5, 10.0)\ntrue/false/false\ntrue/false\ntrue/false\nfalse/true\ntrue\nfalse/RectF(-3.5, -12.0, 12.5, 10.0)\ntrue/RectF(-3.5, -9.0, 5.0, 8.5)\ntrue/RectF(1.0, -9.0, 5.0, 8.5)\nRectF(0.0, 0.0, 0.0, 0.0)\nRectF(1.0, -9.0, 5.0, 8.5)\nRectF(-8.25, -9.0, 5.0, 12.0)/false\nRectF(-8.25, -9.0, 9.5, 12.0)\nRectF(-8.25, -9.0, 5.0, 8.5)\ntrue/false/false\nRectF(-1.75, -18.0, 11.5, -0.5)\nRectF(-4.25, 7.0, 9.0, 24.5)\nRectF(-5.25, 9.25, 10.0, 22.25)\n[-5.25,9.25][10.0,22.25]\nRectF(-2.5, -0.75, 3.5, 4.125)\n[-2,-1][4,4]\n[-3,-1][4,5]\n-951844864/1643642880\n[-3.0,-1.0][4.0,5.0]\nRectF(-3.0, -1.0, 4.0, 5.0)/RectF(-2.0, 1.0, 3.0, 7.0)\n0\n"
+    }
+  },
+  "frozen_imports_sha256": "acecb5eb7da98a3aec5f54e8acb65beabfe18b47d88886890fa48baaf120c2d7",
+  "capture_sha256": "4016e7a7c1548dd3676aa8f2dc795eb153c294da90778515c92026103622acbb",
+  "artifacts": {
+    "compiler": "3ae221a81013d5f14153ad6909eb5ddf403b4a767775c2c33672a0add57d55f7",
+    "runner": "6f6d0e0a8fe8bb0e7db9e9b3a8488170c7753200f325d6552d6ca20ce4b40b7c",
+    "worker": "1e7a3ee842d866ba8b6286227a2a97aa3a7cef4a18069b6e088d7923405989dc",
+    "native_runtime": "7cb7c47f7fc47164edf96848d147bdaa916883ec5311afe94c1059bc1cc49ae7",
+    "native_headers": "7538c06bb3a2ccf4300781cedf0a405acf85fcec433d92e811ba7687b4319caf",
+    "aosp/measure.ts": "61d1bd2b0b28920bc1259b56ad2a9e7a51474c34de8712b7b268781444a695ee",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/float_geometry.py": "33c04f96be50bab30fefd13e9ae7a9d3c46687985b775d6e1eab03f94ac8d9c4",
+    "aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+    "aosp/graphics_geometry.py": "ab348f0febc76afe71867248f6149f218e8f2400ee6a703538fd10c88650c71b",
+    "classes/GraphicsPointF.class": "8bc9616524e40a9f60f50ec05e05154d4724db5d19c47647d8a0979aa4f88c98",
+    "classes/GraphicsRectF.class": "edad09abe4f1efe30cfef2ed0839d22673a8ea84adf5fbd3b5a4adfc69c69cfd",
+    "classes/android/graphics/Insets.class": "219538c09c1863d541b2ae329cb0ffcbf81a56c7dbc829f480d90a576bc7f890",
+    "classes/android/graphics/Point.class": "06d1db27973092f779676ee49e4eb419089755c2dcebf15fdc2476d8284e144b",
+    "classes/android/graphics/PointF.class": "bd0fa6d16891fca00e659b9c57c837491cfebb4b54e33b18b761312e8fc40dc2",
+    "classes/android/graphics/Rect$UnflattenHelper.class": "23e55e1845c8c9c1285d773dce472ec503f358cbf768e0c96162176fad9436d1",
+    "classes/android/graphics/Rect.class": "6cc32223efea38d19b8609bc0f79f01c081d145aff436aa310dc8120a5b1850b",
+    "classes/android/graphics/RectF.class": "cfbe77b2e4ad60864241ebfc9e46e08fd4f779824c4e46730c0587da5f25902c",
+    "classes/android/text/TextUtils.class": "01e52ae14a8dec9a5727af1a5ea627df6b45dea674686a121903a484ae2ace8e",
+    "classes/com/android/internal/util/FastMath.class": "01a20535790b452b18b17551661b48caf30984af7a3a622762c55edecbbe462e",
+    "GraphicsPointF.zx": "596ed7196b53d97acdb70fcf8e44e57196d1835de442a1d82b1a28dee878104f",
+    "GraphicsPointF.native": "5e97836f4d190d93b81a4e613d3c8600235624bbfbe832b0f87bec4783106770",
+    "GraphicsPointF.java": "e53d52cc2db8443f878d13d419ebc73fe4dd31179be61b4e9a02de9151faab8d",
+    "GraphicsRectF.zx": "73f2ecbc75f70726c64b5005ec1b9ff400e132736da49d4cf321028531b2852f",
+    "GraphicsRectF.native": "3b504605e0e03a45ff1e2b0c04894809d831512a2ad1fb838ae841284964b950",
+    "GraphicsRectF.java": "80b18754f17a10f4284d155e444917461f5cccd431d260947719e792286d9358",
+    "reference": "777df0df9135faf6f1438ece5d32ace1ac847a778d8d8e07e8888a2c9d342f3f"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "GraphicsPointF": {
+      "zx": [
+        2837966,
+        3386097,
+        3064316,
+        3444237,
+        2923637,
+        4112798,
+        4111028,
+        4316988,
+        2752346
+      ],
+      "portable": [
+        82511584,
+        70596810,
+        67027762,
+        87705775,
+        70999290,
+        73100994,
+        74097117,
+        86084632,
+        88239056
+      ],
+      "native": [
+        3709568,
+        3523347,
+        3660608,
+        4023158,
+        3675157,
+        3515988,
+        3185937,
+        3835988,
+        3831188
+      ],
+      "reference": [
+        25627183,
+        25975825,
+        23954150,
+        24847612,
+        25468284,
+        31225476,
+        27771089,
+        34142242,
+        24853312
+      ]
+    },
+    "GraphicsRectF": {
+      "zx": [
+        3370767,
+        3718948,
+        3951559,
+        4011818,
+        3263526,
+        4726370,
+        4678300,
+        4101318,
+        3555648
+      ],
+      "portable": [
+        107746347,
+        109749722,
+        103675128,
+        103278538,
+        111288704,
+        105409993,
+        108941590,
+        97716886,
+        105853093
+      ],
+      "native": [
+        4948131,
+        4857651,
+        3363496,
+        4198189,
+        4331259,
+        4316259,
+        4099269,
+        4190218,
+        3852588
+      ],
+      "reference": [
+        30168313,
+        28979431,
+        26357026,
+        30741425,
+        31276756,
+        31990787,
+        32087177,
+        31362176,
+        27673989
+      ]
+    }
+  },
+  "median_ns": {
+    "GraphicsPointF": {
+      "zx": 3386097,
+      "portable": 74097117,
+      "native": 3675157,
+      "reference": 25627183
+    },
+    "GraphicsRectF": {
+      "zx": 3951559,
+      "portable": 105853093,
+      "native": 4198189,
+      "reference": 30741425
+    }
+  }
+}

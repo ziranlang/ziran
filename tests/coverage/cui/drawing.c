@@ -1188,6 +1188,74 @@ static void emoji_layout(cui_ctx *ui) {
   }
 }
 
+static void canvas_base(cui_ctx *ui) {
+  cui_canvas(ui, "art", CUI_PX(640), CUI_PX(320), NULL, NULL, 0);
+}
+
+static void canvas_controls(cui_ctx *ui) {
+  bool grid = false;
+  cui_canvas_toggle toggle = {CUI_ICON_GRID_3X3, "Grid", &grid};
+  const float steps[] = {.6f, 1, 1.6f};
+  cui_node_view view = {.zoom = 1};
+
+  const struct {
+    int y, event;
+    float zoom, x, y_origin;
+    bool grid;
+  } clicks[] = {{87, CUI_CANVAS_ZOOMED, 1.6f, -192, -96, false},
+                {87, 0, 1.6f, -192, -96, false},
+                {118, CUI_CANVAS_ZOOMED, 1, 0, 0, false},
+                {150, CUI_CANVAS_ZOOMED, .6f, 128, 64, false},
+                {196, CUI_CANVAS_FIT | CUI_CANVAS_ZOOMED, 1.2f, 116, -32, false},
+                {234, CUI_CANVAS_TOGGLED, 1.2f, 116, -32, true},
+                {234, CUI_CANVAS_TOGGLED, 1.2f, 116, -32, false}};
+
+  for (size_t i = 0; i < sizeof clicks / sizeof clicks[0]; i++) {
+    for (int frame = 0; frame < 4; frame++) {
+      cui_input_mouse_move(ui, 605, clicks[i].y);
+      if (frame >= 2) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 2);
+      }
+      begin(8800);
+      canvas_base(ui);
+      int event = cui_canvas_controls(ui, "scale", &view, .steps = steps,
+                                      .step_count = 3, .content = {20, 40, 300, 240},
+                                      .toggles = &toggle, .toggle_count = 1);
+      finish();
+      assert(event == (frame == 3 ? clicks[i].event : 0));
+    }
+    assert(grid == clicks[i].grid && fabsf(view.zoom - clicks[i].zoom) < .001f);
+    assert(fabsf(view.x - clicks[i].x) < .001f &&
+           fabsf(view.y - clicks[i].y_origin) < .001f);
+  }
+  puts(
+      "canvas-zoom cui_canvas_controls cui_canvas_controls_ex cui_canvas_controls_opts "
+      "cui_canvas_controls_opts.steps cui_canvas_controls_opts.step_count "
+      "cui_canvas_controls_opts.content "
+      "cui_canvas_controls_opts.toggles cui_canvas_controls_opts.toggle_count "
+      "cui_canvas_toggle "
+      "cui_canvas_toggle.on CUI_CANVAS_ZOOMED CUI_CANVAS_FIT CUI_CANVAS_TOGGLED");
+  cui_input_mouse_leave(ui);
+  SHOW(cui_canvas_controls_opts.no_fit, canvas_base(ui);
+       cui_canvas_controls(ui, "scale", &view, .no_fit = alt));
+  SHOW(cui_canvas_controls_opts.start_side, canvas_base(ui);
+       cui_canvas_controls(ui, "scale", &view, .start_side = alt));
+  SHOW(cui_canvas_toggle.icon, toggle.icon = alt ? CUI_ICON_PLUS : CUI_ICON_GRID_3X3;
+       canvas_base(ui);
+       cui_canvas_controls(ui, "scale", &view, .toggles = &toggle, .toggle_count = 1));
+  for (int pass = 0; pass < 3; pass++) {
+    toggle.label = pass == 1 ? "Grid lines" : "Grid";
+    for (int frame = 0; frame < 55; frame++) {
+      cui_input_mouse_move(ui, 605, 234);
+      begin(8900 + pass);
+      canvas_base(ui);
+      cui_canvas_controls(ui, "scale", &view, .toggles = &toggle, .toggle_count = 1);
+      finish();
+    }
+    check(pass, "cui_canvas_toggle.label");
+  }
+}
+
 void drawing(void) {
   assert(zx_cui_engine_init(&engine));
   scale(&engine);
@@ -1214,5 +1282,6 @@ void drawing(void) {
   emoji_platform();
   emoji_picker(engine.ui);
   emoji_layout(engine.ui);
+  canvas_controls(engine.ui);
   zx_cui_engine_close(&engine);
 }

@@ -285,6 +285,9 @@ static int state_matches(ZxRuntime *r, Node *node, const char *name,
                      token_in("checkbox radio", input_type(node)) && is_checked(node);
   }
   if (!strcmp(name, "indeterminate")) {
+    if (element_in(node, "input") && !strcmp(input_type(node), "checkbox")) {
+      return node->indeterminate;
+    }
     return element_in(node, "progress")
                ? !attribute(node, "value")
                : element_in(node, "input") && !strcmp(input_type(node), "radio") &&

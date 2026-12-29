@@ -200,6 +200,10 @@ static int send_click(ZxRuntime *r, Node *clicked, ZxValue event) {
   int checkbox = element_in(node, "input") && !strcmp(input_type(node), "checkbox"),
       radio = element_in(node, "input") && !strcmp(input_type(node), "radio");
   ZxValue previous = node->checked;
+  unsigned char mixed = node->indeterminate;
+  if (checkbox) {
+    node->indeterminate = 0;
+  }
   Node *rival = NULL;
   int changes = checkbox || (radio && !is_checked(node));
   while (radio && changes && (rival = radio_rival(node, rival)) && !is_checked(rival)) {
@@ -214,6 +218,9 @@ static int send_click(ZxRuntime *r, Node *clicked, ZxValue event) {
   if (!done) {
     if (changes) {
       node->checked = previous;
+      if (checkbox) {
+        node->indeterminate = mixed;
+      }
     }
     if (changes && rival) {
       rival->checked = zx_boolean(1);

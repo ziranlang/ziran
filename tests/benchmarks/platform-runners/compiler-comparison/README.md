@@ -343,3 +343,17 @@ In the stored execution profile for the 2,048-call input, all 6,230,133 interpre
 | 2,048 calls | 16.18 | 7/10 | −18.98 | 5/10 |
 
 `direct-branches.json` uses seven rotating production rounds on CPU 9 as in `facts.json`, with the same portable compiler and all four output digests unchanged. The 2,048-call median was 1,148.0 ms for portable Ziran, 57.7 ms for native Ziran and 33.6 ms for FTLC. All three slowed down versus the preceding production run. The paired results above are more informative about the individual changes.
+
+### Provider discovery on repeated launches
+
+`provider-pairs.json` switches between two function indexes in the same driver for ten alternating pairs. The narrower index includes native calls, services and builtins for data, HTML and pattern matching. It removed 122 function selections for the fixed compiler image. Each launch still checks the image digest and resolves current providers. `provider-verify.json` separately compares full discovery and repeated discovery using the production driver and private verification records.
+
+| Input | Previous median, ms | Narrow median, ms | Median paired savings, ms | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Probe | 149.70 | 154.79 | −6.49 | 2/10 |
+| Hello | 374.86 | 370.94 | 4.42 | 7/10 |
+| Metadata | 248.79 | 243.33 | 4.00 | 7/10 |
+| 512 calls | 379.95 | 398.70 | −20.90 | 4/10 |
+| 2,048 calls | 952.35 | 911.92 | −15.33 | 3/10 |
+
+The results show no consistent elapsed-time win. On 2,048 calls the separate medians improved while seven paired comparisons slowed down. `providers.json` rotates all tools over seven rounds on CPU 9. The same guest produced the same four ZX images as `direct-branches.json`. The 2,048-call production medians were 1,093 ms for portable Ziran and 12.4 ms for FTLC. Load and executable revisions vary between runs. Ziran emits ZX and the C compilers emit Linux executables.

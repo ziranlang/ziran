@@ -3,7 +3,7 @@
 - Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes.
 - Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, inverse error functions and kernel sampling. Improve sampling accuracy near distribution limits. Check queue arguments and deque mutations, and expose module names, frame tracing settings, field descriptors and coroutine state. Control Python coroutines with `send`, `throw` and `close`, and async generators with `asend`, `athrow` and `aclose`.
-- C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
+- C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches. Repeated Linux launches skip decoding functions that only use runtime builtins during provider discovery.
 - Resolve `transform-box`, `clip-path` shapes and geometry boxes with faster per-corner clipping, and positioned `clip`, apply WebKit text fills and support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up pointer hit testing, queries, grid layout and horizontal gradients.
 - Use Go log source locations, slice views, map updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 542 functions across 20 standard packages.
 ## [0.12.0] - 2026-12-28

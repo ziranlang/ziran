@@ -13,9 +13,33 @@ export function videoPresentation({ run }: ReturnType<typeof browserProbes>) {
   function play(name: string, body: string) {
     run(name, setup + `try{` + frame() + body + finish, true);
   }
-  play(
+  // Read back two different frames. Metadata alone cannot distinguish a live
+  // stream from a repeated snapshot or a video that never receives pixels.
+  run(
     "HTMLVideoElement.requestVideoFrameCallback",
-    `print(handle>first,data.width===v.videoWidth,data.height===v.videoHeight);`
+    video +
+      `const c=document.createElement('canvas');c.width=80;c.height=48;
+       const ctx=c.getContext('2d')!,out=document.createElement('canvas').getContext('2d')!;
+       const stream=c.captureStream(20);v.srcObject=stream;
+       let color='red';const draw=()=>{ctx.fillStyle=color;ctx.fillRect(0,0,80,48);};
+       const timer=window.setInterval(draw,40);draw();try{
+       let previous=0;
+       for(const channel of [0,2]){
+         const data=await new Promise<VideoFrameCallbackMetadata>((resolve,reject)=>{
+           const timeout=window.setTimeout(()=>reject(Error('missing frame color')),5000);
+           const observe:VideoFrameRequestCallback=(now,m)=>{
+             out.drawImage(v,0,0);const pixel=out.getImageData(3,3,1,1).data;
+             if(pixel[channel]>230&&pixel[2-channel]<25&&pixel[3]===255){window.clearTimeout(timeout);resolve(m);}
+             else v.requestVideoFrameCallback(observe);
+           };
+           const handle=v.requestVideoFrameCallback(observe);print(handle>0);
+           if(v.paused)v.play().catch(reject);
+         });
+         print(data.width===v.videoWidth,data.height===v.videoHeight,data.presentedFrames>previous);
+         previous=data.presentedFrames;color='blue';draw();
+       }` +
+      finish,
+    true
   );
   play(
     "HTMLVideoElement.cancelVideoFrameCallback",

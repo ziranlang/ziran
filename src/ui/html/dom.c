@@ -727,6 +727,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_workers.h"
 #include "dom_audio_worklet.h"
 #include "dom_media.h"
+#include "dom_capture.h"
 #include "dom_image.h"
 #include "dom_sanitize.h"
 #include "dom_html_stream.h"
@@ -951,7 +952,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return method(r, node, key);
   }
   if (element_in(node, "canvas") &&
-      token_in("getContext width height toDataURL", name)) {
+      token_in("getContext width height toDataURL captureStream", name)) {
     return canvas_node_read(r, node, name, key);
   }
   if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
@@ -1226,6 +1227,13 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
             "decode x y width height naturalWidth naturalHeight currentSrc complete",
             name)) {
       return read_image(r, node, name);
+    }
+    if ((element_in(node, "audio video") && token_in("srcObject play pause", name)) ||
+        (element_in(node, "video") &&
+         token_in("videoWidth videoHeight requestVideoFrameCallback "
+                  "cancelVideoFrameCallback getVideoPlaybackQuality",
+                  name))) {
+      return video_read(r, node, name);
     }
     if (element_in(node, "audio video") &&
         token_in("currentTime buffered seekable played audioTracks videoTracks "
@@ -1504,6 +1512,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!strcmp(name, "srcdoc")) {
       frame_load(r, node, 1);
     }
+  } else if (!strcmp(name, "srcObject") && element_in(node, "audio video")) {
+    video_source(r, node, args[2]);
   } else if (!strcmp(name, "currentTime") && element_in(node, "audio video")) {
     if (args[2].type != ZX_NUMBER || !isfinite(args[2].number)) {
       dom_exception(r, "TypeError", "invalid playback position");
@@ -1728,6 +1738,7 @@ static int html_constructor(ZxNative entry) {
                                           rtc_value_ctor,
                                           typed_style_ctor,
                                           animation_ctor,
+                                          capture_ctor,
                                           codec_ctor,
                                           font_ctor,
                                           highlight_ctor,
@@ -1857,6 +1868,9 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_ENCODED_AUDIO_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_ENCODED_VIDEO_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_FRAME_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_MEDIA_TRACK_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_MEDIA_STREAM_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_VIDEO_QUALITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_COLOR_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_DATA_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),

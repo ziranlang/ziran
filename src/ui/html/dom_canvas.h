@@ -20,7 +20,7 @@ enum { CANVAS_ELEMENT, CANVAS_OFFSCREEN, CANVAS_BITMAP, CANVAS_PATH };
 enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER, CANVAS_WEBGL, CANVAS_WEBGL2 };
 
 typedef struct {
-  ZxValue owner, context, document;
+  ZxValue owner, context, document, players;
   int width, height, kind, mode, opaque, closed;
   /* An opaque element reads as transparent until its 2D backing store is used.
    * Cairo allocates eagerly, so track the browser-visible state separately. */
@@ -36,6 +36,7 @@ static void canvas_trace(void *data, void (*mark)(ZxValue)) {
   mark(c->owner);
   mark(c->document);
   mark(c->context);
+  mark(c->players);
 }
 
 static void canvas_pop(Canvas *c) {
@@ -81,6 +82,8 @@ static void canvas_dimensions(ZxRuntime *r, int w, int h) {
   }
 }
 
+static void canvas_changed(ZxRuntime *, Canvas *, ZxValue);
+
 static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   canvas_dimensions(r, w, h);
   if (w != c->width || h != c->height) {
@@ -113,6 +116,7 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   strcpy(s->filter, "none");
   strcpy(s->cap, "butt");
   strcpy(s->join, "miter");
+  canvas_changed(r, c, zx_void());
 }
 
 /* Contexts, bitmaps and measurements come from host methods, without
@@ -207,6 +211,8 @@ static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
     value = canvas_element(r, node);
   } else if (element_in(node, "img")) {
     value = image_bitmap(r, node);
+  } else if (element_in(node, "video") && node->media.type == ZX_OBJECT) {
+    value = field(r, node->media, "frame");
   }
   Canvas *c = zx_userdata_data(value, &canvas_class);
   if (c && !c->closed) {
@@ -542,6 +548,8 @@ static ZxValue canvas_transfer(ZxRuntime *r, Canvas *c, const ZxValue *args, siz
   return result;
 }
 
+static ZxValue canvas_capture_stream(ZxRuntime *, Canvas *, const ZxValue *, size_t);
+
 static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   ZxValue surface = fn.heap->items[0];
@@ -552,6 +560,9 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "getContext")) {
     return canvas_get_context(r, c, surface, args, count);
   }
+  if (!strcmp(name, "captureStream")) {
+    return canvas_capture_stream(r, c, args, count);
+  }
   if (!strcmp(name, "toDataURL")) {
     webgl_snapshot(r, c);
     return canvas_png_url(r, c);
@@ -559,6 +570,12 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "close")) {
     canvas_close_bitmap(c);
     return zx_void();
+  }
+  if (c->players.type == ZX_ARRAY &&
+      token_in("fillRect strokeRect clearRect fill stroke fillText strokeText "
+               "drawImage putImageData transferFromImageBitmap",
+               name)) {
+    canvas_changed(r, c, zx_void());
   }
   if (token_in("transferToImageBitmap transferFromImageBitmap", name)) {
     return canvas_transfer(r, c, args, count);

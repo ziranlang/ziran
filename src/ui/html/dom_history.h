@@ -134,11 +134,7 @@ static ZxValue history_object(ZxRuntime *r, Node *doc, const char *name, int key
   ZxValue fields = doc->window.heap->items[0].heap->items[1];
   ZxValue proto = class_prototype(r, fields, name);
   if (key == HOST_HISTORY_ENTRY_KEY || key == HOST_NAVIGATION_KEY) {
-    ZxValue registry = own_fields(r);
-    ZxValue args[] = {registry, host_state(r).heap->items[key], zx_utf8(r, "Object"),
-                      data};
-    zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), args, 4);
-    return with_state(r, name, registry, proto);
+    return webidl_target(r, key, name, data, proto);
   }
   return webidl_instance(r, key, name, data, proto);
 }

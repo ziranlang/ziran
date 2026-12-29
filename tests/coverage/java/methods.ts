@@ -3,6 +3,7 @@ import { accessors } from "./accessors.ts";
 import { utilErrors } from "./utilErrors.ts";
 import { ioErrors } from "./ioErrors.ts";
 import { exceptionDetails } from "./exceptionDetails.ts";
+import { diagnostics } from "./diagnostics.ts";
 import { amounts } from "./amounts.ts";
 import { arrays } from "./arrays.ts";
 import { atomics } from "./atomics.ts";
@@ -566,6 +567,7 @@ methods.push(
   ...utilErrors,
   ...ioErrors,
   ...exceptionDetails,
+  ...diagnostics,
   ...builders,
   ...temporal,
   ...amounts,

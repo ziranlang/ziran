@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     subprocess.run(['cc', '-std=gnu99', '-O2', '-pthread', '-I', module,
                     here / 'behavior.c', here / 'editing.c', here / 'interaction.c',
                     here / 'layout.c', here / 'lifecycle.c', here / 'palette.c',
-                    here / 'actions.c', here / 'widgets.c',
+                    here / 'actions.c', here / 'widgets.c', here / 'overlays.c',
                     module / 'engine.c', module / 'actions.c',
                     *(module / s for s in sources if s.startswith('upstream/')),
                     '-lm', '-o', exe], check=True)

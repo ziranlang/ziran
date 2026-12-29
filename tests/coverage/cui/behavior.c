@@ -215,8 +215,10 @@ void lifecycle(void);
 void palette(void);
 void actions(void);
 void widgets(void);
+void overlays(void);
 
 int main(void) {
+  overlays();
   widgets();
   actions();
   lifecycle();

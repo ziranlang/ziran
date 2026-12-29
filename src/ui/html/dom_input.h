@@ -220,8 +220,13 @@ static void set_control_value(ZxRuntime *r, Node *node, ZxValue value) {
     return;
   }
   const char *type = input_type(node);
-  if (!strcmp(type, "file") && zx_text(r, value).heap->length) {
-    zx_error("file inputs can only be cleared");
+  if (!strcmp(type, "file")) {
+    if (zx_text(r, value).heap->length) {
+      dom_exception(r, "InvalidStateError", "file inputs can only be cleared");
+    }
+    node->files = zx_void();
+    node->value = zx_void();
+    return;
   }
   char *text = zx_to_utf8(r, value);
   node->value = sanitize_input(r, node, text);
@@ -238,6 +243,10 @@ static ZxValue control_value(ZxRuntime *r, Node *node) {
   const char *type = input_type(node);
   const char *raw = attribute(node, "value");
   if (!strcmp(type, "file")) {
+    if (node->files.type == ZX_USERDATA && field(r, node->files, "length").number) {
+      ZxValue file = zx_get(r, node->files, zx_number(0));
+      return zx_join_strings(r, zx_utf8(r, "C:\\fakepath\\"), field(r, file, "name"));
+    }
     return zx_utf8(r, "");
   }
   if (!raw && token_in("checkbox radio", type)) {

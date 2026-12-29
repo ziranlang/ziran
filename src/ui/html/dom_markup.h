@@ -242,6 +242,12 @@ static void finish_stream_load(ZxRuntime *, Node *);
 /* Accumulate writes so character references and tokens can span calls. */
 static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
                                const ZxValue *args, size_t count) {
+  if (!strcmp(method, "open") && count >= 3) {
+    if (doc->window.type != ZX_USERDATA) {
+      dom_exception(r, "InvalidAccessError", "Document has no window");
+    }
+    return zx_call(r, field(r, doc->window, "open"), args, 3);
+  }
   if (doc->writing_script && token_in("open close", method)) {
     return !strcmp(method, "open") ? doc->self : zx_void();
   }

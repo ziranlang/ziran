@@ -80,6 +80,7 @@ static int fire_event(ZxRuntime *r, Node *node, const char *handler, int bubbles
 
 static int outside_modal(Node *);
 static void activate_popover(ZxRuntime *, Node *);
+static void activate_command(ZxRuntime *, Node *);
 
 static int focusable(Node *node) {
   if (outside_modal(node) || disabled(node) ||
@@ -173,8 +174,7 @@ static int submit_button(Node *node) {
   if (!element_in(node, "button")) {
     return 0;
   }
-  const char *type = attribute(node, "type");
-  return !type || (strcasecmp(type, "reset") && strcasecmp(type, "button"));
+  return !strcmp(button_type(node), "submit");
 }
 
 /* The element that a click on NODE is for: NODE itself or the nearest around it that
@@ -259,6 +259,9 @@ static int send_click(ZxRuntime *r, Node *clicked, ZxValue event) {
       write_attribute(r, details, "open", zx_utf8(r, ""),
                       attribute(details, "open") != NULL);
     }
+  } else if (element_in(node, "button") && attribute(node, "commandfor") &&
+             (!form_owner(node) || !strcmp(button_type(node), "button"))) {
+    activate_command(r, node);
   } else if (element_in(node, "input button") && attribute(node, "popovertarget") &&
              !(submit_button(node) && form_owner(node))) {
     activate_popover(r, node);

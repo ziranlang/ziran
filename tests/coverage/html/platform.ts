@@ -24,5 +24,7 @@ import "./agents-api.ts";
 import "./traversal-api.ts";
 import "./lifecycle-api.ts";
 import "./bitmap-api.ts";
+import "./relations-api.ts";
+import "./frame-api.ts";
 
 export { programs };

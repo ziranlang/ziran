@@ -237,6 +237,10 @@ static void mutation_attribute(ZxRuntime *r, Node *node, const char *name, ZxVal
   tree_version++;
   tree_root(node)->xpath_version++;
   if (space.type != ZX_STRING) {
+    if (element_in(node, "input") && !strcasecmp(name, "type") &&
+        strcmp(input_type(node), "file")) {
+      node->files = zx_void();
+    }
     if (!strcmp(name, "commandfor") ||
         (folds_names(node) && !strcasecmp(name, "commandfor"))) {
       node->command_target = zx_void();

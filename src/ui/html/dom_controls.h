@@ -768,7 +768,32 @@ static void set_output(ZxRuntime *r, Node *node, const char *name, ZxValue value
   replace_content(r, node, text, 0);
 }
 
+static const char *button_type(Node *node) {
+  const char *type = attribute(node, "type");
+  if (type && !strcasecmp(type, "reset")) {
+    return "reset";
+  }
+  if (type && !strcasecmp(type, "submit")) {
+    return "submit";
+  }
+  if ((type && !strcasecmp(type, "button")) || attribute(node, "command") ||
+      attribute(node, "commandfor") || element_in(parent(node), "select")) {
+    return "button";
+  }
+  return "submit";
+}
+
 static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
+  if (!strcmp(name, "type") && element_in(node, "button")) {
+    return zx_utf8(r, button_type(node));
+  }
+  if (!strcmp(name, "type") && element_in(node, "fieldset output")) {
+    return zx_utf8(r, node->html.name);
+  }
+  if (!strcmp(name, "form") && element_in(node, "legend")) {
+    Node *fieldset = parent(node);
+    return element_in(fieldset, "fieldset") ? handle(form_owner(fieldset)) : zx_null();
+  }
   if (!strcmp(name, "control") && element_in(node, "label")) {
     return handle(label_control(node));
   }

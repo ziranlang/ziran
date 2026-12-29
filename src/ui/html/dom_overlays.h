@@ -299,3 +299,44 @@ static void activate_popover(ZxRuntime *r, Node *button) {
     open_overlay(r, target, button, 0, 0);
   }
 }
+
+static void activate_command(ZxRuntime *r, Node *button) {
+  Node *target = target_element(button, "commandfor");
+  if (!target) {
+    return;
+  }
+  ZxValue command = read_control(r, button, "command");
+  char name[64];
+  member_name(command, name);
+  int custom = command.heap->length >= 2 && command.heap->text[0] == '-' &&
+               command.heap->text[1] == '-';
+  int popover = token_in("show-popover hide-popover toggle-popover", name);
+  if (!custom &&
+      (!*name || (popover ? !popover_mode(target) : !element_in(target, "dialog")))) {
+    return;
+  }
+  ZxValue event = new_event(r, "CommandEvent", "command");
+  set_part(r, event, "source", button->self);
+  set_part(r, event, "command", command);
+  set_part(r, event, "cancelable", zx_boolean(1));
+  if (!dispatch_event(r, target->self, event) || custom ||
+      tree_root(target)->html.type != HTML_DOCUMENT) {
+    return;
+  }
+  if (popover && popover_mode(target)) {
+    if (target->popover_open && strcmp(name, "show-popover")) {
+      close_overlay(r, target, button, 0, zx_void());
+    } else if (!target->popover_open && strcmp(name, "hide-popover") &&
+               !target->modal) {
+      open_overlay(r, target, button, 0, 0);
+    }
+  } else if (!popover && !strcmp(name, "show-modal")) {
+    if (!attribute(target, "open") && !target->popover_open) {
+      open_overlay(r, target, button, 1, 1);
+    }
+  } else if (!popover && attribute(target, "open") &&
+             (!strcmp(name, "close") || fire_event(r, target, "oncancel", 0, 1))) {
+    const char *value = attribute(button, "value");
+    close_overlay(r, target, button, 1, zx_utf8(r, value ? value : ""));
+  }
+}

@@ -85,6 +85,41 @@ static void sanitizer_attributes(ZxRuntime *r, ZxValue output, ZxValue input,
   }
 }
 
+static size_t sanitizer_pi_find(ZxRuntime *r, ZxValue list, ZxValue target) {
+  for (size_t i = 0; i < list.heap->length; i++) {
+    if (zx_same_value(field(r, list.heap->items[i], "target"), target)) {
+      return i;
+    }
+  }
+  return SIZE_MAX;
+}
+
+static int sanitizer_pi_change(ZxRuntime *r, ZxValue config, ZxValue item, int allow) {
+  ZxValue target =
+      item.type == ZX_STRING ? item : init_field(r, item, "target", zx_void());
+  if (target.type == ZX_VOID) {
+    dom_exception(r, "TypeError", "Missing processing instruction target");
+  }
+  target = zx_text(r, target);
+  ZxValue list = field(r, config, "processingInstructions");
+  int positive = list.type == ZX_ARRAY;
+  if (!positive) {
+    list = field(r, config, "removeProcessingInstructions");
+  }
+  size_t index = sanitizer_pi_find(r, list, target);
+  if ((index != SIZE_MAX) == (positive == allow)) {
+    return 0;
+  }
+  if (index != SIZE_MAX) {
+    remove_index(list, index);
+  } else {
+    ZxValue entry = zx_object(r, NULL, NULL, 0);
+    put(r, entry, "target", target);
+    push(r, list, entry);
+  }
+  return 1;
+}
+
 static ZxValue sanitizer_config(ZxRuntime *r, ZxValue input) {
   if (input.type != ZX_OBJECT && input.type != ZX_VOID && input.type != ZX_NULL) {
     dom_exception(r, "TypeError", "Invalid sanitizer configuration");
@@ -101,7 +136,25 @@ static ZxValue sanitizer_config(ZxRuntime *r, ZxValue input) {
   int include = allow.type != ZX_VOID;
   ZxValue items = sanitizer_list(r, include ? allow : remove, 1, include);
   put(r, config, include ? "elements" : "removeElements", items);
-  put(r, config, "removeProcessingInstructions", zx_array(r, NULL, 0));
+  ZxValue pi = init_field(r, input, "processingInstructions", zx_void());
+  ZxValue excluded = init_field(r, input, "removeProcessingInstructions", zx_void());
+  int positive = pi.type != ZX_VOID;
+  if (positive && excluded.type != ZX_VOID) {
+    dom_exception(r, "TypeError", "Conflicting processing instruction lists");
+  }
+  if (!positive) {
+    pi = excluded;
+  }
+  if (pi.type != ZX_VOID && pi.type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "Expected a processing instruction list");
+  }
+  put(r, config, positive ? "processingInstructions" : "removeProcessingInstructions",
+      zx_array(r, NULL, 0));
+  for (size_t i = 0; pi.type == ZX_ARRAY && i < pi.heap->length; i++) {
+    if (!sanitizer_pi_change(r, config, pi.heap->items[i], positive)) {
+      dom_exception(r, "TypeError", "Duplicate processing instruction");
+    }
+  }
   ZxValue unwrap = init_field(r, input, "replaceWithChildrenElements", zx_void());
   if (unwrap.type != ZX_VOID) {
     ZxValue list = sanitizer_list(r, unwrap, 1, 0);
@@ -171,6 +224,7 @@ static ZxValue sanitizer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            "comments",
                            "dataAttributes",
                            "elements",
+                           "processingInstructions",
                            "removeAttributes",
                            "removeElements",
                            "removeProcessingInstructions",
@@ -199,6 +253,9 @@ static ZxValue sanitizer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(r, s[0], !strcmp(method, "setComments") ? "comments" : "dataAttributes",
         zx_boolean(zx_truth(a[1])));
     return zx_void();
+  }
+  if (strstr(method, "ProcessingInstruction")) {
+    return zx_boolean(sanitizer_pi_change(r, s[0], a[1], method[0] == 'a'));
   }
   int element = strstr(method, "Element") != NULL;
   int action = !strncmp(method, "allow", 5) ? 0 : !strncmp(method, "remove", 6) ? 1 : 2;
@@ -234,6 +291,8 @@ static void sanitizer_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue proto = field(r, ctor, "prototype");
   const char *methods[] = {"get",
                            "removeUnsafe",
+                           "allowProcessingInstruction",
+                           "removeProcessingInstruction",
                            "allowElement",
                            "removeElement",
                            "allowAttribute",
@@ -296,6 +355,18 @@ static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config, int 
           replacements = field(r, config, "replaceWithChildrenElements");
   for (Node *node = first(fragment), *after; node; node = after) {
     after = next(node);
+    if (node->html.type == HTML_PROCESSING_INSTRUCTION) {
+      ZxValue list = field(r, config, "processingInstructions");
+      int positive = list.type == ZX_ARRAY;
+      if (!positive) {
+        list = field(r, config, "removeProcessingInstructions");
+      }
+      if (list.type == ZX_ARRAY &&
+          (sanitizer_pi_find(r, list, zx_utf8(r, node->html.name)) != SIZE_MAX) ==
+              positive) {
+        continue;
+      }
+    }
     if (node->html.type == HTML_TEXT || node->html.type == HTML_DOCTYPE ||
         (node->html.type == HTML_COMMENT && zx_truth(field(r, config, "comments")))) {
       continue;

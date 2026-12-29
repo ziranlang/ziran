@@ -55,6 +55,8 @@ static void write_selection(ZxRuntime *r, Node *node, const char *key, ZxValue v
   set_selection(r, node, start, end, direction);
 }
 
+static void queue_select_event(ZxRuntime *, Node *);
+
 static ZxValue edit_range(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
   char name[64];
@@ -63,7 +65,11 @@ static ZxValue edit_range(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     dom_exception(r, "InvalidStateError", "not a text control");
   }
   if (!strcmp(name, "select")) {
+    size_t start = node->selection_start, end = node->selection_end;
     set_selection(r, node, 0, SIZE_MAX, zx_void());
+    if (start || end != node->selection_end) {
+      queue_select_event(r, node);
+    }
     return zx_void();
   }
   if (!strcmp(name, "setSelectionRange")) {
@@ -96,7 +102,8 @@ static ZxValue edit_range(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   end = end > length ? length : end;
   ZxValue prefix = zx_string(r, old.heap->text, start);
   ZxValue suffix = zx_string(r, old.heap->text + end, length - end);
-  set_control_value(r, node, zx_join_strings(r, zx_join_strings(r, prefix, text), suffix));
+  set_control_value(r, node,
+                    zx_join_strings(r, zx_join_strings(r, prefix, text), suffix));
   size_t after = start + text.heap->length;
   if (!strcmp(mode, "preserve")) {
     left = left > end ? left - end + after : left > start ? start : left;

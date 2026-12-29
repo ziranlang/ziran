@@ -1,3 +1,4 @@
+import { accessibility } from "./accessibility.ts";
 import { keyboard } from "./keyboard.ts";
 import { pictures } from "./image-requests.ts";
 import { imageServer } from "./image-server.ts";
@@ -183,6 +184,7 @@ export async function reactNative(
     ...hooks({}, []),
     ...elements(() => ({}), {}),
     ...pictures(() => []),
+    ...accessibility(() => ({})),
     ...events(() => []),
     ...layout(() => ({}))
   ];

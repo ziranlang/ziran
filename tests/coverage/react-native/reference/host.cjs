@@ -144,3 +144,5 @@ globalThis.sendControlEvent = (tag, id, type) => {
 };
 
 globalThis.imageRequest = require("./images.cjs");
+
+globalThis.readAccess = require("./accessibility.cjs");

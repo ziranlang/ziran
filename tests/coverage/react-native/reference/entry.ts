@@ -1,3 +1,4 @@
+import { accessibility, readerTree, readers, readerID } from "../accessibility.ts";
 import { keyboard, keyboardView } from "../keyboard.ts";
 import { pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
@@ -43,6 +44,16 @@ components.forEach((component, index) => {
   });
 });
 
+readers.forEach((name, index) => {
+  for (const alias of [false, true]) {
+    renderElement({
+      element: readerTree(native, createElement, name, alias),
+      rootTag: 4001 + index * 20 + (alias ? 10 : 0),
+      useFabric: true,
+      useConcurrentRoot: true
+    });
+  }
+});
 const keyboardLog: any[] = [];
 renderElement({
   element: keyboardView(native, createElement, keyboardLog),
@@ -91,6 +102,12 @@ measure(
       }
       return [hits, log];
     }),
+    ...accessibility((name, alias) =>
+      (globalThis as any).readAccess(
+        4001 + readers.indexOf(name) * 20 + (alias ? 10 : 0),
+        readerID(name, alias)
+      )
+    ),
     ...events((component, action) => {
       if (action === "Focus") {
         responses.length = 0;

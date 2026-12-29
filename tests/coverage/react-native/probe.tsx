@@ -1,3 +1,5 @@
+import { accessibility } from "./accessibility.ts";
+import { readerHost } from "./reader-host.ts";
 import { keyboard, keyboardView } from "./keyboard.ts";
 import { env } from "ziran/process/command";
 import { pictures, requestTree } from "./image-requests.ts";
@@ -64,6 +66,7 @@ import {
   TouchableHighlight,
   TouchableNativeFeedback,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   TurboModuleRegistry,
   UTFSequence,
   Vibration,
@@ -147,6 +150,7 @@ const native: any = {
   TouchableHighlight,
   TouchableNativeFeedback,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   TurboModuleRegistry,
   UTFSequence,
   Vibration,
@@ -216,6 +220,7 @@ const Main = component(() => {
         }
         throw Error(`Incomplete image events for ${name}`);
       }),
+      ...accessibility(readerHost(native, createElement, renderApplication)),
       ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.

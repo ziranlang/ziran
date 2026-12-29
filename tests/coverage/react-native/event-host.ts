@@ -2,7 +2,7 @@ import { controls, eventControl } from "./events.ts";
 
 // AppRegistry returns a deferred root. Resolve it exactly once, retaining the
 // mounted element through focus, blur and click, then release the surface.
-const resolve = (node: any, id: string): any => {
+export const resolve = (node: any, id: string): any => {
   if (typeof node === "function") {
     return resolve(node(), id);
   }

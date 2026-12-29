@@ -2203,3 +2203,41 @@ test("photo option conversion uses the native API on an ended track", () => {
     /get imageWidth.*reads\+\+.*track.stop.*capture.takePhoto\(settings\).*await request.*print\(reads/s
   );
 });
+
+test("payment request validation checks a valid request before invalid totals without opening payment UI", () => {
+  for (const key of [
+    "PaymentCurrencyAmount.value",
+    "PaymentDetailsInit.total",
+    "PaymentMethodData.data"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /new window.PaymentRequest.*print\(request.id\).*try.*new window.PaymentRequest.*catch/s
+    );
+    assert.doesNotMatch(p.source, /\.show\(/);
+  }
+});
+test("payment request modifiers are converted by the browser constructor", () => {
+  const [p] = checkBrowserSelection(["PaymentDetailsModifier.additionalDisplayItems"]);
+  assert.match(
+    p.source,
+    /get additionalDisplayItems.*reads\+\+.*new window.PaymentRequest.*modifiers:\[entry\].*print\(reads/s
+  );
+});
+
+test("WebTransport tests close during setup and settle both promises on loopback", () => {
+  for (const key of [
+    "WebTransport.ready",
+    "WebTransportDatagramDuplexStream.readable",
+    "WebTransportOptions.protocols"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /new window.URL\(window.origin\).*new window.WebTransport.*client.ready.catch.*client.closed.catch.*finally.*client.close.*Promise.all/s
+    );
+  }
+});

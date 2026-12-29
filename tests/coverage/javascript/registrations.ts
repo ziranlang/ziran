@@ -124,6 +124,8 @@ import { credentialContainers } from "./credential-containers.ts";
 import { securePlatform } from "./secure-platform.ts";
 import { workerContainers } from "./worker-containers.ts";
 import { frameCapture } from "./frame-capture.ts";
+import { paymentRequests } from "./payment-requests.ts";
+import { transportClient } from "./transport-client.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -264,4 +266,6 @@ export function registerLibrary(probes: Probes) {
   securePlatform(secure);
   workerContainers(secure);
   frameCapture(secure);
+  paymentRequests(secure);
+  transportClient(secure);
 }

@@ -1,0 +1,3 @@
+begin
+  {$I absent.inc}
+end.

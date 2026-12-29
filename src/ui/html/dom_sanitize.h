@@ -506,12 +506,14 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
                   "document cannot be an insertion parent");
   }
   ZxValue config = sanitizer_options(r, count > 1 ? args[1] : zx_void(), &safe);
-  if (config.type == ZX_VOID && where == HTML_SET) {
+  int run = !safe && count > 1 && args[1].type == ZX_OBJECT &&
+            zx_truth(field(r, args[1], "runScripts"));
+  if (!run && config.type == ZX_VOID && where == HTML_SET) {
     replace_content(r, node, args[0], 1);
     return;
   }
-  ZxValue held[] = {config, owner->self, zx_void()};
-  ZxRoots keep = {r->roots, held, 3};
+  ZxValue held[] = {config, owner->self, zx_void(), zx_void()};
+  ZxRoots keep = {r->roots, held, 4};
   r->roots = &keep;
   Node *context =
       owner->shadow_host.type == ZX_USERDATA ? unwrap(owner->shadow_host) : owner;
@@ -524,10 +526,21 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
                              ? html_parse_markup(&context->html, bytes, length, 1)
                              : html_fragment_parse(&context->html, bytes, length);
   free(bytes);
-  Node *fragment = idle_scripts(import_tree(r, parsed));
+  Node *fragment = import_tree(r, parsed);
+  if (!run) {
+    idle_scripts(fragment);
+  }
   held[2] = fragment->self;
   if (config.type != ZX_VOID) {
     sanitize_children(r, fragment, config, safe);
+  }
+  if (run) {
+    held[3] = zx_array(r, NULL, 0);
+    for (Node *n = first(fragment); n; n = following(fragment, n)) {
+      if (element_in(n, "script")) {
+        push(r, held[3], n->self);
+      }
+    }
   }
   if (where < HTML_BEFORE && owner->html.template_content) {
     owner = unwrap(owner->content);
@@ -553,5 +566,10 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
     }
   }
   custom_tree(r, owner, 0);
+  if (run) {
+    for (size_t i = 0; i < held[3].heap->length; i++) {
+      script_connected(r, unwrap(held[3].heap->items[i]));
+    }
+  }
   r->roots = keep.parent;
 }

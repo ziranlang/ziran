@@ -79,6 +79,18 @@ static ZxValue audio_add_module(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     dom_exception(r, "TypeError", "module URL required");
   }
   ZxValue url = zx_text(r, args[0]), promise = zx_promise_new(r);
+  if (count > 1 && args[1].type == ZX_OBJECT) {
+    ZxValue credentials = field(r, args[1], "credentials");
+    if (credentials.type != ZX_VOID) {
+      ZxValue mode = zx_text(r, credentials);
+      if (!zx_same_value(mode, zx_utf8(r, "omit")) &&
+          !zx_same_value(mode, zx_utf8(r, "same-origin")) &&
+          !zx_same_value(mode, zx_utf8(r, "include"))) {
+        return zx_promise_reject(r, promise,
+                                 dom_error(r, "TypeError", "invalid credentials mode"));
+      }
+    }
+  }
   if (zx_has(r, ctx->modules, url)) {
     return zx_promise_resolve(r, promise, zx_void());
   }

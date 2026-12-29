@@ -226,6 +226,7 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), slots, 4);
   live[2] = with_state(r, "OfflineAudioContext", live[1], field(r, fn, "prototype"));
   ctx->worklet = zx_object(r, NULL, NULL, 0);
+  link_parent(r, ctx->worklet, fn.heap->items[3]);
   put(r, ctx->worklet, "addModule",
       zx_native_closure(r, audio_add_module, &live[0], 1));
   ctx->destination =
@@ -1613,8 +1614,11 @@ static void audio_globals(ZxRuntime *r, ZxValue fields) {
   put(r, desc, "enumerable", zx_boolean(1));
   put(r, desc, "configurable", zx_boolean(1));
   define_with(r, output, zx_utf8(r, "channelCount"), desc);
-  ZxValue captured[] = {buffer, output, audio_interfaces(r, fields, base, node)};
-  ZxValue ctor = zx_native_closure(r, offline_context, captured, 3);
+  ZxValue worklet = webidl_interface(r, fields, "Worklet");
+  ZxValue audio = webidl_interface(r, fields, "AudioWorklet");
+  link_parent(r, audio, worklet);
+  ZxValue captured[] = {buffer, output, audio_interfaces(r, fields, base, node), audio};
+  ZxValue ctor = zx_native_closure(r, offline_context, captured, 4);
   put(r, fields, "OfflineAudioContext", ctor);
   give_prototype(r, ctor, zx_utf8(r, "OfflineAudioContext"));
   define_with(r, ctor, zx_utf8(r, "length"), property_of(r, zx_number(1), 0, 0));

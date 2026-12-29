@@ -30,5 +30,6 @@ import "./playback-api.ts";
 import "./additional-api.ts";
 import "./canvas-output.ts";
 import "./paint-api.ts";
+import "./options-api.ts";
 
 export { programs };

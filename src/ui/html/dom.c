@@ -47,6 +47,7 @@ struct Node {
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue attributes, attribute_map; /* their objects */
   ZxValue current_script, nonce, command_target, popover_target, files;
+  int hide_focus_ring;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
@@ -927,7 +928,10 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                   zx_truth(field(r, args[0], "preventScroll"));
     Node *root = tree_root(node);
     int already = zx_same_value(root->focus, node->self);
-    focus_node(r, node, focus);
+    ZxValue visible = focus && count && args[0].type == ZX_OBJECT
+                          ? field(r, args[0], "focusVisible")
+                          : zx_void();
+    focus_with_ring(r, node, focus, visible.type == ZX_VOID || zx_truth(visible));
     if (focus && !prevent && !already && zx_same_value(root->focus, node->self)) {
       ZxValue options = zx_object(r, NULL, NULL, 0);
       put(r, options, "block", zx_utf8(r, "center"));

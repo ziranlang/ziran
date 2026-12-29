@@ -243,7 +243,8 @@ static int load_worker(WorkerRealm *w, int worklet) {
   /* Web globals use the host's defaultView ABI. Only the worker scope is
    * observable in this realm, with no Window or HTML document. */
   ZxValue env = zx_object(r, NULL, NULL, 0),
-          scope = target_object(r, "WorkerGlobalScope");
+          scope = worklet ? zx_object(r, NULL, NULL, 0)
+                          : target_object(r, "WorkerGlobalScope");
   host_state(r).heap->items[0] = env;
   put(r, env, "defaultView", scope);
   w->scope = scope;
@@ -259,7 +260,12 @@ static int load_worker(WorkerRealm *w, int worklet) {
     put(r, meta, "url", url);
     put(r, scope, "import.meta", meta);
   }
-  if (!worklet) {
+  if (worklet) {
+    ZxValue base = webidl_interface(r, scope, "WorkletGlobalScope");
+    ZxValue audio = webidl_interface(r, scope, "AudioWorkletGlobalScope");
+    link_parent(r, audio, base);
+    link_parent(r, scope, audio);
+  } else {
     put(r, scope, "name", worker_copy(r, w->name));
     put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
     put(r, scope, "origin", url_part(r, url, "origin"));

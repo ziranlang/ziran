@@ -1,0 +1,174 @@
+{
+  "runtime": "2706e5d552426910257e69fd36d32158dd0b6c2a",
+  "compiler_change": "a477fa896781bd637f35097c36092dd453e96d8a",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Both portable compiler manifests differed only in src/compiler/codegen/zx01.c. The native bootstrap host binaries differed. Timings are [elapsed_ms, cpu_ms] under heavy load.",
+  "compiler_images": {
+    "old": "4c8147b4487143fee639d349802f7d7f3ec0d504cc679ec370f205cdf3386eb2",
+    "new": "26e811ad8514870b7a2010a79d34d524066ac369fe06142cb7b44452750454a0"
+  },
+  "inputs": {
+    "old": "63880652ac48bda2b562a89380d0b95b98f0cd1fe6b1a8acf7a49152d2a1e7e7",
+    "new": "70d21e24695d6b0ff13a1f9f63d637e593cd0426a1280d094e10be727faf7d0b"
+  },
+  "focused_method": "Both compilers produced byte-identical images matching native Ziran. All passed the independent reader and matched Clang -std=c99 -O2 stdout. Generate branches.c using cleanup_branches.py. Four alternating pairs, then a separate instrumented run counting threaded dispatches by function. Flow counts include typed_input, entry_word, live_argument, flow_block, flow_edge and transfer. Calls cover the first three.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "01eb5006af563d0021d886f3c30f6fe062ee4c5314eeb74586f150ed2d08b22f",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "e14911149d189205af835d78e118bb88c184ad37123c16c08a6cd9a8ca349884",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "c0fd409bdebe69551a79c2030f0903f6f7e2d245a14853c78ab4958ad1dfcfdc",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "41523c0b0efcf20bc06b4ec898875993ae3874a4e50cd30d5db07f3436e9915b",
+      "output": "627471616\n"
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "164249f236a4814ea3a63bc9ef57735d957ddbf57d902ff8930178a613e9c0fd",
+      "output": "2531519158\n"
+    },
+    "branches": {
+      "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+      "image": "f90f1204833ec720770f966dbbc74a8208f49d6a869b41ee161964ac246c9b2f",
+      "output": "734320795\n",
+      "rows": [
+        {
+          "old": [
+            819.06,
+            639.672
+          ],
+          "new": [
+            1017.935,
+            711.225
+          ]
+        },
+        {
+          "new": [
+            796.311,
+            731.883
+          ],
+          "old": [
+            810.705,
+            773.927
+          ]
+        },
+        {
+          "old": [
+            690.29,
+            674.48
+          ],
+          "new": [
+            964.438,
+            650.99
+          ]
+        },
+        {
+          "new": [
+            686.948,
+            652.311
+          ],
+          "old": [
+            705.359,
+            677.567
+          ]
+        }
+      ],
+      "profiles": {
+        "old": {
+          "total": 107001300,
+          "flow": 5909630,
+          "calls": 274126
+        },
+        "new": {
+          "total": 105167992,
+          "flow": 4069896,
+          "calls": 126618
+        }
+      },
+      "median_cpu_ms": {
+        "old": 676.024,
+        "new": 681.768
+      }
+    }
+  },
+  "full_build_method": "Portable compilers rebuilt all 67 current sources using the same runner. Listed runs passed independent validation, input stability and native Ziran byte equality checks. In the first pair trial ran first, in the second base ran first. The time difference changed sign under contention.",
+  "full_builds": [
+    {
+      "host": "58043568a557211f1e9c6100ff5bc547e85b8aef4e10b827685ed66ae3176c5b",
+      "files": 67,
+      "image": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+      "native": {
+        "ms": 7307.987,
+        "cpu_ms": 6531.894,
+        "rss_kib": 1014708,
+        "files": 67,
+        "bytes": 16854852,
+        "sha256": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+        "host": "58043568a557211f1e9c6100ff5bc547e85b8aef4e10b827685ed66ae3176c5b"
+      },
+      "baseline_image": "4c8147b4487143fee639d349802f7d7f3ec0d504cc679ec370f205cdf3386eb2",
+      "trial_image": "26e811ad8514870b7a2010a79d34d524066ac369fe06142cb7b44452750454a0",
+      "runner": "d01cdb167f90bd47e29843cf9ddddf0266c28ba37b3f5cb34c4097e840b11ad5",
+      "trial": [
+        47253.433,
+        39021.407
+      ],
+      "base": [
+        42899.902,
+        35951.361
+      ]
+    },
+    {
+      "host": "58043568a557211f1e9c6100ff5bc547e85b8aef4e10b827685ed66ae3176c5b",
+      "files": 67,
+      "image": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+      "native": {
+        "ms": 8028.1382,
+        "cpu_ms": 7428.177,
+        "rss_kib": 1026152,
+        "files": 67,
+        "bytes": 16854852,
+        "sha256": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+        "host": "58043568a557211f1e9c6100ff5bc547e85b8aef4e10b827685ed66ae3176c5b"
+      },
+      "baseline_image": "4c8147b4487143fee639d349802f7d7f3ec0d504cc679ec370f205cdf3386eb2",
+      "trial_image": "26e811ad8514870b7a2010a79d34d524066ac369fe06142cb7b44452750454a0",
+      "runner": "d01cdb167f90bd47e29843cf9ddddf0266c28ba37b3f5cb34c4097e840b11ad5",
+      "base": [
+        34628.49,
+        32593.229
+      ],
+      "trial": [
+        21824.833,
+        19403.295
+      ]
+    }
+  ],
+  "full_build_dispatches": {
+    "trial": {
+      "total": 6923991254,
+      "flow": 328504312,
+      "calls": 9492716
+    },
+    "base": {
+      "total": 7046133917,
+      "flow": 450692451,
+      "calls": 19308496
+    }
+  }
+}

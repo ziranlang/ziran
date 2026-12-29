@@ -252,6 +252,102 @@ static void paths_boundaries(ID2D1Factory *f) {
 #endif
 }
 #endif
+/* Wine's mesh sink is unavailable. Compare the tessellated fill against
+ * Direct2D filling the source path, with a separate pixel-by-pixel oracle.
+ * Keep the mesh checks out of the method observations. */
+static void paths_clipped_spans(ID2D1Factory *f, ID2D1RenderTarget *t,
+                                IWICBitmap *bitmap) {
+  D2D1_COLOR_F background = {0, 1, 0, 1};
+  D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0}, transform = {-2, 0, 0, 1, 50, 3};
+  D2D1_RECT_F clip = {7, 8, 43, 36};
+  ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_ALIASED);
+  for (int mode = 0; mode < 2; mode++) {
+    ID2D1PathGeometry *path = NULL;
+    ID2D1GeometrySink *sink = NULL;
+    paths_check(ID2D1Factory_CreatePathGeometry(f, &path));
+    paths_check(ID2D1PathGeometry_Open(path, &sink));
+    ID2D1GeometrySink_SetFillMode(sink, (D2D1_FILL_MODE)mode);
+    for (int inner = 0; inner < 2; inner++) {
+      D2D1_POINT_2F start = {inner ? 7 : 1, inner ? 11 : 1};
+      FLOAT right = inner ? 17 : 27, bottom = inner ? 24 : 39;
+      D2D1_POINT_2F edges[] = {{right, start.y}, {right, bottom}, {start.x, bottom}};
+      ID2D1GeometrySink_BeginFigure(sink, start, D2D1_FIGURE_BEGIN_FILLED);
+      ID2D1GeometrySink_AddLines(sink, edges, 3);
+      ID2D1GeometrySink_EndFigure(sink, D2D1_FIGURE_END_CLOSED);
+    }
+    paths_check(ID2D1GeometrySink_Close(sink));
+    ID2D1GeometrySink_Release(sink);
+    ID2D1Geometry *g = (ID2D1Geometry *)path;
+#ifndef _WIN32
+    ID2D1Mesh *mesh = NULL;
+    ID2D1TessellationSink *ts = NULL;
+    paths_check(ID2D1RenderTarget_CreateMesh(t, &mesh));
+    paths_check(ID2D1Mesh_Open(mesh, &ts));
+    paths_check(ID2D1Geometry_Tessellate(g, NULL, .1f, ts));
+    paths_check(ID2D1TessellationSink_Close(ts));
+    ID2D1TessellationSink_Release(ts);
+#endif
+    for (int alpha = 255; alpha >= 128; alpha -= 127) {
+      D2D1_COLOR_F magenta = {1, 0, 1, alpha / 255.0f};
+      ID2D1SolidColorBrush *solid = NULL;
+      paths_check(ID2D1RenderTarget_CreateSolidColorBrush(t, &magenta, NULL, &solid));
+      ID2D1Brush *brush = (ID2D1Brush *)solid;
+#ifdef _WIN32
+      int draws = 1;
+#else
+      int draws = 2;
+#endif
+      for (int draw = 0; draw < draws; draw++) {
+        ID2D1RenderTarget_BeginDraw(t);
+        ID2D1RenderTarget_Clear(t, &background);
+        ID2D1RenderTarget_PushAxisAlignedClip(t, &clip, D2D1_ANTIALIAS_MODE_ALIASED);
+        ID2D1RenderTarget_SetTransform(t, &transform);
+        if (!draw) {
+          ID2D1RenderTarget_FillGeometry(t, g, brush, NULL);
+        }
+#ifndef _WIN32
+        else {
+          ID2D1RenderTarget_FillMesh(t, mesh, brush);
+        }
+#endif
+        ID2D1RenderTarget_SetTransform(t, &identity);
+        ID2D1RenderTarget_PopAxisAlignedClip(t);
+        paths_check(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+        BYTE pixels[64 * 64 * 4];
+        paths_check(IWICBitmap_CopyPixels(bitmap, NULL, 256, sizeof pixels, pixels));
+#ifdef REGION_BENCH
+        unsigned hash = 2166136261u;
+#endif
+        for (int y = 0; y < 64; y++) {
+          for (int x = 0; x < 64; x++) {
+            int hole = !mode && x >= 16 && x < 36 && y >= 14 && y < 27;
+            int value = !hole && x >= 7 && x < 43 && y >= 8 && y < 36 ? alpha : 0;
+            BYTE *px = pixels + 4 * (64 * y + x);
+            if (px[0] != value || px[1] != 255 - value || px[2] != value ||
+                px[3] != 255) {
+              abort();
+            }
+#ifdef REGION_BENCH
+            for (int j = 0; j < 4; j++) {
+              hash = (hash ^ px[j]) * 16777619u;
+            }
+#endif
+          }
+        }
+#ifdef REGION_BENCH
+        fprintf(stderr, "mode %d alpha %d mesh %d BGRA %08x\n", mode, alpha, draw,
+                hash);
+#endif
+      }
+      ID2D1SolidColorBrush_Release(solid);
+    }
+#ifndef _WIN32
+    ID2D1Mesh_Release(mesh);
+#endif
+    ID2D1PathGeometry_Release(path);
+  }
+}
+
 static void paths_cases(void) {
   ID2D1Factory *f = NULL;
   ID2D1PathGeometry *p = NULL, *copy = NULL;
@@ -440,6 +536,7 @@ static void paths_cases(void) {
 #endif
     ID2D1Mesh_Release(mesh);
   }
+  paths_clipped_spans(f, t, bitmap);
   ID2D1PathGeometry_Release(p);
   ID2D1RenderTarget_Release(t);
   IWICBitmap_Release(bitmap);

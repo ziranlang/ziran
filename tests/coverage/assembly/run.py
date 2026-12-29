@@ -5,6 +5,7 @@ from hashlib import sha256
 from importlib.metadata import version
 from io import BytesIO
 from pathlib import Path
+import re
 import subprocess
 import sys
 from urllib.request import urlopen
@@ -25,6 +26,19 @@ VECTORS = {
 ENCODINGS = {n: name for name, n in vars(x86.EncodingKind).items() if type(n) is int}
 
 
+OPTIONS = {name.replace('_', '').upper(): value for name, value in vars(x86.DecoderOptions).items()
+           if type(value) is int}
+
+
+def decoder_options(params):
+    match = re.search(r'\bdecopt=(\S+)', params)
+    flags = 0
+    if match:
+        for name in match[1].split(';'):
+            flags |= OPTIONS[name.upper().replace('_', '')]
+    return flags
+
+
 def vectors(bits):
     """Prefer simple input without redundant prefixes. Keep the whole inventory."""
     url = f'https://raw.githubusercontent.com/icedland/iced/v1.21.0/src/UnitTests/Intel/Decoder/DecoderTest{bits}.txt'
@@ -37,11 +51,19 @@ def vectors(bits):
             if len(fields) < 2 or fields[0].startswith('#') or fields[1].strip() == 'INVALID':
                 continue
             data = bytes.fromhex(fields[0])
-            ins = x86.Decoder(bits, data).decode()
+            flags = decoder_options(fields[-1])
+            if flags & x86.DecoderOptions.NO_INVALID_CHECK:
+                continue
+            ins = x86.Decoder(bits, data, flags).decode()
             if ins.is_invalid or ins.len != len(data) or ins.code != getattr(x86.Code, fields[1].strip().upper(), None):
                 continue
-            if ins.code not in selected or len(data) < len(selected[ins.code]):
-                selected[ins.code] = data
+            # Prefer the standard decoder. Optional instruction sets such as
+            # KNC and MPX reinterpret byte sequences used by other extensions.
+            if ins.code in selected:
+                old_data, old_flags = selected[ins.code]
+                if (bool(flags), len(data)) >= (bool(old_flags), len(old_data)):
+                    continue
+            selected[ins.code] = data, flags
     if digest.hexdigest() != VECTORS[bits]:
         raise ValueError(f'Changed upstream vectors for {bits}-bit mode')
     return selected
@@ -63,20 +85,47 @@ def assemble(source):
     return text.data(), ''
 
 
-def probe(bits, name, data, syntax):
-    ins = x86.Decoder(bits, data).decode()
+def encoder_sample(bits, name, op):
+    # WAIT-prefixed x87 mnemonics decode as two instructions. POP CS and
+    # certain MONTMUL address widths have an encoding but no decoder vector.
+    if not (op.fwait or name in ('POPW_CS', 'MONTMUL_16', 'MONTMUL_64')):
+        raise ValueError(f'No independent sample for {bits}-bit {name}')
+    if not op.op_count:
+        ins = x86.Instruction.create(op.code)
+    elif name.endswith(('_AX', '_CS')):
+        ins = x86.Instruction.create_reg(op.code, getattr(x86.Register, name[-2:]))
+    else:
+        base = {16: x86.Register.BX, 32: x86.Register.EAX, 64: x86.Register.RAX}[bits]
+        ins = x86.Instruction.create_mem(op.code, x86.MemoryOperand(base=base))
+    encoder = x86.Encoder(bits)
+    encoder.encode(ins, 0)
+    return ins, encoder.take_buffer(), None
+
+
+def sample(bits, name, op, samples):
+    if op.code not in samples:
+        return encoder_sample(bits, name, op)
+    data, flags = samples[op.code]
+    return x86.Decoder(bits, data, flags).decode(), data, flags
+
+
+def probe(bits, name, reference, syntax):
+    ins, data, flags = reference
     fmt = x86.Formatter(x86.FormatterSyntax.GAS if syntax == 'AT&T' else x86.FormatterSyntax.INTEL)
     fmt.gas_show_mnemonic_size_suffix = True
     fmt.hex_prefix, fmt.hex_suffix = '0x', ''
     fmt.show_branch_size = False
     line = fmt.format(ins)
-    source = '.text\n' + ('.intel_syntax noprefix\n' if syntax == 'Intel' else '') + line + '\n'
+    mode = f'.code{bits}\n' if bits != 64 else ''
+    dialect = '.intel_syntax noprefix\n' if syntax == 'Intel' else ''
+    source = f'.text\n{mode}{dialect}{line}\n'
     actual, error = assemble(source)
-    ok = False
-    if actual:
-        decoded = x86.Decoder(bits, actual).decode()
+    ok = actual == data
+    if actual and flags is not None:
+        decoded = x86.Decoder(bits, actual, flags).decode()
         ok = decoded.len == len(actual) and decoded == ins
-    detail = f'{line} · reference {data.hex()} · ' + (error or f'output {actual.hex() if actual else "empty"}')
+    method = 'encoder' if flags is None else 'decoder' + (f' flags {flags:#x}' if flags else '')
+    detail = f'{line} · {method} {data.hex()} · ' + (error or f'output {actual.hex() if actual else "empty"}')
     return dict(id=f'{name}/{syntax}', status='pass' if ok else 'fail', detail=detail)
 
 
@@ -90,8 +139,9 @@ def inventory(bits, measure):
         if not op.is_instruction or not getattr(op, f'mode{bits}'):
             continue
         cases = []
-        if code in samples:
-            cases = [probe(bits, name, samples[code], syntax) for syntax in ('AT&T', 'Intel')]
+        if measure:
+            reference = sample(bits, name, op, samples)
+            cases = [probe(bits, name, reference, syntax) for syntax in ('AT&T', 'Intel')]
             results.extend(cases)
         status = 'untested' if not cases else 'pass' if all(c['status'] == 'pass' for c in cases) else 'fail'
         features.append(dict(id=name, name=op.instruction_string, category=ENCODINGS[op.encoding],
@@ -112,9 +162,13 @@ def main():
         subprocess.run(['make', '-s', 'build/ziran-asm'], cwd=ROOT, check=True)
         if assemble('.text\nnop\n')[0] != b'\x90':
             raise ValueError('Assembler smoke test failed')
-    catalog = site.saved_cards()
-    reports = {key: inventory(bits, bits == 64 and not args.inventory_only)
+    binary = ROOT / 'build/ziran-asm'
+    digest = sha256(binary.read_bytes()).hexdigest() if not args.inventory_only else None
+    reports = {key: inventory(bits, not args.inventory_only)
                for key, bits in site_assembly.MODES.items()}
+    if digest and sha256(binary.read_bytes()).hexdigest() != digest:
+        raise ValueError('Assembler changed during measurement')
+    catalog = site.saved_cards()
     incomplete = False
     for key, suite in reports.items():
         counts = site_assembly.render(site, catalog, key, suite)

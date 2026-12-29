@@ -60,8 +60,12 @@ def render(site, catalog, key, suite):
         if row['cases'] and row['cases'] != [row['id'] + '/' + s for s in ('AT&T', 'Intel')]:
             raise ValueError('Each tested form needs both syntaxes')
     note = ('Each entry counts one instruction form defined for this mode by iced-x86 1.21.0. '
-            'A pass requires both AT&T and Intel syntax to produce one instruction with the reference opcode and operands. '
-            'The probe samples one operand combination per form. It does not execute the instruction or measure directives, linking or CPU availability.')
+            'A pass requires both AT&T and Intel syntax to produce the reference opcode and operands. '
+            'For forms without a single decoded instruction, the emitted bytes must match the independent encoder. '
+            'Each test samples one operand combination and checks the object without executing the instruction.')
+    if bits != 64:
+        note += (f' Every source starts in .code{bits} mode inside an ELF64 object. A rejected mode directive '
+                 'fails the build before the instruction is reached. This test does not measure ELF32 linking.')
     if not suite['results']:
         note += ' This mode has inventory data only. No assembly results have been recorded.'
     return report(site, catalog, key, suite, 'Assembly', f'x86 · {bits}-bit', 'Instruction forms',

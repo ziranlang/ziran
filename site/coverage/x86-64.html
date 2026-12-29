@@ -9,7 +9,7 @@
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>x86 · 64-bit coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/header.css?v=4228c33edbd0" />
     <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=76910c3e56d4"></script>
@@ -162,13 +162,16 @@
         <div class="suite-overview">
           <div>
             <h1>x86 · 64-bit</h1>
-            <p><strong>367 / 4,690 passed</strong> · Instruction forms · 2026-12-29</p>
+            <p>
+              <strong>1,493 / 4,690 passed</strong> · Instruction forms · 2026-12-29
+            </p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
-              1.21.0. A pass requires both AT&amp;T and Intel syntax to produce one
-              instruction with the reference opcode and operands. The probe samples one
-              operand combination per form. It does not execute the instruction or
-              measure directives, linking or CPU availability.
+              1.21.0. A pass requires both AT&amp;T and Intel syntax to produce the
+              reference opcode and operands. For forms without a single decoded
+              instruction, the emitted bytes must match the independent encoder. Each
+              test samples one operand combination and checks the object without
+              executing the instruction.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Assembly">Assembly</a>
@@ -185,7 +188,7 @@
             aria-labelledby="x86-64-diagram-title"
           >
             <title id="x86-64-diagram-title">
-              x86 · 64-bit · 367 passed, 3,996 failing, 327 untested
+              x86 · 64-bit · 1,493 passed, 3,197 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -193,7 +196,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="21.63345 276.46015"
+              stroke-dasharray="88.00746 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -201,11 +204,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="235.55112 276.46015"
-              stroke-dashoffset="-21.63345"
+              stroke-dasharray="188.45269 276.46015"
+              stroke-dashoffset="-88.00746"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">7.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">31.8%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -247,47 +250,41 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/x86-64?state=pass&amp;category=LEGACY#x86-64-features"
-                    >367</a
+                    >866</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-64?state=fail&amp;category=LEGACY#x86-64-features"
-                    >1,188</a
+                    >761</a
                   >
                 </td>
-                <td data-label="Untested">
-                  <a
-                    href="/coverage/x86-64?state=untested&amp;category=LEGACY#x86-64-features"
-                    >72</a
-                  >
-                </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">MVEX</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Failing">
                   <a
-                    href="/coverage/x86-64?state=untested&amp;category=MVEX#x86-64-features"
+                    href="/coverage/x86-64?state=fail&amp;category=MVEX#x86-64-features"
                     >207</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">VEX</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a href="/coverage/x86-64?state=pass&amp;category=VEX#x86-64-features"
+                    >627</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a href="/coverage/x86-64?state=fail&amp;category=VEX#x86-64-features"
-                    >948</a
+                    >369</a
                   >
                 </td>
-                <td data-label="Untested">
-                  <a
-                    href="/coverage/x86-64?state=untested&amp;category=VEX#x86-64-features"
-                    >48</a
-                  >
-                </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">XOP</th>
@@ -380,8 +377,8 @@
           "vectors": "9cb6d6735366af9ca8c8ba4743ec511841db4e31a1252644e3293416a7042179",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-64/features-0.json?v=ddd6173b0a9e6631"],
-            "results": ["/assets/coverage/x86-64/results-0.json?v=049bdb269ed66c55"]
+            "features": ["/assets/coverage/x86-64/features-0.json?v=2782e18d4953def2"],
+            "results": ["/assets/coverage/x86-64/results-0.json?v=4b03be61bd2f7bc6"]
           }
         },
         "groups": {}

@@ -100,3 +100,26 @@ export const hooks: Probe[] = [
     `(() => {const state={log:""};const call=createChainedFunction((v:string)=>{state.log+="a"+v;},null,(v:string)=>{state.log+="b"+v;});call("!");return state.log;})()`
   )
 ];
+hooks.push(
+  {
+    feature: "useFormControl",
+    id: "mui-control-context",
+    materialImports: ["FormControl"],
+    child: `()=>{const c=useFormControl();return <button id="probe" onClick={()=>{c.onFilled();c.onFocus();}}>{[c.variant,c.color,c.size,c.required,c.error,c.focused,c.filled].join("/")}</button>}`,
+    source: `function App(){return <FormControl variant="filled" size="small" required error><Row/></FormControl>}`,
+    steps: ["#probe"],
+    expected: [
+      "filled/primary/small/true/true/false/false",
+      "filled/primary/small/true/true/true/true"
+    ]
+  },
+  {
+    feature: "useRadioGroup",
+    id: "mui-radio-context",
+    materialImports: ["RadioGroup", "Radio"],
+    child: `()=>{const g=useRadioGroup();return <span id="probe">{g.name}/{g.value}</span>}`,
+    source: `function App(){return <RadioGroup name="speed" defaultValue="slow"><Radio value="slow"/><Radio value="fast"/><Row/></RadioGroup>}`,
+    steps: ['input[value="fast"]'],
+    expected: ["speed/slow", "speed/fast"]
+  }
+);

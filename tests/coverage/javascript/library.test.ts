@@ -2363,3 +2363,21 @@ test("platform-created interface cases invoke the constructor and compare separa
     );
   }
 });
+
+test("shipping errors are converted during a payment update with an invalid total", () => {
+  for (const key of ["city", "country", "addressLine", "phone"]) {
+    const [p] = checkBrowserSelection(["AddressErrors." + key]);
+    assert.match(
+      p.source,
+      /basic-card.*value:'-1.00'.*reads\+\+.*shippingAddressErrors:errors.*request.show.*await pending.*host.TypeError/s
+    );
+  }
+});
+
+test("AVC conversion precedes the encoder state check and releases the input", () => {
+  const [p] = checkBrowserSelection(["VideoEncoderEncodeOptionsForAvc.quantizer"]);
+  assert.match(
+    p.source,
+    /new window.VideoFrame.*get quantizer.*encoder.encode.*encoder.state.*finally.*frame.close.*encoder.close/s
+  );
+});

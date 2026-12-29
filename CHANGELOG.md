@@ -1,5 +1,7 @@
 # Changelog
 ## [Unreleased]
+- Link Python and C package images together when they share files that wait on the task scheduler.
+- Python web pages that call `input()` can also create page elements.
 - On Android, a long press opens the menu of an `onContextMenu` handler that returns true.
 ## [0.13.0] - 2026-12-29
 ### Highlights

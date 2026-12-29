@@ -246,6 +246,8 @@ export async function prepareNatives(
   const output = new TextDecoder("utf-8", { ignoreBOM: true });
   const errorOutput = new TextDecoder("utf-8", { ignoreBOM: true });
   let errorLine = "";
+  // What C modules load for the program before it runs.
+  const beforeStart: Promise<unknown>[] = [];
   const wasm = await createModule({
     // The C library takes null as the end of the input.
     ...(readInput && {
@@ -256,6 +258,7 @@ export async function prepareNatives(
     }),
     ...(writeError && { printErr: (line: string) => writeError(line + "\n") }),
     zxHostProcess: process,
+    zxBeforeStart: beforeStart,
     zxImageSource: (bytes: number) => imageSources.get(bytes),
     zxServiceComplete(ticket: number, pointer: number, length: number) {
       const completion = pendingServices.get(ticket);
@@ -1439,6 +1442,9 @@ export async function prepareNatives(
         throw Error("ZX image has already started");
       }
       started = true;
+      if (beforeStart.length) {
+        await Promise.all(beforeStart);
+      }
       if (container && scenes) {
         host().viewport = () => scenes.sceneSize(container);
       }

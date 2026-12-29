@@ -440,6 +440,15 @@ export function buffers() {
   result["InterleavedBufferAttribute.prototype.applyNormalMatrix"].push(
     Array.from(mixedRows.array)
   );
+  const tangentRows = new THREE.Float32BufferAttribute([0, 0, 0, -1, 2, -3, 4, 1], 4);
+  const shearDirection = new THREE.Matrix4()
+    .makeShear(1, 2, 3, 4, 5, 6)
+    .setPosition(5, 7, 9);
+  tangentRows.transformDirection(shearDirection);
+  result[attrKey + "transformDirection"].push(Array.from(tangentRows.array));
+  const zeroAndUnit = new THREE.Float32BufferAttribute([0, 0, 0, 1, 2, 3], 3);
+  zeroAndUnit.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(shearDirection));
+  result[attrKey + "applyNormalMatrix"].push(Array.from(zeroAndUnit.array));
   const transform2 = new THREE.Matrix3().makeTranslation(2, 4);
   const pairAttr = new THREE.Float32BufferAttribute([1, 2, 3, 4], 2);
   result[attrKey + "applyMatrix3"] = [

@@ -63,6 +63,151 @@
         "trial",
         "base"
       ]
+    },
+    {
+      "host": "ac9be031b191e2de83c8b74fd13e48411a5bf8d944d975ec145f13fe8c49c722",
+      "runner": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45",
+      "files": 67,
+      "image": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+      "bytes": 16970072,
+      "baseline_image": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+      "trial_runner": "a85a8a8975ba01e80dc8d083d57f18c7edf7bbf0257aeda27075bf8c6d2ad195",
+      "native": {
+        "ms": 2326.1602,
+        "cpu_ms": 2318.198,
+        "rss_kib": 1044832,
+        "files": 67,
+        "bytes": 16970072,
+        "sha256": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+        "host": "ac9be031b191e2de83c8b74fd13e48411a5bf8d944d975ec145f13fe8c49c722"
+      },
+      "base": [
+        27553.686,
+        27509.896
+      ],
+      "trial": [
+        24062.086,
+        24018.918
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    }
+  ],
+  "profile_method": "Separate 67-source self-builds using the same instrumented pre-change runner. At zx_trace_run exit, accumulate (primary.count - primary.invariant) * completed iterations per guest function. Estimates exclude partial iterations and can differ on forked paths. Function 167 is homes01 in the sampled layout. Input revisions differ.",
+  "loop_profiles": [
+    {
+      "image": "044ab364279500e58d45c89a2f3b1368fcd1deb1bfcea3a516e481af7f796b71",
+      "instrumented_runner": "dbd682e021d742202a7a4ddc05ea3490d561213c23a59f1870c2b17fd860d1f5",
+      "estimated_steps": 1213171478,
+      "top_functions": [
+        {
+          "function": 167,
+          "estimated_steps": 553424494,
+          "batches": 1271900,
+          "iterations": 39530321
+        },
+        {
+          "function": 1738,
+          "estimated_steps": 150511304,
+          "batches": 487861,
+          "iterations": 16219642
+        },
+        {
+          "function": 2118,
+          "estimated_steps": 82684611,
+          "batches": 120853,
+          "iterations": 8234023
+        },
+        {
+          "function": 2151,
+          "estimated_steps": 81533836,
+          "batches": 321876,
+          "iterations": 5157368
+        },
+        {
+          "function": 1946,
+          "estimated_steps": 75575214,
+          "batches": 923969,
+          "iterations": 8397246
+        },
+        {
+          "function": 1964,
+          "estimated_steps": 51426749,
+          "batches": 467516,
+          "iterations": 4675159
+        },
+        {
+          "function": 1918,
+          "estimated_steps": 37321200,
+          "batches": 117910,
+          "iterations": 4665150
+        },
+        {
+          "function": 5893,
+          "estimated_steps": 18415276,
+          "batches": 33460,
+          "iterations": 1315367
+        }
+      ],
+      "function_167_steps": 553424494
+    },
+    {
+      "image": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+      "instrumented_runner": "dbd682e021d742202a7a4ddc05ea3490d561213c23a59f1870c2b17fd860d1f5",
+      "estimated_steps": 663624237,
+      "top_functions": [
+        {
+          "function": 1738,
+          "estimated_steps": 149417237,
+          "batches": 484602,
+          "iterations": 16095135
+        },
+        {
+          "function": 2118,
+          "estimated_steps": 83373976,
+          "batches": 121505,
+          "iterations": 8304999
+        },
+        {
+          "function": 2151,
+          "estimated_steps": 81534104,
+          "batches": 321910,
+          "iterations": 5157372
+        },
+        {
+          "function": 1946,
+          "estimated_steps": 78420546,
+          "batches": 956029,
+          "iterations": 8713394
+        },
+        {
+          "function": 1964,
+          "estimated_steps": 51426749,
+          "batches": 467516,
+          "iterations": 4675159
+        },
+        {
+          "function": 1918,
+          "estimated_steps": 37321200,
+          "batches": 117910,
+          "iterations": 4665150
+        },
+        {
+          "function": 5893,
+          "estimated_steps": 18415445,
+          "batches": 33463,
+          "iterations": 1315378
+        },
+        {
+          "function": 213,
+          "estimated_steps": 18410587,
+          "batches": 33378,
+          "iterations": 1315004
+        }
+      ],
+      "function_167_steps": 36448
     }
   ]
 }

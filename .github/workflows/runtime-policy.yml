@@ -47,6 +47,12 @@ jobs:
           for name in ziran-compiler mesh gdx; do
             git config --global url."https://git.waozi.xyz/ziran/$name".insteadOf "https://git.waozi.xyz/ziran/$name"
           done
+      - name: Install the libraries the graphical runner links
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth clang-18 libavif-dev libgles-dev libegl-dev \
+            libgtk-3-dev libxrandr-dev libxft-dev libxss-dev libxml2-dev libwebp-dev libsqlite3-dev \
+            libcurl4-openssl-dev libpng-dev libsecret-1-dev libasound2-dev libpulse-dev meson ninja-build nasm
       - name: Load runtime and numeric dependencies
         run: |
           set -eu
@@ -55,7 +61,8 @@ jobs:
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
           git submodule update --init --depth 1 --jobs 4 --recursive -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
-            git submodule update --init --depth 1 --jobs 4 --recursive -- "$@"
+            # Without --force, a module that was cloned but not checked out yet stays empty.
+            git submodule update --init --force --depth 1 --jobs 4 --recursive -- "$@"
           }
       - name: Check the pinned ZX01 specification independently
         run: make -C spec/zx-spec -j1 check
@@ -63,10 +70,10 @@ jobs:
         run: |
           python3 tests/runtime-neutral/test_check.py
           python3 tests/runtime-neutral/test_math_core.py
-          make -s -j1 build/libzx.a
+          make -s -j4 build/libzx.a
       - name: Reject new debt and expose unfinished conformance
         run: python3 tests/runtime-neutral/check.py --archive build/libzx.a
       - name: Run standalone ZX01 images without a Lua runtime
         run: |
-          make -s -j1 build/ziran-compile build/ziran-run build/zx-core build/zx-modules.so build/zx-data.so
+          make -s -j4 build/ziran-compile build/ziran-run build/zx-core build/zx-modules.so build/zx-data.so
           ZIRAN_BUILD_JOBS=1 python3 tests/runtime-neutral/lua_removal.py --build-dir build

@@ -23,8 +23,9 @@ so their failures can reflect a missing module. The runner requires a probe for
 every entry. Input hashes use paths relative to the SDK repository root.
 
 Each process runs in its own database directory. The runner builds `extension.c`
-in the parent temporary directory and attempts to load it through SQL with the
-adapter's normal permissions. A denied load counts as a failure. Debug pragmas
+in the parent temporary directory and loads it through SQL. Only this case runs as an
+app whose `ziran.toml` sets `native_extensions = "sqlite"`, with the option
+`nativeExtensions` of `openAt`. Debug pragmas
 must emit their expected diagnostics, since SQLite silently ignores unknown
 pragmas. `shrink_memory` must reduce the connection's measured page cache and
 preserve the stored blob length. `optimize` must produce index statistics.
@@ -46,4 +47,3 @@ loads. `extensions.json` contains the full standard inventory in the same order,
 followed by `extensions.txt` queries for FTS, R-Tree and Geopoly. Compare the
 shared entries directly. Adding both totals would double-count the base cases.
 The function audit excludes native pointer exchange and Geopoly debug controls.
-No test enables runtime loading of external SQL extensions.

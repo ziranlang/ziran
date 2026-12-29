@@ -24,7 +24,8 @@ HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
 # Further headers that declare functions of a library.
 MORE_HEADERS = {'mysql': ('mysql/client_plugin.h', 'my_getopt.h', 'my_default.h')}
 FIXTURES = {
-    'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session']),
+    'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session',
+                            'extension']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding', 'print', 'connection', 'queries', 'streams',
                              'objects']),
     'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results', 'connection', 'queries',
@@ -33,7 +34,8 @@ FIXTURES = {
 }
 # Sources of the Linux providers. Their quoted includes follow.
 PROVIDERS = {
-    'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py'),
+    'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py', 'tests/extension.py',
+               'tests/extension_library.c', 'tests/extension_named.c'),
     'duckdb': ('engine.c', 'build-linux.py'),
     'libpq': ('engine.c', 'build-linux.py', 'tests/server.py'),
     'mysql': ('engine.c', 'build-linux.py', 'tests/server.py', 'tests/service.py'),
@@ -42,8 +44,6 @@ PROVIDERS = {
 WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
 DEBUG = 'Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it.'
 NO_OP = 'Deprecated. SQLite keeps the name but the function does nothing.'
-EXTENSION = ('Loads native machine code into the host process. ZX programs may not do that, so the '
-             'provider refuses it. Extensions written in C99 register with sqlite3_auto_extension.')
 # Functions that have nothing to run here. They stay listed, with the reason, and earn no credit.
 NOT_APPLICABLE = {
     'sqlite-c': {
@@ -56,8 +56,6 @@ NOT_APPLICABLE = {
         'sqlite3_global_recover': NO_OP,
         'sqlite3_thread_cleanup': NO_OP,
         'sqlite3_memory_alarm': NO_OP,
-        'sqlite3_load_extension': EXTENSION,
-        'sqlite3_enable_load_extension': EXTENSION,
     },
     'postgresql': {'pgresStatus': 'A table of texts, not a function. PQresStatus reads it.'},
     'mysql': {

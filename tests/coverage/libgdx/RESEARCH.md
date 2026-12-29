@@ -1336,3 +1336,9 @@ long press waits on a real timer. Drag probes enter through Stage input and
 record every source and target callback with its local coordinates. Set the drag
 time to zero or far in the future, because it is compared with the wall clock.
 Edge scrolling uses equal speeds and compares where the pane stops.
+
+Text area probes need a font with a line height, or every line is visible.
+`EditTrace` holds keys down, records keyboard calls and keeps the native input
+configuration. Key repeat and the blinking cursor run in a real application.
+Moving the cursor in an empty text area leaves line -1 in libGDX, and asking for
+its position then throws, so those probes only read the line.

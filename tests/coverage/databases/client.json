@@ -384,8 +384,8 @@
         "reason": ""
       },
       "sqlite3_enable_load_extension": {
-        "status": "untested",
-        "reason": "Loads native machine code into the host process. ZX programs may not do that, so the provider refuses it. Extensions written in C99 register with sqlite3_auto_extension."
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_enable_shared_cache": {
         "status": "pass",
@@ -528,8 +528,8 @@
         "reason": ""
       },
       "sqlite3_load_extension": {
-        "status": "untested",
-        "reason": "Loads native machine code into the host process. ZX programs may not do that, so the provider refuses it. Extensions written in C99 register with sqlite3_auto_extension."
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_log": {
         "status": "pass",

@@ -3,7 +3,7 @@
   "reference": "SQLite 3.50.4",
   "url": "https://sqlite.org/releaselog/3_50_4.html",
   "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-  "utc": "2026-12-29T22:08:27Z",
+  "utc": "2026-12-29T23:27:19Z",
   "features": [
     {
       "id": "c-statement-provider-sqlite-statement",
@@ -320,7 +320,7 @@
       "name": "load_extension",
       "category": "Core functions",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "fail",
+      "status": "pass",
       "cases": [
         "linux-core-functions-load-extension"
       ]
@@ -3784,8 +3784,8 @@
     },
     {
       "id": "linux-core-functions-load-extension",
-      "status": "fail",
-      "detail": "SELECT load_extension('../coverage.so'); SELECT (coverage_answer()=42) AS ok → ok = 1 | sqlite.exec: not authorized"
+      "status": "pass",
+      "detail": "SELECT load_extension('../coverage.so'); SELECT (coverage_answer()=42) AS ok → ok = 1"
     },
     {
       "id": "linux-core-functions-lower",
@@ -5439,33 +5439,33 @@
     }
   ],
   "inputs": {
-    "tests/coverage/databases/sqlite/probe.c": "46826acc2247cba3ef36d3ad29e618d33e308d957dd547b078afd817e06f78a4",
+    "tests/coverage/databases/sqlite/probe.c": "ea70f90426671a8bc935a68a27d4ca4e528d098dc7f1b3ffd7a830ba12d59cdf",
     "tests/coverage/databases/sqlite/extension.c": "daddd7c11945d619295886d70088a214f804849f6412ddb59dee871875191172",
-    "tests/coverage/databases/sqlite/run.py": "0a471da4a7578cb767367841a9c8ee80f63af729f1ace90421e4b62fa29de115",
+    "tests/coverage/databases/sqlite/run.py": "3625e8569f7f128630843b78a6b8d4333634b79f11d5145248d295a9619e8409",
     "tests/coverage/databases/sqlite/cases.txt": "7a9db24b0603381b21949ddc23836e9b424c621569256236e05cb5a1c6ffbef9",
-    "modules/sqlite/sqlite.ts": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
-    "modules/sqlite/database.c": "841cc7bfa4d08c301e8798a27ce063ec84eff8b9f1bd1ef79211b7779377d85a",
-    "modules/sqlite/database.h": "8f11ed5d7873dd7b6cd88d57b78fc7ab1b4adedcfb32c01743eaf2c920206e4f",
+    "modules/sqlite/sqlite.ts": "11f2db0206765b23fed6144269dfa8e3221c278f9da0a56e3dd154d95ab37b85",
+    "modules/sqlite/database.c": "b72adf9d17d576617349d4533d5ffa3da6b1153655df3ed1f6deed2a84f669f0",
+    "modules/sqlite/database.h": "5bcca03bf004ecac21c8f6f630171453d7715527fb40c3dae36064ecffd8b497",
     "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
     "modules/sqlite/statement_ops.h": "8cb57be370ffa2078c8f169864189c125a95b30898709eb6b4707e5bc35c49dc",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/engine_ops.h": "f7ac984723c55b86a5c6fb97458242727fce1fc6e4d79b3a9e7f7ed273a29892",
-    "modules/sqlite/engine_optional.h": "ad90d26a6f6d933bef4c8f03ff95ec7d848f7639b577773d57391bbf830562c2",
-    "modules/sqlite/engine_provider.h": "4b7fb66cab137110ed28d467bfd1bfc27c52da5df3d1afbf474ac939678f7704",
+    "modules/sqlite/engine_ops.h": "f33313714dbb03739666883f934a4bd00569629a320174d53eb0ce0fa5354a24",
+    "modules/sqlite/engine_optional.h": "f745ed510df70402a96846b907df32a845f7141dfcf6b0219fede28e803fb517",
+    "modules/sqlite/engine_provider.h": "4c7af5291502160b62b63acc50d95c67d1b665e1be8f05f3b56a91824bf7e1b8",
     "modules/sqlite/function_provider.h": "6999e657e5cf451f14bd4794b7386693e5d03bd726c6620c1bdbc57095779faf",
-    "modules/sqlite/open_provider.h": "2965ee559284e63301e69c7e3b6398249bcdb66118bb7d3c3f0fc2f607c0e71c",
-    "modules/sqlite/process_provider.h": "2e2d6970337f7a1b5e65bbe02ee00479b3c3e7435f33c838c8d5d2bfa63a279c",
+    "modules/sqlite/open_provider.h": "bf7bd44fa76af7d0b6bd3cb22bda2f58848a76a09bfc8d8b55b93bba362d0f57",
+    "modules/sqlite/process_provider.h": "f02a80ccd9f73e7826c80f5ed04c9af3f506b20bd5867446260280527f1d75b2",
     "modules/sqlite/session_provider.h": "efb543ef40465bd67a1365495e509ee5919fcdbcbda2249a5c86d95c131ce670",
-    "modules/sqlite/statement_provider.h": "1e8a990f9861ed4682b383c439f0e8a9fe35747e4de56148989562b06e9762cf",
+    "modules/sqlite/statement_provider.h": "79d7360c8536e4b14e4242677f923b928be97fa2ecbdb0e7ab25355521ba2de2",
     "modules/sqlite/vfs_provider.h": "2689a7484072507d4119fa7bd323536c6b181326c19e858101df61457ac5a5e3",
     "modules/sqlite/vtab_provider.h": "280f2c531ed6a284e92ede7e0e1e69f5c5231249ea307d145e1862175986bc8f",
     "modules/text/regex.h": "5dce18b58d217efe5eb1bd60d2ffb0b4ba4f25c8bb2c1f997a13338c681f1a4e",
     "modules/text/unicode.h": "334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11",
     "modules/text/ziran_text.h": "9b5aa0083294ee8097d0ae4e2af77d890bd64b9d0f757bc49560a1ff700b97bb",
     "src/zx/context.c": "103ceed0f9c609f5e37376a13040aef97f020f07310b4a2ad3c418a0e8adb923",
-    "src/zx/runtime.h": "109e3828b3e63e70b63bcd7904ef76ce44b2689f164d4a0eb6db570b0ba0b1c0",
+    "src/zx/runtime.h": "2ad570e084ccf3f747a3877bb725aa6992e9217ba2016d7d0f3a8ea5a6efe462",
     "modules/sqlite/build-linux.py": "cb7a010bf0a007c2d82ee394d5786c2cb300b2dd9bb7311c11af724ae7b01d12",
     "tests/coverage/databases/sqlite/extensions.txt": "75ba31ada80978ef83266612cfe6ab6a577bde4ba2b773e66914167afa752922"
   }

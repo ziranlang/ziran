@@ -2,7 +2,7 @@ import type { MountDialog } from "./modal.ts";
 import type { Mount, Page } from "./lists.ts";
 import type { Shape } from "./replaced.ts";
 
-type Node = { tag: string; props: any; children: Node[] };
+export type Node = { tag: string; props: any; children: Node[] };
 
 /** The page as plain elements. A deferred part is resolved once. */
 function plain(node: any): Node[] {
@@ -16,6 +16,17 @@ function plain(node: any): Node[] {
     return [];
   }
   return [{ tag: node.tag, props: node.props ?? {}, children: plain(node.children) }];
+}
+
+/** All that a page says. */
+function words(node: any): string {
+  if (typeof node === "function") {
+    return words(node());
+  }
+  if (Array.isArray(node)) {
+    return node.map(words).join("");
+  }
+  return node && typeof node === "object" ? words(node.children) : String(node ?? "");
 }
 
 const all = (nodes: Node[]): Node[] =>
@@ -37,8 +48,9 @@ export function listHost(R: any, create: any, render: any, useState: any) {
     const nodes = () => all(plain(render(rootTag)));
     let turns = 0;
     nodes();
-    const page: Page & { nodes: () => Node[] } = {
+    const page: Page & { nodes: () => Node[]; words: () => string } = {
       nodes,
+      words: () => words(render(rootTag)),
       ids: () =>
         nodes()
           .map((node) => node.props.id)

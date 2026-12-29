@@ -646,6 +646,11 @@ a case, record the answers again. `react-native/refresh.ts` explains how. It
 needs a folder with the pinned React Native package and gives it a stand-in for the
 Android host. Values that depend on the device, such as `Platform.OS`, are left out.
 
+Ziran follows React Native on Android. What React Native has for iOS alone isn't part of
+the target: `react-native/platforms.ts` finds it by name and by the `@platform ios` notes
+in React Native's types, and `inventory.json` lists it under `excluded` with the reason.
+Properties that are marked for iOS but that the Android code implements too stay in.
+
 ## Pinned definitions
 
 - HTML uses the [11 December 2026 WHATWG snapshot](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/).

@@ -73,7 +73,8 @@ jobs:
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
           git submodule update --init --depth 1 --jobs 4 -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
-            git submodule update --init --depth 1 --jobs 4 -- "$@"
+            # Without --force, a module that was cloned but not checked out yet stays empty.
+            git submodule update --init --force --depth 1 --jobs 4 -- "$@"
           }
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +83,7 @@ jobs:
       - run: npm ci
       - name: Check what the compiler makes of C
         run: |
-          make -s -j4 build/ziran-compile build/ziran-run
+          make -s -j4 build/ziran-compile build/ziran-run build/zx-core
           make -s -C spec/zx-spec
           for test in tests/compiler/c99_*.py; do python3 "$test"; done
       - name: Link every package image into one program

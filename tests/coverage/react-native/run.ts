@@ -5,6 +5,7 @@ import { inherited } from "./bases.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
 import { listCases } from "./lists.ts";
+import { controlCases } from "./controls.ts";
 import { modalCases } from "./modal.ts";
 import { replacedCases } from "./replaced.ts";
 import { retention } from "./retention.ts";
@@ -173,6 +174,7 @@ export async function reactNative(
   reference: {
     sources: { version: string }[];
     features: { id: string; category: string }[];
+    excluded: { id: string }[];
   },
   env: NodeJS.ProcessEnv
 ) {
@@ -210,6 +212,13 @@ export async function reactNative(
       throw Error("No host");
     }),
     ...listCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...controlCases(
       {},
       () => null,
       () => {
@@ -264,21 +273,26 @@ export async function reactNative(
       measured.set(id, JSON.stringify([hits, JSON.parse(log)]));
     }
   }
+  const excluded = new Set(reference.excluded.map((feature) => feature.id));
   const results = cases.flatMap(({ id, covers }) =>
-    covers.map((feature) => {
-      const expected = recorded.cases[id];
-      const actual = measured.get(id) ?? "the probe stopped before this case";
-      const status = actual === expected ? ("pass" as const) : ("fail" as const);
-      return {
-        id: covers.length > 1 ? `${id}: ${feature}` : id,
-        feature,
-        expected: [expected],
-        actual: [actual],
-        status,
-        ...(status === "fail" ? { detail: `expected ${expected}, got ${actual}` } : {}),
-        backends: { native: status }
-      };
-    })
+    covers
+      .filter((feature) => !excluded.has(feature))
+      .map((feature) => {
+        const expected = recorded.cases[id];
+        const actual = measured.get(id) ?? "the probe stopped before this case";
+        const status = actual === expected ? ("pass" as const) : ("fail" as const);
+        return {
+          id: covers.length > 1 ? `${id}: ${feature}` : id,
+          feature,
+          expected: [expected],
+          actual: [actual],
+          status,
+          ...(status === "fail"
+            ? { detail: `expected ${expected}, got ${actual}` }
+            : {}),
+          backends: { native: status }
+        };
+      })
   );
   results.push(...ignored(reference.features, results));
   results.push(...inherited(reference.features, results));

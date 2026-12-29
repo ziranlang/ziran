@@ -98,6 +98,18 @@ BRANCHES = r'''() { var x = 1; try { throw { x: 2 }; } catch ({ x }: any) { var 
 (a: number[]) { const view = Object.freeze(a); a[0] = 1; return view[0]; }
 () { const obj = Object.seal({x: 1}); obj.x = 2; }
 () { const fn = Object.freeze((v: number) => v + 1); return fn(1); }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = b ? e : r(); const q = p === undefined ? undefined : m(p); if (p === undefined || q === undefined) return null; const out: T = p; return b ? out : q; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = r(); if (p !== undefined) m(p); if (p === undefined) return null; const out: T = p; return out; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = r(); if (p == null) b = true; if (p != null) m(p); if (p === undefined) return null; const out: T = p; return out; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = r(); const q = p === undefined ? 1 : 2; if (!p) return null; const out: T = p; return q ? out : null; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = b ? e : r(); const q = p === undefined ? undefined : m(p); if (q === undefined) return null; const out: T = p; return b ? out : q; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = r(); const q = p === undefined ? undefined : m(p); const out: T = p; return b ? out : null; }
+<T>(e: T, r: () => T | undefined, m: (s: T) => T | undefined, b: boolean): T | null { const p = r(); if (p !== undefined) m(p); if (p === null) return null; const out: T = p; return out; }
+<T>(p: T, q: T | undefined, b: boolean): void { if (p === undefined) b = true; const o: T = p; }
+<T>(p: T, q: T | undefined, b: boolean): void { if (p == null) { const o: T = p; } const o: T = p; }
+<T>(p: T, q: T | undefined, b: boolean): void { if (q == null) b = true; if (q === undefined) return; const o: T = q; }
+<T>(p: T, q: T | undefined, b: boolean): void { if (q === undefined) { const o: T = q; } }
+<T>(p: T, q: T | undefined, b: boolean): void { if (q == null) b = true; const o: T = q; }
 () { const n: number = Object.freeze(1); return n; }
 (flag: boolean): number { if (flag) return 1; }
 async (flag: boolean): Promise<number> { if (flag) return 1; }
@@ -253,7 +265,8 @@ def cases():
     for text in (LOOPS + '\n' + BRANCHES).split('\n'):
         kind, rest = text[:text.index('(')], text[text.index('('):]
         starred, waiting = '*' in kind, 'async' in kind
-        yield text, f'{GIVEN}export {"async " * waiting}function{"*" * starred} f{rest}\n'
+        generics = kind[kind.index('<'):] if '<' in kind else ''
+        yield text, f'{GIVEN}export {"async " * waiting}function{"*" * starred} f{generics}{rest}\n'
 
 
 def main():

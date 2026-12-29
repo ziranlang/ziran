@@ -242,6 +242,7 @@ void formfields(void);
 void appearance(void);
 void filesystem(void);
 void navigation(void);
+void prompts_ui(void);
 
 int main(void) {
   tools();
@@ -257,6 +258,7 @@ int main(void) {
   appearance();
   filesystem();
   navigation();
+  prompts_ui();
   drawing();
   renderer();
   voice();

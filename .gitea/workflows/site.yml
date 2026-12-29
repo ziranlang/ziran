@@ -21,7 +21,13 @@ on:
       - scripts/cui/**
       - scripts/mui/**
       - site/**
-      - tests/benchmarks/**
+      # Publish the inputs used by the coverage and benchmark pages. Raw
+      # compiler and runner timings must not displace a queued site update.
+      - tests/benchmarks/core/**
+      - tests/benchmarks/coverage/**
+      - tests/benchmarks/gui/apps.json
+      - tests/benchmarks/mui/**
+      - tests/benchmarks/suites/**
       - tests/coverage/**
   workflow_dispatch:
 

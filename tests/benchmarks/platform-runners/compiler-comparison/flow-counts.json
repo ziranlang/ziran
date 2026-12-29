@@ -1,0 +1,65 @@
+{
+  "source_sha256": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+  "method": "ZIRAN_EXECUTION_PROFILE enabled, automatic native compilation off. Each count sums interpreted function entries for one fresh compilation of the 2048-call source. Source differences are relative to the first compiler build.",
+  "profiles": [
+    {
+      "stage": "flow-before",
+      "guest": "58bf605a81874157ce9ad5e6f7bbc62f35c9689f27a0e65efa423de94013b915",
+      "building_host": "0d658a39854f87d8aaab24467f336ad029261c4f96eaadbcb201519d2a6e5360",
+      "bytes": 16853580,
+      "changed_from_first": [],
+      "interpreted": 5919612,
+      "compiled": 0,
+      "output": "1550aa5ee95b6e27823e3bb114314ae9b556c4110cb6ea0540780ce913921212"
+    },
+    {
+      "stage": "flow-after",
+      "guest": "ae4dad285f00263b0e920a962abda808cbee2add4a29c82e5fa65625ea00a928",
+      "building_host": "baa2b492ebf1badf0da0d6faf054ce3c7881c352fa1dc953c2a25273ab6096e6",
+      "bytes": 16855256,
+      "changed_from_first": [
+        "src/compiler/codegen/zx01.c",
+        "src/compiler/semantics/checking/check_expression.c",
+        "src/compiler/semantics/checking/check_flow.c",
+        "src/compiler/semantics/types/types.c"
+      ],
+      "interpreted": 5872403,
+      "compiled": 0,
+      "output": "1550aa5ee95b6e27823e3bb114314ae9b556c4110cb6ea0540780ce913921212"
+    },
+    {
+      "stage": "effects2",
+      "guest": "e8403875fbfd5c257b0c9b1251f079d85f875a65717dbd1e57d2b4b6d816f722",
+      "building_host": "69edb94f8cfa20ff5f607d66cd2bac676136508738030f56fe9cbc6ed906d644",
+      "bytes": 16857724,
+      "changed_from_first": [
+        "src/compiler/codegen/value_flow.h",
+        "src/compiler/codegen/zx01.c",
+        "src/compiler/semantics/checking/check_expression.c",
+        "src/compiler/semantics/checking/check_flow.c",
+        "src/compiler/semantics/checking/check_types.c",
+        "src/compiler/semantics/types/types.c"
+      ],
+      "interpreted": 5745138,
+      "compiled": 0,
+      "output": "1550aa5ee95b6e27823e3bb114314ae9b556c4110cb6ea0540780ce913921212"
+    },
+    {
+      "stage": "inputs",
+      "guest": "ae2dacaa85357fd63cec7f72a87ec9189ede0ae57eba3fa96e6509273a1c9f80",
+      "building_host": "fe93833f95a30c71a1b5dbc182bdae6dcaf367684d93a9e8dc86a928c6a8da64",
+      "bytes": 16860588,
+      "changed_from_first": [
+        "src/compiler/codegen/value_flow.h",
+        "src/compiler/codegen/zx01.c",
+        "src/compiler/semantics/checking/check_expression.c",
+        "src/compiler/semantics/checking/check_flow.c",
+        "src/compiler/semantics/checking/check_types.c",
+        "src/compiler/semantics/types/types.c"
+      ],
+      "interpreted": 5392465,
+      "compiled": 0,
+      "output": "1550aa5ee95b6e27823e3bb114314ae9b556c4110cb6ea0540780ce913921212"
+    }
+  ]
+}

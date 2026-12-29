@@ -65,8 +65,9 @@ def run(command, cwd, what):
 def check_loop_backedges():
     # The boxed argument keeps this in the general native emitter. A loop that
     # counts keeps its numbers out of the frame, runs without the trace runner
-    # and lets the collector work where an operation takes its rare way. Only a
-    # loop without any number goes to the trace runner.
+    # and lets the collector work where an operation takes its rare way. A loop
+    # that follows a field reads it in place. Other loops without any number go
+    # to the trace runner.
     mixed = '''#include <ziran_value.h>
 static unsigned sum(zx_value text) {
   unsigned total = 0;
@@ -96,10 +97,19 @@ if (sum([4, 6]) !== 10) throw new Error("wrong sum");
 }
 if (walk({ next: { next: null, end: true } }).end !== true) throw new Error("wrong end");
 '''
+    wait = '''function wait(ready) {
+  let last;
+  while (!ready()) { last = ready; }
+  return last;
+}
+let calls = 0;
+wait(() => ++calls > 3);
+if (calls !== 4) throw new Error("wrong end");
+'''
     with tempfile.TemporaryDirectory(prefix="ziran-ir-loops-") as temporary:
         project = Path(temporary).resolve()
         for name, source, expected in (("mixed.c", mixed, 0), ("dynamic.js", dynamic, 0),
-                                       ("walk.js", walk, 1)):
+                                       ("walk.js", walk, 0), ("wait.js", wait, 1)):
             (project / name).write_text(source)
             image = name + ".zx"
             run([COMPILER, "encode", name, "-o", image], project, "encode " + name)
@@ -109,7 +119,10 @@ if (walk({ next: { next: null, end: true } }).end !== true) throw new Error("wro
             batches = ir.count("call void @zx_ir_backedge(")
             if batches != expected:
                 fail(f"{name} emitted {batches} trace calls, expected {expected}")
-            if not expected:
+            if name == "walk.js":
+                if "@zx_field_place(" not in ir or "@fast_field_" not in ir:
+                    fail("walk.js does not read its field in place")
+            elif not expected:
                 rare = ir.count("call void @zx_ir_poll(ptr %ctx)\n  br label %join")
                 if "%homes = alloca" not in ir or not rare:
                     fail(f"{name} keeps its numbers in the frame or never collects")

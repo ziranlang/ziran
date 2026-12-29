@@ -449,8 +449,9 @@ export const values = (R: any): Case[] => [
         log.push(["want", ...pick(g)]);
         return g.dx > 5;
       };
-      for (const n of ["Grant", "Start", "Move", "End", "Release", "Terminate"])
+      for (const n of ["Grant", "Start", "Move", "End", "Release", "Terminate"]) {
         c["onPanResponder" + n] = (_: any, g: any) => log.push([n, ...pick(g)]);
+      }
       const made: any = R.PanResponder.create(c),
         h: any = made.panHandlers;
       let px = 0,

@@ -39,6 +39,7 @@ export const transfers = [
   }))
 );
 export type Transfer = (typeof transfers)[number];
+
 export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
   const listener =
     (role: string, action: string, answer = false) =>
@@ -70,6 +71,7 @@ export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
     children: inner
   });
 }
+
 export function transferCases(run: (test: Transfer) => any[]): Case[] {
   return transfers.map((test) => ({
     id: `${test.name} ${test.key} ${test.allow ? "accepted" : "refused"}`,

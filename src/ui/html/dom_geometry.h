@@ -1791,6 +1791,8 @@ static int svg_scalar_type(const char *tag, const char *key, const char **attr,
   return -1;
 }
 
+static void svg_sample_length(ZxRuntime *, Node *, const char *, ZxValue *);
+
 static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
@@ -1823,6 +1825,9 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!text || !svg_parse_value(s, text)) {
       s[SV_UNIT] = zx_number(kind == SV_RATIO ? 6 : 1);
       s[SV_VALUE] = zx_number(kind == SV_RATIO);
+    }
+    if (kind == SV_LENGTH && zx_truth(s[SV_LOCKED])) {
+      svg_sample_length(r, owner, attr, s);
     }
   }
   if (op > 0 && key < 5) {
@@ -2051,13 +2056,16 @@ static Node *svg_viewport(Node *node) {
 
 static double svg_distance(ZxRuntime *r, Node *node, const char *name) {
   const char *text = attribute(node, name);
-  if (!text) {
-    return 0;
-  }
   ZxValue data[SV_SLOTS] = {[SV_KIND] = zx_number(SV_LENGTH),
                             [SV_OWNER] = node->self,
-                            [SV_ATTR] = zx_utf8(r, name)};
-  return svg_parse_value(data, text) ? svg_user_value(r, data) : 0;
+                            [SV_ATTR] = zx_utf8(r, name),
+                            [SV_UNIT] = zx_number(1),
+                            [SV_VALUE] = zx_number(0)};
+  if (text) {
+    svg_parse_value(data, text);
+  }
+  svg_sample_length(r, node, name, data);
+  return svg_user_value(r, data);
 }
 
 static cairo_t *svg_outline(ZxRuntime *r, Node *node) {
@@ -2176,6 +2184,244 @@ static ZxValue svg_local_state(ZxRuntime *r, Node *node) {
     node->svg_values = own_fields(r);
   }
   return node->svg_values;
+}
+
+/* SVG time is in seconds. Use the document's animation sample so all the
+ * animated lengths and path measurements within one task agree. */
+static double svg_now(ZxRuntime *r, Node *root) {
+  if (!root) {
+    return 0;
+  }
+  ZxValue state = svg_local_state(r, root);
+  ZxValue pos = field(r, state, "#time"), origin = field(r, state, "#origin");
+  double t = pos.type == ZX_NUMBER ? pos.number : 0;
+  if (!zx_truth(field(r, state, "#paused"))) {
+    double sample = svg_document(r, root->self)->animation_time;
+    if (origin.type == ZX_VOID) {
+      put(r, state, "#origin", zx_number(sample));
+    } else {
+      t += (sample - origin.number) / 1000;
+    }
+  }
+  return fmax(0, t);
+}
+
+static double svg_clock(const char *text) {
+  if (!text) {
+    return INFINITY;
+  }
+  char *end;
+  double v = ascii_strtod(text, &end);
+  if (text == end || !isfinite(v)) {
+    return INFINITY;
+  }
+  if (*end == ':') {
+    for (int i = 0; i < 2 && *end == ':'; i++) {
+      const char *p = end + 1;
+      double part = ascii_strtod(p, &end);
+      if (end == p || part < 0 || !(part < 60)) {
+        return INFINITY;
+      }
+      v = v * 60 + part;
+    }
+    return *end ? INFINITY : v;
+  }
+  if (!strcmp(end, "ms")) {
+    return v / 1000;
+  }
+  if (!strcmp(end, "min")) {
+    return v * 60;
+  }
+  if (!strcmp(end, "h")) {
+    return v * 3600;
+  }
+  return !*end || !strcmp(end, "s") ? v : INFINITY;
+}
+
+static Node *svg_target(Node *a) {
+  const char *href = attribute(a, "href");
+  if (!href) {
+    href = attribute(a, "xlink:href");
+  }
+  Node *target = parent(a);
+  if (href) {
+    if (*href != '#' || !href[1]) {
+      return NULL;
+    }
+    target = zx_userdata_data(find_element(tree_root(a), href + 1, 1), &node_class);
+  }
+  return target && target->html.type == HTML_ELEMENT && target->html.ns == HTML_NS_SVG
+             ? target
+             : NULL;
+}
+
+typedef struct {
+  double start, duration, end;
+} SvgInterval;
+
+static SvgInterval svg_interval(ZxRuntime *r, Node *a) {
+  ZxValue state = svg_local_state(r, a), begin = field(r, state, "#begin"),
+          finish = field(r, state, "#end");
+  const char *start = attribute(a, "begin"), *repeat = attribute(a, "repeatCount");
+  double t = begin.type == ZX_NUMBER ? begin.number : start ? svg_clock(start) : 0;
+  double d = svg_clock(attribute(a, "dur"));
+  if (d <= 0) {
+    d = INFINITY;
+  }
+  double cycles = repeat && !strcmp(repeat, "indefinite")
+                      ? INFINITY
+                      : number_attr(a, "repeatCount", 1);
+  double limit =
+      fmin(svg_clock(attribute(a, "repeatDur")), d * (cycles > 0 ? cycles : 1));
+  double end = fmin(t + limit, svg_clock(attribute(a, "end")));
+  if (finish.type == ZX_NUMBER) {
+    end = fmin(end, finish.number);
+  }
+  return (SvgInterval){t, d, end};
+}
+
+static void svg_sample_length(ZxRuntime *r, Node *owner, const char *name, ZxValue *s) {
+  /* A local animation targets its parent. An href can instead identify
+   * a sibling anywhere in this SVG fragment. */
+  Node *root = attribute(owner, "id") ? svg_viewport(owner) : NULL;
+  Node *scope = root ? root : owner;
+  for (Node *a = first(scope); a; a = root ? following(scope, a) : next(a)) {
+    if (!svg_tag(a, "animate set") || svg_target(a) != owner) {
+      continue;
+    }
+    const char *key = attribute(a, "attributeName"), *to = attribute(a, "to"),
+               *from = attribute(a, "from"), *by = attribute(a, "by");
+    if (!key || strcmp(key, name) || (!to && !by)) {
+      continue;
+    }
+    SvgInterval interval = svg_interval(r, a);
+    double time = svg_now(r, svg_viewport(a));
+    const char *fill = attribute(a, "fill");
+    if (time < interval.start ||
+        (time >= interval.end && (!fill || strcmp(fill, "freeze")))) {
+      continue;
+    }
+    double elapsed = fmin(time, interval.end) - interval.start;
+    double fraction = fmod(elapsed, interval.duration) / interval.duration;
+    if (time >= interval.end && !fraction && elapsed > 0) {
+      fraction = 1;
+    }
+    if (svg_tag(a, "set")) {
+      fraction = 1;
+    }
+    ZxValue values[SV_SLOTS];
+    memcpy(values, s, sizeof values);
+    if (from && !svg_parse_value(values, from)) {
+      continue;
+    }
+    double low = svg_user_value(r, values);
+    if (!svg_parse_value(values, to ? to : by)) {
+      continue;
+    }
+    double high = svg_user_value(r, values) + (to ? 0 : low);
+    s[SV_UNIT] = zx_number(1);
+    s[SV_VALUE] = zx_number((float)(low + (high - low) * fraction));
+  }
+}
+
+enum {
+  SM_PAUSED,
+  SM_PAUSE,
+  SM_RESUME,
+  SM_SEEK,
+  SM_TIME,
+  SM_BEGIN,
+  SM_BEGIN_AT,
+  SM_END,
+  SM_END_AT,
+  SM_START,
+  SM_DURATION,
+  SM_TARGET
+};
+
+static const char *const svg_time_names[] = {
+    "animationsPaused", "pauseAnimations", "unpauseAnimations", "setCurrentTime",
+    "getCurrentTime",   "beginElement",    "beginElementAt",    "endElement",
+    "endElementAt",     "getStartTime",    "getSimpleDuration", "targetElement"};
+
+static int svg_time_arity(int op) {
+  return op == SM_SEEK || op == SM_BEGIN_AT || op == SM_END_AT;
+}
+
+static ZxValue svg_time_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  int op = (int)args[0].number;
+  ZxValue *call = args[1].heap->items;
+  Node *node = zx_userdata_data(call[0], &node_class);
+  int viewport = svg_tag(node, "svg");
+  if (viewport ? op > SM_TIME
+               : op < SM_TIME ||
+                     !svg_tag(node, "animate animateMotion animateTransform set")) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  if (op == SM_TARGET) {
+    return handle(svg_target(node));
+  }
+  if (args[1].heap->length < 1u + svg_time_arity(op)) {
+    dom_exception(r, "TypeError", "Expected an SVG time");
+  }
+  double offset = svg_time_arity(op) ? svg_float(r, call[1]) : 0;
+  double time = svg_now(r, viewport ? node : svg_viewport(node));
+  if (op == SM_TIME) {
+    return zx_number((float)time);
+  }
+  ZxValue state = svg_local_state(r, node);
+  if (viewport) {
+    int paused = zx_truth(field(r, state, "#paused"));
+    if (op == SM_PAUSED) {
+      return zx_boolean(paused);
+    }
+    put(r, state, "#time", zx_number(op == SM_SEEK ? fmax(0, offset) : time));
+    put(r, state, "#origin", zx_number(svg_document(r, node->self)->animation_time));
+    if (op != SM_SEEK) {
+      put(r, state, "#paused", zx_boolean(op == SM_PAUSE));
+    }
+    return zx_void();
+  }
+  SvgInterval interval = svg_interval(r, node);
+  if (op == SM_DURATION) {
+    if (!isfinite(interval.duration)) {
+      throw_dom_exception(r, "NotSupportedError", "Indefinite SVG animation duration");
+    }
+    return zx_number((float)interval.duration);
+  }
+  if (op == SM_START) {
+    if (!isfinite(interval.start) || time >= interval.end) {
+      throw_dom_exception(r, "InvalidStateError", "No current SVG animation interval");
+    }
+    return zx_number((float)interval.start);
+  }
+  if (op == SM_BEGIN || op == SM_BEGIN_AT) {
+    put(r, state, "#begin", zx_number(time + offset));
+    put(r, state, "#end", zx_void());
+  } else if (time > interval.start && time < interval.end) {
+    put(r, state, "#end", zx_number(time + offset));
+  }
+  return zx_void();
+}
+
+static void svg_time_members(ZxRuntime *r, ZxValue proto, const char *name) {
+  int root = !strcmp(name, "SVGSVGElement");
+  if (!root && strcmp(name, "SVGAnimationElement")) {
+    return;
+  }
+  for (int op = root ? SM_PAUSED : SM_TIME; op <= (root ? SM_TIME : SM_DURATION);
+       op++) {
+    const char *key = svg_time_names[op];
+    ZxValue method =
+        receiver_function(r, svg_time_call, zx_number(op), key, svg_time_arity(op));
+    define_with(r, proto, zx_utf8(r, key), property_of(r, method, 1, 1));
+  }
+  if (!root) {
+    webidl_getter(r, proto, "targetElement", svg_time_call, SM_TARGET);
+  }
 }
 
 static void svg_set_scale(ZxRuntime *r, Node *node, ZxValue value) {
@@ -2539,6 +2785,7 @@ static void svg_graphics_members(ZxRuntime *r, ZxValue proto, const char *name) 
 static void svg_element_members(ZxRuntime *r, ZxValue type, ZxValue proto,
                                 const char *name) {
   svg_graphics_members(r, proto, name);
+  svg_time_members(r, proto, name);
   for (size_t i = 0; i < sizeof svg_enums / sizeof *svg_enums; i++) {
     const SvgEnumeration *entry = svg_enums + i;
     if (!entry->interface || strcmp(entry->interface, name)) {

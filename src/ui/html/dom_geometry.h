@@ -2424,6 +2424,268 @@ static void svg_time_members(ZxRuntime *r, ZxValue proto, const char *name) {
   }
 }
 
+static ZxValue document_selection(ZxRuntime *, Node *);
+
+/* Each rendered UTF-16 position retains its boundary in the original DOM
+ * text. SVG selection can span multiple tspans and collapsed white space. */
+typedef struct {
+  size_t offset;
+  double x, y, width, rotation;
+} SvgCharacter;
+
+static void svg_text_boundary(ZxRuntime *r, Node *root, size_t offset, int end,
+                              ZxValue *point) {
+  for (Node *p = first(root); p; p = following(root, p)) {
+    if (p->html.type != HTML_TEXT) {
+      continue;
+    }
+    size_t n = text_content(r, p).heap->length;
+    if (offset < n || (end && offset == n)) {
+      point[0] = p->self;
+      point[1] = zx_number(offset);
+      return;
+    }
+    offset -= n;
+  }
+  point[0] = root->self;
+  point[1] = zx_number(0);
+}
+
+static double svg_position_component(const char **cursor, double initial) {
+  const char *p = *cursor;
+  if (!p) {
+    return initial;
+  }
+  p += strspn(p, " ,\t\n\r");
+  ZxValue v;
+  if (!svg_numbers(&p, &v, 1)) {
+    *cursor = NULL;
+    return initial;
+  }
+  if (!strncmp(p, "px", 2)) {
+    p += 2;
+  }
+  *cursor = p;
+  return v.number;
+}
+
+static SvgCharacter *svg_characters(ZxRuntime *r, Node *node, size_t *length,
+                                    cairo_font_extents_t *font) {
+  int own = !page.open;
+  if (own) {
+    page_open();
+  }
+  char mode[CSS_VALUE];
+  style_value(r, node, "white-space-collapse", mode);
+  ZxValue text = text_content(r, node);
+  size_t count = text.heap->length;
+  SvgCharacter *chars = calloc(count + 1, sizeof *chars);
+  uint16_t *units = calloc(count + 1, sizeof *units);
+  if (!chars || !units) {
+    free(chars);
+    free(units);
+    page_error("Cannot lay out SVG text");
+  }
+  int preserve = token_in("preserve break-spaces", mode);
+  size_t n = 0, pending = SIZE_MAX;
+  for (size_t i = 0; i < count; i++) {
+    uint16_t c = text.heap->text[i];
+    if (!preserve && c < 128 && css_blank(c)) {
+      if (n && pending == SIZE_MAX) {
+        pending = i;
+      }
+      continue;
+    }
+    if (pending != SIZE_MAX) {
+      units[n] = ' ';
+      chars[n++].offset = pending;
+      pending = SIZE_MAX;
+    }
+    units[n] = c;
+    chars[n++].offset = i;
+  }
+  cairo_t *cr = n ? text_font(r, node, NULL, 1) : NULL;
+  if (cr) {
+    const char *family = attribute(node, "font-family");
+    if (family) {
+      char css[CSS_VALUE];
+      cascaded_style(r, node, NULL, "font-family", css);
+      if (!*css) {
+        raster.select_font_face(cr, family, CAIRO_FONT_SLANT_NORMAL,
+                                CAIRO_FONT_WEIGHT_NORMAL);
+      }
+    }
+    raster.font_extents(cr, font);
+    hb_font_t *face = shape_font(cr, font_size_of(r, node, NULL));
+    size_t head = page.stop_count;
+    text_stop(0, 0);
+    double total = shape_word(face, units, 0, n, 1);
+    shaper.font_destroy(face);
+    raster.destroy(cr);
+    const char *x = attribute(node, "x"), *y = attribute(node, "y"),
+               *dx = attribute(node, "dx"), *dy = attribute(node, "dy"),
+               *angles = attribute(node, "rotate");
+    double left = 0, baseline = 0, angle = 0;
+    double desired = number_attr(node, "textLength", total);
+    int scale = attribute(node, "lengthAdjust") &&
+                !strcmp(attribute(node, "lengthAdjust"), "spacingAndGlyphs");
+    double factor = scale && total > 0 && desired >= 0 ? desired / total : 1;
+    double space = !scale && desired >= 0 && n > 1 ? (desired - total) / (n - 1) : 0;
+    size_t stop = head;
+    for (size_t i = 0; i < n; i++) {
+      while (stop + 1 < page.stop_count && page.stops[stop + 1].offset <= i) {
+        stop++;
+      }
+      double advance = stop + 1 < page.stop_count && page.stops[stop].offset == i
+                           ? page.stops[stop + 1].x - page.stops[stop].x
+                           : 0;
+      left = svg_position_component(&x, left) + svg_position_component(&dx, 0);
+      baseline = svg_position_component(&y, baseline) + svg_position_component(&dy, 0);
+      angle = svg_position_component(&angles, angle);
+      chars[i].x = left;
+      chars[i].y = baseline;
+      chars[i].rotation = angle;
+      chars[i].width = advance * factor + (i + 1 < n ? space : 0);
+      left += chars[i].width;
+    }
+    page.stop_count = head;
+  }
+  free(units);
+  if (own) {
+    page_close();
+  }
+  *length = n;
+  return chars;
+}
+
+static void svg_char_box(const SvgCharacter *c, const cairo_font_extents_t *font,
+                         double *b) {
+  double rad = c->rotation * acos(-1) / 180, co = cos(rad), si = sin(rad);
+  for (int i = 0; i < 4; i++) {
+    double u = i & 1 ? c->width : 0, v = i & 2 ? font->descent : -font->ascent;
+    double x = c->x + u * co - v * si, y = c->y + u * si + v * co;
+    b[0] = i ? fmin(b[0], x) : x;
+    b[1] = i ? fmin(b[1], y) : y;
+    b[2] = i ? fmax(b[2], x) : x;
+    b[3] = i ? fmax(b[3], y) : y;
+  }
+}
+
+enum {
+  ST_COUNT,
+  ST_LENGTH,
+  ST_SUB,
+  ST_START,
+  ST_END,
+  ST_EXTENT,
+  ST_ANGLE,
+  ST_HIT,
+  ST_SELECT,
+  ST_CLEAR
+};
+
+static const char *const svg_text_names[] = {
+    "getNumberOfChars",     "getComputedTextLength",
+    "getSubStringLength",   "getStartPositionOfChar",
+    "getEndPositionOfChar", "getExtentOfChar",
+    "getRotationOfChar",    "getCharNumAtPosition",
+    "selectSubString",      "deselectAll"};
+static const unsigned svg_text_arity[] = {0, 0, 2, 1, 1, 1, 1, 1, 2, 0};
+
+static ZxValue svg_text_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  int op = (int)args[0].number;
+  ZxValue *call = args[1].heap->items;
+  Node *node = zx_userdata_data(call[0], &node_class);
+  if (!svg_tag(node, op == ST_CLEAR ? "svg" : "text tspan textPath") ||
+      args[1].heap->length <= svg_text_arity[op]) {
+    dom_exception(r, "TypeError", "Invalid SVG text operation");
+  }
+  Node *doc = svg_document(r, node->self);
+  if (op == ST_CLEAR) {
+    ZxValue sel = document_selection(r, doc);
+    if (sel.type == ZX_USERDATA) {
+      selection_method(r, sel, "removeAllRanges", NULL, 0);
+    }
+    return zx_void();
+  }
+  double point[4] = {0};
+  if (op == ST_HIT) {
+    geo_point_init(r, call[1], point);
+  }
+  int indexed = op >= ST_SUB && op != ST_HIT;
+  size_t start = indexed ? webidl_uint32(r, call[1]) : 0;
+  size_t span = svg_text_arity[op] == 2 ? webidl_uint32(r, call[2]) : SIZE_MAX;
+  size_t n;
+  cairo_font_extents_t font = {0};
+  SvgCharacter *chars = svg_characters(r, node, &n, &font);
+  if (indexed && start >= n) {
+    free(chars);
+    throw_dom_exception(r, "IndexSizeError", "SVG character index is out of range");
+  }
+  size_t end = span > n - start ? n : start + span;
+  if (op == ST_SELECT) {
+    size_t left = chars[start].offset,
+           right = end == start ? left : chars[end - 1].offset + 1;
+    free(chars);
+    ZxValue sel = document_selection(r, doc), points[4];
+    if (sel.type == ZX_USERDATA) {
+      svg_text_boundary(r, node, left, 0, points);
+      svg_text_boundary(r, node, right, 1, points + 2);
+      selection_method(r, sel, "setBaseAndExtent", points, 4);
+    }
+    return zx_void();
+  }
+  if (op == ST_LENGTH || op == ST_SUB || op == ST_HIT || op == ST_COUNT) {
+    double result = op == ST_COUNT ? (double)n : op == ST_HIT ? -1 : 0;
+    for (size_t i = start; op != ST_COUNT && i < end; i++) {
+      if (op == ST_HIT) {
+        double box[4];
+        svg_char_box(chars + i, &font, box);
+        if (point[0] >= box[0] && point[0] < box[2] && point[1] >= box[1] &&
+            point[1] < box[3]) {
+          result = (double)i;
+          break;
+        }
+      } else {
+        result += chars[i].width;
+      }
+    }
+    free(chars);
+    return zx_number(op == ST_HIT || op == ST_COUNT ? result : (float)result);
+  }
+  SvgCharacter c = chars[start];
+  free(chars);
+  if (op == ST_ANGLE) {
+    return zx_number(c.rotation);
+  }
+  if (op == ST_EXTENT) {
+    svg_char_box(&c, &font, point);
+    point[2] -= point[0];
+    point[3] -= point[1];
+    return geo_make(r, doc, GEO_SVG_RECT, point, 1, NULL);
+  }
+  double rad = c.rotation * acos(-1) / 180;
+  point[0] = c.x + (op == ST_END ? c.width * cos(rad) : 0);
+  point[1] = c.y + (op == ST_END ? c.width * sin(rad) : 0);
+  return geo_make(r, doc, GEO_SVG_POINT, point, 1, NULL);
+}
+
+static void svg_text_members(ZxRuntime *r, ZxValue proto, const char *name) {
+  int root = !strcmp(name, "SVGSVGElement");
+  if (!root && strcmp(name, "SVGTextContentElement")) {
+    return;
+  }
+  for (int op = root ? ST_CLEAR : ST_COUNT; op <= (root ? ST_CLEAR : ST_SELECT); op++) {
+    const char *key = svg_text_names[op];
+    ZxValue method =
+        receiver_function(r, svg_text_call, zx_number(op), key, svg_text_arity[op]);
+    define_with(r, proto, zx_utf8(r, key), property_of(r, method, 1, 1));
+  }
+}
+
 static void svg_set_scale(ZxRuntime *r, Node *node, ZxValue value) {
   double scale = svg_float(r, value);
   if (!svg_viewport(node)) {
@@ -2518,6 +2780,17 @@ static void svg_coordinates(ZxRuntime *r, Node *node, Node *stop, int screen,
 
 static int svg_extent(ZxRuntime *r, Node *node, Node *space, double *bounds) {
   cairo_t *cr = svg_outline(r, node);
+  if (svg_tag(node, "text tspan textPath")) {
+    size_t length;
+    cairo_font_extents_t font = {0};
+    SvgCharacter *chars = svg_characters(r, node, &length, &font);
+    for (size_t i = 0; i < length; i++) {
+      double rect[4];
+      svg_char_box(chars + i, &font, rect);
+      raster.rectangle(cr, rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]);
+    }
+    free(chars);
+  }
   double x, y, x2, y2;
   raster.path_extents(cr, &x, &y, &x2, &y2);
   const char *stroke = attribute(node, "stroke");
@@ -2557,7 +2830,7 @@ static ZxValue svg_box(ZxRuntime *r, Node *node) {
   double box[4] = {0};
   int found = svg_extent(r, node, NULL, box);
   for (Node *p = first(node); p; p = following(node, p)) {
-    if (!svg_tag(p, svg_shapes)) {
+    if (!svg_tag(p, svg_shapes) && !svg_tag(p, "text image foreignObject")) {
       continue;
     }
     double b[4];
@@ -2786,6 +3059,7 @@ static void svg_element_members(ZxRuntime *r, ZxValue type, ZxValue proto,
                                 const char *name) {
   svg_graphics_members(r, proto, name);
   svg_time_members(r, proto, name);
+  svg_text_members(r, proto, name);
   for (size_t i = 0; i < sizeof svg_enums / sizeof *svg_enums; i++) {
     const SvgEnumeration *entry = svg_enums + i;
     if (!entry->interface || strcmp(entry->interface, name)) {

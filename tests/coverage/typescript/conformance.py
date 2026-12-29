@@ -35,13 +35,14 @@ def project_files(name, source):
         return None
     markers = list(FILENAME.finditer(source))
     if not markers:
-        return {Path(name).name: source} if name.endswith(('.ts', '.tsx', '.js')) else None
+        return {Path(name).name: source} if name.endswith(('.ts', '.tsx', '.mts', '.cts', '.js')) else None
     if re.sub(r'//[^\r\n]*', '', source[:markers[0].start()]).strip():
         return None
     files = {}
     for index, marker in enumerate(markers):
-        path = marker[1].strip().removeprefix('/')
-        if (not re.fullmatch(r'[\w@./-]+\.(?:ts|tsx|js)', path)
+        path = marker[1].strip()
+        path = path.removeprefix('./') if path.startswith('./') else path.removeprefix('/')
+        if (not re.fullmatch(r'[\w@./-]+\.(?:ts|tsx|mts|cts|js)', path)
                 or any(part in ('', '.', '..') for part in path.split('/')) or path in files):
             return None
         end = markers[index + 1].start() if index + 1 < len(markers) else len(source)

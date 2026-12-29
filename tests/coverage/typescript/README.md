@@ -5,7 +5,8 @@ The inventory includes every entry in the pinned upstream conformance directory.
 Standalone `.ts` scripts reuse one project with a fresh snapshot for each file.
 Source-only fixtures with imports, suppression directives or `@filename` sections
 run in separate directories. Each section keeps its relative path, with a leading
-slash rooted in the fixture. Projects requiring references, links, configuration
+slash or `./` rooted in the fixture. The `.mts` and `.cts` extensions stay intact.
+Projects requiring references, links, configuration
 files, other extensions or ambiguous paths remain visible as untested.
 
 `conformance.ts` compares acceptance or the first error code for every root with

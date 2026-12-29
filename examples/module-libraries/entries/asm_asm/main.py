@@ -4,6 +4,11 @@ from binding import _record
 def add(a, b):
     return a + b
 
+win = m.assembleCoff(".seh_proc addone\naddone: push %rbp\n.seh_pushreg %rbp\n.seh_endprologue\npop %rbp\nret\n.seh_endproc")
+assert win[0] == 100, "win[0]"
+assert win[1] == 134, "win[1]"
+assert win[2] == 3, "win[2]"
+assert win[3] == 0, "win[3]"
 obj = m.assemble(".globl answer\nanswer: mov $42, %eax\njmp 1f\n.byte 0\n1: ret\n")
 assert obj[0] == 127, "obj[0]"
 assert obj[1] == 69, "obj[1]"

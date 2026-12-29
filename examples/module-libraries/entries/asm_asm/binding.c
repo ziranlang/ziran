@@ -13,5 +13,8 @@ static void zx_module_init(void) {
   Value v_assemble = zx_import("ziran/asm/asm", "assemble");
   zx_set(api, "assemble", v_assemble);
   zxv_export("assemble", v_assemble);
+  Value v_assembleCoff = zx_import("ziran/asm/asm", "assembleCoff");
+  zx_set(api, "assembleCoff", v_assembleCoff);
+  zxv_export("assembleCoff", v_assembleCoff);
   zxv_export("Library", api);
 }

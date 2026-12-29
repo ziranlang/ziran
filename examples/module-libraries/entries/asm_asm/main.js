@@ -5,6 +5,21 @@ import * as m from "ziran/asm/asm";
 const add = (a, b) => a + b;
 
 export function main() {
+  const win = m.assembleCoff(
+    ".seh_proc addone\naddone: push %rbp\n.seh_pushreg %rbp\n.seh_endprologue\npop %rbp\nret\n.seh_endproc"
+  );
+  if (!(win[0] == 100)) {
+    throw new Error("win[0]");
+  }
+  if (!(win[1] == 134)) {
+    throw new Error("win[1]");
+  }
+  if (!(win[2] == 3)) {
+    throw new Error("win[2]");
+  }
+  if (!(win[3] == 0)) {
+    throw new Error("win[3]");
+  }
   const obj = m.assemble(
     ".globl answer\nanswer: mov $42, %eax\njmp 1f\n.byte 0\n1: ret\n"
   );

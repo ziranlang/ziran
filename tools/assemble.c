@@ -1,4 +1,4 @@
-/* File and command-line boundary for the Linux x86-64 object writer. */
+/* File and command-line boundary for the x86-64 object writers. */
 #define _POSIX_C_SOURCE 200809L
 #include "../modules/asm/ziran_asm.h"
 #include "../modules/cpp/cpp.h"
@@ -12,7 +12,7 @@
 enum { SOURCE_LIMIT = 64 * 1024 * 1024 };
 
 static int usage(void) {
-  fputs("Usage: ziran asm [--intel] [-DNAME[=VALUE]] [-IDIR] INPUT.S|INPUT.s|- -o "
+  fputs("Usage: ziran asm [--coff] [--intel] [-DNAME[=VALUE]] [-IDIR] INPUT.S|INPUT.s|- -o "
         "FILE.o|-\n",
         stderr);
   return 2;
@@ -91,11 +91,13 @@ int main(int argc, char **argv) {
   const char *input = NULL, *output = NULL;
   const char *defs[256] = {"__linux__", "__x86_64__", "__ELF__", "__LP64__"};
   const char *dirs[256];
-  int intel = 0;
+  int intel = 0, coff = 0;
   size_t nd = 4, ni = 0;
   for (int i = 1; i < argc; i++) {
     const char *arg = argv[i];
-    if (!strcmp(arg, "--intel")) {
+    if (!strcmp(arg, "--coff") && !coff) {
+      coff = 1;
+    } else if (!strcmp(arg, "--intel")) {
       intel = 1;
     } else if (!strcmp(arg, "-o")) {
       if (output || ++i == argc) {
@@ -139,8 +141,14 @@ int main(int argc, char **argv) {
   char error[1024] = {0};
   char *source = NULL;
   if (preprocess) {
-    dirs[ni++] = "/usr/include/x86_64-linux-gnu";
-    dirs[ni++] = "/usr/include";
+    if (coff) {
+      defs[0] = "_WIN32";
+      defs[2] = "_WIN64";
+      defs[3] = "__MINGW64__";
+    } else {
+      dirs[ni++] = "/usr/include/x86_64-linux-gnu";
+      dirs[ni++] = "/usr/include";
+    }
     if (zcpp_preprocess_file(input, defs, nd, dirs, ni, &source, error, sizeof error)) {
       fprintf(stderr, "ziran asm: %s\n", error);
       return 1;
@@ -175,8 +183,8 @@ int main(int argc, char **argv) {
   }
   unsigned char *object = NULL;
   size_t size = 0;
-  int ok =
-      ziran_asm_x86_64(source, strlen(source), &object, &size, error, sizeof error);
+  int ok = (coff ? ziran_asm_coff_x86_64 : ziran_asm_x86_64)(
+      source, strlen(source), &object, &size, error, sizeof error);
   free(source);
   if (!ok) {
     fprintf(stderr, "%s: %s\n", input, error);

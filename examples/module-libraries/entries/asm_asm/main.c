@@ -7,6 +7,25 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value win = zx_call(zx_import("ziran/asm/asm", "assembleCoff"),
+                      ".seh_proc addone\naddone: push %rbp\n.seh_pushreg "
+                      "%rbp\n.seh_endprologue\npop %rbp\nret\n.seh_endproc");
+  if (!zx_equal(zx_get(win, 0), 100)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(win, 1), 134)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(win, 2), 3)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(win, 3), 0)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
   Value obj =
       zx_call(zx_import("ziran/asm/asm", "assemble"),
               ".globl answer\nanswer: mov $42, %eax\njmp 1f\n.byte 0\n1: ret\n");

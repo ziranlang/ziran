@@ -56,3 +56,26 @@ answer:
         assemble('-', '-o', obj, data=bad, success=False)
     assert obj.read_bytes() == original
     assert not list(root.glob('answer.o.*'))
+
+    win = root / 'windows.S'
+    win.write_text('''#if defined(_WIN32) && defined(_WIN64) && defined(__MINGW64__) && defined(__x86_64__)
+#if defined(__ELF__) || defined(__linux__) || defined(__LP64__)
+#error Linux definitions leaked into Windows target
+#endif
+.seh_proc entry
+entry: push %rbp
+.seh_pushreg %rbp
+.seh_endprologue
+pop %rbp
+ret
+.seh_endproc
+#else
+#error missing Windows definitions
+#endif
+''')
+    coff = assemble('--coff', win, '-o', '-')
+    assert coff[:4] == b'\x64\x86\x03\x00' and b'.xdata\0' in coff and b'.pdata\0' in coff
+    assert assemble('--intel', '--coff', '-', '-o', '-', data=raw.read_bytes())[:4] == b'\x64\x86\x01\x00'
+    assemble('--coff', '--coff', win, '-o', obj, success=False)
+    assemble('--coff', '-', '-o', obj, data=b'.cfi_startproc\nret\n.cfi_endproc', success=False)
+    assert obj.read_bytes() == original

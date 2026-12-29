@@ -20,10 +20,15 @@ for the discovered file. Running a file directly leaves the project unchanged.
 
 ```sh
 ./ziran asm -Iinclude -DLEVEL=2 example.S -o build/example.o
+./ziran asm --coff windows.S -o build/windows.obj
 printf 'mov eax, 42\nret\n' | ./ziran asm --intel - -o build/answer.o
 ```
 
-`asm` writes a relocatable ELF64 object. Use `.S` for the Ziran preprocessor
+`asm` writes a relocatable ELF64 object by default. `--coff` produces Windows
+AMD64 COFF, including `.pdata` and `.xdata` for `.seh_proc` functions with
+annotated prologues. For `.S` files this selects `_WIN32`, `_WIN64`,
+`__MINGW64__` and `__x86_64__` and omits Linux system include directories.
+Use `.S` for the Ziran preprocessor
 with optional `-D` definitions and `-I` include paths. `.s` and standard input
 (`-`) take raw assembly. `-o -` writes binary data to standard output. The
 default syntax is GNU AT&T. `--intel` starts in Intel mode without register

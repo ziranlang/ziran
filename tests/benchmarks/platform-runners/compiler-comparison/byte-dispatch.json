@@ -1,0 +1,210 @@
+{
+  "hashes": {
+    "base": "b5da2d84c91e386e1538eecbf5ba73bc3e365eb3a88273da9874af5f51034cc7",
+    "trial": "bf37713d2555e7c855e5c5aa7372a85a9fd5a3300b18bf7fd481b3d736329ec1",
+    "guest": "85cb342af6692672fff15610e5f19a2dc7ed626d8bf3ad7641b30f926490dad7",
+    "host": "1f97539ce807e8e51c9039a6a1609b2dfbcb21147e375b48fb14873416826f5c",
+    "reader": "a21c44ef5fc782c943c52ecd379e1fefd924c6a3c88e604a3e1c719764e37f6f",
+    "time": "76656dfe0da2de766f3da59d1684275ad03d9a1fca283eeddf047a9fa3527990",
+    "process": "c54bc99fbca05e1d3a034680bee9d26299d3c9fd2fc42ec7b15cc8cfea75be14"
+  },
+  "cpu": [
+    20
+  ],
+  "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          505.525,
+          499.473
+        ],
+        "trial": [
+          458.052,
+          456.777
+        ]
+      },
+      {
+        "trial": [
+          559.529,
+          531.462
+        ],
+        "base": [
+          591.415,
+          553.739
+        ]
+      },
+      {
+        "base": [
+          586.065,
+          558.435
+        ],
+        "trial": [
+          520.864,
+          515.597
+        ]
+      },
+      {
+        "trial": [
+          589.894,
+          575.557
+        ],
+        "base": [
+          588.89,
+          565.519
+        ]
+      },
+      {
+        "base": [
+          494.549,
+          488.955
+        ],
+        "trial": [
+          501.785,
+          500.282
+        ]
+      },
+      {
+        "trial": [
+          575.905,
+          567.479
+        ],
+        "base": [
+          576.712,
+          568.855
+        ]
+      },
+      {
+        "base": [
+          535.936,
+          528.897
+        ],
+        "trial": [
+          572.018,
+          564.29
+        ]
+      },
+      {
+        "trial": [
+          535.012,
+          530.944
+        ],
+        "base": [
+          511.095,
+          509.529
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        556.324,
+        541.318
+      ],
+      "trial": [
+        547.2705,
+        531.203
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1901.3,
+          1849.242
+        ],
+        "trial": [
+          1938.232,
+          1855.489
+        ]
+      },
+      {
+        "trial": [
+          1661.111,
+          1655.413
+        ],
+        "base": [
+          1771.072,
+          1759.979
+        ]
+      },
+      {
+        "base": [
+          1686.476,
+          1665.018
+        ],
+        "trial": [
+          1699.689,
+          1640.029
+        ]
+      },
+      {
+        "trial": [
+          1829.243,
+          1764.246
+        ],
+        "base": [
+          1651.291,
+          1616.69
+        ]
+      },
+      {
+        "base": [
+          1899.16,
+          1789.19
+        ],
+        "trial": [
+          1618.422,
+          1545.287
+        ]
+      },
+      {
+        "trial": [
+          1523.276,
+          1505.777
+        ],
+        "base": [
+          1875.051,
+          1786.675
+        ]
+      },
+      {
+        "base": [
+          1794.607,
+          1726.162
+        ],
+        "trial": [
+          1528.145,
+          1514.082
+        ]
+      },
+      {
+        "trial": [
+          2104.325,
+          1956.53
+        ],
+        "base": [
+          1660.173,
+          1627.966
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1782.8395,
+        1743.0705
+      ],
+      "trial": [
+        1680.4,
+        1647.721
+      ]
+    }
+  },
+  "base_runtime": "9832f75a771a6b14ff125f2f5300695fd67d09b0",
+  "trial_runtime": "02138ba6e16ba20d8656fec6e0cd402cc7d83057",
+  "platform": "Omega Linux x86-64, 2026-12-29, runner_pairs.py --rounds 8"
+}

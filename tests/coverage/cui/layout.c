@@ -144,3 +144,123 @@ void layout(void) {
   layers(&engine);
   zx_cui_engine_close(&engine);
 }
+
+static unsigned char frame[200][320][4];
+
+static void finish(CuiEngine *e) {
+  zx_cui_engine_end(e);
+  zx_cui_engine_render(e, frame, 320, 200, sizeof frame[0]);
+}
+
+static void sizes(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  cui_size widths[] = {CUI_FIT, CUI_PX(47), CUI_PCT(25), CUI_GROW(2)};
+  cui_size_kind kinds[] = {CUI_SIZE_FIT, CUI_SIZE_FIXED, CUI_SIZE_PERCENT,
+                           CUI_SIZE_GROW};
+  float values[] = {0, 47, 25, 2};
+  zx_cui_engine_begin(e, 320, 200, .016f, false);
+  cui_row(ui, .width = CUI_PX(240), .height = CUI_PX(40), .align = CUI_ALIGN_START) {
+    for (int i = 0; i < 4; i++) {
+      assert(widths[i].kind == kinds[i] && widths[i].value == values[i]);
+      const char *ids[] = {"fit", "fixed", "percent", "grow"};
+      cui_box(ui, .id = ids[i], .width = widths[i], .height = CUI_PX(20)) {
+        if (!i) {
+          cui_box(ui, .width = CUI_PX(31), .height = CUI_PX(5)) {
+          }
+        }
+      }
+    }
+    cui_box(ui, .id = "remaining", .width = CUI_FILL, .height = CUI_PX(10)) {
+    }
+  }
+  cui_box(ui, .id = "minimum", .width = CUI_PX(10), .height = CUI_PX(10),
+          .min_width = 60, .min_height = 35) {
+  }
+  cui_box(ui, .id = "maximum", .width = CUI_PX(150), .height = CUI_PX(100),
+          .max_width = 90, .max_height = 50) {
+  }
+  finish(e);
+  box(ui, "fit", 0, 0, 31, 20);
+  box(ui, "fixed", 31, 0, 47, 20);
+  box(ui, "percent", 78, 0, 60, 20);
+  box(ui, "grow", 138, 0, 68, 20);
+  box(ui, "remaining", 206, 0, 34, 10);
+  box(ui, "minimum", 0, 40, 60, 35);
+  box(ui, "maximum", 0, 75, 90, 50);
+  puts("constraints cui_size cui_size_kind cui_size.kind cui_size.value CUI_FIT "
+       "CUI_SIZE_FIT CUI_SIZE_FIXED CUI_SIZE_PERCENT CUI_SIZE_GROW cui_box.min_width "
+       "cui_box.max_width cui_box.min_height cui_box.max_height");
+}
+
+static void cards(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  unsigned char edge[4], center[4];
+  cui_dir dir = CUI_ROW;
+  cui_align align = CUI_ALIGN_START;
+  for (int i = 0; i < 3; i++) {
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_card(ui, .id = "row-card", .width = CUI_FILL, .max_width = 150,
+             .height = CUI_PX(100), .dir = dir, .align = align, .gap = 5, .pad_x = 10,
+             .pad_y = 8, .wrap = true, .selected = i == 1, .muted = i == 2) {
+      cui_box(ui, .id = "first", .width = CUI_PX(60), .height = CUI_PX(20)) {
+      }
+      cui_box(ui, .id = "second", .width = CUI_PX(60), .height = CUI_PX(10)) {
+      }
+      cui_box(ui, .id = "third", .width = CUI_PX(60), .height = CUI_PX(10)) {
+      }
+    }
+    cui_card(ui, .id = "small-card", .width = CUI_PX(30), .min_width = 90, .pad = 7) {
+      cui_box(ui, .id = "child", .height = CUI_PX(12)) {
+      }
+    }
+    finish(e);
+    box(ui, "row-card", 0, 0, 150, 100);
+    box(ui, "first", 10, 8, 60, 20);
+    box(ui, "second", 75, 8, 60, 10);
+    box(ui, "third", 10, 33, 60, 10);
+    box(ui, "small-card", 0, 100, 90, 26);
+    box(ui, "child", 7, 107, 76, 12);
+    if (!i) {
+      memcpy(edge, frame[0][75], 4);
+      memcpy(center, frame[50][75], 4);
+    } else if (i == 1) {
+      assert(memcmp(edge, frame[0][75], 4) && !memcmp(center, frame[50][75], 4));
+    } else {
+      assert(memcmp(center, frame[50][75], 4) &&
+             !memcmp(frame[0][75], frame[50][75], 4));
+    }
+  }
+  for (int i = 0; i < 3; i++) {
+    if (i) {
+      zx_cui_engine_pointer(
+          e, &(CuiPointerEvent){.action = i == 1 ? CUI_POINTER_DOWN : CUI_POINTER_UP,
+                                .has_position = true,
+                                .x = 50,
+                                .y = 45});
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_card_opts opts = {.id = "interactive",
+                          .hoverable = true,
+                          .width = CUI_PX(120),
+                          .height = CUI_PX(90)};
+    assert(cui_card_begin(ui, &opts) == (i == 2));
+    cui_card_end(ui);
+    finish(e);
+  }
+  puts("cards cui_card cui_card_begin cui_card_end cui_card_opts cui_card_opts.id "
+       "cui_card_opts.width cui_card_opts.height cui_card_opts.min_width "
+       "cui_card_opts.max_width cui_card_opts.pad cui_card_opts.pad_x "
+       "cui_card_opts.pad_y cui_card_opts.gap cui_card_opts.dir cui_card_opts.align "
+       "cui_card_opts.wrap cui_card_opts.hoverable cui_card_opts.muted "
+       "cui_card_opts.selected cui_dir cui_align");
+}
+
+void containers(void) {
+  CuiEngine engine = {0};
+  assert(zx_cui_engine_init(&engine));
+  cui_set_reduced_motion(engine.ui, true);
+  cui_set_accent(engine.ui, CUI_ACCENT_BLUE);
+  sizes(&engine);
+  cards(&engine);
+  zx_cui_engine_close(&engine);
+}

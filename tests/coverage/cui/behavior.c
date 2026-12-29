@@ -211,6 +211,7 @@ static void controls(CuiEngine *e) {
 void editing(void);
 void interaction(void);
 void layout(void);
+void containers(void);
 void lifecycle(void);
 void palette(void);
 void actions(void);
@@ -238,6 +239,7 @@ int main(void) {
   editing();
   interaction();
   layout();
+  containers();
   const char *mixed = "12345678é界😀z";
   const int offsets[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 17, 17, 18, 18};
   for (int i = 0; i < 15; i++) {

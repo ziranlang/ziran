@@ -52,6 +52,8 @@ static EventSite event_site(ZxRuntime *r, ZxValue target) {
                          !zx_same_value(name, zx_utf8(r, "XMLHttpRequest")) &&
                          !zx_same_value(name, zx_utf8(r, "XMLHttpRequestUpload")) &&
                          !zx_same_value(name, zx_utf8(r, "OffscreenCanvas")) &&
+                         !zx_same_value(name, zx_utf8(r, "ScreenOrientation")) &&
+                         !zx_same_value(name, zx_utf8(r, "VisualViewport")) &&
                          !zx_same_value(name, zx_utf8(r, "MediaQueryList")),
                      registry, target};
 }

@@ -64,6 +64,7 @@ static ZxValue attribute_key(ZxRuntime *r, Node *node, const char *name) {
 }
 
 static void write_attribute(ZxRuntime *, Node *, const char *, ZxValue, int);
+static void svg_lists_changed(ZxRuntime *, Node *, const char *);
 static void attr_removed(ZxRuntime *, Node *, const char *, ZxValue);
 static int attributes_operation(ZxRuntime *, int, const ZxValue *, size_t, ZxValue *);
 static int toggle_event(ZxRuntime *, Node *, Node *, int, int);
@@ -128,6 +129,9 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
     custom_tree(r, node, 0);
   }
   if (ok) {
+    if (node->html.ns == HTML_NS_SVG) {
+      svg_lists_changed(r, node, key);
+    }
     select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
     handler_attribute(r, node, key);

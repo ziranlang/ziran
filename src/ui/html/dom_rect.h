@@ -371,7 +371,7 @@ static ZxValue geo_read(ZxValue *s, int i) {
   return s[GEO_DATA + (i < 16 ? i : geo_affine[i - 16])];
 }
 
-static void svg_matrix_changed(ZxValue);
+static void svg_geometry_write(ZxRuntime *, ZxValue, int, int, ZxValue);
 
 static ZxValue geo_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
@@ -387,13 +387,12 @@ static ZxValue geo_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (kind >= GEO_SVG_POINT && !isfinite(v.number)) {
     dom_exception(r, "TypeError", "Expected a finite SVG coordinate");
   }
-  s[GEO_DATA + k] = v;
-  if (kind == GEO_SVG_MATRIX) {
-    ZxValue state = webidl_state(r, args[1].heap->items[0], HOST_GEOMETRY_KEY);
-    if (state.heap->length > GEO_DATA + 16) {
-      svg_matrix_changed(state.heap->items[GEO_DATA + 16]);
-    }
+  if (kind >= GEO_SVG_POINT) {
+    svg_geometry_write(r, webidl_state(r, args[1].heap->items[0], HOST_GEOMETRY_KEY),
+                       kind, k, v);
+    return zx_void();
   }
+  s[GEO_DATA + k] = v;
   if (kind == GEO_MATRIX && !geo_flat_slot(k) && v.number != (k % 5 == 0)) {
     s[GEO_2D] = zx_boolean(0);
   }

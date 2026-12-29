@@ -382,9 +382,9 @@ the Java backend. `test_sparse_objects.py` checks invalid calls, overflow of
 the removal range, shallow copies and distinct objects with equal contents.
 Only SDK calls in the measured straight-line main methods contribute IDs.
 
-## RenderScript vectors
+## RenderScript vectors and matrix transforms
 
-The [vector batches](../../../benchmarks/coverage/android-aosp-rs_vectors.json)
+The [vector and matrix batches](../../../benchmarks/coverage/android-aosp-rs_vectors.json)
 compile 18 complete Android vector classes from the pinned archive. For each
 width from two through four, the caller tests byte, short, int, long, float and
 double components. It prints both constructors' results, writes every field
@@ -397,6 +397,45 @@ rounds in binary32 and stays exact in binary64. Longs stay in the exact integer
 range of the Java backend. `test_rs_vectors.py` also checks qualified names,
 imports and rejection of invalid arity and components. These extra checks add
 no coverage credit.
+
+Three more callers cover every public API 37 member of `Matrix2f`, `Matrix3f`
+and `Matrix4f`. They print the binary32 bits of the live array after each
+operation and include the return values of the two inverse methods. The JVM
+runs the pinned Java sources with only the hidden `UnsupportedAppUsage` field
+annotation and its import removed from `Matrix4f`.
+
+The Java adapter uses the existing C99 Java float conversion and Math
+operations. It preserves Android's order of rounding, column writes and
+cofactor evaluation. The shared by-value matrix operations have different
+aliasing and determinant semantics. In particular, `loadMultiply` can read
+columns it just wrote when the destination aliases the left operand, while
+`multiply` uses a temporary. A determinant with magnitude below `1e-6`
+leaves the matrix unchanged. Separate tests check those cases, live arrays,
+flattened indices, exceptions and rejected overloads.
+
+Each caller also rotates and multiplies 64 times and sums a changing column
+sample. Times are median milliseconds from process launch through output,
+with one warmup and nine measured launches per executor.
+
+| Class | SDK members | Android source on JVM | ZX | Portable | Native |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Matrix2f | 14 | 17.75 | 3.19 | 80.06 | 3.48 |
+| Matrix3f | 20 | 26.87 | 3.55 | 98.37 | 3.82 |
+| Matrix4f | 23 | 22.24 | 4.54 | 157.18 | 4.26 |
+
+The [paired portable runs](../../../benchmarks/coverage/android-matrix-cost.json)
+vary only the loop bound and rotate launch order. Each variant matches its own
+Android source output. Zero iterations retain startup, the API checks and
+printing. A separate instrumented run counts calls to `java_f32`.
+
+| Class | 0 iterations (ms) | 64 (ms) | 256 (ms) | Extra float conversions per iteration |
+| --- | ---: | ---: | ---: | ---: |
+| Matrix2f | 64.28 | 70.82 | 98.97 | 44 |
+| Matrix3f | 66.93 | 97.36 | 167.33 | 120 |
+| Matrix4f | 92.28 | 145.66 | 310.96 | 324 |
+
+To repeat the paired run from the repository root, supply a new output path
+with `python3 -B tests/benchmarks/coverage/android_matrix_cost.py OUTPUT.json`.
 
 ## Print attributes, document information and page ranges
 

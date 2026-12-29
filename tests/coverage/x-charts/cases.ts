@@ -534,7 +534,99 @@ function emphasisCases() {
   });
 }
 
+const orderedPie = `id:"p",innerRadius:24,outerRadius:90,data:[{id:"a",value:3,color:"red"},{id:"b",value:1,color:"blue"},{id:"c",value:3,color:"green"},{id:"d",value:2,color:"orange"}]`;
+const pieVisibility: Probe["read"] = (node) =>
+  [...node.querySelectorAll(".MuiPieChart-arcLabel")]
+    .map((el) =>
+      [
+        el.textContent,
+        Number(el.getAttribute("opacity") ?? 1) *
+          Number(el.getAttribute("fill-opacity") ?? 1)
+      ].join("/")
+    )
+    .join(" ");
+
 export const cases: Probe[] = [
+  ...(["hiddenItems", "initialHiddenItems"] as const).map((prop): Probe => ({
+    id: `x-charts-pie-order-update-${prop}`,
+    feature: `PieChart.${prop}`,
+    imports: ["useState"],
+    materialImports: ["PieChart"],
+    source: `function App(){const [row,setRow]=useState(0); return <div id="probe"><button id="change" onClick={()=>setRow(1)}>Change</button><PieChart ${size} ${prop}={[{seriesId:"p",dataIndex:row}]} series={[{${orderedPie},arcLabel:"value"}]}/></div>;}`,
+    steps: ["#change"],
+    read: pieVisibility,
+    expected: [
+      "3/0 1/1 3/1 2/1",
+      prop === "hiddenItems" ? "3/1 1/0 3/1 2/1" : "3/0 1/1 3/1 2/1"
+    ]
+  })),
+  pies(
+    "PieChart.hiddenItems",
+    "pie-order-legend",
+    `hiddenItems={[{seriesId:"p",dataIndex:1}]} series={[{id:"p",sortingValues:"asc",data:[{label:"A",value:4},{label:"B",value:1},{label:"C",value:3}]}]}`,
+    {
+      read: (node) =>
+        [...node.querySelectorAll("li")]
+          .map((el) =>
+            [
+              el.textContent,
+              el.getAttribute("data-index"),
+              el.firstElementChild?.classList.contains("MuiChartsLegend-hidden")
+            ].join("/")
+          )
+          .join(" "),
+      expected: ["A/0/false B/1/true C/2/false"]
+    }
+  ),
+  ...["asc", "desc", "none"].map((order) =>
+    pies(
+      "PieSeries.sortingValues",
+      `pie-order-${order}`,
+      `series={[{${orderedPie},sortingValues:"${order}",arcLabel: item => item.index+"/"+item.dataIndex}]}`
+    )
+  ),
+  pies(
+    "PieSeries.sortingValues",
+    "pie-order-custom",
+    `series={[{${orderedPie},sortingValues:(a,b)=>Math.abs(a-2)-Math.abs(b-2),startAngle:25,endAngle:312,arcLabel:"formattedValue",valueFormatter:(item,context)=>item.index+"/"+context.dataIndex}]}`
+  ),
+  pies(
+    "PieSeries",
+    "pie-order-many",
+    `series={[{sortingValues:"desc",arcLabel: item=>item.id+"/"+item.index,data:[${Array.from({ length: 21 }, (_, i) => `{id:${i},value:${1 + ((i * 7) % 5)}}`).join(",")}]}]}`
+  ),
+  pies(
+    "PieChart.hiddenItems",
+    "pie-order-hidden",
+    `hiddenItems={[{seriesId:"p",dataIndex:1},{type:"pie",seriesId:"p",dataIndex:3}]} series={[{${orderedPie},sortingValues:"asc",arcLabel:item=>item.index+"/"+item.hidden}]}`
+  ),
+  pies(
+    "PieChart.initialHiddenItems",
+    "pie-order-initial",
+    `initialHiddenItems={[{seriesId:"p",dataIndex:0}]} series={[{${orderedPie},arcLabel:"value"}]}`
+  ),
+  pies(
+    "PieChart.hiddenItems",
+    "pie-order-visible-labels",
+    `initialHiddenItems={[{seriesId:"p",dataIndex:0}]} hiddenItems={[{seriesId:"p",dataIndex:2}]} series={[{${orderedPie},arcLabel:"value"}]}`,
+    { read: pieVisibility }
+  ),
+  pies(
+    "PieChart.hiddenItems",
+    "pie-order-all-hidden",
+    `hiddenItems={[{seriesId:"p",dataIndex:0},{seriesId:"p",dataIndex:1}]} series={[{id:"p",data:[{value:1},{value:2}],arcLabel:"value"}]}`
+  ),
+  pointClick(
+    "PieChart",
+    `hiddenItems={[{seriesId:"p",dataIndex:2}]} series={[{${orderedPie},sortingValues:"asc",valueFormatter:(item,ctx)=>item.index+"/"+ctx.dataIndex}]}`,
+    [
+      [280, 100],
+      [300, 180],
+      [190, 150]
+    ],
+    ["pie:p:1:b:1:1:0/1:blue", "pie:p:3:d:3:2:1/3:orange", "pie:p:0:a:0:3:2/0:red"],
+    "pie-order-index"
+  ),
   pointClick(
     "PieChart",
     `highlightedItem={{seriesId:"p",dataIndex:0}} series={[{id:"p",outerRadius:75,highlightScope:{highlight:"item",fade:"global"},highlighted:{additionalRadius:25,color:"red"},faded:{outerRadius:45},data:[{id:"a",value:1,color:"blue"},{id:"b",value:1,color:"green"}]}]}`,

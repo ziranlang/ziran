@@ -23,6 +23,8 @@ enum {
   WG_SAMPLER,
   WG_QUERY,
   WG_SYNC,
+  WG_ACTIVE_INFO,
+  WG_LOCATION,
   WG_KINDS
 };
 
@@ -36,7 +38,9 @@ static const char *const webgl_names[] = {"WebGLBuffer",
                                           "WebGLTransformFeedback",
                                           "WebGLSampler",
                                           "WebGLQuery",
-                                          "WebGLSync"};
+                                          "WebGLSync",
+                                          "WebGLActiveInfo",
+                                          "WebGLUniformLocation"};
 
 enum {
   WINDOW_WEBGL = 5,
@@ -225,6 +229,7 @@ static int webgl_capability(GLenum key) {
 /* Query only fixed-size, explicitly typed properties. Variable length lists
  * require their own size query and cannot use these local arrays. */
 #include "dom_webgl_objects.h"
+#include "dom_webgl_programs.h"
 
 static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int second,
                                ZxValue state) {
@@ -254,6 +259,14 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
     switch (key) {
     case GL_COLOR_WRITEMASK:
       n = 4;
+      break;
+    case GL_TRANSFORM_FEEDBACK_ACTIVE:
+    case GL_TRANSFORM_FEEDBACK_PAUSED:
+      if (!second) {
+        webgl_error(d, GL_INVALID_ENUM);
+        webgl_unbind(d, old);
+        return zx_null();
+      }
       break;
     case GL_DEPTH_WRITEMASK:
     case GL_SAMPLE_COVERAGE_INVERT:
@@ -744,6 +757,7 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 
 static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
   webgl_object_methods(r, proto, second);
+  webgl_program_methods(r, proto, second);
   for (int i = 0; i < W_SET_COLOR_SPACE; i++) {
     int slot = second ? -1 - i : i;
     const char *name = webgl_members[i].name, *sig = webgl_members[i].signature;

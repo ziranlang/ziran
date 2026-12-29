@@ -357,3 +357,19 @@ In the stored execution profile for the 2,048-call input, all 6,230,133 interpre
 | 2,048 calls | 952.35 | 911.92 | −15.33 | 3/10 |
 
 The results show no consistent elapsed-time win. On 2,048 calls the separate medians improved while seven paired comparisons slowed down. `providers.json` rotates all tools over seven rounds on CPU 9. The same guest produced the same four ZX images as `direct-branches.json`. The 2,048-call production medians were 1,093 ms for portable Ziran and 12.4 ms for FTLC. Load and executable revisions vary between runs. Ziran emits ZX and the C compilers emit Linux executables.
+
+### Moving values at scope exit
+
+Runtime `bf2a4f3` combines a move or pair of moves with the following scratch register clear when no branch can land between them. Planning all eligible bodies of the fixed portable compiler gave 5,839 plans. The step count fell from 1,010,603 to 995,644 with the same 307,265 copies and 62,862 clears covering 151,366 slots. These are static counts. The runner creates plans on demand.
+
+`transfer-pairs.json` records five alternating pairs per input on CPU 9 after warming each path. A temporary planner control disabled only the combination in the prior path. The measurements used a pinned driver, checked the runner and guest digests per workload, removed previous outputs, checked each image independently and ran each result. Runs with a changed binary were discarded. The control was removed before rebuilding for production measurements.
+
+| Input | Previous median, ms | Combined median, ms | Median paired savings, ms | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Probe | 142.42 | 173.01 | −20.07 | 2/5 |
+| Hello | 358.70 | 373.88 | −13.87 | 2/5 |
+| Metadata | 235.96 | 236.23 | 0.97 | 3/5 |
+| 512 calls | 394.84 | 387.73 | −27.41 | 2/5 |
+| 2,048 calls | 842.54 | 806.54 | 31.48 | 5/5 |
+
+`transfers.json` repeats the seven-round `providers.json` procedure with the same guest and identical result images. The 2,048-call production medians were 930.9 ms for portable Ziran, 47.6 ms for native Ziran and 34.2 ms for FTLC. Ziran emitted ZX and the C tools emitted Linux executables. Large variations in FTLC timing and concurrent changes to the runner and driver limit comparisons across runs. The paired results show a benefit on the largest input and mixed outcomes elsewhere.

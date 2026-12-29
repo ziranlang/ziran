@@ -67,7 +67,16 @@ static int run(const char *first, const char *second, unsigned char *input,
   if (!strcmp(first, "--inspect")) {
     return inspect(input, length, second);
   }
-  if (!pdf_read_page(input, length, atoi(first), atoi(second), &page)) {
+  char language[32], name[32], title[32], organization[32];
+  int with_view = !strcmp(first, "--view");
+  if (with_view && sscanf(second, "%31[^,],%31[^,],%31[^,],%31s", language, name, title,
+                          organization) != 4) {
+    return 2;
+  }
+  PdfView view = {language, name, title, organization};
+  int ok = with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
+                     : pdf_read_page(input, length, atoi(first), atoi(second), &page);
+  if (!ok) {
     fputs("rejected", stdout);
     return 0;
   }

@@ -50,9 +50,9 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. Of the 581 page behavior checks, 499 cover
-entries also exercised by the 3,964 structural checks. The remaining 3,465
-structural entries have evidence for typed object reading only.
+checks 4,046 distinct entries. The summary counts distinct features with passing page observations under
+`page_verified_features`. `structural_only_features` counts passing structural
+features without a passing page observation, even when checks overlap.
 The reader report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -476,8 +476,11 @@ The configuration expectations follow [PDF Reference 1.7, section 4.10](https://
 Poppler did not apply the automatic rules in these fixtures. Ghostscript
 with `-dPrinted=false` matched five of six explicit View comparisons exactly.
 It kept one 40-pixel band hidden when ViewState ON overrode an initial OFF.
-The test checks that specific difference separately. User identity and
-locale rules remain outside this reader's page inputs.
+The test checks that specific difference separately. Six additional checks exercise 16 language and identity pages with and
+without explicit viewer attributes. They check all pixels for exact and partial
+language matches, preferred variants, three user identification types, arrays
+of names and UTF-16 text. The ZX client also combines both categories on a
+hidden text layer and checks that attributes do not leak between reads.
 
 `--optional-dense --compare 556e1b7` gave median batch times of 0.2845 ms
 before and 0.2805 ms after across six alternating pairs. `--optional-usage`

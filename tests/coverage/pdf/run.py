@@ -142,8 +142,8 @@ def execute(tmp):
 def measure(invoke):
     results = []
 
-    def read(data, page=0, edge=120, annotations=False):
-        output = invoke(str(page), str(edge), data)
+    def read(data, page=0, edge=120, annotations=False, view=None):
+        output = invoke('--view', view, data) if view else invoke(str(page), str(edge), data)
         if output == b'rejected':
             return None
         header, body = output.split(b'\n', 1)
@@ -279,7 +279,10 @@ def main():
     if [(i['path'], i['sha256']) for i in before] != [(i['path'], i['sha256']) for i in inputs()]:
         raise ValueError('Reader or test sources changed during measurement')
     passed = sum(r['status'] == 'pass' for r in results)
-    summary = dict(cases=len(results), passed=passed, failed=len(results)-passed,
+    structure = {r['feature'] for r in results if r['id'].startswith('structure/') and r['status'] == 'pass'}
+    behavior = {r['feature'] for r in results if not r['id'].startswith('structure/') and r['status'] == 'pass'}
+    summary = dict(structural_only_features=len(structure - behavior),
+                   page_verified_features=len(behavior), cases=len(results), passed=passed, failed=len(results)-passed,
                    case_pass_percent=round(100*passed/len(results), 2) if results else 0,
                    requirement_inventory_complete=False,
                    object_structure_cases=sum(r['id'].startswith('structure/') for r in results),

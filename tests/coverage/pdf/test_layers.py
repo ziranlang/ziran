@@ -104,9 +104,35 @@ def ghostscript(pdf):
     return ppm.split(b'\n255\n', 1)[1]
 
 
+def viewer_cases(document):
+    def language(tag, preferred=''):
+        return f'/Usage << /Language << /Lang ({tag}) {preferred} >> >>'
+
+    def user(kind, names):
+        return f'/Usage << /User << /Type /{kind} /Name {names} >> >>'
+
+    view = 'es-PY,Ana,Editor,Studio'
+    on = '/Preferred /ON'
+    lang = '/AS ['+rule('Language')+']'
+    who = '/AS ['+rule('User')+']'
+    yield 'OptContentUsage/Language', view, [configured(document, lang, a) for a in ('', language('fr'))], '111 011'
+    yield 'OptContentLanguage/Lang', view, [configured(document, lang, language('es-AR', on),
+                                                       language(tag), language('es', on))
+                                            for tag in ('es-py', 'fr', 'es-PY-x')], '010 101 101'
+    yield 'OptContentLanguage/Preferred', view, [configured(document, lang, language('es', flag),
+                                                           language('es-AR', on), language('est', on))
+                                                 for flag in ('', '/Preferred /OFF', on)], '010 010 110'
+    yield 'OptContentUsage/User', view, [configured(document, who, a) for a in ('', user('Ind', '(Joe)'))], '111 011'
+    yield 'OptContentUser/Type', view, [configured(document, who, user(kind, '(Ana)'),
+                                                  user(kind, '(Editor)'), user(kind, '(Studio)'))
+                                        for kind in ('Ind', 'Ttl', 'Org')], '100 010 001'
+    yield 'OptContentUser/Name', view, [configured(document, who, user('Ind', names))
+                                        for names in ('(ana)', '[(Joe) (Ana)]', '<FEFF0041006E0061>')], '011 111 111'
+
+
 def compare_layers(document, read, check, reference=None):
-    def bands(pdf):
-        paint = read(pdf)[4]
+    def bands(pdf, view=None):
+        paint = read(pdf, view=view)[4]
         return ''.join({'000000': '1', 'ffffff': '0'}[paint(x, 40)] for x in (20, 60, 100))
 
     def compare(key, documents, wanted):
@@ -118,6 +144,8 @@ def compare_layers(document, read, check, reference=None):
             check(key, [bands(pdf) for pdf in documents], wanted.split())
 
     if not reference:
+        for key, view, pages, patterns in viewer_cases(document):
+            check(key, [bands(pdf, view) for pdf in pages], patterns.split())
         for case in configuration_cases(document):
             compare(*case)
     compare('Catalog/OCProperties', [page(document, None), page(document)], '111 101')
@@ -196,6 +224,13 @@ def verify(probe):
                 else:
                     assert other == expected, (key, pattern)
             count += 1
+    for key, view, pages, patterns in viewer_cases(document):
+        assert len(pages) == len(patterns.split())
+        for pdf, pattern in zip(pages, patterns.split()):
+            expected = b''.join((b'\0' if bit == '1' else b'\xff')*120 for bit in pattern)*80
+            rgb = subprocess.check_output([probe, '--view', view], input=pdf, timeout=10).split(b'\n', 2)[2]
+            assert rgb == expected, (key, pattern)
+            assert render(probe, pdf, 120, 80) == b'\0'*28800
     # Hold Usage fixed while toggling only the automatic adjustment.
     # An initial OFF is reversed by ViewState ON only with a View rule.
     for rules, shown in [('', False), ('/AS ['+rule()+']', True)]:

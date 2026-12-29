@@ -11,9 +11,11 @@ from run import ROOT, document
 CLIENT = '''import { print } from "ziran";
 import { readPage, readObject } from "ziran/pdf/pdf";
 import source from "./fixture.pdf";
+const matched = readPage(source, 0, 120, { language: "es-PY", name: "Ana" });
+const unmatched = readPage(source, 0, 120, { language: "es-PY", name: "Ben" });
 const page = readPage(source, 0, 120);
 const next = readPage(source, 1, 120);
-print(JSON.stringify([source.mime, page, next, readPage(source, 2, 120),
+print(JSON.stringify([source.mime, page, next, readPage(source, 2, 120), matched.text, unmatched.text,
   readObject(source, 0, "FileTrailer"), readObject(source, 1, "Catalog"),
   readObject(source, 2, "PageTreeNodeRoot"), readObject(source, 8, "AnnotText"),
   readObject(source, 8, "Catalog"), readObject(source, 4, "Stream"),
@@ -33,8 +35,13 @@ def main():
         notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
                  b'/NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
                  b'<< /Type /Annot /Subtype /Square /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
-        (tmp / 'fixture.pdf').write_bytes(document('BT /F1 16 Tf 8 40 Td (First) Tj ET',
-                                                 attributes='/Annots [8 0 R 9 0 R]', extra=notes))
+        notes.append(b'<< /Type /OCG /Name (Editor) /Usage << /Language << /Lang (es-PY) >> '
+                     b'/User << /Type /Ind /Name (Ana) >> >> >>')
+        catalog = ('/OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+                   '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
+        marks = 'BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
+        (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/Properties << /Editor 10 0 R >>',
+                                                 attributes='/Annots [8 0 R 9 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -57,7 +64,8 @@ def main():
                     del page['image']
             assert native_result == web_result, 'Web and native results differ'
             print('Identical ZX image and matching native and WebAssembly PDF reader results')
-        mime, first, second, invalid, *objects = json.loads(output)
+        mime, first, second, invalid, matched, unmatched, *objects = json.loads(output)
+        assert (matched, unmatched) == ('FirstEdit', 'First'), (matched, unmatched)
         trailer, catalog, tree, annotation, wrong = [{f['key']: f for f in fields} for fields in objects[:5]]
         assert trailer['Root']['objectNumber'] == 1 and catalog['Pages']['objectNumber'] == 2
         assert tree['Count']['value'] == '2' and tree['MediaBox']['value'] == '0 0 120 80'

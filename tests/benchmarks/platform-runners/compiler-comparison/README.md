@@ -413,3 +413,11 @@ On 2,048 calls the medians were 432.15 and 428.82 ms. On 512 calls they were 217
 ## Repeated field stores
 
 `field-stores.json` repeats the full seven-round comparison with the interpreter that combines constant offsets and C word or pointer stores. The same guest produced the same ZX output digests. On 2,048 calls, FTLC moved from 18.30 to 91.16 ms and native Ziran from 23.05 to 36.95 ms. FTLC median process CPU time also rose from 18.16 to 86.80 ms. The guest took 911.53 ms. These separate runs cannot isolate the effect of the interpreter change or establish a stable ranking between the native compilers.
+
+## Scaled addressing after instruction rewriting
+
+`indexed-dispatch.json` revisits the earlier scale experiment. At runtime d7f47b8 the repeated interpreter handled constant-stride multiplication and addition together only on the original instruction path. The tidy pass emitted `TIDY_SCALAR` and skipped that combination. On this compiler input the combined step never ran.
+
+We temporarily counted transitions at the head of `zx_run_steps`, including a sentinel predecessor for each initial dispatch. Both runs used the same guest, the 2,048-call source named `big.c`, CPU 9, `ZIRAN_HOT_CODE=0` and no execution profile. Routing the rewritten arithmetic through `zx_step_scalar` reduced dispatches from 225,757,517 to 215,848,459. Alpha independently summed the transition tables. Of the 9,909,058 combined operations, 4,768,308 were followed by a word load. This last count includes any load, even when it read another address.
+
+Runtime d41db40 also combines the load when it reads that address and the destination fits in the step. The transition counts cover the arithmetic change alone. We removed instrumentation and checked that the final runner emitted the same bytes as both counter runs and the uninstrumented control. The independent reader accepted the output and it printed 127119377. The filename differs from `calls-2048.c` in the timing suite, so compare digests only within the experiment.

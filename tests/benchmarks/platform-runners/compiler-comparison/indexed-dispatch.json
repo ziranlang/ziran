@@ -1,0 +1,22 @@
+{
+  "source_name": "big.c",
+  "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+  "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+  "image": "1550aa5ee95b6e27823e3bb114314ae9b556c4110cb6ea0540780ce913921212",
+  "output": "127119377\n",
+  "reference_runtime": "d7f47b87a299a1ec5b6b632fac33f190a27e43a9",
+  "cases": {
+    "previous": {
+      "dispatches": 225757517,
+      "multiply_constant_then_add": 9914537,
+      "scale_add": 0,
+      "scale_add_then_load_word": 0
+    },
+    "tidied_scale_add": {
+      "dispatches": 215848459,
+      "multiply_constant_then_add": 5479,
+      "scale_add": 9909058,
+      "scale_add_then_load_word": 4768308
+    }
+  }
+}

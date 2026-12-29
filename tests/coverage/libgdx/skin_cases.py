@@ -1,5 +1,7 @@
 """Compare typed skin resources and widget style selection with libGDX 1.14.2."""
 import atlas_cases
+import drawable_cases
+import re
 from button_cases import SCENE, DRAWABLE
 
 UI = SCENE + 'ui.'
@@ -84,10 +86,53 @@ def regions():
     yield 'getRegion(java.lang.String)', START + 'try { s.getRegion("missing"); } catch (Exception e) { return e.getMessage(); } return "accepted";'
 
 
+def drawables():
+    start = 'var trace=new TextureTrace(); trace.prepare(); ' + drawable_cases.START + 'var skin=new Skin(); '
+    for cls, _, obj, kind in drawable_cases.SETUP:
+        setup = start + f'var d=new {cls}({obj}); d.setName("card"); d.setPadding(7); skin.add("x",d,Drawable.class); '
+        for target, value in [('java.lang.String','"x"'), (DRAWABLE,'d')]:
+            for suffix, arg in [('', ''), (',com.badlogic.gdx.graphics.Color', ',c'),
+                                (',float,float,float,float', ',1,0.5f,0,1')]:
+                call = setup + f'var copy=skin.newDrawable({value}{arg}); d.setPadding(99); '
+                for expr in ('copy!=d && skin.getDrawable("x")==d','copy.getLeftWidth()','copy.toString()'):
+                    yield f'newDrawable({target}{suffix})', call + f'return {expr};'
+        direct = start + f'skin.add("item",{obj},{kind.split(".")[-1]}.class); skin.setScale(2); '
+        for expr in ('getMinWidth()', 'getMinHeight()', 'getLeftWidth()', 'toString()'):
+            yield 'getDrawable(java.lang.String)', direct + f'return skin.getDrawable("item").{expr};'
+    for method, kind, dims in [('getPatch','NinePatch',['TotalWidth','TotalHeight']),('getSprite','Sprite',['Width','Height'])]:
+        for scale in ('0.5f','1','2'):
+            setup = start + f'skin.add("icon",r,TextureRegion.class); skin.setScale({scale}); var item=skin.{method}("icon"); '
+            for dim in dims:
+                yield method+'(java.lang.String)', setup + f'return item.get{dim}();'
+            yield method+'(java.lang.String)', setup + f'return item==skin.get("icon",{kind}.class);'
+    for region in (atlas_cases.TRIM, atlas_cases.REG + 'r.originalWidth=13; r.originalHeight=9; '):
+        setup = ('var trace=new TextureTrace(); trace.prepare(); ' + region +
+                 'var skin=new Skin(); skin.setScale(2); skin.add("trim",r,TextureRegion.class); ')
+        for expr in ('getMinWidth()', 'getMinHeight()', 'getLeftWidth()', 'getBottomHeight()'):
+            yield 'getDrawable(java.lang.String)', setup + f'return skin.getDrawable("trim").{expr};'
+    for method in ['getDrawable','getPatch','getSprite']:
+        yield method+'(java.lang.String)', START + 'try { s.'+method+'("missing"); } catch (Exception e) { return e.getMessage(); } return "accepted";'
+
+
+def backgrounds():
+    setup = COLORS + 'd.setMinSize(9,5); d.setPadding(2,4,6,8); '
+    table = setup + 'var t=new Table(s); '
+    yield UI+'Table',f'<init>({OWNER})',table+'return t.getSkin()==s;'
+    yield UI+'Table',f'setSkin({OWNER})',setup+'var t=new Table(); t.setSkin(s); t.setBackground("red"); return t.getBackground()==d;'
+    for method in ('background','setBackground'):
+        for expr in ['t.getBackground()==d','t.getPadLeft()','t.getPadTop()']:
+            yield UI+'Table',method+'(java.lang.String)',table+f't.{method}("red"); return {expr};'
+    for expr in ['w.getDrawable()==d','w.getPrefWidth()','w.getHeight()']:
+        yield UI+'Image',f'<init>({OWNER},java.lang.String)',setup+f'var w=new Image(s,"red"); return {expr};'
+
+
 def fixtures():
     for method,body in resources():
         yield OWNER, method, body
     yield from widgets()
+    yield from backgrounds()
+    for method,body in drawables():
+        yield OWNER,method,body
     for method,body in regions():
         yield OWNER, method, body
 
@@ -115,5 +160,6 @@ def helpers(language):
         if language=='java':
             yield f'static Object skinCase{i}() {{ {body} }}\n'
         else:
-            body=body.replace('.class','').replace('0.5f','0.5').replace('catch (Exception e)','catch (e)').replace('e.getMessage()', '(e as Error).message')
+            body=re.sub(r'(?<=\d)f\b','',body).replace('.class','').replace('catch (Exception e)','catch (e)').replace('e.getMessage()', '(e as Error).message')
+            body=body.replace('new String[]{"split","pad"}', '["split","pad"]').replace('new int[][]{{','[[').replace('},{','],[').replace('}};',']];')
             yield f'function skinCase{i}() {{ {body} }}\n'

@@ -1236,3 +1236,9 @@ all six drawable dimensions after scaling.
 The existing TextureTrace supplies the GL context for atlas import, contiguous
 indexed region sequences, and texture-to-region caching. The two child Button
 constructors differ in whether the selected skin stays attached to the table.
+
+Skin drawable comparisons reuse TextureTrace and the existing Sprite,
+TextureRegion, AtlasSprite and NinePatch implementations. They check named
+Table backgrounds and Image sizing, distinguish packed regions with and
+without split metadata, and compare all six copy and tint overloads after
+mutating the original drawable.

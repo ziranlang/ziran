@@ -1,6 +1,8 @@
+import { navigationCases } from "./navigation.ts";
 import type { Probes } from "./probes.ts";
 
 export function documentCases(p: Probes) {
+  navigationCases(p);
   const tree = `const el=document.createElement("div"),a=document.createElement("span"),b=document.createElement("em");a.textContent="one";b.textContent="two";el.appendChild(a);el.appendChild(b);`;
   function group(owner: string, setup: string, cases: Record<string, string>) {
     for (const [member, body] of Object.entries(cases)) {

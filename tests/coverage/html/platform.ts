@@ -28,5 +28,6 @@ import "./relations-api.ts";
 import "./frame-api.ts";
 import "./playback-api.ts";
 import "./additional-api.ts";
+import "./canvas-output.ts";
 
 export { programs };

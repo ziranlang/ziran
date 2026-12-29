@@ -1052,8 +1052,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   if (token_in("attachInternals attachShadow moveBefore", name)) {
     return method(r, node, key);
   }
-  if (element_in(node, "canvas") &&
-      token_in("getContext width height toDataURL captureStream", name)) {
+  if (element_in(node, "canvas") && token_in("getContext width height toDataURL toBlob "
+                                             "transferControlToOffscreen captureStream",
+                                             name)) {
     return canvas_node_read(r, node, name, key);
   }
   if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
@@ -1668,6 +1669,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (node->html.type == HTML_ELEMENT && !strcmp(name, "nonce")) {
     node->nonce = zx_text(r, args[2]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
+    Canvas *surface = zx_userdata_data(node->canvas, &canvas_class);
+    if (surface && surface->offscreen.type == ZX_USERDATA) {
+      dom_exception(r, "InvalidStateError", "Canvas has transferred control");
+    }
     write_attribute(r, node, name, args[2], 0);
   } else if (node->html.type == HTML_DOCUMENT &&
              write_document(r, node, name, args[2])) {

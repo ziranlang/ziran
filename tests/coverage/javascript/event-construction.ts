@@ -31,7 +31,7 @@ export function eventConstruction({ run }: ReturnType<typeof browserProbes>) {
   );
   run(
     "SpeechRecognitionEventInit.resultIndex",
-    `let reads=0;const init={get resultIndex(){reads++;return 5.75;}};const e=Reflect.construct(window.SpeechRecognitionEvent,['result',init]);print(reads,e.resultIndex);`
+    `let reads=0;const init={get resultIndex(){reads++;return 5.75;}};const e=Reflect.construct(window.SpeechRecognitionEvent,['result',init]);print(reads,e.resultIndex);for(const resultIndex of [-1,4294967297,NaN])print(Reflect.construct(window.SpeechRecognitionEvent,['result',{resultIndex}]).resultIndex);`
   );
   for (const [name, key, type] of [
     ["PictureInPictureEvent", "pictureInPictureWindow", "enterpictureinpicture"],

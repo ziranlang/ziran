@@ -1019,6 +1019,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "fullscreenElement")) {
       return node->fullscreen.type == ZX_USERDATA ? node->fullscreen : zx_null();
     }
+    if (!strcmp(name, "exitPictureInPicture")) {
+      return zx_native_closure(r, picture_in_picture_action, &node->self, 1);
+    }
     if (!strcmp(name, "exitFullscreen")) {
       return zx_native_closure(r, fullscreen_action, &node->self, 1);
     }
@@ -1184,6 +1187,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
           return zx_utf8(r, "closerequest");
         }
       }
+    }
+    if (element_in(node, "video") && !strcmp(name, "requestPictureInPicture")) {
+      return zx_native_closure(r, picture_in_picture_action, &node->self, 1);
     }
     if (!strcmp(name, "requestFullscreen")) {
       return zx_native_closure(r, fullscreen_action, &node->self, 1);

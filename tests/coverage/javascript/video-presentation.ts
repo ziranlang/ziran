@@ -94,12 +94,12 @@ export function videoPresentation({ run }: ReturnType<typeof browserProbes>) {
   run(
     "HTMLVideoElement.requestPictureInPicture",
     video +
-      `try{await v.requestPictureInPicture();}catch(e){print(v.readyState,(e as Error).name);}`,
+      `try{const request=v.requestPictureInPicture();print(request instanceof Promise);await request;}catch(e){print(v.readyState,(e as Error).name);}`,
     true
   );
   run(
     "Document.exitPictureInPicture",
-    `try{await document.exitPictureInPicture();}catch(e){print(document.pictureInPictureElement===null,(e as Error).name);}`,
+    `try{const exit=document.exitPictureInPicture();print(exit instanceof Promise);await exit;}catch(e){print(document.pictureInPictureElement===null,(e as Error).name);}`,
     true
   );
 }

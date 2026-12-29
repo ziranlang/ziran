@@ -245,6 +245,7 @@ void navigation(void);
 void prompts_ui(void);
 void drag_input(void);
 void multimedia(void);
+void dev_clicks(void);
 
 
 int main(void) {
@@ -264,6 +265,7 @@ int main(void) {
   prompts_ui();
   drag_input();
   multimedia();
+  dev_clicks();
   drawing();
   renderer();
   voice();

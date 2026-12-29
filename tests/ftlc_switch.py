@@ -68,6 +68,21 @@ class FtlcSwitch(unittest.TestCase):
     def assert_ftlc(self, line):
         self.assertTrue(line.startswith("sh tools/ftlc.sh "), line)
 
+    @unittest.skipUnless(os.uname().machine == "x86_64" and Path("/proc/cpuinfo").exists(), "Linux x64 only")
+    def test_probe_uses_machine_setting_and_propagates_failure(self):
+        flags = Path("/proc/cpuinfo").read_text().split()
+        if not {"avx2", "bmi2"}.issubset(flags):
+            self.skipTest("FTLC needs AVX2 and BMI2")
+        settings = self.tmp / ".config/ziran/build.mk"
+        settings.parent.mkdir(parents=True)
+        settings.write_text("ZIRAN_FTLC ?= 1\n")
+        self.tool("ftlc", 'echo "$@"; exit 23\n')
+        result = subprocess.run([ROOT / "tests/standalone-cc", "-O2", "probe.c"],
+                                env=self.env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 23, result.stderr)
+        self.assertTrue(result.stdout.startswith("-j 1 "), result.stdout)
+        self.assertTrue(result.stdout.rstrip().endswith("-O2 probe.c"), result.stdout)
+
     def test_default_builds_with_cc(self):
         self.host("Linux", "x86_64", "fpu sse4_2 avx avx2 bmi1 bmi2")
         self.assert_cc(self.dry_run())

@@ -26,7 +26,14 @@ try {
   ].map(([file, count]) => {
     const source = path.join(import.meta.dirname, file);
     const ref = path.join(work, `${file}.reference`);
-    run(process.env.CC || "cc", ["-std=c99", "-O2", "-DREFERENCE", source, "-o", ref]);
+    run(path.join(root, "tests/standalone-cc"), [
+      "-std=c99",
+      "-O2",
+      "-DREFERENCE",
+      source,
+      "-o",
+      ref
+    ]);
     const expected = run(ref, []);
     assert.equal(expected.trimEnd().split("\n").length, count);
     return [source, expected];

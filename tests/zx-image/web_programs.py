@@ -97,7 +97,7 @@ def browser_operations(work):
     source.write_text('#include "builtin_ids.h"\n#include <stdio.h>\nint main(void) {\n'
                       + "".join(f'  if (zx_wire_builtin_valid({n})) printf("{n} %d\\n", {n});\n'
                                 for n in names) + "  return 0;\n}\n")
-    built = run([os.environ.get("CC", "cc"), "-w", "-I", ROOT / "spec/zx-spec/src", source,
+    built = run([ROOT / "tests/standalone-cc", "-w", "-I", ROOT / "spec/zx-spec/src", source,
                  "-o", work / "ids"])
     if built.returncode:
         return built.stderr[-600:]

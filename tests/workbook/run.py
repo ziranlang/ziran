@@ -164,7 +164,7 @@ def main():
         directory = Path(temporary)
         (directory / 'ziran').symlink_to(ROOT / 'modules', target_is_directory=True)
         core, binary = directory / 'core', directory / 'probe'
-        subprocess.run(['cc', '-std=c99', '-pedantic-errors', '-Wall', '-Wextra', '-Werror',
+        subprocess.run(['tests/standalone-cc', '-std=c99', '-pedantic-errors', '-Wall', '-Wextra', '-Werror',
                         '-I', directory, 'tests/workbook/core.c', '-o', core], cwd=ROOT, env=env, check=True)
         subprocess.run([core], check=True)
         subprocess.run(['cc', '-std=gnu11', '-O1', '-Isrc', *sources, *flags, '-lm', '-ldl', '-o', binary], cwd=ROOT, env=env, check=True)

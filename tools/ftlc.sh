@@ -2,12 +2,12 @@
 # Runs FTLC, the optional C compiler of this SDK's self-contained tools, with the given
 # arguments. Make uses it only when asked: make FTLC=1, or ZIRAN_FTLC=1 in the environment
 # or in ~/.config/ziran/build.mk.
-# An ftlc on PATH is used from version 0.4.28. Without one, that version is downloaded
+# An ftlc on PATH is used from version 0.5.5. Without one, that version is downloaded
 # once into the user's cache and checked. It never compiles with anything else.
 # `tools/ftlc.sh --check` runs and downloads nothing. It prints why this host cannot run
 # FTLC, or nothing when it can.
-version=0.4.28
-digest=aa745a5c199ed656c109e4dc41fb6d251168a2a8b29cbc4eab0aae382271665c
+version=0.5.5
+digest=2d10f303ee3d57c4d565b02c313d2d585c59ec1602b83d92bd54fc32983e6ab7
 
 # FTLC's x64-linux release needs AVX2 and BMI2. Look before running or fetching it.
 unsupported() {

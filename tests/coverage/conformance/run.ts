@@ -61,7 +61,7 @@ for (const key of [
 ]) {
   delete env[key];
 }
-const cc = process.env.CC ?? "cc";
+const cc = path.join(root, "tests/standalone-cc");
 const builtins = path.join(scratch, "reference-builtins.js");
 const engine262 = path.join(scratch, "reference-engine262.mjs");
 
@@ -182,6 +182,7 @@ function probe(suite: string, file: string, dependencies: string[]) {
     "-Isrc",
     `tests/coverage/${suite}/${file}.c`,
     ...dependencies.map((d) => `src/ui/${suite}/${d}.c`),
+    ...(suite === "html" ? ["modules/text/html/warnings.c"] : []),
     "-lm",
     "-o",
     output
@@ -426,6 +427,8 @@ try {
     "tests/coverage/conformance",
     "tests/coverage/native.ts",
     "tests/coverage/scoring.ts",
+    "tests/standalone-cc",
+    "modules/text/html/warnings.c",
     "tests/coverage/html/markup.c",
     "tests/coverage/css/color.c"
   ])
@@ -437,6 +440,8 @@ try {
     "tests/coverage/web-engine.ts",
     "tests/coverage/native.ts",
     "tests/coverage/scoring.ts",
+    "tests/standalone-cc",
+    "modules/text/html/warnings.c",
     ...fs
       .readdirSync(here)
       .filter((file) => /\.(ts|py|json)$/.test(file))

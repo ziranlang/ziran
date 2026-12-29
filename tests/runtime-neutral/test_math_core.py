@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Run standalone C99 numeric correctness; no ZX values, runner or adapters."""
 
-import os
 from pathlib import Path
-import shlex
 import subprocess
 import tempfile
 
@@ -172,7 +170,7 @@ def main():
         directory = Path(temporary)
         source, binary = directory / "core.c", directory / "core"
         source.write_text(SOURCE)
-        command = shlex.split(os.environ.get("CC", "cc"))
+        command = [str(ROOT / "tests/standalone-cc")]
         subprocess.run(command + ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "modules/math"), str(source), str(ROOT / "modules/math/numeric.c"), "-lm", "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
         # Compile the scalar kernels independently of all value adapters.

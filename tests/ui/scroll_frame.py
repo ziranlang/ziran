@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-scroll-frame-') as directory:
     subprocess.run(['make', '-s', '-j1', '-f', 'tests/ui/scroll_frame.mk',
                     f'SCROLL_NATIVE={native}', str(native)], cwd=root, env=env, check=True)
     curves = Path(directory) / 'curves'
-    subprocess.run(['cc', '-Isrc', 'tests/ui/glide/curves.c', 'src/ui/glide.c', '-lm', '-o',
+    subprocess.run(['tests/standalone-cc', '-Isrc', 'tests/ui/glide/curves.c', 'src/ui/glide.c', '-lm', '-o',
                     str(curves)], cwd=root, check=True)
     subprocess.run([str(curves), 'tests/ui/glide/curves.txt', 'tests/ui/glide/stretch.txt'], cwd=root, check=True)
     for name, content, error in cases:

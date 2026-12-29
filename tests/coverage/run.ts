@@ -348,7 +348,7 @@ function inventory(suite: string, generated?: Inventory): Inventory {
 
 function nativeProbe(suite: string, source: string, dependencies: string[]) {
   const output = path.join(scratch, `${suite}-${source}.probe`);
-  requireCommand(process.env.CC ?? "cc", [
+  requireCommand(path.join(root, "tests/standalone-cc"), [
     "-std=gnu11",
     "-O2",
     "-Wall",

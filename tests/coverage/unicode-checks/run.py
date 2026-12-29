@@ -24,8 +24,8 @@ with tempfile.TemporaryDirectory() as folder:
     ):
         raise ValueError("Unicode archive checksum mismatch")
     z = zipfile.ZipFile(path)
-    cc = ["cc", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-I", text]
-    subprocess.run(cc + [here / "bidi.c", "-o", tmp / "bidi"], check=True)
+    flags = ["-std=c99", "-O2", "-Wall", "-Wextra", "-Werror", "-I", text]
+    subprocess.run([here.parents[2] / "tests/standalone-cc", *flags, here / "bidi.c", "-o", tmp / "bidi"], check=True)
     status = subprocess.run(
         [
             tmp / "bidi",
@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as folder:
         ]
     ).returncode
     subprocess.run(
-        cc + ["-fPIC", "-shared", here / "probe.c", "-o", tmp / "probe.so"], check=True
+        ["cc", *flags, "-fPIC", "-shared", here / "probe.c", "-o", tmp / "probe.so"], check=True
     )
     lib = c.CDLL(str(tmp / "probe.so"))
 

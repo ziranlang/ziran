@@ -28,4 +28,4 @@ CSS_RELATIONS_SRCS := src/ui/css/stylesheet.c \
 	src/ui/css/motion_spec.c \
 	src/ui/css/motion_values.c
 $(CSS_RELATIONS_TEST): $(CSS_RELATIONS_SRCS) tests/css_relations_test.c src/ui/css/css.h src/ui/css/internal.h
-	$(CC) -std=gnu11 -O1 -g -Wall -Wextra -Werror $(CSS_RELATIONS_FLAGS) -Isrc -o $@ $(filter %.c,$^) -lm
+	tests/standalone-cc -std=gnu11 -O1 -g -Wall -Wextra -Werror $(CSS_RELATIONS_FLAGS) -Isrc -o $@ $(filter %.c,$^) -lm

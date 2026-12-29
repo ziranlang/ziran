@@ -10,7 +10,7 @@ static void offsets(void) {
   static const int widths[] = {2, 3, 4, 1, 1, 2, 2, 4};
   char field[512];
   int bytes[513], units[513];
-  for (int pad = 0; pad < 32; pad++) {
+  for (int pad = 0; pad < 64; pad++) {
     int n = 0, u = 0;
     bytes[0] = units[0] = 0;
     for (int i = -pad; i < 96; i++) {

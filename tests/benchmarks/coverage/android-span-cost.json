@@ -1,0 +1,241 @@
+{
+  "inputs": {
+    "tests/benchmarks/coverage/android_span_cost.py": "52d00461c8ac2a963d8d82fea55bbbe55d88afa1af04217e5882d055696f2e08",
+    "tests/benchmarks/coverage/android-aosp-spans.json": "754a8f70f8a56616999525a93c94aa24ba00ebd46040a6ef7cab1a1dade38a7a",
+    "tests/benchmarks/coverage/android_text_offsets.py": "04e4b4170099caabf1f364873bc5e6f78dd55f41a68006e2c7aff39e42542e08",
+    "build/ziran-compile": "a10fc544864ff67cff203369accb8bcf0be0daaf3c096830db59442be13c4158",
+    "tests/benchmarks/coverage/android_portable_cost.py": "120698c36f1726d12b138a26615f7865988a6023ef615b22bb4a7ca410bafd3f",
+    "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+    "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+    "tests/coverage/android/aosp/spans.py": "3422f97ceaeb15f1f2a437ed64917d4a05b6bd6d2b5801e85bcf9a9c38b2bcd4",
+    "src/compiler/frontends/java/parser.c": "a32e66cec25da765e4154629922b774bce1e58b4119ad568bd238e68a14851fa",
+    "src/compiler/frontends/java/android_styles.h": "12ee05149916f03e268754f6830896f01101b8aad6b38d1a74759e2418d1ea7e",
+    "src/compiler/frontends/java/android_float_geometry.h": "3ad9c90ba1ab5e1454d1adb77c835a85920420f9be69ce3d23a4bab4121afc48",
+    "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c"
+  },
+  "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "node": "v22.24.0",
+  "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "source": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "worker": "696046c97b16dd2d43f0b2aa64f9d3121e1d3e376b999f3c8d557145ee6979cc",
+  "counter": "cc0bd8158f74dce31e1b42253e8ac0465ca28586de5df91d9c85ac40b1c85f46",
+  "metric": "Portable launch to exit with stdout, rotating order, one warmup. Frames counted separately.",
+  "runs": {
+    "CharacterSpans": {
+      "baseline": {
+        "iterations": 0,
+        "caller": "b2913cf3fa3af3f09aa3e71ab4f531dc438ad54de352429db424540e0beebe52",
+        "image": "9c5fee0b003e4de40485d9a250367f867850174204427525733eeb284bbb00bd",
+        "image_bytes": 67640,
+        "output": "9a78d105dee1db41746168f49a810b2aa37b61b3eb0fffe6ce6b17be15f1c1a7",
+        "frames": 123,
+        "calls": {
+          "__c_init": 10,
+          "zx_module_init": 3,
+          "installOperators": 2,
+          "$TextAbsoluteSizeSpan": 2,
+          "<lambda>toString": 22,
+          "<lambda>describeContents": 10,
+          "<lambda>getSpanTypeId": 10,
+          "$TextStyleSpan": 2,
+          "java_f32": 28,
+          "$coordText": 4,
+          "$builderDecimal": 6,
+          "$spanHex": 4
+        },
+        "samples_ns": [
+          51003190,
+          56730841,
+          55165747,
+          50560429,
+          55626339,
+          53770815,
+          57365702,
+          54211816,
+          59957816
+        ],
+        "median_ns": 55165747
+      },
+      "workload": {
+        "iterations": 256,
+        "caller": "0f29079d87a7dde5807f7158996a088e8b19e0a1db2a98c714ca87f2f366b207",
+        "image": "db5c83e096c1e5931addcb4d278e20d3a6378ddb8d6a8d796f8ce8311d2d2252",
+        "image_bytes": 67648,
+        "output": "9d6eb3305ddc613a8bb7a23915362bef8c7c697bd2ea4df771b39371b4962108",
+        "frames": 1403,
+        "calls": {
+          "__c_init": 10,
+          "zx_module_init": 3,
+          "installOperators": 2,
+          "$TextAbsoluteSizeSpan": 258,
+          "<lambda>toString": 22,
+          "<lambda>getSize": 257,
+          "<lambda>describeContents": 10,
+          "<lambda>getSpanTypeId": 10,
+          "$TextStyleSpan": 258,
+          "<lambda>getStyle": 257,
+          "<lambda>getFontWeightAdjustment": 257,
+          "java_f32": 28,
+          "$coordText": 4,
+          "$builderDecimal": 6,
+          "$spanHex": 4
+        },
+        "samples_ns": [
+          64566986,
+          64076186,
+          70358757,
+          65433169,
+          70304418,
+          64684306,
+          73281622,
+          64711557,
+          62183302
+        ],
+        "median_ns": 64711557
+      },
+      "extended": {
+        "iterations": 1024,
+        "caller": "11c562843d7821dac6e53b733c3c14263b90a2028e3d586e630592402c70c89b",
+        "image": "deb32b2511ee986824f3738d75ac09711cc75e6b94a066e8b9de4574d355b838",
+        "image_bytes": 67648,
+        "output": "4806c5504d07891e4fc39f19fbda55ab8b46bc3fdc0d67952c5c91e819d42aca",
+        "frames": 5243,
+        "calls": {
+          "__c_init": 10,
+          "zx_module_init": 3,
+          "installOperators": 2,
+          "$TextAbsoluteSizeSpan": 1026,
+          "<lambda>toString": 22,
+          "<lambda>getSize": 1025,
+          "<lambda>describeContents": 10,
+          "<lambda>getSpanTypeId": 10,
+          "$TextStyleSpan": 1026,
+          "<lambda>getStyle": 1025,
+          "<lambda>getFontWeightAdjustment": 1025,
+          "java_f32": 28,
+          "$coordText": 4,
+          "$builderDecimal": 6,
+          "$spanHex": 4
+        },
+        "samples_ns": [
+          100153375,
+          95571507,
+          102823631,
+          98221052,
+          97697970,
+          122317790,
+          115825417,
+          111945469,
+          98145272
+        ],
+        "median_ns": 100153375
+      }
+    },
+    "ParagraphSpans": {
+      "baseline": {
+        "iterations": 0,
+        "caller": "17d2c10dfef09fad4c17b5893f05b25eb016c437ce607221150eeddfadbfe32f",
+        "image": "dbea2d306c9f913e5c81b9d5f4322d9b1948852a801ec458aada6b9adba99246",
+        "image_bytes": 15924,
+        "output": "d83b57f719aa57099e61af3e51eae3333dc8a5ce43cdb105934aac31adeb072b",
+        "frames": 67,
+        "calls": {
+          "__c_init": 2,
+          "$TextBulletSpan": 4,
+          "<lambda>toString": 13,
+          "$spanHex": 9,
+          "<lambda>getGapWidth": 2,
+          "<lambda>getColor": 2,
+          "<lambda>getLeadingMargin": 2,
+          "<lambda>describeContents": 6,
+          "<lambda>getSpanTypeId": 6,
+          "$TextQuoteSpan": 3,
+          "<lambda>getValue": 2,
+          "<lambda>getBackgroundColor": 3
+        },
+        "samples_ns": [
+          41071401,
+          46342810,
+          44052476,
+          41768952,
+          42620883,
+          43045794,
+          40213768,
+          42778594,
+          40155448
+        ],
+        "median_ns": 42620883
+      },
+      "workload": {
+        "iterations": 256,
+        "caller": "5baa3cc845f58929b5ba260704df77d8e62d72aecc7aef276f192c44b3d4b031",
+        "image": "e03f741da8776ac5d3c30ecba76a6b0e08a8be37a23ed7a18c893744a7129ae3",
+        "image_bytes": 15932,
+        "output": "3281633f16fb491057cc936a04e6bca3e06c2f91fa135132e13fff790c800d74",
+        "frames": 2371,
+        "calls": {
+          "__c_init": 2,
+          "$TextBulletSpan": 260,
+          "<lambda>toString": 13,
+          "$spanHex": 9,
+          "<lambda>getGapWidth": 2,
+          "<lambda>getColor": 258,
+          "<lambda>getLeadingMargin": 514,
+          "<lambda>describeContents": 6,
+          "<lambda>getSpanTypeId": 6,
+          "$TextQuoteSpan": 259,
+          "<lambda>getValue": 2,
+          "<lambda>getBackgroundColor": 3,
+          "java_mul32": 1024
+        },
+        "samples_ns": [
+          101963349,
+          82677712,
+          87226991,
+          92677101,
+          61076450,
+          80799108,
+          60870600,
+          82767072,
+          83176433
+        ],
+        "median_ns": 82767072
+      },
+      "extended": {
+        "iterations": 1024,
+        "caller": "6338e1dabcc6b00ac4655f37d6c417141efae848378622b7655fc79d8bb793c3",
+        "image": "f7e5801998c3e2d177d8c32378c0ec6e0c82332748abd1c028ce8f39c9f38b53",
+        "image_bytes": 15932,
+        "output": "3f3569249ed80b35123872c015be4f3726b43c2ea43688966cf12f1b53efc8af",
+        "frames": 9283,
+        "calls": {
+          "__c_init": 2,
+          "$TextBulletSpan": 1028,
+          "<lambda>toString": 13,
+          "$spanHex": 9,
+          "<lambda>getGapWidth": 2,
+          "<lambda>getColor": 1026,
+          "<lambda>getLeadingMargin": 2050,
+          "<lambda>describeContents": 6,
+          "<lambda>getSpanTypeId": 6,
+          "$TextQuoteSpan": 1027,
+          "<lambda>getValue": 2,
+          "<lambda>getBackgroundColor": 3,
+          "java_mul32": 4096
+        },
+        "samples_ns": [
+          114290743,
+          135856465,
+          122973880,
+          122131359,
+          121777298,
+          112361739,
+          116722458,
+          112320190,
+          130040724
+        ],
+        "median_ns": 121777298
+      }
+    }
+  }
+}

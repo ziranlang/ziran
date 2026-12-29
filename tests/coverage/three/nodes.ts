@@ -1080,6 +1080,26 @@ export function nodes() {
     skin.boundingSphere?.center.toArray(),
     skin.boundingSphere?.radius
   ];
+  const twin = new THREE.SkinnedMesh();
+  const twinBind = twin.bindMatrix;
+  const copiedSkin = twin.copy(skin, false);
+  result["SkinnedMesh.prototype.copy"] = [
+    copiedSkin === twin,
+    twin.skeleton === rig,
+    twin.geometry === skin.geometry,
+    twin.material === skin.material,
+    twin.bindMode,
+    twin.bindMatrix === twinBind,
+    twin.bindMatrix !== skin.bindMatrix,
+    twin.bindMatrix.elements[12],
+    twin.bindMatrixInverse !== skin.bindMatrixInverse,
+    twin.bindMatrixInverse.elements[12],
+    twin.boundingBox !== skin.boundingBox,
+    twin.boundingBox?.max.toArray(),
+    twin.boundingSphere !== skin.boundingSphere,
+    twin.boundingSphere?.radius,
+    twin.getVertexPosition(0, vertex).toArray()
+  ];
   const packed = rig.computeBoneTexture();
   const tex: any = rig.boneTexture;
   result["Skeleton.prototype.computeBoneTexture"] = [

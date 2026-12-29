@@ -872,6 +872,43 @@ export function spatial() {
     union.intersectsSphere(new THREE.Sphere(V(2.5, 0, 0), 0.25), views)
   ];
   const cast = new THREE.Raycaster(V(0, 2, 5), V(0, 0, -1), 1, 20);
+  const queries = new THREE.Raycaster();
+  queries.params.Points.threshold = 0.125;
+  result["Raycaster.instance.params"] = [queries.params, cast.params.Points.threshold];
+  const control: any = new THREE.WebXRController().getTargetRaySpace();
+  control.position.set(2, 3, 4);
+  control.scale.set(2, 3, 4);
+  control.updateMatrix();
+  control.updateMatrixWorld();
+  result["Raycaster.prototype.setFromXRController"] = [
+    queries.setFromXRController(control) === queries,
+    queries.ray.origin.toArray(),
+    queries.ray.direction.toArray().map((v) => v + 0)
+  ];
+  const branch = new THREE.Group(),
+    farNode: any = new THREE.Object3D(),
+    nearNode: any = new THREE.Object3D();
+  farNode.raycast = (query: any, hits: any[]) => {
+    hits.push({ distance: 8, object: farNode });
+  };
+  nearNode.raycast = (query: any, hits: any[]) => {
+    hits.push({ distance: 2, object: nearNode });
+  };
+  branch.add(farNode, nearNode);
+  branch.layers.set(3);
+  const found: any[] = [{ distance: 5 }];
+  result["Raycaster.prototype.intersectObject"] = [
+    queries.intersectObject(branch, false).length,
+    queries.intersectObject(branch, true, found) === found,
+    found.map((h) => h.distance)
+  ];
+  nearNode.layers.set(4);
+  const single = queries.intersectObjects([nearNode, farNode]);
+  queries.layers.enable(4);
+  result["Raycaster.prototype.intersectObjects"] = [
+    single.map((h) => h.distance),
+    queries.intersectObjects([farNode, nearNode]).map((h) => h.distance)
+  ];
   result["Raycaster.instance.near"] = cast.near;
   result["Raycaster.instance.far"] = cast.far;
   result["Raycaster.instance.layers"] = cast.layers.mask;

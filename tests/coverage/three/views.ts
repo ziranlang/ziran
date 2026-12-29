@@ -300,7 +300,70 @@ export function views() {
   result["CubeCamera.instance.renderTarget"] = cube.renderTarget.width;
   result["CubeCamera.instance.activeMipmapLevel"] = cube.activeMipmapLevel;
 
+  const baseCam = new THREE.Camera();
+  baseCam.position.set(1, 2, 3);
+  baseCam.updateMatrixWorld();
+  baseCam.add(new THREE.Group());
+  const independent = baseCam.clone();
+  const dst = new THREE.Camera();
+  result["Camera.prototype.copy"] = [
+    dst.copy(baseCam, false) === dst,
+    dst.children.length,
+    dst.matrixWorldInverse.toArray(),
+    dst.projectionMatrix !== baseCam.projectionMatrix
+  ];
+  baseCam.position.x = 8;
+  baseCam.matrixWorldInverse.identity();
+  result["Camera.prototype.clone"] = [
+    independent.position.toArray(),
+    independent.matrixWorldInverse.toArray(),
+    independent.children.length,
+    independent.children[0] !== baseCam.children[0]
+  ];
+  const lens = new THREE.PerspectiveCamera(47, 1.25, 0.5, 40);
+  lens.setViewOffset(400, 200, 20, 30, 100, 80);
+  lens.filmOffset = 4;
+  const lensCopy = new THREE.PerspectiveCamera();
+  lensCopy.copy(lens);
+  lens.clearViewOffset();
+  result["PerspectiveCamera.prototype.copy"] = [
+    lensCopy.fov,
+    lensCopy.aspect,
+    lensCopy.filmOffset,
+    lensCopy.near,
+    lensCopy.far,
+    lensCopy.view !== lens.view,
+    lensCopy.view?.enabled
+  ];
+  const orthoSource = new THREE.OrthographicCamera(-4, 2, 7, -3, 1, 99);
+  orthoSource.zoom = 2;
+  orthoSource.setViewOffset(50, 70, 2, 4, 30, 20);
+  const orthoCopy = new THREE.OrthographicCamera();
+  orthoCopy.copy(orthoSource);
+  orthoSource.clearViewOffset();
+  result["OrthographicCamera.prototype.copy"] = [
+    orthoCopy.left,
+    orthoCopy.right,
+    orthoCopy.top,
+    orthoCopy.bottom,
+    orthoCopy.zoom,
+    orthoCopy.view !== orthoSource.view,
+    orthoCopy.view?.enabled
+  ];
   const state: any = controls;
+  result["Controls.prototype.update"] = [
+    state.update(0.125) === undefined,
+    state.state
+  ];
+  result["Controls.prototype.disconnect"] = [
+    state.disconnect() === undefined,
+    state.domElement === surface
+  ];
+  result["Controls.prototype.dispose"] = [
+    state.dispose() === undefined,
+    state.object === camera,
+    state.enabled
+  ];
   result["Controls.prototype.connect"] = controls.domElement === surface;
   result["Controls.instance.domElement"] = controls.domElement.width;
   result["Controls.instance.object"] = controls.object === camera;

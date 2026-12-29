@@ -522,6 +522,116 @@ export function sceneItems() {
   function coordinates(values: number[]) {
     return values.map((x) => Math.round(1e8 * x) + 0);
   }
+  const timed = new THREE.Timer();
+  const events: string[] = [];
+  let handler: any = null;
+  const page: any = {
+    hidden: false,
+    addEventListener: (name: string, fn: any) => {
+      events.push(name);
+      handler = fn;
+    },
+    removeEventListener: (name: string, fn: any) => {
+      events.push(fn === handler ? name : "wrong");
+      handler = null;
+    }
+  };
+  timed.setTimescale(0).update(1000).setTimescale(1).update(1100);
+  timed.connect(page);
+  page.hidden = true;
+  timed.update(2200);
+  result["Timer.prototype.connect"] = [
+    events.slice(),
+    timed.getDelta(),
+    timed.getElapsed()
+  ];
+  page.hidden = false;
+  handler();
+  timed.disconnect();
+  timed.setTimescale(0).update(2300).setTimescale(1).update(2400);
+  result["Timer.prototype.disconnect"] = [
+    handler === null,
+    events.slice(),
+    timed.getDelta()
+  ];
+  timed.connect(page);
+  timed.dispose();
+  result["Timer.prototype.dispose"] = [handler === null, events];
+  const oriented: any = new THREE.Object3D(),
+    q = oriented.quaternion;
+  const localAxis = new THREE.Vector3(0, 1, 0),
+    worldAxis = new THREE.Vector3(1, 0, 0);
+  const identityQ = q.toArray();
+  oriented.rotation.x = 0.7;
+  const fromX = coordinates(q.toArray());
+  q.identity();
+  result[objectField + "quaternion"] = [
+    identityQ,
+    fromX,
+    oriented.rotation.x + 0,
+    1 / oriented.rotation.x < 0,
+    q === oriented.quaternion
+  ];
+  oriented.setRotationFromAxisAngle(localAxis, 0.8);
+  result[objectMethod + "setRotationFromAxisAngle"] = coordinates(q.toArray());
+  oriented.setRotationFromEuler(new THREE.Euler(0.1, -0.2, 0.5, "ZYX"));
+  result[objectMethod + "setRotationFromEuler"] = coordinates(q.toArray());
+  const sourceQ = q.clone();
+  oriented.setRotationFromQuaternion(sourceQ);
+  sourceQ.identity();
+  result[objectMethod + "setRotationFromQuaternion"] = [
+    coordinates(q.toArray()),
+    coordinates([oriented.rotation.x, oriented.rotation.y, oriented.rotation.z])
+  ];
+  result[objectMethod + "rotateOnAxis"] = [
+    oriented.rotateOnAxis(localAxis, 0.75) === oriented,
+    coordinates(q.toArray())
+  ];
+  result[objectMethod + "rotateOnWorldAxis"] = [
+    oriented.rotateOnWorldAxis(worldAxis, -0.25) === oriented,
+    coordinates(q.toArray())
+  ];
+  result[objectMethod + "applyQuaternion"] = [
+    oriented.applyQuaternion(sourceQ.setFromAxisAngle(localAxis, 0.25)) === oriented,
+    coordinates(q.toArray())
+  ];
+  const mount = new THREE.Group();
+  mount.rotation.set(0.2, 0.3, -0.4, "YXZ");
+  mount.add(oriented);
+  result[objectMethod + "getWorldQuaternion"] = [
+    oriented.getWorldQuaternion(sourceQ) === sourceQ,
+    coordinates(sourceQ.toArray())
+  ];
+  const hooks: any = oriented;
+  for (const name of [
+    "onBeforeRender",
+    "onAfterRender",
+    "onBeforeShadow",
+    "onAfterShadow"
+  ]) {
+    const untouched = hooks[name]() === undefined;
+    const log: number[] = [];
+    hooks[name] = (n: number) => {
+      log.push(n);
+    };
+    hooks[name](4);
+    result[objectMethod + name] = [untouched, log];
+  }
+  for (const name of ["customDepthMaterial", "customDistanceMaterial"]) {
+    const absent = hooks[name] === undefined;
+    const material = new THREE.MeshDepthMaterial();
+    hooks[name] = material;
+    result[objectField + name] = [
+      absent,
+      hooks[name] === material,
+      new THREE.Object3D().customDepthMaterial === undefined
+    ];
+  }
+  const emptyHits: any[] = [];
+  result[objectMethod + "raycast"] = [
+    oriented.raycast(new THREE.Raycaster(), emptyHits) === undefined,
+    emptyHits.length
+  ];
   const prior = new THREE.Object3D();
   const oldUp = THREE.Object3D.DEFAULT_UP;
   const automatic = THREE.Object3D.DEFAULT_MATRIX_AUTO_UPDATE;

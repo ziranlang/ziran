@@ -249,7 +249,8 @@ def reference_tag_anchor(name, href, version):
 
 CORE_EXAMPLES = {
     **dict.fromkeys(site_assembly.MODES, '/core/asm'),
-    'sqlite': 'https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/sqlite_sqlite',
+    **{name: f'https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/{module}_{module}'
+       for name, module in [('sqlite', 'sqlite'), ('postgresql', 'libpq'), ('mysql', 'mysql'), ('duckdb', 'duckdb')]},
     'txt': '/core/text',
     'tcpip': '/core/tcpip', 'ip': '/core/ip',
     'json': '/core/json',

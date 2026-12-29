@@ -62,9 +62,10 @@ filenames and byte lengths.
 
 The [examples](../go-stdlib/programs) run directly with Go. The quick check
 builds and runs saved ZX images. The full suite also compares portable and
-native stdout. `calls.go` parses direct calls and omits the `fmt.Println`
+native stdout. Stream examples use the same input fixtures on each runner.
+Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 437 checks cover 418
+must pass for a function to earn credit. The current 460 checks cover 440
 distinct functions. The grammar score stays independent.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example
@@ -75,5 +76,7 @@ which already failed at the import of `errors` in the baseline.
 
 These examples sample behavior. In particular the path checks use Unix
 separators, the text checks use valid UTF-8, and the formatting tests use
-scalar values and basic verbs. They do not establish arbitrary byte-string
+scalar values and basic verbs. JSON cases cover scalar values, maps, slices,
+streaming and boolean option queries. Struct tags and the wider JSON v2 API
+are outside these examples. They do not establish arbitrary byte-string
 round trips, all Unicode case mappings, all format flags or complete packages.

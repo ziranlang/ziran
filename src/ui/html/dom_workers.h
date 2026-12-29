@@ -134,6 +134,19 @@ static void report_worker_error(WorkerRealm *w, ZxValue message) {
   }
 }
 
+// Both worker directions serialize in the sender's realm. Each ArrayBuffer
+// is detached only after the entire message was copied successfully.
+static ZxValue worker_serialize(ZxRuntime *r, const ZxValue *args, size_t count) {
+  ZxValue transfer = count > 1 ? args[1] : zx_void();
+  if (transfer.type == ZX_OBJECT) {
+    transfer = field(r, transfer, "transfer");
+  }
+  validate_transfers(r, transfer);
+  ZxValue message = clone_value(r, args[0]);
+  detach_transfers(transfer);
+  return message;
+}
+
 static ZxValue worker_send(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
@@ -145,7 +158,7 @@ static ZxValue worker_send(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   /* Validate in the sending realm, where DataCloneError must be thrown. */
-  ZxValue data = clone_value(r, args[0]);
+  ZxValue data = worker_serialize(r, args, count);
   ZxRuntime *owner = w->owner;
   ZxValue e = new_event(owner, "MessageEvent", "message");
   set_part(owner, e, "data", worker_copy(owner, data));
@@ -162,7 +175,7 @@ static ZxValue worker_post(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (w->closed) {
     return zx_void();
   }
-  ZxValue message = clone_value(r, args[0]);
+  ZxValue message = worker_serialize(r, args, count);
   if (!w->started) {
     push(r, w->endpoints, message);
   } else {

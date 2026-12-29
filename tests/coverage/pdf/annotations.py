@@ -96,6 +96,7 @@ def compare_appearances(document, read, check):
 def compare_annotations(document, read, check):
     compare_appearances(document, read, check)
     compare_geometry(document, read, check)
+    compare_line_details(document, read, check)
     for kind in TYPES:
         prefix = 'Annot' + ('TrapNetwork' if kind == 'TrapNet' else kind) + '/'
 
@@ -188,6 +189,62 @@ def shape(document, kind, fields, extra=(), refs='8 0 R'):
     return document('', attributes=f'/Annots [{refs}]', extra=[note.encode(), *extra])
 
 
+ENDING_NAMES = ['None', 'Square', 'Circle', 'Diamond', 'OpenArrow', 'ClosedArrow',
+                'Butt', 'ROpenArrow', 'RClosedArrow', 'Slash']
+LINE_VALUES = {'LL': ('-7.5', 0, -7.5), 'LLE': ('2.5', 0, 2.5), 'LLO': ('1', 0, 1),
+               'Cap': ('true', 0, 1), 'CP': ('/Top', 'Inline', 'Top'), 'CO': ('[-3 4.5]', [0, 0], [-3, 4.5])}
+
+
+def ending_cases(document):
+    for kind in ('Line', 'PolyLine', 'Polygon', 'FreeText'):
+        single = kind == 'FreeText'
+        base = '/CL [10 10 20 30]' if single else TYPES[kind]
+        for i, name in enumerate(ENDING_NAMES):
+            ends = [name] if single else [name, ENDING_NAMES[9-i]]
+            value = '/'+name if single else '[/' + name + ' /' + ends[1] + ']'
+            ref = '9 0 R' if i % 2 else value
+            yield kind, shape(document, kind, base+' /LE '+ref, [value.encode()] if i % 2 else []), ends
+
+
+def line_case(document, fields='', extra=()):
+    return shape(document, 'Line', TYPES['Line']+' /Contents (Length) '+fields, extra)
+
+
+def compare_line_details(document, read, check):
+    def note(data):
+        return read(data, annotations=True)[0]
+
+    pairs = {}
+    for kind, data, expected in ending_cases(document):
+        result = note(data)
+        pairs.setdefault(kind, []).append(((result['complete'], result['LE']), (1, expected)))
+    for kind, cases in pairs.items():
+        actual, expected = zip(*cases)
+        check(f'Annot{kind}/LE', actual, expected)
+    for i in range(2):
+        observed = []
+        for name in ('Circle', 'Slash'):
+            pair = ['/None', '/None']
+            pair[i] = '9 0 R'
+            observed.append(note(line_case(document, '/LE ['+' '.join(pair)+']', [('/'+name).encode()]))['LE'])
+        check(f'ArrayOf_2LineEndingsNames/{i}', observed,
+              [['None', n] if i else [n, 'None'] for n in ('Circle', 'Slash')])
+    for key, (value, default, expected) in LINE_VALUES.items():
+        base = '/LL 5' if key in ('LLE', 'LLO') else '/Cap true' if key in ('CO', 'CP') else ''
+        direct = note(line_case(document, f'{base} /{key} {value}'))
+        indirect = note(line_case(document, f'{base} /{key} 9 0 R', [value.encode()]))
+        check('AnnotLine/'+key, [note(line_case(document, base))[key], direct[key], indirect[key],
+                                 direct['complete'], indirect['complete']], [default, expected, expected, 1, 1])
+    for bad in ('/LE [/Circle]', '/LE [/Butt /Bogus]', '/LE [/None /None /None]', '/LE /Circle',
+                '/LL (2)', '/LLE -1', '/LLO -1', '/Cap 1', '/CP /Left', '/CO [1 2 3]', '/CO [2 /X]', '/CO 9 1 R'):
+        item = note(line_case(document, bad))
+        assert not item['complete'] and item['L'] == [10, 10, 30, 30] and item['CO'] == [0, 0]
+    assert note(shape(document, 'Square', '/LE /Unknown /Cap 1'))['complete']
+    for ending in ('Circle', 'ClosedArrow'):
+        item, pixel = read(fixture(document, 'Line', LE=f'[/{ending} /None]', Cap='true'), annotations=True)
+        assert item['LE'][0] == ending and pixel(20, 20) == 'ff0000'
+
+
 def geometry_cases(document):
     for kinds, key, first, second in GEOMETRY:
         for kind in kinds:
@@ -248,6 +305,26 @@ def independent_geometry():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        def inspect(data):
+            output = subprocess.check_output([probe, '0', '120'], input=data, timeout=10)
+            note = json.loads(output.split(b'\n', 2)[1])
+            assert note['complete']
+            return note, PdfReader(BytesIO(data)).pages[0]['/Annots'][0].get_object()
+
+        for kind, data, expected in ending_cases(document):
+            note, obj = inspect(data)
+            raw = [obj['/LE']] if kind == 'FreeText' else obj['/LE']
+            assert note['LE'] == expected == [name[1:] for name in raw]
+            if kind != 'FreeText':
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                    page = pdf[0]
+                    assert page.first_annot.line_ends == tuple(ENDING_NAMES.index(n) for n in expected)
+        fields = ' '.join(f'/{key} {value}' for key, (value, _, _) in LINE_VALUES.items())
+        note, obj = inspect(line_case(document, fields))
+        for key in LINE_VALUES:
+            raw = obj['/'+key]
+            assert note[key] == (raw[1:] if key == 'CP' else raw.value if key == 'Cap' else raw)
+        print('40 ending fixtures and line caption/leader values matched pypdf. MuPDF confirmed 30 paired endings.')
         total = 0
         for kind, key, cases in geometry_cases(document):
             for data, expected in cases:

@@ -144,6 +144,20 @@ static void metadata(const PdfPage *page) {
          a->rect[1], a->rect[2], a->rect[3], a->flags, a->border, a->opacity);
   printf(",\"IC\":\"%s\",\"L\":", a->interior_color);
   coordinates(&a->line);
+#ifndef BEFORE_LINE_DETAILS
+  printf(",\"LE\":[");
+  if (a->start_ending) {
+    quoted(a->start_ending);
+  }
+  if (a->end_ending) {
+    putchar(',');
+    quoted(a->end_ending);
+  }
+  printf("],\"LL\":%g,\"LLE\":%g,\"LLO\":%g,\"Cap\":%d,\"CP\":", a->leader_length,
+         a->leader_extension, a->leader_offset, a->show_caption);
+  quoted(a->caption_position);
+  printf(",\"CO\":[%g,%g]", a->caption_offset[0], a->caption_offset[1]);
+#endif
   printf(",\"QuadPoints\":");
   coordinates(&a->quad_points);
   printf(",\"Vertices\":");

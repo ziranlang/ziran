@@ -54,11 +54,13 @@ def main():
         notes.extend([b'<< /Type /Annot /Subtype /Widget /Rect [0 10 25 20] /Parent 22 0 R >>',
                       b'<< /T (city) /FT /Ch /Ff 2097152 /V [(A) (C)] /DV (B) /Kids [21 0 R] '
                       b'/Opt [[(A) (Asuncion)] (B) [(C) (Cordoba)]] /I [0 2] /TI 1 /TU (City) /TM (place) >>'])
+        notes.append(b'<< /Type /Annot /Subtype /Line /Rect [0 0 50 50] /L [5 6 30 31] /LE [/Circle /ClosedArrow] '
+                     b'/LL -5 /LLE 2 /LLO 1.5 /Cap true /Contents (Width) /CP /Top /CO [-2 3] >>')
         catalog = ('/AcroForm << /Fields [22 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -133,7 +135,13 @@ def main():
                             fillOpacity=0.75, blendMode='Multiply', popup=2, popupParent=-1, open=True,
                             richContents='<body>Draft</body>', inReplyTo=-1, replyType='', icon='Key',
                             state='', stateModel='', intent='', quadPoints=[], line=[], vertices=[],
-                            callout=[], insets=[], inkList=[], interiorColor=''), output
+                            callout=[], insets=[], inkList=[], interiorColor='', startEnding='', endEnding='',
+                            leaderLength=0, leaderExtension=0, leaderOffset=0, showCaption=False,
+                            captionPosition='', captionOffset=[]), output
+        line = first['annotations'][7]
+        assert (line['startEnding'], line['endEnding']) == ('Circle', 'ClosedArrow')
+        assert (line['leaderLength'], line['leaderExtension'], line['leaderOffset']) == (-5, 2, 1.5)
+        assert line['showCaption'] and line['captionPosition'] == 'Top' and line['captionOffset'] == [-2, 3]
         assert square['insets'] == [1, 2, 3, 1] and square['interiorColor'] == '#00ff00'
         assert first['annotations'][3]['quadPoints'] == [1, 1, 19, 1, 19, 9, 1, 9]
         assert first['annotations'][5]['inkList'] == [[2, 3, 4, 5], [6, 7, 8, 9, 10, 11]]

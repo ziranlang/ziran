@@ -89,9 +89,12 @@ pre-widget reader. At 512 and 1,024 widgets, times went from 0.312781 to
 annotation and raster checks and cannot supply equivalent widget records.
 
 Run `python3 tests/coverage/pdf/annotations.py` with pypdf and PyMuPDF for
-an independent comparison of the optimized C99 probe against 54 fixtures.
+an independent comparison of the optimized C99 probe against 54 geometry fixtures.
 pypdf checks the stored values, including Link quadrilaterals. MuPDF checks
 non-link vertices, pen strokes, rectangle differences and fill channels.
+A further 40 fixtures cover all ten ending styles. MuPDF confirms paired
+endings for Line, PolyLine and Polygon. pypdf checks those pairs, the single
+FreeText callout ending and a separate line with leader and caption fields.
 The page suite also checks stale references, malformed arrays and the shared
 coordinate limit. These checks measure metadata extraction only.
 

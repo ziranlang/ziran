@@ -1515,7 +1515,8 @@ static void inherit_fields(Style *style, const Style *from, unsigned flags) {
 /* Properties a browser inherits. Only these respond to `unset` by taking the
  * parent value; everything else resets to its initial value. */
 int css_property_inherits(const char *p) {
-  return !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
+  return !strcasecmp(p, "font-width") || !strcasecmp(p, "text-size-adjust") ||
+         !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
          !strcasecmp(p, "font-size-adjust") || !strcasecmp(p, "font-family") ||
          !strcasecmp(p, "font-weight") || !strcasecmp(p, "font-style") ||
          !strcasecmp(p, "line-height") || !strcasecmp(p, "letter-spacing") ||
@@ -2873,6 +2874,12 @@ static Property property_parser(const char *p) {
     if (!strcasecmp(p, "pause-after") || !strcasecmp(p, "pause-before")) {
       return (Property){PROP_GENERAL, "<pause>"};
     }
+    if (!strcasecmp(p, "page-break-before") || !strcasecmp(p, "page-break-after")) {
+      return (Property){PROP_GENERAL, "auto|always|avoid|left|right"};
+    }
+    if (!strcasecmp(p, "page-break-inside")) {
+      return (Property){PROP_GENERAL, "auto|avoid"};
+    }
     if (!strcasecmp(p, "perspective")) {
       return (Property){PROP_GENERAL, "<perspective>"};
     }
@@ -3374,6 +3381,11 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL,
                         "<horizontal>|<vertical>;<horizontal> <vertical> "
                         "<length>?;top|bottom|center left|right|center <length>?"};
+    }
+    if (!strcasecmp(p, "touch-action")) {
+      return (Property){PROP_GENERAL,
+                        "auto|none|manipulation;& pan-x|pan-left|pan-right "
+                        "pan-y|pan-up|pan-down pinch-zoom"};
     }
     if (!strcasecmp(p, "transform-style")) {
       return (Property){PROP_GENERAL, "flat|preserve-3d"};

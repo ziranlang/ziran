@@ -514,7 +514,7 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,833 files. Six
+ECMAScript and DOM entries**. The adapter can select 53,999 files. Six
 positive synchronous raw files run as written, without a prelude or wrapper. They must
 exit successfully without output and count zero assertions. Three runtime
 negatives run the exact first-line comment source as a separate script using
@@ -526,8 +526,9 @@ module dependencies keep their module context.
 Seven blocking
 `Atomics.wait` files use isolated processes and the pinned Node reference.
 Three asynchronous `Atomics.waitAsync` files use the upstream Atomics helper,
-real timers and a monotonic clock. The adapter selects only direct timer and
-clock calls. Worker tests stay outside this single-agent host.
+real timers and a monotonic clock. The single-agent host handles direct timer and
+clock calls. Tests that start agents use a separate host and require real
+concurrent execution.
 
 For 33 negative module resolution tests, the reference parses the entry,
 loads its dependencies in source order and links without evaluating the graph.
@@ -540,9 +541,9 @@ link error or a different exception fails the check.
 Fifteen synchronous scripts request garbage collection. The reference runs
 with V8's collector enabled. The same C99 binding invokes the ZX collector
 on ZX, WebAssembly and native targets. Each script must reach a collection,
-even when it contains no assertions. The 460 exclusions include helper
-modules, specialized hosts and a deferred module import.
-Each remains searchable and untested.
+even when it contains no assertions. The 294 excluded files are helper modules.
+Their importers can exercise them, but each helper remains searchable and
+untested as a standalone file.
 
 For runtime JSON, text and byte imports the adapter selects engine262 from the
 source features before execution. It keeps resource bytes separate from executable

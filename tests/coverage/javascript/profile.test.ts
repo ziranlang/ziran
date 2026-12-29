@@ -200,18 +200,30 @@ test("pinned helpers count successful checks and require async completion", () =
   const directory = mkdtempSync(path.join(tmpdir(), "javascript-profile-"));
   try {
     const sample = path.join(directory, "sample.json");
-    execFileSync("python3", [
-      "-B",
-      path.join(import.meta.dirname, "refresh.py"),
-      "--sample",
-      sample,
-      "--limit",
-      "1"
-    ]);
+    // The sampler transports only helpers requested by the selected files.
+    const ids = [
+      "test/built-ins/Map/map.js",
+      "test/built-ins/Atomics/wait/good-views.js",
+      "test/staging/sm/Set/union.js",
+      "test/staging/sm/TypedArray/at.js",
+      "test/staging/sm/expressions/destructuring-array-default-call.js",
+      "test/staging/sm/strict/10.6.js"
+    ];
+    execFileSync(
+      "python3",
+      [
+        "-B",
+        path.join(import.meta.dirname, "refresh.py"),
+        "--sample",
+        sample,
+        "--only"
+      ],
+      { input: JSON.stringify(ids) }
+    );
     const { harness, eligible, excluded, cases } = JSON.parse(
       readFileSync(sample, "utf8")
     );
-    assert.equal(cases.length, 1);
+    assert.deepEqual(cases.map((c: { id: string }) => c.id).sort(), ids.sort());
     assert.equal(eligible, 53999);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),

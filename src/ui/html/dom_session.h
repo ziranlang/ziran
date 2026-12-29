@@ -74,7 +74,9 @@ static ZxValue session_navigate(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     load.not_restored = step.heap->items[STEP_REASONS];
   }
   char *address = zx_to_utf8(r, url);
-  Node *doc = network_document(r, owner, address, 1, &load);
+  Node *doc = !strcasecmp(address, "about:blank")
+                  ? blank_document(r, owner)
+                  : network_document(r, owner, address, 1, &load);
   free(address);
   ZxValue live[] = {doc->self, old->self,          proxy,     opener,
                     step,      load.server_timing, zx_void(), zx_void()};

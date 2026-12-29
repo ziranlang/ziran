@@ -54,6 +54,8 @@ enum {
   HOST_ACTIVATION_KEY,
   HOST_PLUGINS_KEY,
   HOST_MIME_TYPES_KEY,
+  HOST_PLUGIN_KEY,
+  HOST_MIME_TYPE_KEY,
   HOST_EXCEPTION_KEY,
   HOST_EXCEPTION_CTOR,
   HOST_ICE_KEY,
@@ -99,6 +101,8 @@ enum {
   HOST_SCRIPT_TABLES,
   HOST_NETWORK,
   HOST_NETWORK_DUE,
+  HOST_INPUT,
+  HOST_LANGUAGES,
   HOST_HIDDEN
 };
 
@@ -142,6 +146,7 @@ static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
 
 static int viewport_changed(ZxRuntime *, int);
 static double network_changed(ZxRuntime *, double, int);
+static double input_changed(ZxRuntime *, double, int);
 
 double html_dom_timers(ZxRuntime *r, int run) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
@@ -151,9 +156,13 @@ double html_dom_timers(ZxRuntime *r, int run) {
   if (state[HOST_VIEWPORTS].type == ZX_ARRAY && viewport_changed(r, run)) {
     return 0;
   }
+  double now = monotonic_ms(), wake = input_changed(r, now, run);
+  if (!wake) {
+    return 0;
+  }
   ZxValue queue = state[1];
   if (!queue.heap->length) {
-    return -1;
+    return isfinite(wake) ? wake : -1;
   }
   size_t index = 0;
   double first_due = queue.heap->items[0].heap->items[TASK_DUE].number;
@@ -164,9 +173,8 @@ double html_dom_timers(ZxRuntime *r, int run) {
       first_due = due;
     }
   }
-  double now = monotonic_ms(), wake = INFINITY;
   if (state[HOST_NETWORK].type == ZX_NUMBER) {
-    wake = network_changed(r, now, run);
+    wake = fmin(wake, network_changed(r, now, run));
     if (!wake) {
       return 0;
     }

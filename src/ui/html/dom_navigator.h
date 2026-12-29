@@ -10,14 +10,14 @@ static ZxValue activation_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                    : doc->transient_activation);
 }
 
-/* The standalone host has no inline PDF viewer. The lists are empty but
- * retain the Web IDL conversions, own identity and iteration semantics. */
+/* The lists of what shows PDF files, and each Plugin with its types. They are empty on
+ * a host without a viewer. The state of each has its items and their names. */
 static ZxValue viewer_length(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)fn;
   (void)count;
-  ZxValue list = webidl_state(r, args[1].heap->items[0], (int)args[0].number);
-  return zx_number(list.heap->length);
+  ZxValue state = webidl_state(r, args[1].heap->items[0], (int)args[0].number);
+  return zx_number(field(r, state, "items").heap->length);
 }
 
 static ZxValue viewer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -27,24 +27,48 @@ static ZxValue viewer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue *call = args[1].heap->items;
   int key = (int)args[0].heap->items[0].number;
   int op = (int)args[0].heap->items[1].number;
-  webidl_state(r, call[0], key);
+  ZxValue state = webidl_state(r, call[0], key);
   if (op == 2) {
     return zx_void();
   }
   if (args[1].heap->length < 2) {
     dom_exception(r, "TypeError", "Expected an index or name");
   }
+  ZxValue items = field(r, state, "items"), names = field(r, state, "names");
   if (op == 0) {
-    webidl_number(r, call[1]);
-  } else {
-    zx_text(r, call[1]);
+    uint32_t index = webidl_uint32(r, call[1]);
+    return index < items.heap->length ? items.heap->items[index] : zx_null();
+  }
+  ZxValue name = zx_text(r, call[1]);
+  for (size_t i = 0; i < items.heap->length; i++) {
+    if (zx_same_value(names.heap->items[i], name)) {
+      return items.heap->items[i];
+    }
   }
   return zx_null();
 }
 
-static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, int key) {
-  const char *name = key == HOST_PLUGINS_KEY ? "PluginArray" : "MimeTypeArray";
+static ZxValue viewer_part(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *part = args[0].heap->items;
+  return zx_get(r, webidl_state(r, args[1].heap->items[0], (int)part[0].number),
+                part[1]);
+}
+
+static void viewer_interface(ZxRuntime *r, ZxValue scope, const char *name, int key,
+                             const char *parts) {
   ZxValue proto = webidl_interface(r, scope, name);
+  char part[32];
+  int length = 0;
+  for (; sscanf(parts, "%31s%n", part, &length) == 1; parts += length) {
+    ZxValue info[] = {zx_number(key), zx_utf8(r, part)};
+    webidl_accessor(r, proto, part, viewer_part, zx_array(r, info, 2));
+  }
+  if (key == HOST_MIME_TYPE_KEY) {
+    return;
+  }
   webidl_getter(r, proto, "length", viewer_length, key);
   const char *methods[] = {"item", "namedItem", "refresh"};
   for (int i = 0; i < (key == HOST_PLUGINS_KEY ? 3 : 2); i++) {
@@ -55,8 +79,78 @@ static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, int key) {
   }
   ZxValue items = zx_array(r, NULL, 0), iterator = well_known(r, "iterator");
   define_with(r, proto, iterator, property_of(r, zx_get(r, items, iterator), 1, 0));
-  return webidl_instance(r, key, name, items, proto);
 }
+
+/* An object with ITEMS below their places and, not enumerable, below their NAMES. */
+static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, const char *name, int key,
+                           ZxValue state) {
+  ZxValue items = field(r, state, "items"), names = field(r, state, "names");
+  ZxValue list = webidl_instance(r, key, name, state, class_prototype(r, scope, name));
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < items.heap->length; i++) {
+    ZxValue place = zx_text(r, zx_number((double)i));
+    define_with(r, list, place, property_of(r, items.heap->items[i], 0, 1));
+    define_with(r, list, names.heap->items[i],
+                property_of(r, items.heap->items[i], 0, 0));
+  }
+  r->roots = roots.parent;
+  return list;
+}
+
+static ZxValue viewer_state(ZxRuntime *r) {
+  ZxValue state = own_fields(r);
+  put(r, state, "items", zx_array(r, NULL, 0));
+  put(r, state, "names", zx_array(r, NULL, 0));
+  return state;
+}
+
+/* Makes plugins and mimeTypes in the STATE of a navigator. */
+static void viewer_lists(ZxRuntime *r, ZxValue state) {
+  static const char *const plugins[] = {
+      "PDF Viewer", "Chrome PDF Viewer", "Chromium PDF Viewer",
+      "Microsoft Edge PDF Viewer", "WebKit built-in PDF"};
+  static const char *const types[] = {"application/pdf", "text/pdf"};
+  ZxValue scope = field(r, state, "scope"), description = zx_void();
+  ZxValue made = viewer_state(r), kinds = viewer_state(r);
+  ZxValue live[] = {made, kinds, zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 4};
+  r->roots = &roots;
+  int enabled = pdf_viewer_enabled();
+  live[2] = description = zx_utf8(r, "Portable Document Format");
+  for (int i = 0; enabled && i < 2; i++) {
+    ZxValue type = live[3] = own_fields(r);
+    put(r, type, "type", zx_utf8(r, types[i]));
+    put(r, type, "description", description);
+    put(r, type, "suffixes", zx_utf8(r, "pdf"));
+    push(r, field(r, kinds, "names"), field(r, type, "type"));
+    push(r, field(r, kinds, "items"),
+         webidl_instance(r, HOST_MIME_TYPE_KEY, "MimeType", type,
+                         class_prototype(r, scope, "MimeType")));
+  }
+  for (int i = 0; enabled && i < 5; i++) {
+    ZxValue plugin = live[3] = own_fields(r);
+    put(r, plugin, "name", zx_utf8(r, plugins[i]));
+    put(r, plugin, "description", description);
+    put(r, plugin, "filename", zx_utf8(r, "internal-pdf-viewer"));
+    put(r, plugin, "items", field(r, kinds, "items"));
+    put(r, plugin, "names", field(r, kinds, "names"));
+    push(r, field(r, made, "names"), field(r, plugin, "name"));
+    push(r, field(r, made, "items"),
+         viewer_list(r, scope, "Plugin", HOST_PLUGIN_KEY, plugin));
+  }
+  for (int i = 0; enabled && i < 2; i++) {
+    put(r, webidl_state(r, field(r, kinds, "items").heap->items[i], HOST_MIME_TYPE_KEY),
+        "enabledPlugin", field(r, made, "items").heap->items[0]);
+  }
+  put(r, state, "plugins",
+      viewer_list(r, scope, "PluginArray", HOST_PLUGINS_KEY, made));
+  put(r, state, "mimeTypes",
+      viewer_list(r, scope, "MimeTypeArray", HOST_MIME_TYPES_KEY, kinds));
+  r->roots = roots.parent;
+}
+
+static ZxValue preferred_languages(ZxRuntime *, ZxValue, const char *);
 
 static const struct {
   const char *name;
@@ -104,6 +198,15 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_error("cannot query processor count");
     }
     return zx_number(n);
+  }
+  if (!strcmp(name, "pdfViewerEnabled")) {
+    return zx_boolean(pdf_viewer_enabled());
+  }
+  if (token_in("plugins mimeTypes", name) && field(r, state, name).type == ZX_VOID) {
+    viewer_lists(r, state);
+  }
+  if (token_in("language languages", name)) {
+    return preferred_languages(r, state, name);
   }
   return field(r, state, name);
 }
@@ -181,6 +284,7 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
   free(locale);
   put(r, fields, "language", language);
   put(r, fields, "languages", frozen_list(r, zx_array(r, &language, 1)));
+  put(r, fields, "generation", zx_number(0));
   if (doc) {
     put(r, fields, "maxTouchPoints", zx_number(DOM_MAX_TOUCH_POINTS));
     put(r, fields, "productSub", zx_utf8(r, "20100101"));
@@ -191,9 +295,12 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
     /* The standalone host has no tracking preference configured. */
     put(r, fields, "doNotTrack", zx_null());
     put(r, fields, "cookieEnabled", zx_boolean(!doc->opaque_origin));
-    put(r, fields, "pdfViewerEnabled", zx_boolean(0));
-    put(r, fields, "mimeTypes", viewer_list(r, scope, HOST_MIME_TYPES_KEY));
-    put(r, fields, "plugins", viewer_list(r, scope, HOST_PLUGINS_KEY));
+    put(r, fields, "scope", scope);
+    viewer_interface(r, scope, "PluginArray", HOST_PLUGINS_KEY, "");
+    viewer_interface(r, scope, "MimeTypeArray", HOST_MIME_TYPES_KEY, "");
+    viewer_interface(r, scope, "Plugin", HOST_PLUGIN_KEY, "name description filename");
+    viewer_interface(r, scope, "MimeType", HOST_MIME_TYPE_KEY,
+                     "type description suffixes enabledPlugin");
     put(r, proto, "taintEnabled",
         receiver_function(r, navigator_access, zx_number(-1), "taintEnabled", 0));
     put(r, proto, "javaEnabled",

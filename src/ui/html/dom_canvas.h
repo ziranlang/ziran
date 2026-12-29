@@ -244,11 +244,14 @@ static int canvas_attribute(Node *node, const char *name, int initial) {
   return n < 0 ? initial : canvas_integer(n);
 }
 
+static void pdf_draw(Node *, Canvas *);
+
 static ZxValue canvas_element(ZxRuntime *r, Node *node) {
   if (!zx_userdata_data(node->canvas, &canvas_class)) {
     node->canvas =
         canvas_new(r, CANVAS_ELEMENT, node, canvas_attribute(node, "width", 300),
                    canvas_attribute(node, "height", 150));
+    pdf_draw(node, zx_userdata_data(node->canvas, &canvas_class));
   }
   return node->canvas;
 }

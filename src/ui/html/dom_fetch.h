@@ -955,9 +955,17 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
       }
     }
   }
+  Node *doc = NULL;
+  if (ok && length && type && !strncasecmp(type, "application/pdf", 15) &&
+      strchr("; ", type[15]) && pdf_viewer_enabled()) {
+    doc = pdf_document(r, body, length);
+    ok = doc != NULL;
+  }
   free(type);
-  Node *doc = ok && length ? parse_html_document(r, zx_utf8_bytes(r, body, length))
-                           : new_html_document(r);
+  if (!doc) {
+    doc = ok && length ? parse_html_document(r, zx_utf8_bytes(r, body, length))
+                       : new_html_document(r);
+  }
   char *policy = http_header(&reply, "Cross-Origin-Opener-Policy");
   doc->separate_group = popup && cross && policy && !strcasecmp(policy, "same-origin");
   free(policy);

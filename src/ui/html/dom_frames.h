@@ -43,6 +43,14 @@ static void load_markup_frame(ZxRuntime *r, Node *frame) {
   frame_load(r, frame, 1);
 }
 
+static Node *blank_document(ZxRuntime *r, Node *owner) {
+  Node *doc =
+      parse_html_document(r, zx_utf8(r, "<html><head></head><body></body></html>"));
+  doc->address = zx_utf8(r, "about:blank");
+  doc->inherited_base = document_base(r, owner);
+  return doc;
+}
+
 static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   if (frame->content.type == ZX_USERDATA && unwrap(frame->content)->unloading) {
     return;
@@ -60,11 +68,9 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   } else if (!src || !*src || !strcmp(src, "about:blank")) {
     /* The initial about:blank document inherits the owner's compatibility
      * mode. It has no doctype of its own. */
-    child =
-        parse_html_document(r, zx_utf8(r, "<html><head></head><body></body></html>"));
+    child = blank_document(r, owner);
     child->initial_blank = frame->content.type == ZX_VOID;
     child->inherited_standards = standard_document(owner);
-    child->address = zx_utf8(r, "about:blank");
   } else if (!strncasecmp(src, "data:text/html,", 15)) {
     char *body = strdup(src + 15);
     if (!body) {
@@ -291,7 +297,9 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count && args[0].type == ZX_STRING && zx_truth(args[0])) {
     char *url = zx_to_utf8(r, args[0]);
     DocumentLoad load = begin_document_load();
-    Node *popup = network_document(r, doc, url, 1, &load);
+    Node *popup = !strcasecmp(url, "about:blank")
+                      ? blank_document(r, doc)
+                      : network_document(r, doc, url, 1, &load);
     free(url);
     if (count >= 3 && args[2].type != ZX_VOID) {
       char *features = zx_to_utf8(r, args[2]);

@@ -262,12 +262,14 @@ def compare_references():
     import pymupdf
     from pypdf import PdfReader
     from run import HERE, MODULE, document
+    from test_files import reference_portfolio
 
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp)/'probe'
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        reference_portfolio(document, probe)
         fields = ('/Title (Notes) /Author <FEFF004100F1> /Creator (Writer) /Producer (Printer) '
                   '/Subject (Proof) /Keywords (red, blue) /Trapped /False /GTS_PDFXVersion (PDF/X-3:2002) '
                   "/CreationDate (D:20240229123456+05'45') /ModDate (D:20250102030405Z) /AAPL:Keywords [(red) (blue)]")
@@ -354,14 +356,15 @@ def compare_references():
                     assert [pix.width, pix.height] == list(map(int, header.split()[3:5]))
                     assert pixels == pix.samples, (rotation, unit, sum(a != b for a, b in zip(pixels, pix.samples)))
                     total += pix.width*pix.height
-        data = linked_index(document, 480, leaf_size=2048)
-        links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
-        ref = PdfReader(BytesIO(data))
-        names = ref.named_destinations
-        assert len(names) == 4096 and links['complete']
-        expected = [ref.get_destination_page_number(names[n.get_object()['/Dest']]) for n in ref.pages[0]['/Annots']]
-        assert [link['page'] for link in links['links']] == expected
-        print('pypdf matched 480 targets across two 2,048-entry leaves.')
+        for width, size in [(240, 2048), (120, 1280)]:
+            data = linked_index(document, 480, leaf_size=size, leaf_links=width)
+            links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
+            ref = PdfReader(BytesIO(data))
+            names = ref.named_destinations
+            assert len(names) == 480//width*size and links['complete']
+            expected = [ref.get_destination_page_number(names[n.get_object()['/Dest']]) for n in ref.pages[0]['/Annots']]
+            assert [link['page'] for link in links['links']] == expected
+            print(f'pypdf matched 480 targets across {480//width} leaves of {size} entries.')
         for ascending, legacy in ((False, False), (True, False), (False, True), (True, True)):
             data = linked_index(document, 480, ascending=ascending, legacy=legacy)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])

@@ -98,8 +98,56 @@ static void widgets(const PdfPage *page) {
   puts("]}");
 }
 
+#ifndef BEFORE_COLLECTION
+static void collection(const PdfCollection *c) {
+  printf(
+      "\"collection\":{\"view\":\"%s\",\"initialFile\":%d,\"complete\":%d,\"fields\":[",
+      c->view, c->initial_file, c->complete);
+  for (size_t i = 0; i < c->columns; i++) {
+    const PdfCollectionField *f = c->fields + i;
+    printf("%s{\"key\":", i ? "," : "");
+    quoted(f->key);
+    fputs(",\"label\":", stdout);
+    quoted(f->label);
+    printf(",\"subtype\":\"%s\",\"visible\":%d,\"editable\":%d,\"sortRank\":%d,"
+           "\"ascending\":%d}",
+           f->subtype, f->visible, f->editable, f->sort_rank, f->ascending);
+  }
+  fputs("],\"rows\":[", stdout);
+  for (size_t i = 0; i < c->rows; i++) {
+    printf("%s[", i ? "," : "");
+    for (size_t j = 0; j < c->columns; j++) {
+      const PdfCollectionCell *cell = c->cells + i * c->columns + j;
+      printf("%s{\"value\":", j ? "," : "");
+      if (cell->numeric) {
+        printf("%.17g", cell->number);
+      } else if (cell->text) {
+        quoted(cell->text);
+      } else {
+        fputs("null", stdout);
+      }
+      fputs(",\"prefix\":", stdout);
+      if (cell->prefix) {
+        quoted(cell->prefix);
+      } else {
+        fputs("null", stdout);
+      }
+      putchar('}');
+    }
+    putchar(']');
+  }
+  fputs("]},", stdout);
+}
+#endif
+
 static void files(const PdfPage *page) {
-  printf("{\"complete\":%d,\"files\":[", page->files_complete);
+  putchar('{');
+#ifndef BEFORE_COLLECTION
+  if (page->collection.view) {
+    collection(&page->collection);
+  }
+#endif
+  printf("\"complete\":%d,\"files\":[", page->files_complete);
   for (size_t i = 0; i < page->file_count; i++) {
     const PdfFile *file = &page->files[i];
     const char *keys[] = {"source",      "key",          "filename",   "unicodeName",

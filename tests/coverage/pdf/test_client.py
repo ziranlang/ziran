@@ -41,7 +41,7 @@ def main():
                      b'/User << /Type /Ind /Name (Ana) >> >> >>')
         notes.append(b'<< /Type /Annot /Subtype /Popup /Parent 8 0 R /Rect [50 40 90 70] >>')
         notes.append(b'<< /Type /Filespec /F (Cafe.txt) /UF <FEFF00430061006600E9002E007400780074> '
-                     b'/Desc (Notes) /AFRelationship /Data /EF << /F 13 0 R /UF 13 0 R >> >>')
+                     b'/Desc (Notes) /CI << /Rank << /D 2.5 /P (no.) >> >> /AFRelationship /Data /EF << /F 13 0 R /UF 13 0 R >> >>')
         notes.append(stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 '
                             '/ModDate (D:20240102030405Z) >>', 'hello'))
         notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 4 4] /AF [12 0 R]', '0 0 4 4 re f'))
@@ -72,7 +72,8 @@ def main():
                       b'<< /Type /Bead /T 33 0 R /P 4 0 R /R [1 2 11 12] /N 35 0 R /V 35 0 R >>',
                       b'<< /P 3 0 R /R [4 5 20 30] /N 34 0 R /V 34 0 R >>'])
         notes.append(b'<< /Author (Ana) /CreationDate (D:20240229) /AAPL:Keywords [(one) (two)] /Trapped /False >>')
-        catalog = ('/Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
+        catalog = ('/Collection << /View /T /D (review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
+                   '/Sort << /S /Rank /A false >> >> /Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
                    '/ViewerPreferences << /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
                    '/HideToolbar true /FitWindow true /DisplayDocTitle true >> /Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
@@ -162,6 +163,9 @@ def main():
                     dict(objectNumber=34, generation=0, page=0, pageOrder=order, rect=[1, 2, 11, 12]),
                     dict(objectNumber=35, generation=0, page=1, pageOrder=-1, rect=[4, 5, 20, 30])])]
         for current, side, other in [(first, 'right', 1), (second, 'left', 0)]:
+            assert current['collection'] == dict(view='T', initialFile=0, complete=True,
+                fields=[dict(key='Rank', label='Rank', subtype='N', visible=True, editable=True, sortRank=0, ascending=False)],
+                rows=[[dict(value=2.5, prefix='no.')]])
             assert current['metadata'] == dict(title=None, author='Ana', subject=None, keywords=None,
                 creator=None, producer=None, pdfxVersion=None, language='es-PY', created='2024-02-29T00:00:00',
                 modified=None, pageModified='2025-01-02T12:34:56Z' if current is first else None,

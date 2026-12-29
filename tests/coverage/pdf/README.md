@@ -106,6 +106,18 @@ alternating pairs the median fell from 1.3705 to 0.4065 ms (3.37×). The
 largest control increase was 0.0135 ms for ascending direct links. Each run
 checks all targets and 14,400 pixels.
 
+`test_files.py` checks portfolio column order, typed item values, prefixes,
+file-derived fields and exact opening keys. `test_pages.py` runs the pypdf
+comparison for fields, sort priorities and rows, and checks the embedded
+names and cover raster with MuPDF. The native and web client fixture keeps
+portfolio rows separate from other associations of the same file.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 37607cf` measured
+480 links across four 1,280-entry destination lists. Six alternating pairs
+reduced the median from 1.2125 to 0.5415 ms (2.24×). The largest control
+increase was 0.021 ms for descending direct links. Each run checks every
+target and 14,400 pixels. pypdf independently resolved all 480 targets.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

@@ -25,7 +25,129 @@ def page(document, *, spec=SPEC, embedded=EMBEDDED, catalog='', attributes='', l
     return document('10 10 20 20 re f', catalog='/Version /2.0 '+catalog, attributes=attributes, extra=extra)
 
 
+SCHEMA = ('/Type /CollectionSchema /Cost << /Type /CollectionField /Subtype /N /N (Price) /O 2 /E true >> '
+          '/Name << /Subtype /F /N (File) /O 1 >> /Tag << /Subtype /S /N (Topic) /V false >>')
+SORT = '/Sort << /Type /CollectionSort /S [/Cost /Name] /A [false true] >>'
+ITEM = ('/CI << /Type /CollectionItem /Tag (Proof) /Cost << /Type /CollectionSubitem /D 12.5 /P (USD) >> '
+        '/When (D:20240229) >>')
+
+
+def portfolio(document, schema=SCHEMA, sort=SORT, item=ITEM, settings='/Type /Collection /D (B) /View /T',
+              names='(A) 8 0 R (B) 10 0 R', ref='12 0 R'):
+    catalog = f'/Version /2.0 /Names << /EmbeddedFiles << /Names [{names}] >> >> /AF [8 0 R]'
+    if ref:
+        catalog += ' /Collection '+ref
+    declaration = '/Schema 13 0 R' if schema else ''
+    extra = [f'<< {SPEC} {item} >>'.encode(), stream(EMBEDDED, 'hello'),
+             b'<< /Type /Filespec /F (data.csv) /EF << /F 11 0 R >> /CI << /Cost 2 /Tag (Table) >> >>',
+             stream('/Type /EmbeddedFile /Params << /Size 3 >>', 'a,b'),
+             f'<< {settings} {declaration} {sort} >>'.encode(), f'<< {schema} >>'.encode()]
+    return document('10 10 20 20 re f', catalog=catalog, extra=extra)
+
+
+def reference_portfolio(document, probe):
+    from io import BytesIO
+    import json
+    import pymupdf
+    from pypdf import PdfReader
+
+    data = portfolio(document)
+    _, note, pixels = subprocess.check_output([probe, '--files', '120'], input=data).split(b'\n', 2)
+    actual = json.loads(note)
+    c = actual['collection']
+    root = PdfReader(BytesIO(data)).trailer['/Root']
+    declaration = root['/Collection']
+    names = root['/Names']['/EmbeddedFiles']['/Names']
+    assert c['complete'] and c['view'] == declaration['/View'][1:]
+    assert c['initialFile'] == names[::2].index(declaration['/D'])
+    schema = declaration['/Schema']
+    keys = sorted((k for k in schema if k != '/Type'), key=lambda k: schema[k].get('/O', 999))
+    assert [f['key'] for f in c['fields']] == [k[1:] for k in keys]
+    assert [f['label'] for f in c['fields']] == [schema[k]['/N'] for k in keys]
+    sort = declaration['/Sort']
+    ordered = sorted((f for f in c['fields'] if f['sortRank'] >= 0), key=lambda f: f['sortRank'])
+    assert [f['key'] for f in ordered] == [k[1:] for k in sort['/S']]
+    assert [f['ascending'] for f in ordered] == [v.value for v in sort['/A']]
+    assert len(c['rows']) == len(names)//2 == 2
+    for i, row in enumerate(c['rows']):
+        spec = names[2*i+1].get_object()
+        item = spec['/CI']
+        amount = item['/Cost']
+        value = amount['/D'] if isinstance(amount, dict) else amount
+        prefix = amount['/P'] if isinstance(amount, dict) else None
+        assert row[1]['prefix'] == prefix
+        assert [cell['value'] for cell in row] == [spec.get('/UF', spec['/F']), value, item['/Tag']]
+    with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+        assert pdf.embfile_names() == names[::2]
+        assert pixels == pdf[0].get_pixmap().samples
+    print('pypdf matched portfolio columns, sort priorities, initial file and typed rows. MuPDF matched files and raster.')
+
+
+def compare_portfolio(document, read, check):
+    def inspect(**options):
+        result, pixel = read(portfolio(document, **options), files=True)
+        assert result['complete'] and [f['objectNumber'] for f in result['files']] == [8, 10, 8]
+        assert pixel(20, 20) == '000000' and pixel(45, 20) == 'ffffff'
+        return result.get('collection')
+
+    def valid(**options):
+        c = inspect(**options)
+        assert c['complete'] and len(c['rows']) == 2, options
+        return c
+
+    def fields(**options):
+        return valid(**options)['fields']
+
+    def values(**options):
+        return [cell['value'] for cell in valid(**options)['rows'][0]]
+
+    check('Catalog/Collection', [inspect(ref=''), valid()['view'], inspect(ref='12 1 R')['complete']], [None, 'T', 0])
+    check('Collection/View', [valid(settings=s)['view'] for s in ('', '/View /T', '/View /H')], ['D', 'T', 'H'])
+    check('Collection/D', [valid(settings=s)['initialFile'] for s in ('', '/D (A)', '/D (B)')], [-1, 0, 1])
+    assert valid(names='<410042> 8 0 R <410043> 10 0 R', settings='/D <410043>')['initialFile'] == 1
+    assert not inspect(settings='/D (missing)')['complete']
+    assert not inspect(settings='/View /C')['complete']
+    check('Collection/Schema', [values(schema='', sort=''), values()], [[], ['Notes.txt', 12.5, 'Proof']])
+    for model, option, original in [('Collection', 'settings', '/Type /Collection'),
+            ('CollectionSchema', 'schema', SCHEMA), ('CollectionField', 'schema', SCHEMA),
+            ('CollectionItem', 'item', ITEM), ('CollectionSubitem', 'item', ITEM), ('CollectionSort', 'sort', SORT)]:
+        token = '/Type /'+model
+        check(model+'/Type', [inspect(**{option:original.replace(token, v)})['complete']
+                              for v in (token, '', '/Type /Page')], [1, 1, 0])
+    check('CollectionSchema/*', [[f['key'] for f in fields(schema=s, sort='')] for s in
+          (SCHEMA, SCHEMA+' /When << /Subtype /D /N (Day) >>')], [['Name', 'Cost', 'Tag'], ['Name', 'Cost', 'Tag', 'When']])
+    check('CollectionField/O', values(schema=SCHEMA.replace('/O 2', '/O 0')), [12.5, 'Notes.txt', 'Proof'])
+    check('CollectionField/N', [fields(schema=SCHEMA.replace('(Price)', n))[1]['label']
+          for n in ('(Price)', '<FEFF004100F1>')], ['Price', 'Añ'])
+    check('CollectionField/V', [f['visible'] for f in fields()], [1, 1, 0])
+    check('CollectionField/E', [f['editable'] for f in fields()], [0, 1, 0])
+    types = ['F', 'Desc', 'Size', 'CompressedSize', 'CreationDate', 'ModDate']
+    schema = ' '.join(f'/k{i} << /Subtype /{t} /N ({t}) /O {i} >>' for i, t in enumerate(types))
+    check('CollectionField/Subtype', values(schema=schema, sort=''),
+          ['Notes.txt', 'Review', 5, 5, '2020-03-01T00:00:00', '2021-03-01T00:00:00'])
+    check('FileSpecification/CI', [values(item=v) for v in ('', ITEM)],
+          [['Notes.txt', None, None], ['Notes.txt', 12.5, 'Proof']])
+    check('CollectionItem/*', values(schema=SCHEMA+' /When << /Subtype /D /N (Date) >>'),
+          ['Notes.txt', 12.5, 'Proof', '2024-02-29T00:00:00'])
+    check('CollectionSubitem/D', [values(item=ITEM.replace('12.5', v))[1] for v in ('0', '-3.25')], [0, -3.25])
+    check('CollectionSubitem/P', [valid(item=ITEM.replace('/P (USD)', v))['rows'][0][1]['prefix']
+          for v in ('', '/P (EUR)')], [None, 'EUR'])
+    check('Collection/Sort', [[f['sortRank'] for f in fields(sort=v)] for v in ('', SORT)], [[-1, -1, -1], [1, 0, -1]])
+    check('CollectionSort/S', [[f['sortRank'] for f in fields(sort='/Sort << /S '+v+' >>')]
+          for v in ('/Tag', '[/Name /Cost]')], [[-1, -1, 0], [0, 1, -1]])
+    check('CollectionSort/A', [[f['ascending'] for f in fields(sort=v)] for v in
+          (SORT, '/Sort << /S /Name /A false >>', '/Sort << /S /Name >>')], [[1, 0, 1], [0, 1, 1], [1, 1, 1]])
+    for bad in ('/S /NoSuch', '/S [/Cost /Cost]', '/S [/Cost /Name] /A [true]', '/S /Name /A 1'):
+        c = inspect(sort='/Sort << '+bad+' >>')
+        assert not c['complete'] and all(f['sortRank'] == -1 for f in c['fields'])
+    for bad in ('/Cost (bad)', '/Cost << /P (missing) >>', '/Tag 9 1 R', '/Cost << /D 2 /P 1 >>'):
+        c = inspect(item='/CI << '+bad+' >>')
+        assert not c['complete'] and c['rows'][1][1]['value'] == 2
+    assert not inspect(schema=' '.join(f'/k{i} << /Subtype /S /N (x) >>' for i in range(65)), sort='')['complete']
+
+
 def compare_files(document, read, check):
+    compare_portfolio(document, read, check)
     form = '/Type /XObject /Subtype /Form /BBox [0 0 1 1] '
     image = '/Type /XObject /Subtype /Image /Width 1 /Height 1 '
     gray = image+'/BitsPerComponent 8 /ColorSpace /DeviceGray '

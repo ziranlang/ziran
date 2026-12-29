@@ -151,8 +151,9 @@ def check_legacy_destinations(document, read):
 
 
 def check_wide_leaves(document, read):
-    for ascending, size in ((False, 1024), (True, 1024), (False, 2048)):
-        data = linked_index(document, 480, ascending=ascending, leaf_size=size)
+    for ascending, size, width in ((False, 1024, 240), (True, 1024, 240), (False, 2048, 240),
+                                   (False, 1280, 120), (True, 1280, 120)):
+        data = linked_index(document, 480, ascending=ascending, leaf_size=size, leaf_links=width)
         links = read(data, links=True)[0]
         assert links['complete'] and [a['page'] for a in links['links']] == list(range(1020, 1500))[::1 if ascending else -1]
 
@@ -323,7 +324,7 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False, legacy=False, leaf_size=0):
+def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False, legacy=False, leaf_size=0, leaf_links=240):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
@@ -344,7 +345,7 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
         entries = [f'(p{target:05}) [{target} 0 R /Fit]' for target in sorted(targets)]
         if branched or leaf_size:
             children = []
-            width = 240 if leaf_size else 2
+            width = leaf_links if leaf_size else 2
             for i in range(0, links, width):
                 group = entries[i:i+width]
                 if leaf_size:

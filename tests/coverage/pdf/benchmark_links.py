@@ -18,7 +18,7 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         args = ['git', '-C', MODULE]
         sources = ['reader.h', 'dictionary.h', 'links.h', 'annotations.h', 'reader.c']
         subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc',
-                        ':(exclude)reader.h', ':(exclude)dictionary.h', ':(exclude)links.h',
+                        ':(exclude)files.h', ':(exclude)reader.h', ':(exclude)dictionary.h', ':(exclude)links.h',
                         ':(exclude)annotations.h', ':(exclude)outlines.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
         header, dictionary, links, annotations, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
         if b'"widgets.h"' in annotations:
@@ -27,7 +27,11 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         if b'"outlines.h"' in reader:
             outlines = subprocess.check_output([*args, 'show', revision+':outlines.h'])
             reader = reader.replace(b'#include "outlines.h"', outlines)
+        files = subprocess.check_output([*args, 'show', revision+':files.h'])
+        reader = reader.replace(b'#include "files.h"', files)
         timer_body = timer.read_bytes()
+        if b'PdfCollection' not in header:
+            timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
         if b'PdfMetadata' not in header:
             timer_body = b'#define BEFORE_METADATA 1\n' + timer_body
         if b'PdfTransition' not in header:
@@ -73,9 +77,10 @@ if __name__ == '__main__':
         if args.compare:
             build(baseline, args.compare)
         for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
-                            ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480), ('repeated', 480), ('articles', 480)]:
+                            ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480), ('four', 480), ('repeated', 480), ('articles', 480)]:
             pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
-                               legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched', leaf_size=1024 if mode == 'wide' else 0,
+                               legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched',
+                               leaf_size={'wide': 1024, 'four': 1280}.get(mode, 0), leaf_links=120 if mode == 'four' else 240,
                                repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):

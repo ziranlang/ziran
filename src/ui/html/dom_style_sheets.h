@@ -1459,6 +1459,16 @@ static ZxValue om_component_value(ZxRuntime *r, int kind, int slot, ZxValue valu
     return value;
   }
   int dim = om_transforms[kind - OM_TRANSLATE].dimensions[slot];
+  if (kind == OM_PERSPECTIVE &&
+      (value.type == ZX_STRING || om_kind(r, value) == OM_KEYWORD)) {
+    ZxValue text = value.type == ZX_STRING ? value : om_find(r, value)[OM_VALUE];
+    char name[64];
+    member_name(text, name);
+    if (strcasecmp(name, "none")) {
+      om_error(r);
+    }
+    return value;
+  }
   if (!dim) {
     value = om_numeric(r, value);
   }
@@ -1562,6 +1572,9 @@ static void om_matrix(ZxRuntime *r, ZxValue *s, double m[16]) {
     }
     int dim = om_transforms[k - OM_TRANSLATE].dimensions[j];
     ZxValue v = list.heap->items[j];
+    if (k == OM_PERSPECTIVE && (v.type == ZX_STRING || om_kind(r, v) == OM_KEYWORD)) {
+      return;
+    }
     if (om_kind(r, v) != OM_UNIT) {
       ZxValue unit = zx_utf8(r, om_units[dim].name);
       v = om_sum_in(r, v, &unit, 1, 1);
@@ -1798,6 +1811,10 @@ static ZxValue om_serialize(ZxRuntime *r, ZxValue v, int nested, int depth) {
     snprintf(buf, sizeof buf, "%s%s(", om_transforms[k - OM_TRANSLATE].name,
              !flat && k <= OM_ROTATE ? "3d" : "");
     prefix = buf;
+    if (k == OM_SKEW && om_kind(r, data.heap->items[1]) == OM_UNIT &&
+        !om_find(r, data.heap->items[1])[OM_VALUE].number) {
+      end = 1;
+    }
     if (flat && k == OM_ROTATE) {
       start = 3;
     } else if (flat && (k == OM_TRANSLATE || k == OM_SCALE)) {
@@ -1871,7 +1888,350 @@ static void om_iterable(ZxRuntime *r, ZxValue proto, ZxNative fn, int map) {
               property_of(r, field(r, proto, map ? "entries" : "values"), 1, 0));
 }
 
-static void typed_style_globals(ZxRuntime *r, ZxValue fields, ZxValue css) {
+/* Parse an individual declaration value. The CSS declaration parser is the
+ * authority on which values belong to the requested property. */
+static ZxValue om_parse_transform(ZxRuntime *r, const char *p) {
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  while (*(p = om_space(p))) {
+    const char *open = strchr(p, '(');
+    if (!open) {
+      om_error(r);
+    }
+    size_t len = (size_t)(open - p);
+    int k = OM_TRANSLATE;
+    for (; k <= OM_MATRIX; k++) {
+      const char *name = om_transforms[k - OM_TRANSLATE].name;
+      size_t size = strlen(name);
+      if ((len == size || (len == size + 2 && !strncasecmp(p + size, "3d", 2))) &&
+          !strncasecmp(p, name, size)) {
+        break;
+      }
+    }
+    if (k > OM_MATRIX) {
+      om_error(r);
+    }
+    p = open + 1;
+    ZxValue args[16] = {0};
+    ZxRoots operands = {r->roots, args, 16};
+    r->roots = &operands;
+    size_t n = 0;
+    for (;;) {
+      if (n == 16) {
+        om_error(r);
+      }
+      args[n++] = om_atom(r, &p, 0);
+      p = om_space(p);
+      if (*p != ',') {
+        break;
+      }
+      p++;
+    }
+    if (*p != ')') {
+      om_error(r);
+    }
+    p++;
+    if (k == OM_MATRIX) {
+      if (n != 6 && n != 16) {
+        om_error(r);
+      }
+      double m[16];
+      geo_identity(m);
+      for (size_t j = 0; j < n; j++) {
+        m[n == 6 ? geo_affine[j] : (int)j] = om_convert(r, args[j], OM_NUMBER);
+      }
+      args[0] = geo_make(r, active_document(r), GEO_MATRIX, m, n == 6, NULL);
+      n = 1;
+    }
+    if (k == OM_SKEW && n == 1) {
+      args[1] = om_unit(r, 0, OM_ANGLE);
+      n++;
+    }
+    if (k == OM_SCALE && n == 1) {
+      args[1] = args[0];
+      n++;
+    }
+    if (k == OM_TRANSLATE && n == 1) {
+      args[1] = om_unit(r, 0, OM_LENGTH);
+      n++;
+    }
+    if (n < (size_t)om_classes[k].arity) {
+      om_error(r);
+    }
+    push(r, list, om_component(r, k, args, n));
+    r->roots = operands.parent;
+  }
+  ZxValue out = om_list(r, OM_TRANSFORM, list);
+  r->roots = roots.parent;
+  return out;
+}
+
+/* Retain var() references as mutable segments rather than flattening the
+ * declaration to a single string. Nested fallbacks have their own lists. */
+static ZxValue om_unparsed(ZxRuntime *r, const char *p, const char *end, int depth) {
+  if (depth > 64) {
+    om_error(r);
+  }
+  ZxValue segments = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &segments, 1};
+  r->roots = &roots;
+  const char *start = p;
+  while (p < end) {
+    if (*p == '\\') {
+      p += p + 1 < end ? 2 : 1;
+      continue;
+    }
+    if (*p == '"' || *p == '\'') {
+      char quote = *p++;
+      while (p < end && *p != quote) {
+        p += *p == '\\' && p + 1 < end ? 2 : 1;
+      }
+      if (p < end) {
+        p++;
+      }
+      continue;
+    }
+    if (end - p < 4 || strncasecmp(p, "var(", 4)) {
+      p++;
+      continue;
+    }
+    const char *close = closing(p + 3, end);
+    if (close == end) {
+      om_error(r);
+    }
+    if (p > start) {
+      push(r, segments, zx_utf8_bytes(r, start, p - start));
+    }
+    const char *name = om_space(p + 4),
+               *comma = memchr(name, ',', (size_t)(close - name)),
+               *last = comma ? comma : close;
+    while (last > name && css_blank(last[-1])) {
+      last--;
+    }
+    ZxValue fallback = comma ? om_unparsed(r, comma + 1, close, depth + 1) : zx_null();
+    ZxValue key = om_keyword(r, zx_utf8_bytes(r, name, last - name), 1);
+    push(r, segments, om_create(r, OM_VARIABLE, key, fallback));
+    p = start = close + 1;
+  }
+  if (start < end) {
+    push(r, segments, zx_utf8_bytes(r, start, end - start));
+  }
+  ZxValue out = om_list(r, OM_UNPARSED, segments);
+  r->roots = roots.parent;
+  return out;
+}
+
+static ZxValue om_reify(ZxRuntime *r, const char *key, const char *p) {
+  if (custom_name(key) || strstr(p, "var(")) {
+    return om_unparsed(r, p, p + strlen(p), 0);
+  }
+  if (!strcmp(key, "transform") && strchr(p, '(')) {
+    return om_parse_transform(r, p);
+  }
+  if (!strncasecmp(p, "url(", 4)) {
+    return om_create(r, OM_IMAGE, zx_utf8(r, p), zx_void());
+  }
+  if (css_number_starts(p, p + strlen(p)) || !strncasecmp(p, "calc(", 5) ||
+      !strncasecmp(p, "min(", 4) || !strncasecmp(p, "max(", 4) ||
+      !strncasecmp(p, "clamp(", 6)) {
+    const char *end = p;
+    ZxValue value = om_atom(r, &end, 0);
+    if (!*om_space(end)) {
+      return value;
+    }
+  }
+  return om_create(r, strpbrk(p, " (,#") ? OM_STYLE : OM_KEYWORD, zx_utf8(r, p),
+                   zx_void());
+}
+
+static void om_key(ZxRuntime *r, ZxValue value, char key[64]) {
+  member_name(zx_text(r, value), key);
+  if (!custom_name(key)) {
+    for (char *c = key; *c; c++) {
+      *c = (char)tolower((unsigned char)*c);
+    }
+  }
+  if (!known_property(key)) {
+    om_error(r);
+  }
+}
+
+static int om_repeated(const char *key) {
+  return token_in(
+      "animation-duration animation-delay animation-name animation-timing-function "
+      "animation-iteration-count animation-direction animation-fill-mode "
+      "animation-play-state transition-property transition-duration transition-delay "
+      "transition-timing-function background-image background-position background-size "
+      "background-repeat box-shadow text-shadow font-family",
+      key);
+}
+
+static ZxValue om_values(ZxRuntime *r, const char *key, ZxValue text, int all) {
+  char buf[CSS_VALUE];
+  om_text(r, text, buf);
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  size_t n = !*buf ? 0 : om_repeated(key) ? list_length(buf) : 1;
+  for (size_t i = 0; i < n; i++) {
+    char item[CSS_VALUE];
+    if (n > 1) {
+      list_entry(buf, i, item);
+    }
+    push(r, list, om_reify(r, key, n > 1 ? item : buf));
+    if (!all) {
+      break;
+    }
+  }
+  r->roots = roots.parent;
+  return all ? list : n ? list.heap->items[0] : zx_void();
+}
+
+static void om_validate(ZxRuntime *r, const char *key, ZxValue text) {
+  char buf[CSS_VALUE];
+  om_text(r, text, buf);
+  Declarations decl = {0};
+  int ok = *buf && declare(&decl, key, buf, 0);
+  declarations_free(&decl);
+  if (!ok) {
+    om_error(r);
+  }
+}
+
+static ZxValue om_parse_style(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  if (args[1].heap->length < 3) {
+    om_error(r);
+  }
+  ZxValue *a = args[1].heap->items;
+  char key[64];
+  om_key(r, a[1], key);
+  ZxValue text = zx_text(r, a[2]);
+  om_validate(r, key, text);
+  return om_values(r, key, text, zx_truth(args[0]));
+}
+
+/* Cache each live map alongside the element's inline declaration. Reads
+ * always reify the current declarations, including edits via cssText. */
+static ZxValue om_element_map(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  Node *node = zx_userdata_data(args[1].heap->items[0], &node_class);
+  if (!node || node->html.type != HTML_ELEMENT) {
+    om_error(r);
+  }
+  if (node->style.type == ZX_VOID) {
+    node->style = style_object(r, node->self, 0, zx_void());
+  }
+  int computed = zx_truth(args[0]);
+  ZxValue *slot =
+      list_state(node->style) + (computed ? STYLE_COMPUTED_MAP : STYLE_INLINE_MAP);
+  if (slot->type == ZX_VOID) {
+    ZxValue style = computed ? style_object(r, node->self, 1, zx_void()) : node->style;
+    *slot = om_create(r, computed ? OM_READONLY : OM_MAP, style, zx_void());
+  }
+  return *slot;
+}
+
+static ZxValue om_map_walk(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  ZxValue style = om_require(r, a[0], OM_READONLY)[OM_VALUE];
+  char op[64], key[64];
+  member_name(args[0], op);
+  ZxValue items = zx_array(r, NULL, 0), result = zx_void();
+  ZxRoots roots = {r->roots, &items, 1};
+  r->roots = &roots;
+  size_t n = style_names(r, style, 0, key);
+  for (size_t i = 0; i < n; i++) {
+    if (i) {
+      style_names(r, style, i, key);
+    }
+    ZxValue pair[] = {zx_utf8(r, key), om_values(r, key, read_style(r, style, key), 1)};
+    push(r, items,
+         !strcmp(op, "keys")     ? pair[0]
+         : !strcmp(op, "values") ? pair[1]
+                                 : zx_array(r, pair, 2));
+  }
+  if (!strcmp(op, "forEach")) {
+    if (args[1].heap->length < 2 || a[1].type != ZX_FUNCTION) {
+      om_error(r);
+    }
+    for (size_t i = 0; i < n; i++) {
+      ZxValue *pair = items.heap->items[i].heap->items;
+      ZxValue given[] = {pair[1], pair[0], a[0]};
+      zx_call_this(r, a[1], args[1].heap->length > 2 ? a[2] : zx_void(), given, 3);
+    }
+  } else {
+    result = zx_list_iterator(r, items, 0, 1);
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue om_map_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  char op[64], key[64];
+  member_name(args[0], op);
+  int read = token_in("has get getAll", op);
+  ZxValue style = om_require(r, a[0], read ? OM_READONLY : OM_MAP)[OM_VALUE];
+  if (!strcmp(op, "clear")) {
+    Declarations empty = {0};
+    store_style(r, style, &empty);
+    return zx_void();
+  }
+  if (!n) {
+    om_error(r);
+  }
+  om_key(r, a[1], key);
+  if (read) {
+    ZxValue text = read_style(r, style, key);
+    if (!strcmp(op, "has")) {
+      return zx_boolean(text.heap->length != 0);
+    }
+    return om_values(r, key, text, !strcmp(op, "getAll"));
+  }
+  if (!strcmp(op, "delete")) {
+    write_style(r, style, key, zx_utf8(r, ""), 0);
+    return zx_void();
+  }
+  int append = !strcmp(op, "append");
+  if (n < 2 || ((append || n > 2) && !om_repeated(key))) {
+    om_error(r);
+  }
+  ZxValue text = append ? read_style(r, style, key) : zx_utf8(r, "");
+  ZxRoots roots = {r->roots, &text, 1};
+  r->roots = &roots;
+  for (size_t i = 2; i <= n; i++) {
+    if (om_find(r, a[i])) {
+      om_require(r, a[i], OM_STYLE);
+    }
+    ZxValue item = zx_text(r, a[i]);
+    if (text.heap->length) {
+      text = om_join(r, text, ", ");
+    }
+    text = zx_join_strings(r, text, item);
+  }
+  om_validate(r, key, text);
+  write_style(r, style, key, text, 0);
+  r->roots = roots.parent;
+  return zx_void();
+}
+
+static void typed_style_globals(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue css) {
+  ZxValue element = node_prototype(r, doc, node_class_named("Element"));
+  om_accessor(r, element, "attributeStyleMap", om_element_map, 0, 0);
+  om_method(r, element, "computedStyleMap", om_element_map, zx_boolean(1), 0);
   define_with(r, css, well_known(r, "toStringTag"),
               property_of(r, zx_utf8(r, "CSS"), 0, 0));
   for (size_t i = 0; i < OM_UNITS; i++) {
@@ -1893,6 +2253,24 @@ static void typed_style_globals(ZxRuntime *r, ZxValue fields, ZxValue css) {
       link_parent(r, proto, class_prototype(r, fields, om_classes[parent].name));
       ZxValue pair[] = {ctor, field(r, fields, om_classes[parent].name)};
       zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+    }
+    if (k == OM_READONLY) {
+      om_accessor(r, proto, "size", om_property, k * 8, 0);
+      om_iterable(r, proto, om_map_walk, 1);
+      const char *ops[] = {"get", "getAll", "has"};
+      for (int j = 0; j < 3; j++) {
+        om_method(r, proto, ops[j], om_map_method, zx_utf8(r, ops[j]), 1);
+      }
+    }
+    if (k == OM_MAP) {
+      const char *ops[] = {"set", "append", "delete", "clear"};
+      for (int j = 0; j < 4; j++) {
+        om_method(r, proto, ops[j], om_map_method, zx_utf8(r, ops[j]), j != 3);
+      }
+    }
+    if (k == OM_STYLE) {
+      om_method(r, ctor, "parse", om_parse_style, zx_boolean(0), 2);
+      om_method(r, ctor, "parseAll", om_parse_style, zx_boolean(1), 2);
     }
     if (k == OM_STYLE || k == OM_COMPONENT) {
       om_method(r, proto, "toString", om_string, id, 0);

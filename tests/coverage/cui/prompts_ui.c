@@ -306,7 +306,40 @@ static void dialog_motion(bool resize) {
   }
 }
 
+static void overflow(void) {
+  const char *icons[] = {CUI_ICON_PLUS, CUI_ICON_TRASH_2, CUI_ICON_PLUS,
+                         CUI_ICON_TRASH_2};
+  const char *labels[] = {"Add", "Remove", "More", "Delete"};
+  cui_model models[] = {{"Quick", "Local"}, {"Detailed", "Remote"}};
+  POP(cui_model_picker_opts.placement, 20, 15, 6, int value = 0;
+      cui_model_picker(ui, "models", models, 2, &value,
+                       .placement = alt ? CUI_PLACE_RIGHT : CUI_PLACE_BOTTOM_START));
+  POP(cui_split_button_opts.item_icons, 72, 14, 6,
+      cui_split_button(ui, "Save", labels, 2, .item_icons = alt ? icons : NULL));
+  // A narrow toolbar moves the radio group into More after measuring it.
+  for (int pass = 0; pass < 3; pass++) {
+    cui_ctx *ui = fresh();
+    int index = 0;
+    for (int f = 0; f < 8; f++) {
+      cui_input_mouse_move(ui, 20, 16);
+      if (f == 3 || f == 4) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 3);
+      }
+      begin(1);
+      cui_column(ui, .width = CUI_PX(95)) {
+        cui_toolbar(ui, "edit", .style = CUI_TOOLBAR_PLAIN) {
+          cui_toolbar_radio(ui, "group", icons, 4, &index,
+                            .labels = pass == 1 ? labels : NULL);
+        }
+      }
+      finish();
+    }
+    check(pass, "cui_toolbar_radio_opts.labels");
+  }
+}
+
 void prompts_ui(void) {
+  overflow();
   dialog_motion(false);
   dialog_motion(true);
   select_actions();

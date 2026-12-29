@@ -212,6 +212,7 @@ for (const name of [
   "FontFace",
   "URL",
   "NavigationActivation",
+  "NavigationTransition",
   "NavigationDestination",
   "NavigationPrecommitController"
 ]) {

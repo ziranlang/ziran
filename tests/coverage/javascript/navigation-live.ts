@@ -97,4 +97,52 @@ export function liveNavigation({ run, group }: ReturnType<typeof secureBrowser>)
     navigation +
       `const c=new w.AbortController();const v=new w.NavigateEvent('navigate',{destination:d,signal:c.signal});print(v.signal===c.signal,v.signal.aborted);c.abort();print(v.signal.aborted,e.signal.aborted);`
   );
+
+  const transition =
+    page +
+    `let release=()=>{};const gate=new Promise<void>(resolve=>{release=resolve});n.onnavigate=e=>e.intercept({handler:()=>gate});const result=n.navigate('#detail');const t=n.transition!;`;
+  const finish = `release();await result.finished;print(n.transition===null);`;
+  group(
+    "NavigationTransition",
+    transition,
+    {
+      "": `print(t instanceof w.NavigationTransition,t===n.transition);`,
+      prototype: `print(Object.getPrototypeOf(t)===w.NavigationTransition.prototype,Object.prototype.toString.call(t));`,
+      from: `print(t.from===first,t.from!==n.currentEntry,Reflect.set(t,'from',null));`,
+      navigationType: `print(t.navigationType,Reflect.set(t,'navigationType','traverse'),t.navigationType);`,
+      committed: `print(t.committed===t.committed,await t.committed,n.currentEntry!==first);`,
+      finished: `print(t.finished===t.finished,n.transition===t);t.finished.then(v=>print(v,n.transition===null));`
+    },
+    finish
+  );
+  const prepare =
+    page +
+    `const seen:string[]=[];n.onnavigate=e=>e.intercept({precommitHandler:async c=>{`;
+  const commit = `}});const result=n.navigate('#start');const entry=await result.finished;print(seen.join(','),entry===n.currentEntry);`;
+  group(
+    "NavigationPrecommitController",
+    prepare,
+    {
+      "": `print(c instanceof window.NavigationPrecommitController,n.currentEntry===first);try{Reflect.construct(window.NavigationPrecommitController,[])}catch(e){print((e as Error).name)}`,
+      prototype: `print(Object.getPrototypeOf(c)===window.NavigationPrecommitController.prototype,Object.prototype.toString.call(c),typeof window.NavigationPrecommitController.prototype.redirect);`,
+      addHandler: `c.addHandler(()=>{seen.push(n.currentEntry===first?'early':'committed')});seen.push('prepare');`,
+      redirect: `c.redirect('#redirected',{state:{page:9}});`
+    },
+    commit +
+      `print(entry!.url!.endsWith('#redirected'),JSON.stringify(entry!.getState()));`
+  );
+  for (const key of ["handler", "precommitHandler"]) {
+    run(
+      "NavigationInterceptOptions." + key,
+      page +
+        `const seen:string[]=[];n.onnavigate=e=>{e.intercept({${key}:async()=>{seen.push(n.currentEntry===first?'before':'after')}});seen.push('dispatch')};await n.navigate('#detail').finished;print(seen.join(),first!==n.currentEntry);`
+    );
+  }
+  for (const key of ["focusReset", "scroll"]) {
+    run(
+      "NavigationInterceptOptions." + key,
+      page +
+        `let reads=0;n.onnavigate=e=>{try{e.intercept({get ${key}(){reads++;return 'invalid' as 'manual'}})}catch(error){print((error as Error).name)}e.intercept({get ${key}(){reads++;return 'manual' as const}})};await n.navigate('#detail').finished;print(reads,first!==n.currentEntry);`
+    );
+  }
 }

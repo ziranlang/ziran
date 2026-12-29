@@ -186,7 +186,10 @@ static void buttons(CuiEngine *e) {
 
 static void feedback(CuiEngine *e);
 
+static void loading(void);
+
 void widgets(void) {
+  loading();
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   cui_set_reduced_motion(e.ui, true);
@@ -270,4 +273,108 @@ static void feedback(CuiEngine *e) {
   }
   puts("progress cui_progress_opts.label cui_progress_opts.show_value "
        "cui_progress_opts.dither cui_progress_opts.indeterminate");
+}
+
+static int colored(int channel, int x0, int y0, int x1, int y1) {
+  int n = 0;
+  for (int y = y0; y < y1; y++) {
+    for (int x = x0; x < x1; x++) {
+      const unsigned char *p = pixels[y][x];
+      n += p[channel] > p[(channel + 1) % 3] + 40 &&
+           p[channel] > p[(channel + 2) % 3] + 40;
+    }
+  }
+  return n;
+}
+
+static void loading(void) {
+  CuiEngine e = {0};
+  assert(zx_cui_engine_init(&e));
+  cui_ctx *ui = e.ui;
+// Reduced-motion reference areas at 64 px. The two half-plane counts
+// distinguish direction and placement even for similarly sized glyphs.
+#define STYLE(s, r, b, t, l)                                                           \
+  {                                                                                    \
+    CUI_SPINNER_##s, "CUI_SPINNER_" #s, r, b, t, l                                     \
+  }
+
+  static const struct {
+    cui_spinner_style style;
+    const char *name;
+    int ink, track, top, left;
+  } variants[] = {
+      STYLE(ARC, 1373, 0, 658, 658),         STYLE(COMET, 528, 832, 396, 344),
+      STYLE(DOT_MATRIX, 728, 472, 428, 440), STYLE(FILL_DRAIN, 2036, 1900, 232, 1020),
+      STYLE(RADAR, 504, 344, 12, 352),       STYLE(RIPPLE, 616, 0, 296, 312),
+      STYLE(UPLOAD, 292, 0, 148, 148),       STYLE(DOWNLOAD, 296, 0, 148, 152),
+      STYLE(TRANSFER, 640, 0, 320, 316),     STYLE(ORBIT, 280, 0, 72, 192),
+      STYLE(BOUNCE, 480, 0, 416, 228),       STYLE(SCAN, 612, 364, 316, 320),
+      STYLE(PULSE, 1152, 0, 568, 592),       STYLE(SPIRAL, 1092, 0, 544, 556),
+      STYLE(PLASMA, 1532, 2340, 852, 780)};
+
+#undef STYLE
+  for (int i = 0; i < 15; i++) {
+    begin(&e);
+    cui_theme_get(ui)->motion = 0;
+    cui_spinner(ui, 64, .style = variants[i].style, .color = CUI_RGB(0xff0000),
+                .track = CUI_RGB(0x0000ff));
+    end(&e);
+    assert(colored(0, 0, 0, 240, 64) == variants[i].ink);
+    assert(colored(2, 0, 0, 240, 64) == variants[i].track);
+    assert(colored(0, 0, 0, 240, 32) == variants[i].top);
+    assert(colored(0, 0, 0, 120, 64) == variants[i].left);
+    printf("spinner-area %s\n", variants[i].name);
+  }
+  puts("spinner-colors cui_spinner cui_spinner_ex cui_spinner_style cui_spinner_opts "
+       "cui_spinner_opts.style cui_spinner_opts.color cui_spinner_opts.track");
+  for (int i = 0; i < 2; i++) {
+    begin(&e);
+    cui_theme_get(ui)->motion = 0;
+    cui_skeleton_group(ui, .width = CUI_PX(130), .gap = 14, .dither = i) {
+      cui_skeleton(ui, CUI_FILL, 16);
+      cui_skeleton(ui, CUI_PCT(50), 12);
+    }
+    end(&e);
+    assert(pixels[8][129][0] < 250 && pixels[8][130][0] == 255);
+    assert(pixels[36][60][0] < 250 && pixels[36][68][0] == 255);
+    for (int y = 16; y < 30; y++) {
+      assert(pixels[y][32][0] == 255);
+    }
+    assert(pixels[30][32][0] < 250 && pixels[42][32][0] == 255);
+    assert((pixels[8][40][0] < 220) == i);
+  }
+  puts("skeleton-spacing cui_skeleton cui_skeleton_group cui_skeleton_group_begin_ex "
+       "cui_skeleton_group_end cui_skeleton_group_opts cui_skeleton_group_opts.width "
+       "cui_skeleton_group_opts.gap cui_skeleton_group_opts.dither");
+  for (int f = 0; f < 100; f++) {
+    begin(&e);
+    cui_theme_get(ui)->motion = 0;
+    cui_status status = f == 0   ? CUI_STATUS_IDLE
+                        : f == 1 ? CUI_STATUS_BUSY
+                                 : CUI_STATUS_SUCCESS;
+    bool shown =
+        cui_status_spinner(ui, "save", status, .size = 48, .color = CUI_RGB(0x0000ff));
+    bool retained =
+        cui_status_spinner(ui, "retry", f < 2 ? CUI_STATUS_IDLE : CUI_STATUS_ERROR,
+                           .size = 32, .keep = true);
+    end(&e);
+    assert(retained == (f >= 2));
+    if (f == 0) {
+      assert(!shown && !colored(2, 0, 0, 240, 48));
+    }
+    if (f == 1) {
+      assert(shown && colored(2, 0, 0, 240, 48) > 50 &&
+             colored(2, 0, 30, 240, 48) > 10);
+    }
+    if (f == 2 || f == 99) {
+      assert(shown == (f == 2));
+      assert((colored(1, 0, 0, 240, 48) > 50) == shown);
+      assert(colored(0, 0, 48, 240, 100) > 50);
+    }
+  }
+  puts("status-lifetime cui_status cui_status_spinner cui_status_spinner_ex "
+       "cui_status_spinner_opts cui_status_spinner_opts.color "
+       "cui_status_spinner_opts.size cui_status_spinner_opts.keep CUI_STATUS_IDLE "
+       "CUI_STATUS_BUSY CUI_STATUS_SUCCESS CUI_STATUS_ERROR");
+  zx_cui_engine_close(&e);
 }

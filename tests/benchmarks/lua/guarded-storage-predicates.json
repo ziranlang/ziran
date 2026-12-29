@@ -1,0 +1,263 @@
+{
+  "scope": "Local Omega diagnostic for Shovey game logic. No rendering, no Alpha score. Storage is the guarded implementation with borrowed arguments. Predicates additionally specializes small functions that query value types. Both compile the same image.",
+  "decision": "Keep the storage change under review. Drop the additional type-predicate specialization. It lost 0.98 percent by paired median and won three of six rounds.",
+  "desktop_run": {
+    "id": "28d3ba87ba5f636f34ca74cf8f9a06d27a87",
+    "finished_at": 1797880271,
+    "output_hash": "9d6ffbf6e5ee0a85ce2b3e92849d7641cfb88c647376059d6a26903887be010e",
+    "output_chars": 3860
+  },
+  "instrumentation": "Process CPU milliseconds on logical CPU 4. Same inputs and board states in all 18 runs. Each emitter control matched the production driver IR byte for byte. Diagnostic builds only.",
+  "sha256": {
+    "actions_lua": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+    "keysite_lua": "efb399f29858b7472118b1ee6dd94aaaeff882a5ecd42d7ef3ffba30303a9254",
+    "stock_conf_lua": "64ed525438b9be8ebcfeff0e7e80358f4f4a94f99ccc979238a52c1860ab0a3d",
+    "approved_json": "d8637a1ea178e60ef537f99f503d3baf78473c7ddb3c9a49cc2e8f5a99fc61d8",
+    "engine_lua": "c10b77a4c22bcf4c5169cce741f4632831ec71d0f02249e31998ea3c78f09265",
+    "rules_lua": "6fe47b9ae70684e0163bcc1636f27bc0b60259e947f47959730561a78efcb9e6",
+    "levels_lua": "967d6e2309c87b5d8ad67be909eeefbb55dd2a51db0d5569b700bdbae60819db",
+    "json_lua": "425096bca30c0647caa97ead8b30e4c070014aaf0601898e8983515a8f30d9ae",
+    "level_replay_lua": "c30e89387534940402b926e26b2dd0354f95bde516ff6f9ea611c9681c3699ce",
+    "stock_main_lua": "16a91816062537fc098c9e883293bd402e8927ebbac4fc8063304d60901fb109",
+    "love_binary": "00ad4c630ff3f7c3caff9fa7bf34ebade2f6bcac672afdc2a07a4a5bfe04d28a",
+    "build/libzx.a": "568d87045b2cde522c73ce06e958161de0856b1d07353c5d8eb046b9046d2e0f",
+    "build/ziran-compile": "101ece951672ce45a4e06a90fe28b06805b4926e5a3d0527f47ebea8f1d5bb4d",
+    "build/ziran-run": "e98bceb1a05c609f1717f39e638afb89995f783ac99178996abfa5db03c2771b",
+    "build/zx-modules.so": "859307a7f787ed94c81eefaa0f85615fe9d7388842cd776f8481c52e0aa8be6e",
+    "modules/lua/lua.c": "b2c1fa4937e9535d237805a4cef4e432a6d63205512b763f82ff8f7e88f6f3a9",
+    "modules/lua/storage.h": "b77a5f5e2535bc3f0b407311b532a5436527c1035a96566e1a0104c78bcc7a38",
+    "src/compiler/codegen/native/llvm.c": "5bbed598160bbd021499210a01717d3b76613c69a15c79f4f25b1a4c3199cbaa",
+    "src/zx/compiled.c": "f9cb40c68c39fc297b2009860ffcc982d60853453a023f9e24c1f04ed3fa3d41",
+    "src/zx/runtime.h": "15dd25d56bdf03a2264708b9d2396e8aadf446f4738d1d8188de85f590657f15",
+    "lua_overlay": "27cb9414dda8a2af8d461bbbe4bd2ae36832c2f888f6674bb1a62ca48277518e",
+    "replay_image": "63599879509fb1864d3fe6997c46e8a58942973e0b2cb83ffe50ca1a329db8a2",
+    "emitter_source": "6afbadd70686313b3334489c68c571205f26e9792e0f25b60171ff66e4afc952",
+    "storage_header": "b50e4bd36c79cc17c76b13857f106f196063f70e90abead87e04dc190e77e767",
+    "driver_control_ir": "2b80608c71f19f2041cbdc649248ea31b32fd05a143aebc8159265646c00c307",
+    "storage_executable": "31006cd8a59fc1b45337496241c256773e6c8bf8fc34d77fc084d66d9b3e331d",
+    "predicates_executable": "7ef842e1d8c109b78d547001905342d0c9f08a7c0c80c54ad62117e2e4f33244"
+  },
+  "board_rows_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a",
+  "boards": 176,
+  "actions": 25792,
+  "checker": {
+    "scope": "wire-framing-descriptors-ssa-capabilities-memory-signatures-intrinsics",
+    "semantic_complete": false,
+    "revision": 2,
+    "modules": 15,
+    "functions": 914,
+    "instructions": 141770,
+    "instruction": 39896,
+    "padding": 51,
+    "load": 41022,
+    "store": 45346,
+    "memory": 40661
+  },
+  "stock": [
+    "11.5 (Mysterious Mysteries)",
+    "LuaJIT 2.1.1737090214"
+  ],
+  "columns": [
+    "round",
+    "participant",
+    "decode",
+    "setup",
+    "actions",
+    "save",
+    "total"
+  ],
+  "samples": [
+    [
+      1,
+      "love",
+      8.137,
+      10.155,
+      32.889,
+      9.079,
+      60.26
+    ],
+    [
+      1,
+      "storage",
+      357.747,
+      621.314,
+      3632.906,
+      802.265,
+      5414.232
+    ],
+    [
+      1,
+      "predicates",
+      360.182,
+      604.027,
+      3482.604,
+      770.933,
+      5217.746
+    ],
+    [
+      2,
+      "love",
+      8.042,
+      10.232,
+      31.343,
+      9.665,
+      59.282
+    ],
+    [
+      2,
+      "predicates",
+      385.393,
+      607.943,
+      3515.514,
+      784.179,
+      5293.029
+    ],
+    [
+      2,
+      "storage",
+      353.842,
+      577.126,
+      3300.781,
+      740.171,
+      4971.92
+    ],
+    [
+      3,
+      "storage",
+      359.575,
+      637.749,
+      3548.736,
+      800.556,
+      5346.616
+    ],
+    [
+      3,
+      "love",
+      10.171,
+      9.947,
+      33.873,
+      7.778,
+      61.769
+    ],
+    [
+      3,
+      "predicates",
+      369.958,
+      617.448,
+      3546.698,
+      787.631,
+      5321.735
+    ],
+    [
+      4,
+      "storage",
+      356.432,
+      633.261,
+      3516.049,
+      819.196,
+      5324.938
+    ],
+    [
+      4,
+      "predicates",
+      352.667,
+      653.979,
+      3928.666,
+      847.448,
+      5782.76
+    ],
+    [
+      4,
+      "love",
+      10.211,
+      10.675,
+      34.978,
+      10.267,
+      66.131
+    ],
+    [
+      5,
+      "predicates",
+      396.439,
+      637.287,
+      3586.743,
+      814.453,
+      5434.922
+    ],
+    [
+      5,
+      "love",
+      10.485,
+      12.551,
+      34.355,
+      10.416,
+      67.807
+    ],
+    [
+      5,
+      "storage",
+      362.335,
+      642.98,
+      3708.816,
+      838.882,
+      5553.013
+    ],
+    [
+      6,
+      "predicates",
+      378.115,
+      663.134,
+      3911.04,
+      866.092,
+      5818.381
+    ],
+    [
+      6,
+      "storage",
+      409.413,
+      657.026,
+      3758.723,
+      855.565,
+      5680.727
+    ],
+    [
+      6,
+      "love",
+      14.556,
+      14.291,
+      47.683,
+      11.509,
+      88.039
+    ]
+  ],
+  "medians_ms": {
+    "love": [
+      10.191,
+      10.454,
+      34.114,
+      9.966,
+      63.95
+    ],
+    "storage": [
+      358.661,
+      635.505,
+      3590.821,
+      810.731,
+      5380.424
+    ],
+    "predicates": [
+      374.037,
+      627.368,
+      3566.72,
+      801.042,
+      5378.328
+    ]
+  },
+  "paired_median_reduction_percent": [
+    -1.78,
+    -0.02,
+    -2.0,
+    0.19,
+    -0.98
+  ]
+}

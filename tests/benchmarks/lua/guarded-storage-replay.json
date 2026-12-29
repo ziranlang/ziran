@@ -1,0 +1,254 @@
+{
+  "scope": "Experimental Omega Shovey CPU replay, pinned to CPU 4. No rendering. This is not an Alpha score or a release result.",
+  "method": "All six orders, one process per sample. ZX uses the experimental compiler and Lua overlay. Control uses the unmodified production driver and module. Both encode the identical replay source with the same compiler binary and native flags. Each sample verified 176 final board rows and 25792 actions. Totals were computed before rounding. LÖVE 11.5 with LuaJIT 2.1.1737090214 enabled.",
+  "desktop_run": {
+    "id": "948780838461d8bd091b753eb16fcce2f41a",
+    "finished_at": 1797878829,
+    "output_hash": "fd793a61e9e7a855b648e894401ff5b36fcbc578702951f17984cfec69f29f21",
+    "output_chars": 4105
+  },
+  "base_heads_with_local_changes": {
+    "sdk": "4d9ba1f4e8b1e066a5dd0c37d435be6c6d76b1ba",
+    "compiler": "80c0ea5e5270ab1b41ed407c9154cdd8bf0a0b3c",
+    "lua": "2da2d86561ca075ba5b18c1ff9b6fb5d8aa115a7"
+  },
+  "patch": "guarded-storage.patch",
+  "patch_base": "SDK root including existing in-progress changes in src/compiler. The module overlay went through encode --overlay-stdin. The diagnostic compiled this patch in memory with a test-only enable switch and checked control IR against the production driver byte for byte.",
+  "sha256": {
+    "engine_lua": "c10b77a4c22bcf4c5169cce741f4632831ec71d0f02249e31998ea3c78f09265",
+    "rules_lua": "6fe47b9ae70684e0163bcc1636f27bc0b60259e947f47959730561a78efcb9e6",
+    "levels_lua": "967d6e2309c87b5d8ad67be909eeefbb55dd2a51db0d5569b700bdbae60819db",
+    "json_lua": "425096bca30c0647caa97ead8b30e4c070014aaf0601898e8983515a8f30d9ae",
+    "level_replay_lua": "c30e89387534940402b926e26b2dd0354f95bde516ff6f9ea611c9681c3699ce",
+    "approved_json": "d8637a1ea178e60ef537f99f503d3baf78473c7ddb3c9a49cc2e8f5a99fc61d8",
+    "actions_lua": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+    "keysite_lua": "efb399f29858b7472118b1ee6dd94aaaeff882a5ecd42d7ef3ffba30303a9254",
+    "stock_conf_lua": "64ed525438b9be8ebcfeff0e7e80358f4f4a94f99ccc979238a52c1860ab0a3d",
+    "stock_main_lua": "16a91816062537fc098c9e883293bd402e8927ebbac4fc8063304d60901fb109",
+    "love_binary": "00ad4c630ff3f7c3caff9fa7bf34ebade2f6bcac672afdc2a07a4a5bfe04d28a",
+    "ziran_compile": "bdfe14bedb1f15e9cbcb0868cdb21216ab992ea9e375d3a432cb3c16ad58a92d",
+    "llvm_source": "5bbed598160bbd021499210a01717d3b76613c69a15c79f4f25b1a4c3199cbaa",
+    "llvm_candidate": "fb03b184a6d0f8100691824ca9d43ecf3b6639f0126e413c4974e42cf34a49a5",
+    "read_paths": "861cd81bce3b50fa420718a242a2c554eac0ee79d6e54e2308f8538d2b5b522d",
+    "diagnostic_emitter_stdin": "87aa2963ca3ade101cee3a6d56010bad9c0076df54ee0319f2c47329d09ddae5",
+    "emitter_patch": "0c7d4c9c72874474cdeca207dcab76e5bcc4f672edf50cfac80b1669bec216bd",
+    "replay_image": "dfa9a86a67968964550003c8a2ed37c77680752951d41ec7bfc59a9f074e2182",
+    "driver_control_ir": "4e8ecbbe4dd58318b4f95d76a582e4da23f47d6c6dfd14847b8755e61f81360f",
+    "build/libzx.a": "dc352f824f995b33e6c652afc721143dea6df7e42a91b8750972e00af9193d3f",
+    "build/ziran-compile": "bdfe14bedb1f15e9cbcb0868cdb21216ab992ea9e375d3a432cb3c16ad58a92d",
+    "build/ziran-run": "6beed7d524a6fd4583419142fb8dc3e2cfcb8d48f4e35c0c44325bc19f4b4b71",
+    "build/zx-modules.so": "859307a7f787ed94c81eefaa0f85615fe9d7388842cd776f8481c52e0aa8be6e",
+    "modules/lua/lua.c": "b2c1fa4937e9535d237805a4cef4e432a6d63205512b763f82ff8f7e88f6f3a9",
+    "modules/lua/storage.h": "b77a5f5e2535bc3f0b407311b532a5436527c1035a96566e1a0104c78bcc7a38",
+    "src/compiler/codegen/native/llvm.c": "5bbed598160bbd021499210a01717d3b76613c69a15c79f4f25b1a4c3199cbaa",
+    "src/zx/compiled.c": "f9cb40c68c39fc297b2009860ffcc982d60853453a023f9e24c1f04ed3fa3d41",
+    "src/zx/runtime.h": "07ec4aa92d9555c1a6ec09dde6465b7f5e71a14d3f9f84f4af7e11c81e350840",
+    "control_image": "2003f0dedfffc4bf101caed30b6e04ee7a2f35366449d8906f38822c363be5a0",
+    "lua_overlay": "27cb9414dda8a2af8d461bbbe4bd2ae36832c2f888f6674bb1a62ca48277518e",
+    "ZX_executable": "db4db406cfb9ca05b9997e33721918ba62cf937d734b508225df0c72908f6fc1",
+    "control_executable": "053290b978711ea02baaa6e3ad91c40bab9e89df4c2bc7c6df55b39f870e5775"
+  },
+  "board_rows_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a",
+  "phase_order": [
+    "decode",
+    "setup",
+    "actions",
+    "save",
+    "total"
+  ],
+  "samples": [
+    {
+      "round": 1,
+      "order": [
+        "love",
+        "control",
+        "ZX"
+      ],
+      "ms": {
+        "love": [
+          14.379,
+          15.412,
+          54.22,
+          14.064,
+          98.075
+        ],
+        "control": [
+          604.314,
+          913.417,
+          6305.557,
+          1068.633,
+          8891.921
+        ],
+        "ZX": [
+          482.076,
+          684.967,
+          3810.414,
+          894.899,
+          5872.356
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "order": [
+        "love",
+        "ZX",
+        "control"
+      ],
+      "ms": {
+        "love": [
+          9.179,
+          10.125,
+          36.946,
+          9.572,
+          65.822
+        ],
+        "ZX": [
+          402.475,
+          683.519,
+          3904.071,
+          901.44,
+          5891.505
+        ],
+        "control": [
+          480.702,
+          973.413,
+          6662.304,
+          1106.608,
+          9223.027
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "order": [
+        "control",
+        "love",
+        "ZX"
+      ],
+      "ms": {
+        "control": [
+          518.045,
+          937.724,
+          6369.761,
+          1091.847,
+          8917.377
+        ],
+        "love": [
+          8.588,
+          9.334,
+          34.439,
+          9.489,
+          61.85
+        ],
+        "ZX": [
+          435.117,
+          676.317,
+          3802.164,
+          868.278,
+          5781.876
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "order": [
+        "control",
+        "ZX",
+        "love"
+      ],
+      "ms": {
+        "control": [
+          475.762,
+          851.529,
+          6054.824,
+          989.924,
+          8372.039
+        ],
+        "ZX": [
+          366.818,
+          628.188,
+          3480.387,
+          809.741,
+          5285.134
+        ],
+        "love": [
+          7.756,
+          10.001,
+          32.739,
+          9.507,
+          60.003
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "order": [
+        "ZX",
+        "love",
+        "control"
+      ],
+      "ms": {
+        "ZX": [
+          346.118,
+          644.917,
+          3648.181,
+          840.338,
+          5479.554
+        ],
+        "love": [
+          8.436,
+          9.716,
+          34.395,
+          9.005,
+          61.552
+        ],
+        "control": [
+          454.745,
+          847.256,
+          5937.772,
+          993.739,
+          8233.512
+        ]
+      }
+    },
+    {
+      "round": 6,
+      "order": [
+        "ZX",
+        "control",
+        "love"
+      ],
+      "ms": {
+        "ZX": [
+          378.756,
+          725.354,
+          4311.598,
+          955.935,
+          6371.643
+        ],
+        "control": [
+          488.454,
+          955.724,
+          6558.097,
+          1101.01,
+          9103.285
+        ],
+        "love": [
+          9.629,
+          13.022,
+          35.634,
+          9.687,
+          67.972
+        ]
+      }
+    }
+  ],
+  "paired_median_reduction_percent_from_rounded_samples": [
+    21.34,
+    25.62,
+    39.94,
+    17.23,
+    34.56
+  ]
+}

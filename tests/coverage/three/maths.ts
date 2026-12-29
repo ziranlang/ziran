@@ -113,15 +113,89 @@ export function maths() {
   function signed(values: number[]) {
     return values.map((n: number) => (n === 0 && 1 / n < 0 ? "-0" : n));
   }
+  const formats = [
+    new THREE.Int8BufferAttribute([0], 1).array,
+    new THREE.Uint8BufferAttribute([0], 1).array,
+    new THREE.Int16BufferAttribute([0], 1).array,
+    new THREE.Uint16BufferAttribute([0], 1).array,
+    new THREE.Int32BufferAttribute([0], 1).array,
+    new THREE.Uint32BufferAttribute([0], 1).array,
+    new THREE.Float32BufferAttribute([0], 1).array
+  ];
+  result["MathUtils.normalize"] = formats.map((array: any) =>
+    signed([-1, -0.5, -0.001, 0, 0.5, 1].map((x) => math.normalize(x, array)))
+  );
+  result["MathUtils.denormalize"] = formats.map((array: any) =>
+    [-2147483648, -32768, -128, 0, 63, 255, 65535, 2147483647].map((x) =>
+      math.denormalize(x, array)
+    )
+  );
+  result["MathUtils.seededRandom"] = [0, -83, 4294967295, 0].map((seed) => [
+    math.seededRandom(seed),
+    math.seededRandom(),
+    math.seededRandom()
+  ]);
+  function validId(id: string) {
+    if (id.length !== 36 || id[14] !== "4" || "89ab".indexOf(id[19]) < 0) {
+      return false;
+    }
+    for (let i = 0; i < 36; i++) {
+      if (i === 8 || i === 13 || i === 18 || i === 23) {
+        if (id[i] !== "-") {
+          return false;
+        }
+      } else if ("0123456789abcdef".indexOf(id[i]) < 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+  const id1 = math.generateUUID(),
+    id2 = math.generateUUID();
+  result["MathUtils.generateUUID"] = [validId(id1), validId(id2), id1 !== id2];
+  let integers = true,
+    floats = true,
+    spreads = true;
+  const ints: number[] = [],
+    values: number[] = [],
+    offsets: number[] = [];
+  for (let i = 0; i < 32; i++) {
+    const integer = math.randInt(-17, 23),
+      value = math.randFloat(-4, -1),
+      offset = math.randFloatSpread(5);
+    integers =
+      integers && integer >= -17 && integer <= 23 && Math.floor(integer) === integer;
+    floats = floats && value >= -4 && value < -1;
+    spreads = spreads && offset > -2.5 && offset <= 2.5;
+    ints.push(integer);
+    values.push(value);
+    offsets.push(offset);
+  }
+  result["MathUtils.randInt"] = [
+    integers,
+    math.randInt(11, 11),
+    ints.some((v) => v !== ints[0])
+  ];
+  result["MathUtils.randFloat"] = [
+    floats,
+    math.randFloat(1.25, 1.25),
+    values.some((v) => v !== values[0])
+  ];
+  result["MathUtils.randFloatSpread"] = [
+    spreads,
+    Math.abs(math.randFloatSpread(0)),
+    offsets.some((v) => v !== offsets[0])
+  ];
   // Random streams differ across hosts. Compare the range, unit length,
   // mutation and variation of each coordinate over repeated draws.
-  function sampleVectors(target: any, direction: boolean) {
+  function sampleVectors(target: any, direction: boolean, rotation = false) {
     const initial = target.toArray();
     const changed = initial.map(() => false);
     let inRange = true,
       returned = true;
     for (let i = 0; i < 16; i++) {
-      const sampled = direction ? target.randomDirection() : target.random();
+      const sampled =
+        direction && !rotation ? target.randomDirection() : target.random();
       returned = returned && sampled === target;
       const row = target.toArray();
       let square = 0;
@@ -144,6 +218,11 @@ export function maths() {
     }
     return [returned, inRange, changed];
   }
+  result["Quaternion.prototype.random"] = sampleVectors(
+    new THREE.Quaternion(),
+    true,
+    true
+  );
   function vectorMembers(type: string, a: any, b: any) {
     const key = type + ".prototype.";
     result[type + ".instance.x"] = [a.x, b.x];
@@ -447,7 +526,11 @@ export function maths() {
       .toArray();
     result[key + "multiply"] = a.clone().multiply(b).toArray();
     result[key + "premultiply"] = a.clone().premultiply(b).toArray();
-    result[key + "multiplyMatrices"] = twin.multiplyMatrices(a, b).toArray();
+    const square = a.clone();
+    result[key + "multiplyMatrices"] = [
+      twin.multiplyMatrices(a, b).toArray(),
+      square.multiplyMatrices(square, square).toArray()
+    ];
     result[key + "multiplyScalar"] = signed(a.clone().multiplyScalar(-2).toArray());
     result[key + "transpose"] = a.clone().transpose().toArray();
     result[key + "determinant"] = b.determinant();

@@ -17,6 +17,28 @@ export function buffers() {
     base.updateRanges[0].start
   ];
   const interleaved = new THREE.InterleavedBuffer(raw, 3);
+  function uploads(storage: any, key: string) {
+    const calls: number[] = [];
+    const first = () => {
+      calls.push(1);
+    };
+    const second = () => {
+      calls.push(2);
+    };
+    const empty = storage.onUploadCallback() === undefined;
+    const chain = storage.onUpload(first) === storage;
+    storage.onUploadCallback();
+    result[key + "onUpload"] = [
+      chain,
+      storage.onUploadCallback === first,
+      storage.onUpload(second) === storage,
+      storage.onUploadCallback === second
+    ];
+    storage.onUploadCallback();
+    result[key + "onUploadCallback"] = [empty, calls];
+  }
+  uploads(base, "BufferAttribute.prototype.");
+  uploads(interleaved, "InterleavedBuffer.prototype.");
   interleaved.setUsage(THREE.StreamDrawUsage).set([8, 9], 1);
   result.InterleavedBuffer = [
     interleaved.stride,

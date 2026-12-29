@@ -331,6 +331,13 @@ export function spatial() {
   const points3 = [-2, 7, 6, 8, -4, 12, 3, 6, -5];
   const extent = new THREE.Box3();
   result[boxMember + "setFromArray"] = [
+    extent.setFromArray([]).isEmpty(),
+    1 / extent.setFromArray([0, -0, 0, -0, 0, 2]).min.x < 0,
+    1 / extent.max.y > 0,
+    Number.isNaN(extent.setFromArray([1, NaN, 2, 3, 4, 5]).max.y),
+    extent.setFromArray([1, 2, 3, 4]).max.x,
+    Number.isNaN(extent.min.y),
+    Number.isNaN(extent.max.z),
     extent.setFromArray(points3) === extent,
     extent.min.toArray(),
     extent.max.toArray()
@@ -338,6 +345,28 @@ export function spatial() {
   const position3 = new THREE.Float32BufferAttribute(points3, 3);
   position3.setX(0, -7);
   result[boxMember + "setFromBufferAttribute"] = [
+    extent
+      .setFromBufferAttribute(
+        new THREE.Int8BufferAttribute([-128, 0, 127, 127, -127, 0], 3, true)
+      )
+      .min.toArray(),
+    extent
+      .setFromBufferAttribute(
+        new THREE.Float32BufferAttribute([1, 2, 3, 999, 4, 5, 6, 999], 4)
+      )
+      .max.toArray(),
+    extent
+      .setFromBufferAttribute(
+        new THREE.InterleavedBufferAttribute(
+          new THREE.InterleavedBuffer(
+            new THREE.Float32BufferAttribute([999, -1, 2, 3, 999, 4, -5, 6], 1).array,
+            4
+          ),
+          3,
+          1
+        ) as any
+      )
+      .min.toArray(),
     extent.setFromBufferAttribute(position3) === extent,
     extent.min.toArray(),
     extent.max.toArray()

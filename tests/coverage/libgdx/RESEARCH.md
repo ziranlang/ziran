@@ -1342,3 +1342,22 @@ Text area probes need a font with a line height, or every line is visible.
 configuration. Key repeat and the blinking cursor run in a real application.
 Moving the cursor in an empty text area leaves line -1 in libGDX, and asking for
 its position then throws, so those probes only read the line.
+
+### Action bases, listeners and small Scene2D types
+
+`scene_base_cases.py` runs subclasses of the abstract action classes,
+`ChangeListener`, `FocusListener`, `InputListener`, `ClickListener`,
+`DragListener` and `Value` on the JVM, and compares their callbacks with ZX
+objects whose methods are assigned after construction. It also covers
+`Actions.ACTION_POOLS`, `Actor.POOLS`, pool error messages, the marker
+interfaces, skin class tags and skin disposal.
+
+`ScrollPane` probes press a child, pan or fling with set event times, and
+check that the child receives a cancelled touch up exactly when libGDX sends
+one. The pane takes velocity from `Gdx.input.getCurrentEventTime()`.
+
+Java class literals are separate objects from the constructors a skin returns,
+so the class tag probes compare types through `ClassReflection`. Mixed array
+initializers cast each element because ZX Java takes the element type from the
+first one. `ParticleEffectActor`, `drawDebug`, skin JSON loading, stages that
+create their own batch and the `UIUtils` platform flags are not covered.

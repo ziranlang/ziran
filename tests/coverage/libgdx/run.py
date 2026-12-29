@@ -112,6 +112,7 @@ import app_cases
 import tooltip_cases
 import gesture_cases
 import text_area_cases
+import scene_base_cases
 import button_group_cases
 import touchpad_cases
 import stage_cases
@@ -306,7 +307,7 @@ def probe_blocks():
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
         (scene_type_cases, array_selection_cases, button_cases, button_group_cases, touchpad_cases, skin_cases, slider_cases, number_utils_cases),
-        (label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases),
+        (label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases, scene_base_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -686,8 +687,9 @@ def client_sources(directory, probes):
     app_java, app_ts = app_cases.imports(directory)
     touch_java, touch_ts = gesture_cases.imports(directory)
     edit_java, edit_ts = text_area_cases.imports(directory)
+    base_java, base_ts = scene_base_cases.imports(directory)
     task_java, task_ts = action_cases.task_imports(Path(directory))
-    imports += keys_java + field_java + nodes_java + dialog_java + app_java + touch_java + edit_java + task_java + f"import {button_cases.OWNER};\nimport {image_button_cases.OWNER};\nimport {list_cases.OWNER};\nimport {select_box_cases.OWNER};\nimport {select_box_cases.OWNER}.SelectBoxScrollPane;\nimport {text_button_cases.UI}TextButton;\nimport {text_button_cases.UI}ImageTextButton;\nimport {text_button_cases.UI}CheckBox;\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {slider_cases.OWNER};\nimport {label_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
+    imports += keys_java + field_java + nodes_java + dialog_java + app_java + touch_java + edit_java + base_java + task_java + f"import {button_cases.OWNER};\nimport {image_button_cases.OWNER};\nimport {list_cases.OWNER};\nimport {select_box_cases.OWNER};\nimport {select_box_cases.OWNER}.SelectBoxScrollPane;\nimport {text_button_cases.UI}TextButton;\nimport {text_button_cases.UI}ImageTextButton;\nimport {text_button_cases.UI}CheckBox;\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {slider_cases.OWNER};\nimport {label_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in tooltip_cases.IMPORTS)
     imports += heap_cases.java_import(Path(directory))
@@ -773,7 +775,7 @@ def client_sources(directory, probes):
                       + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ TiledMapImageLayer, TiledMapTileMapObject, TiledMapTile }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + keys_ts + field_ts + nodes_ts + dialog_ts + app_ts + touch_ts + edit_ts + task_ts + spawn_ts + view_ts + texture_ts + shader_ts
+                      + keys_ts + field_ts + nodes_ts + dialog_ts + app_ts + touch_ts + edit_ts + base_ts + task_ts + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
@@ -818,7 +820,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases, number_utils_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases, scene_base_cases, number_utils_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

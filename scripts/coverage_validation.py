@@ -12,7 +12,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
-UI_SUITES = {'css', 'html', 'react', 'x-charts'}
+UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
 
@@ -214,19 +214,25 @@ def validate_ui_result(name, row):
     targets = row.get('backends')
     if status not in {'pass', 'fail'}:
         raise ValueError(f"{name}: unsupported outcome for {row['id']}")
-    if name in {'react', 'x-charts'}:
-        # Chart geometry is compared in Chromium. React also runs native probes.
+    if name in {'react', 'mui', 'x-charts'}:
+        # Material and chart probes use Chromium. React also runs native probes.
         if status == 'fail' and targets == {'compile': 'fail'}:
             return
         valid = (targets == {'compile': 'pass', 'browser': status} or
                  (name == 'react' and targets == {'compile': 'pass', 'native': status}))
-        if status == 'pass' and (not isinstance(row.get('actual'), list)
-                                 or row['actual'] != row.get('expected')):
-            raise ValueError(f"{name}: inconsistent reference comparison for {row['id']}")
+    elif name == 'cui':
+        # CUI tests the upstream C engine directly and its ZX bindings in Chromium.
+        backend = 'native' if row['feature'].startswith('upstream/') else 'browser'
+        valid = targets == {backend: status}
     else:
         valid = targets == {'native': status}
     if not valid:
         raise ValueError(f"{name}: inconsistent execution targets for {row['id']}")
+    if status == 'pass' and name in {'react', 'react-native', 'mui', 'x-charts'}:
+        actual = row.get('actual')
+        if (not isinstance(actual, list) or not actual or actual != row.get('expected')
+                or not all(isinstance(value, str) for value in actual)):
+            raise ValueError(f"{name}: inconsistent reference comparison for {row['id']}")
 
 
 def validate_ts_conformance(row):

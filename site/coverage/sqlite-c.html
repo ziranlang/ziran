@@ -162,12 +162,11 @@
         <div class="suite-overview">
           <div>
             <h1>SQLite C API</h1>
-            <p><strong>0 / 349 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>8 / 349 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;sqlite3.h&gt;
               and link each function from SQLite 3.50.4. It does not execute calls or
-              verify their signatures. The SDK could not find &lt;sqlite3.h&gt;. All 349
-              entries fail this shared prerequisite. Individual symbols remain untested.
+              verify their signatures.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -183,7 +182,7 @@
             aria-labelledby="sqlite-c-diagram-title"
           >
             <title id="sqlite-c-diagram-title">
-              SQLite C API · 0 passed, 349 failing, 0 untested
+              SQLite C API · 8 passed, 341 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +190,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="6.33720 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +198,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
-              stroke-dashoffset="-0.00000"
+              stroke-dasharray="270.12296 276.46015"
+              stroke-dashoffset="-6.33720"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">2.3%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -231,11 +230,16 @@
               </tr>
               <tr>
                 <th scope="row">SQLite</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=SQLite#sqlite-c-features"
+                    >8</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/sqlite-c?state=fail&amp;category=SQLite#sqlite-c-features"
-                    >300</a
+                    >292</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -324,9 +328,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/sqlite-c/features-0.json?v=6261b1925974d667"
+              "/assets/coverage/sqlite-c/features-0.json?v=56d25892d787e786"
             ],
-            "results": ["/assets/coverage/sqlite-c/results-0.json?v=a7e13ecd218bfd74"]
+            "results": ["/assets/coverage/sqlite-c/results-0.json?v=74b5fd37cc181e5f"]
           }
         },
         "groups": {}

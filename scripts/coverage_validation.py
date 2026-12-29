@@ -767,6 +767,42 @@ def javascript_header_digest(snapshot):
     return sha256(json.dumps(headers, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
 
 
+# Read while preparing a run or loaded before its first result. The runner then
+# uses frozen copies, so later checkout edits cannot reach the measurement.
+JAVASCRIPT_SOURCES = re.compile(
+    r'(?:tests/coverage/(?!run\.ts$).+|tools/.+|src/platform/(?:web|posix)/.+|src/platform/\w+\.c|src/pcre2\.c'
+    r'|src/zx/(?:format|opcodes|reader)\.ts|src/ui/graphical\.mk|zx-(?:runner|runtime)/\w+\.mk'
+    r'|package(?:-lock)?\.json|ziran)')
+
+
+def javascript_source_matches(revision, item):
+    """Prove a measured runner source against the exact file in its recorded Git revision."""
+    repo, _, source = item['path'].partition('/')
+    if repo not in {'zx-runner', 'zx-runtime'}:
+        path = item['path']
+        try:
+            mode = subprocess.check_output(['git', 'ls-tree', revision, '--', path], cwd=ROOT)[:12]
+            if mode != b'100755 blob ':
+                return javascript_sdk_blob(revision, item) is not None
+            data = subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=ROOT)
+        except subprocess.CalledProcessError:
+            return False
+        return (item.get('tracked') is True and item.get('modified') is False
+                and sha256(data).hexdigest() == item['sha256'])
+    # Captures list files of these two repositories as untracked. Their pin in
+    # the recorded revision identifies the bytes.
+    try:
+        entry = subprocess.check_output(['git', 'ls-tree', revision, '--', repo], cwd=ROOT)
+        if not entry.startswith(b'160000 commit '):
+            return False
+        pin = entry.split()[2].decode()
+        data = subprocess.check_output(['git', 'cat-file', 'blob', pin + ':' + source], cwd=ROOT / repo,
+                                       stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError:
+        return False
+    return sha256(data).hexdigest() == item['sha256']
+
+
 def javascript_dependency_matches(revision, item):
     """Prove a frozen dependency against the submodule pinned by this SDK."""
     path = item['path']
@@ -897,6 +933,21 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
                             or subprocess.check_output(['git', 'ls-tree', revisions[0], '--', path], cwd=ROOT)):
                         return False
                     del live[path]
+            # Only runs that also froze the API worker are independent of later
+            # edits. The measured file must be the committed one. A file that
+            # appeared later must not have existed in the measured revision.
+            if 'api_worker' in artifacts:
+                for path in sorted(measured.keys() | live.keys()):
+                    if measured.get(path) == live.get(path) or not JAVASCRIPT_SOURCES.fullmatch(path):
+                        continue
+                    if path in measured:
+                        if not javascript_source_matches(revisions[0], before[path]):
+                            return False
+                        live[path] = measured[path]
+                    elif subprocess.check_output(['git', 'ls-tree', revisions[0], '--', path], cwd=ROOT):
+                        return False
+                    else:
+                        del live[path]
         if measured.keys() != live.keys():
             return False
         if measured.get('Makefile') != live.get('Makefile'):

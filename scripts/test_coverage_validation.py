@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
 import json
+import subprocess
 from datetime import datetime, timezone
 
 import coverage_validation as evidence
@@ -1039,6 +1040,62 @@ class CoverageEvidenceTest(unittest.TestCase):
         current['inputs'].pop(0)
         self.assertFalse(verify())
 
+    def test_javascript_archive_proves_sources_edited_after_the_run(self):
+        old = '40681e2776cb6607e95c5d47b9245f7772792ba9'
+        new = site.git('rev-parse', 'HEAD')
+        edited = ['package.json', 'tests/coverage/README.md', 'tests/coverage/javascript/progress.ts']
+        runner = 'zx-runner/desktop.mk'
+
+        def snapshot(revision, extra=()):
+            rows = []
+            for path in ('tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/runner/register.c',
+                         *edited, runner, *extra):
+                if path == runner:
+                    pin = site.git('rev-parse', revision + ':zx-runner')
+                    data = subprocess.check_output(['git', 'show', pin + ':desktop.mk'], cwd=site.ROOT / 'zx-runner')
+                else:
+                    data = subprocess.check_output(['git', 'show', revision + ':' + path], cwd=site.ROOT)
+                rows.append(dict(path=path, tracked=path != runner, modified=path == runner,
+                                 sha256=hashlib.sha256(data).hexdigest()))
+            return dict(suite='javascript', commit=revision, inputs=rows)
+
+        baseline, current = snapshot(old), snapshot(new)
+        artifacts = {key: 'c' * 64 for key in (
+            'compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime', 'native_headers',
+            'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')}
+
+        def verified():
+            digest = hashlib.sha256(json.dumps(baseline, separators=(',', ':')).encode()).hexdigest()
+            measurement = dict(capture=baseline, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
+                               validated_before_and_after_freeze=True, artifacts=artifacts)
+            suite = dict(name='javascript', measurement=measurement, results=[])
+            with patch.object(site, 'validated_capture', return_value=baseline):
+                return evidence.archived_toolchain(suite, baseline, current)
+
+        for path in edited:
+            before, after = ([row['sha256'] for row in snap['inputs'] if row['path'] == path]
+                             for snap in (baseline, current))
+            self.assertNotEqual(before, after, path)
+        self.assertFalse(verified())  # The API worker was not frozen
+        artifacts['api_worker'] = 'd' * 64
+        self.assertTrue(verified())
+        for row in baseline['inputs'][3:]:
+            changes = [('sha256', '0' * 64)]
+            if row['path'] != runner:
+                changes += [('tracked', False), ('modified', True)]
+            for key, value in changes:
+                previous, row[key] = row[key], value
+                self.assertFalse(verified(), (row['path'], key))
+                row[key] = previous
+        # A new file is unrelated. One the measured revision had was omitted.
+        current['inputs'].append(dict(path='tests/coverage/javascript/new-probe.ts', sha256='1' * 64))
+        self.assertTrue(verified())
+        current['inputs'][-1]['path'] = 'tests/coverage/javascript/cases.ts'
+        self.assertFalse(verified())
+        for path in ('node_modules/playwright-core/index.js', 'src/ui/css/color.c'):
+            current['inputs'][-1]['path'] = path
+            self.assertFalse(verified(), path)
+
     def test_archived_python_launcher_requires_exact_historical_hash(self):
         revision = site.git('rev-parse', 'HEAD')
         paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'ziran',
@@ -1135,7 +1192,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertFalse(required - paths)
         artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
                      'native_headers', 'library_worker', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module',
-                     'web_wasm', 'image_reader')
+                     'web_wasm', 'image_reader', 'api_worker')
         data = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
         measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
                            validated_before_and_after_freeze=True, artifacts_stable=True,
@@ -1148,7 +1205,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
         measurement['frozen_imports_sha256'] = hashlib.sha256(encoded).hexdigest()
         self.assertEqual(site.validated_capture(suite), capture)
-        for key in ('zx-html.so', 'zx-modules.so', 'library_worker', 'image_reader'):
+        for key in ('zx-html.so', 'zx-modules.so', 'library_worker', 'image_reader', 'api_worker'):
             value = measurement['artifacts'].pop(key)
             with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
                 site.validated_capture(suite)

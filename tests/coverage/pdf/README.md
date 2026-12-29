@@ -63,6 +63,11 @@ MuPDF for seven widget kinds in merged and separate dictionaries. All 134,400
 pixels matched Poppler. MuPDF matched the 12 non-signature pages and painted
 its own graphic on the two unsigned signature widgets. The reader displays
 their authored normal appearance. No signature validity is inferred.
+Eight icon fixtures compare decoded Form streams against pypdf and MuPDF.
+Hand-calculated rectangles exercise scaling conditions, aspect ratio, alignment
+and border insets. Authored appearance streams place the icon at those known
+rectangles. MuPDF and Poppler independently render each page for exact pixel
+comparison. This tests the fit calculation separately from appearance painting.
 Another 14 push button fixtures cover all seven caption positions on merged
 and separate widgets. pypdf checks rotation, highlight mode, placement and
 three captions. MuPDF confirms the normal caption and colors. Poppler checks
@@ -93,6 +98,12 @@ A separate `--compare 947aca8` run estimates residual cost against the
 pre-widget reader. At 512 and 1,024 widgets, times went from 0.312781 to
 0.341711 ms and 0.631917 to 0.702387 ms. That revision only supports the
 annotation and raster checks and cannot supply equivalent widget records.
+
+Use `python3 tests/coverage/pdf/benchmark_widgets.py --compare a52c5e6 --icons`
+for buttons sharing a compressed Form. The timer covers the complete page read.
+Outside the timer, the harness checks every fitted rectangle, decoded length,
+object number, shared widget field and RGB pixel. The baseline predates icon
+extraction. These pages isolate metadata costs by omitting appearance streams.
 
 Use `python3 tests/coverage/pdf/benchmark_widgets.py --compare 8c2bc04` with
 and without `--borders` to measure dashed and plain widgets. Both revisions

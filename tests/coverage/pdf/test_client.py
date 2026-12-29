@@ -56,11 +56,14 @@ def main():
                       b'/Opt [[(A) (Asuncion)] (B) [(C) (Cordoba)]] /I [0 2] /TI 1 /TU (City) /TM (place) >>'])
         notes.append(b'<< /Type /Annot /Subtype /Line /Rect [0 0 50 50] /L [5 6 30 31] /LE [/Circle /ClosedArrow] '
                      b'/LL -5 /LLE 2 /LLO 1.5 /Cap true /Contents (Width) /CP /Top /CO [-2 3] >>')
-        catalog = ('/AcroForm << /Fields [22 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 8 4]', '0 0 8 4 re f'))
+        notes.append(b'<< /Type /Annot /Subtype /Widget /FT /Btn /T (go) /Ff 65536 /Rect [0 10 25 20] '
+                     b'/MK << /R -90 /TP 1 /I 24 0 R /IF << /FB true /A [0 1] >> >> >>')
+        catalog = ('/AcroForm << /Fields [22 0 R 25 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -100,14 +103,20 @@ def main():
         assert first['mediaBox'] == first['cropBox'] == first['bleedBox'] == first['trimBox'] == [0, 0, 120, 80]
         assert first['artBox'] == [4, 5, 72, 60] and second['artBox'] == [0, 0, 40, 60]
         assert first['widgetsComplete'] and second['widgetsComplete'] and second['widgets'] == []
-        assert first['widgets'] == [dict(annotation=6, highlight='O',
+        assert first['widgets'][:1] == [dict(annotation=6, highlight='O',
                                          appearance=dict(rotation=270, borderColor='#ff0000', backgroundColor='#808080',
-                                                         caption='', rolloverCaption='', downCaption='', textPosition=0),
+                                                         caption='', rolloverCaption='', downCaption='', textPosition=0,
+                                                         scaleWhen='A', scaleType='P', iconAlignment=[0.5, 0.5],
+                                                         fitBounds=False, icons=[]),
                                          name='city', kind='listBox', alternate='City',
                                          mapping='place', flags=2097152, values=['A', 'C'], defaults=['B'],
                                          appearanceState='', defaultAppearance='/F1 10 Tf 0 g', alignment=2,
                                          maxLength=-1, indices=[0, 2], topIndex=1, exports=['A', 'B', 'C'],
                                          labels=['Asuncion', 'B', 'Cordoba'])], first['widgets']
+        button = first['widgets'][1]['appearance']
+        assert button['fitBounds'] and button['iconAlignment'] == [0, 1]
+        assert button['icons'] == [dict(state='normal', objectNumber=24, generation=0,
+                                        decodedLength=12, bounds=[0, 0, 8, 4], fittedRect=[20, 10, 25, 20])], button
         assert first['annotationsComplete'] and second['annotationsComplete'], output
         assert second['annotations'] == [], output
         assert first['labelComplete'] and second['labelComplete']

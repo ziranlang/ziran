@@ -58,6 +58,27 @@ static void widgets(const PdfPage *page) {
       quoted(a->rollover_caption);
       printf(",\"AC\":");
       quoted(a->down_caption);
+#ifndef BEFORE_WIDGET_ICONS
+      printf(",\"SW\":\"%s\",\"S\":\"%s\",\"A\":[%g,%g],\"FB\":%d,\"icons\":[",
+             a->scale_when, a->scale_type, a->alignment[0], a->alignment[1],
+             a->fit_bounds);
+      for (int k = 0; k < a->icon_count; k++) {
+        const PdfWidgetIcon *icon = &a->icons[k];
+        printf("%s{\"state\":\"%s\",\"object\":%d,\"generation\":%d,\"length\":%zu,"
+               "\"bounds\":[%g,%g,%g,%g],\"rect\":",
+               k ? "," : "", icon->state, icon->object_number, icon->generation,
+               icon->decoded_length, icon->bounds[0], icon->bounds[1], icon->bounds[2],
+               icon->bounds[3]);
+        if (icon->fitted) {
+          printf("[%g,%g,%g,%g]", icon->rect[0], icon->rect[1], icon->rect[2],
+                 icon->rect[3]);
+        } else {
+          printf("null");
+        }
+        putchar('}');
+      }
+      putchar(']');
+#endif
       putchar('}');
     } else {
       printf(",\"MK\":null");

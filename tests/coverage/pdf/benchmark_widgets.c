@@ -11,7 +11,8 @@ static double milliseconds(void) {
   return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
 }
 
-static int verify(const PdfPage *page, int count, int borders) {
+static int verify(const PdfPage *page, int count, int borders, int icons) {
+  (void)icons;
   if (page->count != 2 || page->width != 120 || page->height != 80 ||
       page->annotation_count != (size_t)count || !page->annotations_complete ||
       page->text[0] || cairo_image_surface_get_width(page->surface) != 120 ||
@@ -45,6 +46,26 @@ static int verify(const PdfPage *page, int count, int borders) {
     char name[40];
     snprintf(name, sizeof name, "rows.row%d", i);
     const PdfWidget *w = &page->widgets[i];
+    if (icons) {
+      if (w->annotation != i || strcmp(w->name, name) ||
+          strcmp(w->kind, "pushButton") || w->flags != 65536 || w->values.count) {
+        return 0;
+      }
+#ifndef BEFORE_WIDGET_ICONS
+      const PdfWidgetAppearance *a = w->appearance;
+      if (!a || a->icon_count != 1 || !a->fit_bounds || a->text_position != 1) {
+        return 0;
+      }
+      const PdfWidgetIcon *icon = a->icons;
+      if (!icon->fitted || icon->object_number != count + 9 ||
+          icon->decoded_length != strlen("0 1 0 rg 0 0 8 4 re f") ||
+          icon->rect[0] != note->rect[0] || icon->rect[1] != note->rect[1] + 0.25 ||
+          icon->rect[2] != note->rect[2] || icon->rect[3] != note->rect[3] - 0.25) {
+        return 0;
+      }
+#endif
+      continue;
+    }
     if (page->annotations[i].author || w->annotation != i || strcmp(w->name, name) ||
         strcmp(w->kind, "text") || w->flags != 1 || w->values.count != 1 ||
         strcmp(w->values.items[0], name + 8) || !w->default_appearance ||
@@ -73,7 +94,7 @@ static int verify(const PdfPage *page, int count, int borders) {
 int main(int argc, char **argv) {
   static unsigned char input[1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
-  if (argc != 3 || length == sizeof input) {
+  if (argc != 4 || length == sizeof input) {
     return 2;
   }
   for (int i = -1; i < 9; i++) {
@@ -81,7 +102,7 @@ int main(int argc, char **argv) {
     double start = milliseconds();
     int ok = pdf_read_page(input, length, 0, 120, &page);
     double elapsed = milliseconds() - start;
-    if (!ok || !verify(&page, atoi(argv[1]), atoi(argv[2]))) {
+    if (!ok || !verify(&page, atoi(argv[1]), atoi(argv[2]), atoi(argv[3]))) {
       return 1;
     }
     pdf_page_clear(&page);

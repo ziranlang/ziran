@@ -1,4 +1,5 @@
 """Read-only form values, inheritance and page widget appearances."""
+import zlib
 from operators import stream
 
 
@@ -13,7 +14,7 @@ OPTIONS = '[[(a) (Alpha)] (Beta) [(c) (Gamma)]]'
 
 
 def fixture(document, model='FieldTx', *, merged=False, parent='10 0 R', kids='8 0 R',
-            root='10 0 R', form=DA, ancestor='', widget='', catalog=None, extra=(), **entries):
+            root='10 0 R', form=DA, ancestor='', widget='', catalog=None, extra=(), normal=ON, **entries):
     ft, flags, _ = TYPES[model]
     fields = dict(FT='/'+ft, Ff=str(flags), T='(item)', TU='(Hint)', TM='(export)')
     fields.update(entries)
@@ -26,7 +27,7 @@ def fixture(document, model='FieldTx', *, merged=False, parent='10 0 R', kids='8
     leaf = f'{terminal} /Parent {parent}' if merged else '/Parent 9 0 R'
     branch = '8 0 R' if merged else '9 0 R'
     objects = [f'<< {body} {leaf} >>'.encode(), f'<< {terminal} /Kids [{kids}] /Parent {parent} >>'.encode(),
-             f'<< /T (order) /Kids [{branch}] {ancestor} >>'.encode(), ON, OFF,
+             f'<< /T (order) /Kids [{branch}] {ancestor} >>'.encode(), normal, OFF,
              f'<< /Fields [{root}] {form} >>'.encode()]
     return document('', attributes='/Annots [8 0 R]', extra=[*objects, *extra],
                     catalog='/AcroForm 13 0 R' if catalog is None else catalog)
@@ -41,7 +42,73 @@ def dense(document, count):
                     catalog=f'/AcroForm << /Fields [8 0 R] {DA} >>')
 
 
+ICON_DATA = b'0 1 0 rg 0 0 8 4 re f'
+ICON = stream('/Type /XObject /Subtype /Form /BBox [0 0 8 4] /Filter /FlateDecode',
+              zlib.compress(ICON_DATA).decode('latin1'))
+# Each authored appearance paints the same green icon at a known position.
+# The placement comes from the fixture, independently of the reader's fit code.
+ICON_CASES = [('', [12, 16, 28, 24]), ('/SW /N', [16, 18, 24, 22]),
+              ('/SW /B', [16, 18, 24, 22]), ('/SW /S', [12, 16, 28, 24]),
+              ('/S /A', [12, 12, 28, 28]), ('/A [0 1]', [12, 20, 28, 28]),
+              ('/FB true', [10, 15, 30, 25]), ('/SW /N /A [1 0]', [20, 12, 28, 16])]
+
+
+def icon_fixture(document, fit, rect):
+    x, y, right, top = rect
+    normal = stream('/Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << /XObject << /Logo 14 0 R >> >>',
+                    f'q {(right-x)/8} 0 0 {(top-y)/4} {x-10} {y-10} cm /Logo Do Q')
+    return fixture(document, 'FieldBtnPush', normal=normal,
+                   widget='/BS << /W 2 >> /MK << /TP 1 /I 14 0 R /RI 12 0 R /IX 14 0 R /IF 15 0 R >>',
+                   extra=[ICON, f'<< {fit} >>'.encode()])
+
+
+def compare_icons(document, read, check):
+    def extract(entries, extra=(ICON,), tp=1):
+        pdf = fixture(document, 'FieldBtnPush', widget=f'/BS << /W 2 >> /MK << /TP {tp} {entries} >>', extra=extra)
+        result, pixel = read(pdf, widgets=True)
+        assert pixel(20, 20) == 'ff0000'  # Existing normal appearance takes precedence.
+        return result['widgets'][0]['MK'] if result['complete'] else None
+
+    for key, state in [('I', 'normal'), ('RI', 'rollover'), ('IX', 'down')]:
+        items = [extract(f'/{key} {num} 0 R')['icons'][0] for num in (12, 14)]
+        check('AppearanceCharacteristics/'+key, [(i['state'], i['object'], i['bounds'], i['length']) for i in items],
+              [(state, 12, [0, 0, 20, 20], len('0 0 1 rg 0 0 20 20 re f')), (state, 14, [0, 0, 8, 4], len(ICON_DATA))])
+    def fitted(value, icon=ICON):
+        mk = extract('/I 14 0 R '+value, [icon])
+        return mk['icons'][0]['rect']
+    check('AppearanceCharacteristics/IF', [fitted(v) for v in ('', '/IF << /SW /N >>')],
+          [[12, 16, 28, 24], [16, 18, 24, 22]])
+    observed = []
+    for fit, rect in ICON_CASES:
+        result, pixel = read(icon_fixture(document, fit, rect), widgets=True)
+        icons = result['widgets'][0]['MK']['icons']
+        assert result['complete'] and [i['state'] for i in icons] == ['normal', 'rollover', 'down']
+        assert icons[0]['rect'] == icons[2]['rect']
+        observed.append(icons[0]['rect'])
+        assert all(pixel(x, y) == ('00ff00' if rect[0] <= x < rect[2] and rect[1] <= y < rect[3] else 'ffffff')
+                   for y in range(9, 31) for x in range(9, 31))
+    for key, indices in [('SW', [0, 1, 2, 3]), ('S', [0, 4]), ('A', [0, 5, 7]), ('FB', [0, 6])]:
+        check('IconFit/'+key, [observed[i] for i in indices], [ICON_CASES[i][1] for i in indices])
+    assert fitted('/IF << /SW /B >>', ON) == [12, 12, 28, 28]
+    assert fitted('/IF << /SW /S >>', ON) == [10, 10, 30, 30]
+    rotated = stream('/Subtype /Form /BBox [0 0 8 4] /Matrix [0 1 -1 0 9 1]', '0 0 8 4 re f')
+    assert fitted('', rotated) == [16, 12, 24, 28]
+    assert fitted('/R 90') == [16, 12, 24, 28]
+    assert extract('/I 14 0 R', tp=2)['icons'][0]['rect'] is None
+    shared = extract('/I 14 0 R /RI 14 0 R /IX 14 0 R', tp=6)['icons']
+    assert [item['state'] for item in shared] == ['normal', 'rollover', 'down']
+    assert all(item['rect'] == [12, 16, 28, 24] for item in shared)
+    assert extract('/I 14 0 R /RI 14 1 R') is None
+    for bad in ('/I 14 1 R', '/RI 10 0 R', '/IX << >>', '/IF /Bad', '/IF << /A [1 2] >>',
+                '/IF << /S /X >>', '/IF << /SW /X >>', '/IF << /FB 1 >>'):
+        assert extract(bad) is None
+    for bad in (stream('/Subtype /Image /BBox [0 0 8 4]', 'x'), stream('/Subtype /Form /BBox [0 0 0 4]', 'x'),
+                stream('/Subtype /Form /BBox [0 0 8 4] /Filter /FlateDecode', 'bad')):
+        assert extract('/I 14 0 R', [bad]) is None
+
+
 def compare_widgets(document, read, check):
+    compare_icons(document, read, check)
     def inspect(model='FieldTx', **fields):
         data, pixel = read(fixture(document, model, **fields), widgets=True)
         assert pixel(50, 50) == 'ffffff'
@@ -180,6 +247,23 @@ def independent_widgets():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        for fit, rect in ICON_CASES:
+            data = icon_fixture(document, fit, rect)
+            _, note, pixels = subprocess.check_output([probe, '--widgets', '120'], input=data).split(b'\n', 2)
+            mk = json.loads(note)['widgets'][0]['MK']
+            obj = PdfReader(BytesIO(data)).pages[0]['/Annots'][0].get_object()['/MK']
+            for key, icon in zip(('I', 'RI', 'IX'), mk['icons'], strict=True):
+                form = obj['/'+key]
+                assert icon['object'] == form.indirect_reference.idnum and icon['length'] == len(form.get_data())
+                assert icon['bounds'] == form['/BBox']
+            assert mk['icons'][0]['rect'] == rect
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                assert pdf.xref_stream(14) == ICON_DATA
+                assert pixels == pdf[0].get_pixmap(annots=True).samples
+            ppm = subprocess.check_output(['pdftoppm', '-f', '1', '-l', '1', '-r', '72', '-singlefile', '-'],
+                                          input=data, timeout=10)
+            assert ppm == b'P6\n120 80\n255\n' + pixels
+        print('Eight icon layouts matched decoded streams and authored MuPDF and Poppler rasters.')
         for merged in (False, True):
             for position in range(7):
                 mk = (f'<< /R 90 /TP {position} /BC [1 0 0] /BG [0 1 0] /CA (Press) '

@@ -1,0 +1,177 @@
+{
+  "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "node": "v22.24.0",
+  "worker": "696046c97b16dd2d43f0b2aa64f9d3121e1d3e376b999f3c8d557145ee6979cc",
+  "runner": "969d9a89346297865dc2d5f84f8715229d8e3ae42a825a7243f63905b9f98da2",
+  "before": {
+    "inputs": {
+      "tests/benchmarks/coverage/android_graphics_product.py": "1db76a30a881ce2eb8084b083be9867d78db444cab227ed036f1a15f299e8631",
+      "build/ziran-compile": "ad912ad7016fa79bf8fded8384b363771d089060ca1b26de50c6ba57096a1033",
+      "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+      "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+      "tests/coverage/android/aosp/float_geometry.py": "0f6271722955e4a1c70a1fbc0143291e86292ec3ced0ea3c631b4aa6212cb7a5",
+      "tests/coverage/android/aosp/graphics_geometry.py": "ab348f0febc76afe71867248f6149f218e8f2400ee6a703538fd10c88650c71b",
+      "src/compiler/frontends/java/android_geometry.h": "1eb3fa59e71af71e35c78c42cc096c9cc0b2fe9710aa3d7595f1d7af085325ec",
+      "src/compiler/frontends/java/android_gl_matrix.h": "0572745d0807d5e51a11dde56f33f538359eb3fd15cda2c6683946cc5a9c0210",
+      "src/compiler/frontends/java/android_matrix44.h": "b3486abb7ba220882713ef5c7f85b373d71eb17f2de1526f5e554b2b748a98cc",
+      "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c",
+      "src/compiler/frontends/java/parser.c": "1af9fcca5162f168056d66cf1fe357488a4d5968f96faba00e036484f8ee9077"
+    },
+    "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "source": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+    "images": {
+      "GraphicsMatrix": {
+        "caller": "5bd89dfbafe37d7c3e4f42ab754c12b4519397dadaa4ab8f2d6387a3dd8cd9ec",
+        "image": "fa976ca796b53cb9464be65c2f0f645c01b530046ecb17baa15f3b75f4c42ab5",
+        "output": "ae1873cefaaad1ffef7c77ff048627de61951bea686dfb05313f20cf445a6fd8",
+        "zx": {
+          "samples_ns": [
+            4297029,
+            6560044,
+            3986808,
+            3777428,
+            4771840,
+            4591919,
+            6044193,
+            4662689,
+            5619382
+          ],
+          "median_ns": 4662689
+        },
+        "portable": {
+          "samples_ns": [
+            207815006,
+            220933833,
+            195163829,
+            200912971,
+            192333693,
+            234304850,
+            191816232,
+            213319227,
+            212538635
+          ],
+          "median_ns": 207815006
+        }
+      },
+      "GraphicsMatrix44": {
+        "caller": "a76937a6e615fddfa01986d90754fbafdae2b1c3ae3afa011978c4b517f4833c",
+        "image": "400f0e275cc625891b9e57878ac57086c4e6c4d16c6d60d4e10fbb0d8bc760c1",
+        "output": "1eba10360ef0a0b79700916e4730d0400f47769b1fe7aa9827d25bdb8a22a1c1",
+        "zx": {
+          "samples_ns": [
+            4664600,
+            4998030,
+            4658200,
+            4812130,
+            4356369,
+            4531149,
+            4669759,
+            4888531,
+            4532501
+          ],
+          "median_ns": 4664600
+        },
+        "portable": {
+          "samples_ns": [
+            257231179,
+            243127769,
+            272361041,
+            243144380,
+            207299105,
+            221726154,
+            225635862,
+            221303085,
+            223430689
+          ],
+          "median_ns": 225635862
+        }
+      }
+    }
+  },
+  "after": {
+    "inputs": {
+      "tests/benchmarks/coverage/android_graphics_product.py": "1db76a30a881ce2eb8084b083be9867d78db444cab227ed036f1a15f299e8631",
+      "build/ziran-compile": "47df55427f2ccb6d79e27272b7ba3a09b5322028f1fc799a9070b2945a178ab2",
+      "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+      "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+      "tests/coverage/android/aosp/float_geometry.py": "0f6271722955e4a1c70a1fbc0143291e86292ec3ced0ea3c631b4aa6212cb7a5",
+      "tests/coverage/android/aosp/graphics_geometry.py": "ab348f0febc76afe71867248f6149f218e8f2400ee6a703538fd10c88650c71b",
+      "src/compiler/frontends/java/android_geometry.h": "1eb3fa59e71af71e35c78c42cc096c9cc0b2fe9710aa3d7595f1d7af085325ec",
+      "src/compiler/frontends/java/android_gl_matrix.h": "98e35590ddf241edbc6cb39eb444abd604f3a706a3a21c19e258e161a343514f",
+      "src/compiler/frontends/java/android_matrix44.h": "b3486abb7ba220882713ef5c7f85b373d71eb17f2de1526f5e554b2b748a98cc",
+      "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c",
+      "src/compiler/frontends/java/parser.c": "1af9fcca5162f168056d66cf1fe357488a4d5968f96faba00e036484f8ee9077"
+    },
+    "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "source": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+    "images": {
+      "GraphicsMatrix": {
+        "caller": "5bd89dfbafe37d7c3e4f42ab754c12b4519397dadaa4ab8f2d6387a3dd8cd9ec",
+        "image": "591558c7b0f4dd8b1b6d4a832690ddcf8a4ba04600f031bec90a6c83cbdc22dd",
+        "output": "ae1873cefaaad1ffef7c77ff048627de61951bea686dfb05313f20cf445a6fd8",
+        "zx": {
+          "samples_ns": [
+            3991858,
+            4209368,
+            3951239,
+            4579509,
+            4279720,
+            3913389,
+            4867770,
+            3756988,
+            5027961
+          ],
+          "median_ns": 4209368
+        },
+        "portable": {
+          "samples_ns": [
+            163337191,
+            178551824,
+            151934228,
+            209181338,
+            177826463,
+            167134251,
+            207185043,
+            172605151,
+            157394500
+          ],
+          "median_ns": 172605151
+        }
+      },
+      "GraphicsMatrix44": {
+        "caller": "a76937a6e615fddfa01986d90754fbafdae2b1c3ae3afa011978c4b517f4833c",
+        "image": "043cfc32fb3c697fd7993b4ad6d580dd3e8458f2c4863bceea5df63864a558c3",
+        "output": "1eba10360ef0a0b79700916e4730d0400f47769b1fe7aa9827d25bdb8a22a1c1",
+        "zx": {
+          "samples_ns": [
+            4565759,
+            4194650,
+            4079808,
+            5118030,
+            4829750,
+            4710040,
+            4358090,
+            4320879,
+            4252638
+          ],
+          "median_ns": 4358090
+        },
+        "portable": {
+          "samples_ns": [
+            198361215,
+            199278238,
+            186426350,
+            188179154,
+            179403795,
+            196706103,
+            190503789,
+            193887075,
+            202504145
+          ],
+          "median_ns": 193887075
+        }
+      }
+    }
+  },
+  "metric": "Launch to exit with stdout, alternating builds, one warmup and nine measured pairs per target"
+}

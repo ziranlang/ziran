@@ -546,7 +546,97 @@ const pieVisibility: Probe["read"] = (node) =>
     )
     .join(" ");
 
+const scatterSet = `series={[{id:"a",label:"First",data:[{x:1,y:2},{x:4,y:6},{x:6,y:4}]},{id:"b",label:"Second",data:[{x:40,y:70},{x:80,y:90}]}]}`;
+const radarSet = `radar={{metrics:["A","B","C"]}} series={[{id:"a",label:"First",data:[3,5,2]},{id:"b",label:"Second",data:[9,8,7],fillArea:true}]}`;
+const pieSet = `series={[{id:"p",data:[{label:"First",value:2},{label:"Second",value:5}]}]}`;
+const visibilityRead: Probe["read"] = (node) =>
+  [
+    node.querySelector("#log")!.textContent,
+    ...[...node.querySelectorAll("li button")].map(
+      (el) => el.textContent + "/" + el.classList.contains("MuiChartsLegend-hidden")
+    ),
+    node.querySelectorAll(".MuiScatterChart-marker,.MuiRadarChart-seriesMark").length,
+    ...[...node.querySelectorAll(".MuiPieChart-arc")].map((el) => el.getAttribute("d"))
+  ].join("|");
+
+function visibilityClick(
+  chart: string,
+  props: string,
+  feature: string,
+  controlled: boolean
+): Probe {
+  return {
+    id: `x-charts-visibility-toggle-${chart}-${controlled}-${feature.split(".").pop()}`,
+    feature,
+    materialImports: [chart],
+    imports: ["useState"],
+    source: `function App(){const [log,setLog]=useState("ready");const [hidden,setHidden]=useState<any[]>([]);return <div id="probe"><span id="log">{log}</span><${chart} ${size} ${props} ${controlled ? "hiddenItems={hidden}" : ""} slotProps={{legend:{toggleVisibilityOnClick:true}}} onHiddenItemsChange={items=>{setLog(items.map(item=>item.type+":"+item.seriesId+":"+item.dataIndex).join(","));${controlled ? "setHidden(items);" : ""}}}/></div>;}`,
+    steps: [
+      "#probe li:last-child button",
+      "#probe li:first-child button",
+      "#probe li:last-child button",
+      "#probe li:first-child button"
+    ],
+    read: visibilityRead,
+    expected: []
+  };
+}
+
 export const cases: Probe[] = [
+  ...(
+    [
+      ["Scatter", scatters, scatterSet],
+      ["Radar", radars, radarSet]
+    ] as const
+  ).flatMap(([name, make, props]) => [
+    make(
+      `${name}Chart.hiddenItems`,
+      `visibility-${name}-hidden`,
+      `${props} hiddenItems={[{seriesId:"b"}]}`
+    ),
+    make(
+      `${name}Chart.initialHiddenItems`,
+      `visibility-${name}-initial`,
+      `${props} initialHiddenItems={[{type:"${name.toLowerCase()}",seriesId:"a"}]}`
+    ),
+    make(
+      `${name}Chart.series`,
+      `visibility-${name}-both`,
+      `${props} hiddenItems={[]} initialHiddenItems={[{seriesId:"b"}]}`
+    ),
+    make(
+      `${name}Series`,
+      `visibility-${name}-all-hidden-requested`,
+      `${props} hiddenItems={[{seriesId:"a"},{seriesId:"b"}]}`
+    ),
+    visibilityClick(`${name}Chart`, props, `${name}Chart.onHiddenItemsChange`, true),
+    visibilityClick(
+      `${name}Chart`,
+      props,
+      "ChartsLegend.toggleVisibilityOnClick",
+      false
+    )
+  ]),
+  visibilityClick("PieChart", pieSet, "PieChart.onHiddenItemsChange", false),
+  visibilityClick("PieChart", pieSet, "PieChart.onHiddenItemsChange", true),
+  visibilityClick(
+    "RadarChart",
+    radarSet + ' initialHiddenItems={[{seriesId:"a"}]} hiddenItems={[{seriesId:"b"}]}',
+    "RadarChart.hiddenItems",
+    false
+  ),
+  ...(["X", "Y"] as const).map((axis) =>
+    scatters(
+      `${axis}Axis.domainSeries`,
+      `visibility-domain-${axis}`,
+      `${scatterSet} hiddenItems={[{seriesId:"b"}]} ${axis.toLowerCase()}Axis={[{domainSeries:"visible"}]}`
+    )
+  ),
+  scatters(
+    "ScatterChart.margin",
+    "visibility-margin",
+    `${scatterSet} margin={{left:44,top:30,right:27,bottom:16}} hiddenItems={[{seriesId:"b"}]} xAxis={[{domainSeries:"visible"}]} yAxis={[{domainSeries:"visible"}]}`
+  ),
   ...(["hiddenItems", "initialHiddenItems"] as const).map((prop): Probe => ({
     id: `x-charts-pie-order-update-${prop}`,
     feature: `PieChart.${prop}`,

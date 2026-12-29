@@ -380,6 +380,8 @@ static void decoration(CuiEngine *e) {
        "CUI_ELEVATION_RESTING CUI_ELEVATION_RAISED CUI_ELEVATION_FLOATING");
 }
 
+static void data_rows(CuiEngine *e);
+
 void containers(void) {
   CuiEngine engine = {0};
   assert(zx_cui_engine_init(&engine));
@@ -389,5 +391,111 @@ void containers(void) {
   cards(&engine);
   scrolling(&engine);
   decoration(&engine);
+  data_rows(&engine);
   zx_cui_engine_close(&engine);
+}
+
+static void data_rows(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  for (int f = 0; f < 5; f++) {
+    int first, last, count = f == 4 ? 3 : 1000000;
+    if (f == 2) {
+      cui_scroll_to(ui, "window", 1000);
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_virtual_list_begin(ui, "window", count, 20, CUI_PX(100), &first, &last);
+    if (f == 1) {
+      assert(!first && last == 7);
+    }
+    if (f == 3) {
+      assert(first == 48 && last == 57);
+    }
+    if (f == 4) {
+      assert(!first && last == 3);
+    }
+    for (int n = first; n < last; n++) {
+      cui_textf(ui, "Row %d", n);
+    }
+    cui_virtual_list_end(ui);
+    cui_box(ui, .id = "below", .height = CUI_PX(10), .width = CUI_PX(20)) {
+    }
+    zx_cui_engine_end(e);
+    assert(cui_get_rect(ui, cui_make_id(ui, "below")).y == 100);
+  }
+  puts("virtual-shrink cui_virtual_list_begin cui_virtual_list_end");
+  cui_set_click_on_press(ui, false);
+  for (int tree = 0; tree < 2; tree++) {
+    bool open = false;
+    for (int f = 0; f <= 4; f++) {
+      if (f) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f % 2);
+      }
+      cui_input_mouse_move(ui, 24, 14);
+      zx_cui_engine_begin(e, 320, 200, .016f, false);
+      bool visible = tree ? cui_tree_begin(ui, "Project", &open, NULL)
+                          : cui_accordion_begin(ui, "Section", &open);
+      if (tree) {
+        assert(cui_tree_clicked(ui) == (f == 2 || f == 4));
+      }
+      assert(open == (f == 2 || f == 3) && visible == open);
+      if (visible) {
+        cui_text(ui, "Item");
+        if (tree) {
+          cui_tree_end(ui);
+        } else {
+          cui_accordion_end(ui);
+        }
+      }
+      cui_box(ui, .id = "next", .height = CUI_PX(8)) {
+      }
+      zx_cui_engine_end(e);
+      static float closed;
+      float y = cui_get_rect(ui, cui_make_id(ui, "next")).y;
+      if (!f) {
+        closed = y;
+      } else {
+        assert(open ? y > closed : y == closed);
+      }
+    }
+  }
+  puts(
+      "disclosure cui_tree_clicked cui_tree_end cui_accordion_begin cui_accordion_end");
+  cui_table_column cols[] = {{.title = "Name", .width = CUI_PX(120)},
+                             {.title = "Count",
+                              .sortable = true,
+                              .descending_first = true,
+                              .align = CUI_TEXT_RIGHT}};
+  cui_table_sort sort = {.column = -1};
+  bool open = false;
+  for (int f = 0; f <= 12; f++) {
+    cui_input_mouse_move(ui, f < 3 ? 26 : 195, f <= 6 ? 18 : f <= 10 ? 55 : 98);
+    if (f) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f % 2);
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_table(ui, "files", cols, 2, .sort = &sort, .selectable = true,
+              .height = CUI_PX(170)) {
+      bool changed = cui_table_group_row(ui, &open, .disabled = f <= 8);
+      assert(changed == (f == 10) && open == (f >= 10));
+      cui_table_cell_text(ui, "Folder");
+      cui_table_cell_textf(ui, "%d", 12);
+      if (open) {
+        assert(cui_table_row(ui, false) == (f == 12));
+        cui_table_cell(ui);
+        cui_text(ui, "notes");
+        cui_table_cell_text(ui, "2");
+      }
+    }
+    zx_cui_engine_end(e);
+    assert(sort.column == (f < 4 ? -1 : 1) && sort.descending == (f == 4 || f == 5));
+    if (f == 11) {
+      assert(cui_get_cursor(ui) == CUI_CURSOR_HAND);
+    }
+  }
+  puts("table-sort cui_table cui_table_begin_ex cui_table_end cui_table_column "
+       "cui_table_column.width cui_table_column.sortable "
+       "cui_table_column.descending_first cui_table_opts cui_table_opts.sort "
+       "cui_table_opts.selectable cui_table_sort cui_table_sort.column "
+       "cui_table_sort.descending cui_table_group_row cui_table_group_row_ex "
+       "cui_table_group_row_opts cui_table_group_row_opts.disabled cui_table_row");
 }

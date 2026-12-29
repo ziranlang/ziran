@@ -1489,8 +1489,16 @@ static int class_member(ZxRuntime *r, Node *node, const ZxValue *args, size_t co
 /* Sets the attribute behind a property that is a number, one of a few words or true and
  * false in words of its own. */
 static int reflect_value(ZxRuntime *r, Node *node, const char *name, ZxValue value) {
-  if (html_reflected_property(&node->html, name).type == HTML_PROPERTY_UNKNOWN) {
+  HtmlProperty current = html_reflected_property(&node->html, name);
+  if (current.type == HTML_PROPERTY_UNKNOWN) {
     return 0;
+  }
+  if (!strcmp(name, "loop") && element_in(node, "marquee")) {
+    int32_t count = (int32_t)webidl_uint32(r, value);
+    if (count != current.number && (count > 0 || count == -1)) {
+      write_attribute(r, node, name, zx_text(r, zx_number(count)), 0);
+    }
+    return 1;
   }
   char attr[64];
   size_t length = strlen(name);

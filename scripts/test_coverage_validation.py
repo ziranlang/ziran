@@ -273,8 +273,9 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_unbacked_library_pass(self):
         suite = site.read_snapshot('three')['three']
         evidence.expand_inventory(suite)
-        feature = next(f for f in suite['features'] if not f['cases'])
-        feature['status'] = 'pass'
+        feature = next(f for f in suite['features'] if f['status'] == 'pass')
+        suite['results'] = [row for row in suite['results'] if row['feature'] != feature['id']]
+        feature['cases'] = []
         with self.assertRaisesRegex(ValueError, 'inconsistent feature'):
             evidence.expand_inventory(suite)
 

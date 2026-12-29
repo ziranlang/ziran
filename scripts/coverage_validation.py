@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
+UI_COMPARISONS = {'three', 'raylib', 'raygui', 'tkinter', 'xterm'}
+UI_REPORTS = UI_SUITES | UI_COMPARISONS | {'direct2d', 'libgdx', 'love'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
 
@@ -210,6 +212,27 @@ def validate_javascript_api(row):
         raise ValueError(f'Inconsistent JavaScript API evidence for {key}')
 
 
+def ui_targets(name, case):
+    if name == 'three':
+        return {'webgl2'} if case.endswith('.webgl2') else {'zx', 'native'}
+    if name == 'xterm':
+        return {'ts', 'c', 'lua'}
+    if name == 'tkinter':
+        if case.startswith('tkinter-behavior-'):
+            return {'py-zx', 'py-native'}
+        return {'py-zx', 'py-native', 'ts-zx', 'js-zx', 'java-zx', 'lua-zx', 'c-zx'}
+    # raygui and raylib share the C runner. Window and audio fixtures require
+    # host providers, and the X11 and SDL probes only run on Linux.
+    required = {'compile', 'zx', 'native'}
+    if name == 'raylib':
+        fixture = case.partition('-')[0]
+        if fixture in {'x11.c', 'vibration.c'}:
+            return required
+        if fixture in {'audio.c', 'window.c', 'managed.c', 'borderless.c'}:
+            return required | {'browser'}
+    return required | {'browser', 'portable'}
+
+
 def validate_ui_result(name, row):
     status = row['status']
     targets = row.get('backends')
@@ -364,10 +387,15 @@ def validate_scores(suite):
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:
             required = {'reference', 'ziran'}
-        if name in {'libgdx', 'love'}:
+        if name in UI_COMPARISONS or name in {'libgdx', 'love'}:
             if name == 'libgdx' and row['id'] != f"{row['feature']}/{len(cases[row['feature']])}":
                 raise ValueError('libgdx: case ID does not match its API and observation number')
-            required = required_gdx if name == 'libgdx' else {'native Lua/C', 'browser C/Wasm'}
+            if name == 'libgdx':
+                required = required_gdx
+            elif name == 'love':
+                required = {'native Lua/C', 'browser C/Wasm'}
+            else:
+                required = ui_targets(name, row['id'])
             if (set(targets) != required or not states <= {'pass', 'fail'}
                     or row['status'] != ('fail' if 'fail' in states else 'pass')):
                 raise ValueError(f'{name}: inconsistent execution targets')
@@ -775,7 +803,7 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
         raise ValueError(f'{name}: missing proof of stable imports')
-    if name in FRONTENDS | UI_SUITES | {'direct2d', 'libgdx', 'love', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
+    if name in FRONTENDS | UI_REPORTS | {'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
@@ -858,7 +886,7 @@ def validate_publication(report):
         name = suite['name']
         if suite['summary'].get('backends', {}) != backends(suite):
             raise ValueError(f'{name}: backend totals disagree with observations')
-        if name in UI_SUITES or name == 'direct2d':
+        if name in UI_REPORTS:
             validate_scores(suite)
         elif name in FRONTENDS:
             frozen = site.validated_capture(suite)

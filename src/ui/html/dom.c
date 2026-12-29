@@ -29,7 +29,7 @@ static void forget_form_names(FormNames *);
 struct Node {
   HtmlNode html;
   FormNames *past_names;
-  ZxValue policy, fullscreen, window_listeners;
+  ZxValue policy, fullscreen, fragment_directive, window_listeners;
   ZxValue mutations, selection;
   ZxValue timeline, animations, css_animation, view_transition, fonts;
   double animation_time;
@@ -100,6 +100,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
     mark(node->past_names->entries);
   }
   mark(node->policy);
+  mark(node->fragment_directive);
   mark(node->fullscreen);
   mark(node->window_listeners);
   mark(node->mutations);

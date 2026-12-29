@@ -302,6 +302,7 @@ static const struct {
      "containsNode getComposedRanges "
      "deleteFromDocument toString"},
     {"CaretPosition", "", "", "getClientRect"},
+    {"FragmentDirective", "", "", ""},
     {"CSSStyleDeclaration", "", "",
      "getPropertyPriority getPropertyValue item removeProperty setProperty"},
     {"MediaList", "", "", "appendMedium deleteMedium item toString"},
@@ -481,6 +482,24 @@ static ZxValue svg_geometry(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return geo_make(r, doc, kind, m, 1, NULL);
 }
 
+/* FragmentDirective is a per-document, read-only SameObject attribute. */
+static ZxValue document_fragment_directive(ZxRuntime *r, ZxValue fn,
+                                           const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  Node *doc = zx_userdata_data(args[1].heap->items[0], &node_class);
+  if (!doc || doc->html.type != HTML_DOCUMENT) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  if (doc->fragment_directive.type == ZX_VOID) {
+    Node *realm = doc->node_classes.type == ZX_ARRAY ? doc : active_document(r);
+    ZxValue proto = node_prototype(r, realm, node_class_named("FragmentDirective"));
+    doc->fragment_directive = zx_object(r, NULL, NULL, 0);
+    link_parent(r, doc->fragment_directive, proto);
+  }
+  return doc->fragment_directive;
+}
+
 /* The class with this number in the window of DOCUMENT. */
 static void make_node_class(ZxRuntime *r, Node *document, int number) {
   const char *name = node_classes[number].name, *parent = node_classes[number].parent;
@@ -518,7 +537,7 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   share_methods(r, proto, node_classes[number].methods);
   if (svg < 0 && geometry < 0 && (!*parent || !strcmp(name, "CSSKeyframesRule")) &&
       !token_in("DOMImplementation DOMRectReadOnly AbstractRange Selection "
-                "CaretPosition CSSRule DOMStringMap "
+                "CaretPosition FragmentDirective CSSRule DOMStringMap "
                 "NodeIterator StyleSheet TreeWalker",
                 name)) {
     /* All lists can be walked, those without a method `values` as well. */
@@ -587,6 +606,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     define_hidden(r, type, "supports", zx_native_closure(r, script_supports, NULL, 0),
                   1);
   } else if (!strcmp(name, "Document")) {
+    webidl_accessor(r, proto, "fragmentDirective", document_fragment_directive,
+                    zx_void());
     define_hidden(r, type, "parseHTML", zx_native_closure(r, parse_html_safe, NULL, 0),
                   1);
     define_hidden(r, type, "parseHTMLUnsafe",

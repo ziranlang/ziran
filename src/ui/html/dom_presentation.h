@@ -224,11 +224,27 @@ static int fullscreen_enabled(ZxRuntime *r, Node *doc) {
 
 static ZxValue fullscreen_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
-  (void)args;
-  (void)count;
   Node *node = unwrap(fn.heap->items[0]);
-  Node *doc = tree_root(node);
   int exit = node->html.type == HTML_DOCUMENT;
+  /* Convert the options before checking connectivity: a dictionary getter
+   * may move the target into a different document. */
+  if (!exit && count && args[0].type != ZX_VOID && args[0].type != ZX_NULL) {
+    if (!webidl_object(args[0])) {
+      return zx_promise_reject(r, zx_promise_new(r),
+                               dom_error(r, "TypeError", "Expected FullscreenOptions"));
+    }
+    ZxValue ui = field(r, args[0], "navigationUI");
+    if (ui.type != ZX_VOID) {
+      ZxValue value = exception_text(r, ui);
+      if (!zx_same_value(value, zx_utf8(r, "auto")) &&
+          !zx_same_value(value, zx_utf8(r, "hide")) &&
+          !zx_same_value(value, zx_utf8(r, "show"))) {
+        return zx_promise_reject(r, zx_promise_new(r),
+                                 dom_error(r, "TypeError", "Invalid navigationUI"));
+      }
+    }
+  }
+  Node *doc = tree_root(node);
   ZxValue promise = zx_promise_new(r);
   const char *reason = NULL;
   if (doc->html.type != HTML_DOCUMENT || doc->closed || doc->window.type == ZX_VOID) {

@@ -364,8 +364,19 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   if (count < (size_t)(measure ? 1 : 3)) {
     dom_exception(r, "TypeError", "missing text arguments");
   }
-  cairo_t *cr = c->cr;
+  double x = 0, y = 0, limit = INFINITY;
+  if (!measure) {
+    x = webidl_number(r, args[1]).number;
+    y = webidl_number(r, args[2]).number;
+    if (count >= 4 && args[3].type != ZX_VOID) {
+      limit = webidl_number(r, args[3]).number;
+    }
+    if (!isfinite(x) || !isfinite(y) || !(limit > 0)) {
+      return zx_void();
+    }
+  }
   char *text = zx_to_utf8(r, args[0]);
+  cairo_t *cr = c->cr;
   double size = canvas_font(c->state->font, cr);
   cairo_font_extents_t font;
   raster.font_extents(cr, &font);
@@ -401,11 +412,17 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
     return object;
   }
   c->pending_opaque = 0;
-  double x = args[1].number - dx, y = args[2].number + dy;
+  /* Compress around the alignment point. Keep the original transform for
+   * the stroke, the paint source and the caller's current path. */
+  double scale = ext.x_advance > limit ? limit / ext.x_advance : 1;
   cairo_path_t *path = raster.copy_path(cr);
   raster.new_path(cr);
-  raster.move_to(cr, x, y);
+  raster.save(cr);
+  raster.translate(cr, x, y + dy);
+  raster.scale(cr, scale, 1);
+  raster.move_to(cr, -dx, 0);
   raster.text_path(cr, text);
+  raster.restore(cr);
   free(text);
   canvas_paint_path(c, !strcmp(method, "strokeText"), 0);
   canvas_restore_path(cr, path);

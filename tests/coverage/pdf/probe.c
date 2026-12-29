@@ -47,6 +47,35 @@ static void files(const PdfPage *page) {
   puts("]}");
 }
 
+static void links(const PdfPage *page) {
+  printf("{\"complete\":%d,\"links\":[", page->links_complete);
+  for (size_t i = 0; i < page->link_count; i++) {
+    const PdfLink *link = page->links + i;
+    printf("%s{\"annotation\":%d,\"page\":%d,\"isMap\":%d,\"fit\":", i ? "," : "",
+           link->annotation, link->page, link->is_map);
+    quoted(link->fit);
+    fputs(",\"highlight\":", stdout);
+    quoted(link->highlight);
+    fputs(",\"uri\":", stdout);
+    quoted(link->uri);
+    fputs(",\"base\":", stdout);
+    quoted(link->base);
+    fputs(",\"args\":[", stdout);
+    for (int j = 0; j < link->count; j++) {
+      if (j) {
+        putchar(',');
+      }
+      if (link->retain & (1u << j)) {
+        fputs("null", stdout);
+      } else {
+        printf("%.17g", link->args[j]);
+      }
+    }
+    fputs("]}", stdout);
+  }
+  puts("]}");
+}
+
 static void metadata(const PdfPage *page) {
   if (!page->annotation_count) {
     puts("null");
@@ -135,6 +164,8 @@ static int run(const char *first, const char *second, unsigned char *input,
       fputs("null", stdout);
     }
     putchar('\n');
+  } else if (!strcmp(first, "--links")) {
+    links(&page);
   } else if (!strcmp(first, "--files")) {
     files(&page);
   } else {

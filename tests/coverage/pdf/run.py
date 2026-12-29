@@ -20,6 +20,7 @@ from operators import compare
 from test_layers import compare_layers
 from test_files import compare_files
 from test_labels import compare_labels
+from test_links import compare_links
 from test_marked import compare_marked
 import object_cases
 from annotations import compare_annotations
@@ -145,7 +146,9 @@ def execute(tmp):
 def measure(invoke):
     results = []
 
-    def read(data, page=0, edge=120, annotations=False, view=None, files=False, label=False):
+    def read(data, page=0, edge=120, annotations=False, view=None, files=False, label=False, links=False):
+        if links:
+            page = '--links'
         if label:
             page, edge = '--label', page
         if files:
@@ -163,7 +166,7 @@ def measure(invoke):
         def rgb(x, y):
             offset = 3 * (x + (height - 1 - y) * width)
             return pixels[offset:offset + 3].hex()
-        if annotations or files or label:
+        if annotations or files or label or links:
             return json.loads(metadata), rgb
         return count, (w, h), (width, height), text.decode(), rgb
 
@@ -244,6 +247,7 @@ def measure(invoke):
     compare_annotations(document, read, check)
     compare_files(document, read, check)
     compare_labels(document, read, check)
+    compare_links(document, read, check)
     compare_marked(document, read, check)
     results.extend(object_cases.measure(invoke, document))
     return results
@@ -255,8 +259,8 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
-                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'files.h', 'labels.h', 'number_tree.h', 'marked.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_links.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
+                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'files.h', 'labels.h', 'links.h', 'number_tree.h', 'marked.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
             tracked = bool(git(folder, 'ls-files', '--', name))

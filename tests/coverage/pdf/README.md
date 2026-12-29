@@ -52,6 +52,12 @@ blend mode. These probes do not test interactive actions, attachment playback,
 3D model decoding, printing or an entire subtype's conformance. The ZX client
 also checks multiple annotations, Unicode text, border styles and empty pages.
 
+`python3 tests/coverage/pdf/test_links.py` uses pypdf to check the named
+page destination and Poppler to confirm the URI with its base. The reader
+suite varies destination modes and operands, parent and name trees, binary
+keys, stale references and unsupported actions. The ZX client checks link
+indices, nullable coordinates and page isolation.
+
 `python3 tests/coverage/pdf/test_marked.py` checks inline plain, Unicode and
 empty replacement strings with Poppler. The reader suite compares original
 and tagged page pixels, exercises parent-tree lookup across pages and forms,

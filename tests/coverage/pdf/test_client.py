@@ -48,11 +48,13 @@ def main():
         notes.extend([b'<< /Type /StructTreeRoot /K 16 0 R /AF [12 0 R] /ParentTree << /Nums [3 [16 0 R] 7 17 0 R] >> >>',
                       b'<< /Type /StructElem /S /Span /Pg 4 0 R /P 15 0 R /K [0 17 0 R] /AF [12 0 R] >>',
                       b'<< /Type /StructElem /S /Annot /Pg 4 0 R /P 16 0 R /K << /Type /OBJR /Obj 8 0 R >> >>'])
-        catalog = ('/Version /2.0 /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.extend([b'<< /Type /Annot /Subtype /Link /Rect [0 0 20 10] /Dest [3 0 R /XYZ null 42 1.5] >>',
+                      b'<< /Type /Annot /Subtype /Link /Rect [40 0 60 10] /H /O /A << /S /URI /URI (guide) /IsMap true >> >>'])
+        catalog = ('/Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -103,7 +105,10 @@ def main():
                                   dict(entry, source='annotation', annotation=1, key=''),
                                   dict(entry, source='xobject', xobjectNumber=14, key='')], first['files']
         assert second['files'] == [entry, root_file], second['files']
-        note, square, popup = first['annotations']
+        assert first['linksComplete'] and second['linksComplete'] and second['links'] == []
+        assert first['links'] == [dict(annotation=3, page=1, fit='XYZ', args=[None, 42, 1.5], uri='', base='', isMap=False, highlight='I'),
+                                  dict(annotation=4, page=-1, fit='', args=[], uri='guide', base='https://pdfa.org/', isMap=True, highlight='O')], first['links']
+        note, square, popup = first['annotations'][:3]
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',
                             borderWidth=2, created='', modified='', language='es', structureParent=7,

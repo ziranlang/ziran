@@ -211,8 +211,10 @@ static void controls(CuiEngine *e) {
 void editing(void);
 void interaction(void);
 void layout(void);
+void lifecycle(void);
 
 int main(void) {
+  lifecycle();
   editing();
   interaction();
   layout();

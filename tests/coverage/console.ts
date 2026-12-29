@@ -56,14 +56,15 @@ export function consoleCases(
   scratch: string,
   env: NodeJS.ProcessEnv,
   compiler = "build/ziran-compile",
-  runner = "build/ziran-run"
+  runner = "build/ziran-run",
+  sourceRoot = root
 ) {
   if (process.versions.node !== version) {
     throw Error(`Console differential requires Node ${version}`);
   }
   const options = {
     cwd: root,
-    env: { ...env, ZIRAN_ROOT: root },
+    env: { ...env, ZIRAN_ROOT: sourceRoot },
     encoding: "utf8",
     timeout: 60000
   } as const;

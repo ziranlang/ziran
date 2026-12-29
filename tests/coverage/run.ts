@@ -829,7 +829,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   // Capture the inputs before the checker emits fixtures and Chromium runs
   // the reference batches. A change to those sources must invalidate this run.
   fs.mkdirSync(directory);
-  const { compiler, runner, worker, addArtifacts, finish } = freeze(
+  const { compiler, runner, worker, addArtifacts, finish, sourceRoot } = freeze(
     "typescript",
     root,
     directory,
@@ -843,6 +843,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     web_module: engine.module,
     web_wasm: engine.wasm
   });
+  const executionEnv = { ...env, ZIRAN_ROOT: sourceRoot };
   const probes = tsSuite();
   const expected = tsOracle(
     directory,
@@ -864,13 +865,20 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   results.push(
     ...(await runPrograms(
       { root, directory, compiler, runner, worker, engine },
-      env,
+      executionEnv,
       probes.programs,
       expected
     ))
   );
   function check(filename: string) {
-    const result = command(compiler, ["check", path.join(directory, filename)]);
+    const result = command(
+      compiler,
+      ["check", path.join(directory, filename)],
+      root,
+      60000,
+      "",
+      executionEnv
+    );
     return result.ok
       ? ""
       : describe(result.stderr || result.stdout || "compiler failed");
@@ -908,7 +916,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         : {})
     });
   }
-  results.push(...consoleCases("ts", directory, env, compiler, runner));
+  results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
   const { conformance } = await import("./typescript/conformance.ts");
   const upstream = conformance(
     directory,
@@ -918,7 +926,8 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       reference.features
         .filter((f) => f.category === "Conformance files")
         .map((f) => f.id)
-    )
+    ),
+    sourceRoot
   );
   results.push(...upstream);
   const observations = [

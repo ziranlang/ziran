@@ -9,7 +9,7 @@ import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
 import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
-import { freezeWebEngine, freezeWorker } from "../freeze.ts";
+import { freezeSdkImports, freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
 import type { ScriptCase } from "../conformance/scripts.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
@@ -59,6 +59,8 @@ export async function javascript(
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
   const captured = capture("javascript-inputs-before.json");
+  const imports = freezeSdkImports(root, scratch, captured.inputs, "JavaScript");
+  const executionEnv = { ...env, ZIRAN_ROOT: imports.sdk };
   // The PCRE2 wrapper headers keep repo-relative module includes, so the
   // frozen tree mirrors the modules/ roots they reach.
   const headers = captured.inputs.filter(
@@ -226,7 +228,8 @@ export async function javascript(
     if (zoneFingerprint() !== zones) {
       throw Error(`JavaScript time zone data changed ${phase}. Rerun measurement.`);
     }
-    const live = ([file]: string[]) => !afterExecution || liveInput(file);
+    const live = ([file]: string[]) =>
+      !afterExecution || liveInput(file, imports.isImport);
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
     if (isDeepStrictEqual(before, current)) {
@@ -319,9 +322,10 @@ export async function javascript(
         const directory = path.join(scratch, `cases-${index}`);
         fs.mkdirSync(directory);
         const task = new Worker(new URL("./cases.ts", import.meta.url), {
-          env,
+          env: executionEnv,
           workerData: {
             root,
+            sourceRoot: imports.sdk,
             scratch,
             directory,
             compiler,
@@ -347,7 +351,7 @@ export async function javascript(
           try {
             log?.record(next, result);
             if (checkpoint) {
-              checkTest262Inputs(root, captured.inputs);
+              checkTest262Inputs(root, captured.inputs, imports.isImport);
             }
           } catch (error) {
             reject(error);
@@ -394,7 +398,7 @@ export async function javascript(
           engine,
           prepareServices: time.register
         },
-        env,
+        executionEnv,
         probes,
         library,
         path.join(frozenRoot, "src")
@@ -402,7 +406,7 @@ export async function javascript(
     );
   }
   if (!only || only.some((id) => id.startsWith("console/"))) {
-    const fixed = consoleCases("js", scratch, env, compiler, runner);
+    const fixed = consoleCases("js", scratch, env, compiler, runner, imports.sdk);
     results.push(...fixed.filter(({ id }) => !selected || selected.has(id)));
   }
   if (selected && results.length !== selected.size) {
@@ -411,9 +415,11 @@ export async function javascript(
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }
+  imports.verify();
   verifyInputs("javascript-inputs-final.json", "during measurement", true);
   return Object.assign(results, {
     measurement: {
+      frozen_imports_sha256: imports.sha256,
       capture: captured,
       zoneinfo_sha256: zones,
       capture_sha256: captureHash,

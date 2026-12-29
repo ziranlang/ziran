@@ -10,7 +10,8 @@ export function conformance(
   directory: string,
   compiler: string,
   archive: string,
-  ids: Set<string>
+  ids: Set<string>,
+  sourceRoot: string
 ) {
   const cwd = path.join(directory, "conformance");
   fs.mkdirSync(cwd);
@@ -36,14 +37,15 @@ export function conformance(
   ) {
     throw Error("TypeScript conformance inventory drift");
   }
-  return compareFixtures(cwd, compiler, profile.cases, profile.projects);
+  return compareFixtures(cwd, compiler, profile.cases, profile.projects, sourceRoot);
 }
 
 export function compareFixtures(
   cwd: string,
   compiler: string,
   cases: Script[],
-  projects: Fixture[]
+  projects: Fixture[],
+  sourceRoot = path.resolve(import.meta.dirname, "../../..")
 ) {
   const options = {
     target: "ESNext",
@@ -101,7 +103,7 @@ export function compareFixtures(
       timeout: 10000,
       env: {
         ...process.env,
-        ZIRAN_ROOT: path.resolve(import.meta.dirname, "../../..")
+        ZIRAN_ROOT: sourceRoot
       }
     });
     if (result.error && (result.error as NodeJS.ErrnoException).code !== "ETIMEDOUT") {

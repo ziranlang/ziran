@@ -65,7 +65,7 @@ export function freezeSdkImports(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[],
-  profile: "Android" | "Python",
+  profile: "Android" | "Python" | "TypeScript" | "JavaScript",
   archives = false
 ) {
   const sdk = path.join(directory, `${profile.toLowerCase()}-sdk`);
@@ -451,7 +451,9 @@ export function freeze(
       )
     : suite === "python" || options.pythonLibrary
       ? freezePythonImports(root, dir, before.inputs)
-      : undefined;
+      : suite === "typescript"
+        ? freezeSdkImports(root, dir, before.inputs, "TypeScript")
+        : undefined;
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];

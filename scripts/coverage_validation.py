@@ -450,17 +450,23 @@ RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript'
                  'compiler': ('src/compiler', 'frontends/c99/include/')}
 
 
-def historical_runtimes(suite, current, revisions):
-    from site_coverage import validated_capture
-    frozen = validated_capture(suite)
-    if (suite['name'] not in {'numpy', 'random'} or not frozen or
-            not revisions or revisions.keys() - RUNTIME_REPOS.keys()):
-        raise ValueError('Invalid library runtime selection')
+def verified_sdk_imports(suite, frozen):
     imports = [row for row in frozen['inputs'] if row['path'].startswith(
         ('modules/', 'src/compiler/frontends/c99/include/')) or row['path'] == 'tests/coverage/pylibs/java_values.c']
     encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
     if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
         raise ValueError('Frozen SDK import digest mismatch')
+    return imports
+
+
+def historical_runtimes(suite, current, revisions):
+    from site_coverage import validated_capture
+    frozen = validated_capture(suite)
+    allowed = {'numpy': RUNTIME_REPOS.keys(), 'random': RUNTIME_REPOS.keys(),
+               'typescript': {'compiler', 'javascript'}, 'javascript': {'compiler', 'javascript'}}
+    if not frozen or not revisions or revisions.keys() - allowed.get(suite['name'], set()):
+        raise ValueError('Invalid library runtime selection')
+    imports = verified_sdk_imports(suite, frozen)
     hashes = {}
     for name, rev in revisions.items():
         repo, subdir = RUNTIME_REPOS[name]
@@ -626,10 +632,10 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     measured, live = checked_inputs(baseline), checked_inputs(current)
     if ui and any(live.get(path) != digest for path, digest in pinned.items()):
         return False
-    # The TypeScript runner preprocesses the native runtime before measuring
-    # and hashes the resulting object, copied headers and providers at both
+    # Both script runners preprocess the native runtime before measuring
+    # and hash the resulting object, copied headers and providers at both
     # ends. Only accept drift between two independently verifiable Git blobs.
-    if suite['name'] == 'typescript' and {'zx-html.so', 'zx-modules.so'} <= artifacts.keys():
+    if suite['name'] in {'javascript', 'typescript'} and {'zx-html.so', 'zx-modules.so'} <= artifacts.keys():
         if measured.keys() != live.keys():
             return False
         before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))

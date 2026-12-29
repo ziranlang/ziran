@@ -1,7 +1,7 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-export function commands(root: string, env: NodeJS.ProcessEnv) {
+export function commands(root: string, env: NodeJS.ProcessEnv, sourceRoot = root) {
   function command(
     executable: string,
     args: string[],
@@ -10,7 +10,7 @@ export function commands(root: string, env: NodeJS.ProcessEnv) {
   ) {
     const result = spawnSync(executable, args, {
       cwd: root,
-      env: { ...env, ZIRAN_ROOT: root, PYTHONDONTWRITEBYTECODE: "1" },
+      env: { ...env, ZIRAN_ROOT: sourceRoot, PYTHONDONTWRITEBYTECODE: "1" },
       input,
       timeout,
       killSignal: "SIGKILL",

@@ -3,8 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Result } from "../conformance/adapter.ts";
 
-// The compiler executable is already frozen. Guest includes remain live.
-export function liveInput(file: string) {
+// Only omit native sources used exclusively by the preprocessed runtime,
+// copied headers and providers. The archive checks their exact Git pins.
+export function liveInput(file: string, frozenImport?: (file: string) => boolean) {
+  if (frozenImport?.(file) || /^src\/(?:ui\/html\/dom\w*|zx\/\w+)\.[ch]$/.test(file)) {
+    return false;
+  }
   return (
     !file.startsWith("src/compiler/") ||
     file.startsWith("src/compiler/frontends/c99/include/")
@@ -15,10 +19,11 @@ export function liveInput(file: string) {
 // alongside timed cases. The final capture also detects newly added inputs.
 export function checkTest262Inputs(
   root: string,
-  inputs: { path: string; sha256: string }[]
+  inputs: { path: string; sha256: string }[],
+  frozenImport?: (file: string) => boolean
 ) {
   const changed = inputs.filter(({ path: name, sha256 }) => {
-    if (!liveInput(name)) {
+    if (!liveInput(name, frozenImport)) {
       return false;
     }
     const file = path.resolve(root, name);

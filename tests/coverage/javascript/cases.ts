@@ -22,7 +22,7 @@ const {
   harness,
   cases
 } = workerData;
-const { command, requireCommand } = commands(root, process.env);
+const { command, requireCommand } = commands(root, process.env, workerData.sourceRoot);
 const build = nativeLinker(
   directory,
   requireCommand,

@@ -11,6 +11,28 @@ def identities():
                           ('DelayAction', 'delay(2)'), ('VisibleAction', 'show()')]:
         yield (action_cases.PACKAGE + name, name, 'Actions.' + factory, 'new IntAction()',
                'var actor = new Actor(); actor.setY(seed); alias.setTarget(actor); var target = value.getTarget(); return target == null ? -999 : target.getY();')
+    scene = action_cases.SCENE
+    actors = {
+        'Actor': '', 'Group': '', 'Widget': '', 'WidgetGroup': '', 'Stack': '',
+        'HorizontalGroup': '', 'VerticalGroup': '', 'Container': '', 'Table': '',
+        'Image': '', 'ScrollPane': 'new Actor()',
+        'SplitPane': 'new Actor(), new Actor(), false, new SplitPaneStyle(new BaseDrawable())',
+        'ProgressBar': '0, 10, 1, false, new ProgressBarStyle(new BaseDrawable(), new BaseDrawable())',
+    }
+    for name, args in actors.items():
+        owner = scene + ('' if name in ('Actor', 'Group') else 'ui.') + name
+        other = 'Event' if name == 'Actor' else 'Actor'
+        yield (owner, name, f'new {name}({args})', f'new {other}()',
+               'alias.setPosition(seed, 4); return value.getX();')
+    for name in ('Event', 'InputEvent'):
+        other = 'Actor' if name == 'Event' else 'Event'
+        yield (scene + name, name, f'new {name}()', f'new {other}()',
+               'alias.setBubbles(seed > 0); return value.getBubbles();')
+    for name in ('ClickListener', 'DragListener'):
+        yield (scene + 'utils.' + name, name, f'new {name}()', 'new InputListener()',
+               'alias.setButton(seed); return value.getButton();')
+    yield (scene + 'utils.DragAndDrop$Payload', 'Payload', 'new Payload()', 'new Actor()',
+           'alias.setObject(seed); return value.getObject();')
 
 
 def type_checks():

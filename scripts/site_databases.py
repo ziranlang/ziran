@@ -14,7 +14,8 @@ DATA = ROOT / 'tests/coverage/databases'
 spec = spec_from_file_location('database_inventory', DATA / 'inventory.py')
 inventory = module_from_spec(spec)
 spec.loader.exec_module(inventory)
-TAGS = {'sqlite': 'SQLite 3.50.4', **{key: row[1] for key, row in inventory.SOURCES.items()}}
+TAGS = {'sqlite': 'SQLite 3.50.4', **{key: row[1] for key, row in inventory.SOURCES.items()},
+        'database-calls': 'C client tests'}
 
 
 def sqlite():
@@ -115,6 +116,35 @@ def client_suite(key, row, client, url):
     return dict(features=features, results=results, utc=client['utc'], source_sha256=row['sha256'])
 
 
+def execution_suite(data, clients, snapshot):
+    if data.keys() != snapshot['clients'].keys():
+        raise ValueError('Missing database execution inventory')
+    features, results = [], []
+    for key, tests in snapshot['clients'].items():
+        title, _, path, _ = inventory.SOURCES[key]
+        supported = {name for name, entry in clients[key]['functions'].items() if entry['status'] == 'pass'}
+        cases = {name: [] for name, _ in data[key]['functions']}
+        if not tests:
+            raise ValueError(f'No execution probes for {title}')
+        for fixture, trace in tests.items():
+            source = (ROOT / fixture).resolve()
+            if (not source.is_relative_to(ROOT / 'modules') or not source.is_file() or
+                    sha256(source.read_bytes()).hexdigest() != trace['sha256']):
+                raise ValueError(f'Rerun database calls.py after changes to {fixture}')
+            if not trace['calls'] or not set(trace['calls']) <= supported:
+                raise ValueError(f'Invalid execution evidence for {fixture}')
+            for name in trace['calls']:
+                case = f'{key}/{source.stem}/{name}'
+                cases[name].append(case)
+                results.append(dict(id=case, status='pass', detail=f'{fixture} called {name}() on ZX and exited successfully.'))
+        owner, repo, rest = path.split('/', 2)
+        url = f'https://github.com/{owner}/{repo}/blob/{rest}'
+        for name, ids in cases.items():
+            features.append(dict(id=f'{key}/{name}', name=name + '()', url=url, category=title,
+                                 cases=ids, status='pass' if ids else 'untested'))
+    return dict(features=features, results=results, utc=snapshot['utc'])
+
+
 def refresh(site, catalog):
     data = json.loads((DATA / 'inventory.json').read_bytes())
     clients = json.loads((DATA / 'client.json').read_bytes())
@@ -143,6 +173,16 @@ def refresh(site, catalog):
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
             'python3 -B scripts/site_databases.py')
+
+    calls = json.loads((DATA / 'calls.json').read_bytes())
+    suite = execution_suite(data, clients, calls)
+    site_assembly.report(site, catalog, 'database-calls', suite, 'Databases', 'Database client calls',
+        'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
+        'A pass means a test client directly called this function and exited successfully. '
+        'Functions without a recorded call are untested here, including unavailable functions. '
+        'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
+        'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
+        'python3 -B scripts/site_databases.py')
 
 
 if __name__ == '__main__':

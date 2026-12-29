@@ -67,6 +67,31 @@ class CoverageCatalog(unittest.TestCase):
                 self.assertEqual({name: row['status'] for name, row in rows.items()},
                                  {name: case['status'] for name, case in clients[key]['functions'].items()})
 
+    def test_database_calls_require_runtime_evidence(self):
+        db = site.site_databases
+        inventory = json.loads((db.DATA / 'inventory.json').read_bytes())
+        clients = json.loads((db.DATA / 'client.json').read_bytes())
+        calls = json.loads((db.DATA / 'calls.json').read_bytes())
+        suite = db.execution_suite(inventory, clients, calls)
+        site.site_assembly.validate(suite)
+        saved = site.read_snapshot('database-calls')['database-calls']
+        for part in ('features', 'results'):
+            self.assertEqual(saved[part], suite[part])
+        observed = {row['id'] for row in suite['features'] if row['status'] == 'pass'}
+        linked = {f'{key}/{name}' for key, client in clients.items()
+                  for name, row in client['functions'].items() if row['status'] == 'pass'}
+        self.assertEqual(observed, linked, 'Add direct client calls for each new public function')
+        self.assertEqual(len(suite['features']), sum(len(row['functions']) for row in inventory.values()))
+        # Dropping a runtime hit must leave the row untested even when it still links.
+        trace = calls['clients']['sqlite-c']['modules/sqlite/tests/statement.c']['calls']
+        trace.remove('sqlite3_bind_null')
+        changed = db.execution_suite(inventory, clients, calls)
+        row = next(row for row in changed['features'] if row['id'] == 'sqlite-c/sqlite3_bind_null')
+        self.assertEqual((row['status'], row['cases']), ('untested', []))
+        trace.append('sqlite3_nonexistent')
+        with self.assertRaisesRegex(ValueError, 'Invalid execution evidence'):
+            db.execution_suite(inventory, clients, calls)
+
     def test_refresh_reads_only_the_selected_reports(self):
         saved = site.saved_cards()
         names = ['x-charts', 'go-stdlib', 'pdf', 'xlsx']

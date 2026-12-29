@@ -387,3 +387,11 @@ With lazy decoding the 2,048-call medians were 810.1 ms interpreted and 476.1 ms
 `native-frames.json` compares the 848-function library from `native-startup.json` against a fresh build with the same profile and checked frame entry. Both run under the same driver and runner. After one warmup pair per input, seven pairs alternate which library runs first on CPU 9. The test switches the private cache link before each new process, verifies both library loads and checks driver and runner digests. All five outputs match the prior result images, pass the independent reader and execute correctly.
 
 The 2,048-call median went from 416.34 to 409.66 ms. The median of the seven paired savings was 6.81 ms, with five pairs faster. The 512-call medians were 247.49 and 212.29 ms with median paired savings of 13.34 ms. Hello rose from 222.03 to 224.04 ms. Library preparation took 34.49 seconds, excluded from repeat runs.
+
+## Page checks for small C buffers
+
+`native-pages.json` repeats the seven-pair procedure for the in-place frame library and the new library built with the same 848-function profile. Preparation took 33.63 seconds. We verified the driver and runner before and after each case, discarding runs with changing binaries. The driver changed between cases. The runner, guest, library digests and output identities stayed fixed. Copies and frees now consult the reference-page flags even for small ranges. Markers at unaligned addresses still require a byte scan on flagged pages.
+
+All seven pairs improved for both call-chain inputs. The 2,048-call medians went from 422.23 to 391.16 ms, with median paired savings of 35.95 ms. The 512-call medians went from 209.17 to 200.99 ms. Results were mixed on the smallest programs.
+
+`page-filter.json` uses the same runner and guest with `--additional --all-hosts --rounds 7` on CPU 9 and `ZIRAN_HOT_CODE=0`. The driver stayed fixed. FTLC 0.5.0 took 8.35 to 9.84 ms across the seven 2,048-call builds, with median 9.04 ms. Native Ziran took 15.61 ms and interpreted Ziran took 746.96 ms. The earlier 34.17 ms FTLC median is unsuitable as a baseline for this run. The C tools produced Linux executables and Ziran produced ZX images. The independent reader accepted the images and all outputs ran correctly.

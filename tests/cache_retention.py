@@ -321,6 +321,19 @@ class Retention(unittest.TestCase):
         self.assertEqual(state.stat().st_ino, target.stat().st_ino)
         self.assertEqual(target.read_text(), "preserve")
 
+    def test_counting_pauses_between_slices(self):
+        for i in range(600):
+            self.data("projects/" + f"{i:064x}" + "/compiler/data")
+        state = self.root / ".retention-state"
+        self.env["RETENTION_PAUSE"] = "1"
+        self.run_policy()
+        first = state.read_bytes()
+        self.run_policy()
+        self.assertEqual(state.read_bytes(), first)
+        os.utime(state, (self.old, self.old))
+        self.run_policy()
+        self.assertTrue(not state.exists() or state.read_bytes() != first)
+
     def test_read_error_keeps_cursor_pending(self):
         self.populate()
         subprocess.run([self.binary, "fail-once", self.root / "objects"],

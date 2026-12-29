@@ -1163,3 +1163,9 @@ The phase savings did not hold up in full launches. `c-integer-leaf-confirm.json
 `self-build-67.json` records 84.91 seconds for the first portable self-build. That run used an earlier compiler image and earlier sources, so the factor of 21.7 against it includes every change since.
 
 `loops` holds one run of small TypeScript loops on each runner. Recursion, bit operations and floating-point loops ran 5 to 15 times as fast. The plain sum took 7.7 instead of 6.7 ms, because its loop already ran as a whole.
+
+### Header stamps at launch
+
+The launcher used to read every header below `src` and `modules/host` for each program with a native library, which includes the portable compiler. It now keeps the resulting key with the files' sizes and times and reads them again only after a change. Step timings with `strace --seccomp-bpf` put this work at about 30 ms before and 5 to 8 ms after.
+
+`header-stamps-launch.json` and `header-stamps-repeat.json` each record 25 rounds of `paired.py --additional --case calls-2048 --rounds 25` on logical CPU 9 with `ZIRAN_HOT_CODE=0`, runtime 4d41f61 and a compiler image from sources 3dbea5d. The portable compiler took 147.21 and 150.55 ms at the median from launch to exit, with one-minute load averages of 17.7 and 16.9. 23 and 24 of the 25 rounds were below 200 ms. The slowest round of each series, 1,296 and 1,064 ms, also filled the empty caches. There is no paired baseline for these two series. On the same day, before this change and at a load average near 32, three series had medians of 250.77, 176.45 and 255.92 ms.

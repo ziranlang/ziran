@@ -1,5 +1,6 @@
 """Publish database behavior and upstream API inventories without merging scores."""
 from hashlib import sha256
+from html import escape
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
@@ -111,6 +112,13 @@ def client_suite(key, row, client, url):
         group = client_group(key, name, export)
         case = client['functions'][name]
         status, reason = case['status'], case['reason']
+        excluded = inventory.NOT_APPLICABLE.get(key, {}).get(name)
+        if excluded or status == 'untested':
+            if (status, reason) != ('untested', excluded):
+                raise ValueError(f'Rerun client.py after changes to the exclusions for {name}')
+            features.append(dict(id=name, name=name + '()', url=url, category=group, cases=[], status=status,
+                                 reason=excluded))
+            continue
         if (status != ('fail' if reason else 'pass') or
                 bool(diagnostic) != (reason == 'missing-header')):
             raise ValueError(f'Inconsistent build result for {name}')
@@ -145,7 +153,9 @@ def execution_suite(data, clients, snapshot):
             for name in trace['calls']:
                 case = f'{key}/{source.stem}/{name}'
                 cases[name].append(case)
-                detail = f'{fixture} called {name}() on ZX and exited successfully.'
+                detail = f'{fixture} called {name}() from a saved ZX image and exited successfully.'
+                if trace['native']:
+                    detail += ' The same program printed the same text with the native C library.'
                 if fixture == 'modules/duckdb/tests/result_errors.c':
                     detail = (f'{fixture} checked {name}() on ZX for rejected, interrupted or destroyed results. '
                               'Successful queries require the native DuckDB provider and are tested separately.')
@@ -153,9 +163,30 @@ def execution_suite(data, clients, snapshot):
         owner, repo, rest = path.split('/', 2)
         url = f'https://github.com/{owner}/{repo}/blob/{rest}'
         for name, ids in cases.items():
-            features.append(dict(id=f'{key}/{name}', name=name + '()', url=url, category=title,
-                                 cases=ids, status='pass' if ids else 'untested'))
+            feature = dict(id=f'{key}/{name}', name=name + '()', url=url, category=title,
+                           cases=ids, status='pass' if ids else 'untested')
+            excluded = inventory.NOT_APPLICABLE.get(key, {})
+            if name in excluded:
+                feature['reason'] = excluded[name]
+            features.append(feature)
     return dict(features=features, results=results, utc=snapshot['utc'])
+
+
+def exclusions(keys):
+    """List the functions that have nothing to run here, grouped by reason."""
+    reasons = {}
+    for key in keys:
+        for name, reason in inventory.NOT_APPLICABLE.get(key, {}).items():
+            reasons.setdefault((inventory.SOURCES[key][0], reason), []).append(name)
+    if not reasons:
+        return ''
+    rows = ''.join(f'<tr><th scope="row">{escape(title)}</th><td data-label="Functions">'
+                   f'{", ".join(f"<code>{escape(name)}</code>" for name in names)}</td>'
+                   f'<td data-label="Reason">{escape(reason)}</td></tr>'
+                   for (title, reason), names in reasons.items())
+    return ('<h2>Untested because they cannot apply</h2><div class="table-wrap"><table class="inventory"><thead><tr>'
+            '<th scope="col">Library</th><th scope="col">Functions</th><th scope="col">Reason</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>\n      ')
 
 
 def refresh(site, catalog):
@@ -213,7 +244,7 @@ def refresh(site, catalog):
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
             'python3 -B modules/sqlite/build-linux.py\npython3 -B tests/coverage/databases/calls.py\n'
-            'python3 -B scripts/site_databases.py', related=related)
+            'python3 -B scripts/site_databases.py', related=related, details=exclusions([key]))
 
     site_assembly.report(site, catalog, 'database-calls', execution, 'Databases', 'Database client calls',
         'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
@@ -221,10 +252,11 @@ def refresh(site, catalog):
         'DuckDB result readers on ZX cover error handling and cleanup. Successful SQL queries use the native provider. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
+        'The table below names the functions that cannot apply to this library or to ZX, with the reason. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
         'python3 -B modules/sqlite/build-linux.py\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
-        'python3 -B scripts/site_databases.py', related=builds)
+        'python3 -B scripts/site_databases.py', related=builds, details=exclusions(inventory.SOURCES))
 
 
 if __name__ == '__main__':

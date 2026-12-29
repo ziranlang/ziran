@@ -24,7 +24,7 @@ def validate(suite):
     suite['summary'] = {'features': len(features)}
 
 
-def report(site, catalog, key, suite, category, title, scope, reference, note, command, *, related=()):
+def report(site, catalog, key, suite, category, title, scope, reference, note, command, *, related=(), details=''):
     validate(suite)
     counts = site.catalog_counts(key, suite)
     catalog[key] = site.catalog_card(key, title, counts, category=category, scope=scope,
@@ -49,7 +49,7 @@ def report(site, catalog, key, suite, category, title, scope, reference, note, c
       <th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead>
       <tbody>{''.join(rows)}</tbody></table></div>
       {site.explorer(key, suite, {}, label=title, units='entries')}
-      <h2>Reproduce locally</h2><pre><code>{escape(command)}</code></pre></section>'''
+      {details}<h2>Reproduce locally</h2><pre><code>{escape(command)}</code></pre></section>'''
     site.write_page(key, title + ' coverage', scope, content, {key: suite, 'groups': {}})
     return counts
 

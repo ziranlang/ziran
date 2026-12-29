@@ -1080,3 +1080,12 @@ Both files record nine alternating pairs from `paired.py --additional --case cal
 
 - `dense-tables.json` compares the earlier compiler with a build including c2f810c. Decoded `__c_init` instructions fell from 130,946 to 85,694 across the full compiler. The new build took 583.10 ms at the median versus 564.58 ms previously and won four of nine pairs. Both produced identical images.
 - `numeric-entries.json` compares the next pair with and without d4b52b9. Sharing a numeric entry for short single-argument integer functions reduced the output from 4,101 to 2,053 functions and from 338,744 to 287,544 bytes. The new build took 648.45 ms at the median versus 692.50 ms and won six of nine pairs. Median CPU times were 639.08 and 644.07 ms respectively.
+
+### Scalar temporary registers
+
+Compiler dd9f91b reuses scalar temporaries between statements, bounding each run with periodic scope exits. The 2,048-call image shrank from 287,544 to 259,788 bytes and from 34,895 to 30,926 decoded instructions. Both builds printed `127119377` and passed the independent reader.
+
+Both trials used 11 alternating pairs on CPU 9 with `paired.py --additional --case calls-2048 --rounds 11` and hot code disabled. The reference guest is the numeric-entry build. One-minute load averages at the endpoints ranged from 74 to 79, and the checkout changed between builds. These samples give mixed evidence on elapsed time.
+
+- `scalar-scratch-initial.json` recorded 671.62 ms versus 671.14 ms for the reference, winning five pairs. Median CPU time fell from 638.28 to 607.56 ms.
+- `scalar-scratch.json` includes the correction for intervening empty statements. The median was 781.57 ms versus 864.84 ms, winning seven pairs. Median CPU time fell from 722.15 to 667.56 ms.

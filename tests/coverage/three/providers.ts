@@ -75,6 +75,61 @@ export async function providers() {
     renderer.info.render.triangles,
     renderer.info.render.frame - frame
   ];
+  const sortedScene = new THREE.Scene();
+  const visits: number[] = [];
+  for (const order of [4, 1, 3, 2]) {
+    const part: any = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ transparent: order % 2 === 0 })
+    );
+    part.renderOrder = order;
+    part.onBeforeRender = () => {
+      visits.push(order);
+    };
+    sortedScene.add(part);
+  }
+  const sorter: any = renderer;
+  sorter.setOpaqueSort((a: any, b: any) => b.object.renderOrder - a.object.renderOrder);
+  sorter.setTransparentSort((a: any, b: any) => b.renderOrder - a.renderOrder);
+  renderer.render(sortedScene, camera);
+  sorter.setOpaqueSort(null);
+  sorter.setTransparentSort(null);
+  renderer.render(sortedScene, camera);
+  result["WebGLRenderer.instance.setOpaqueSort"] = [
+    visits.slice(0, 2),
+    visits.slice(4, 6),
+    sortedScene.children[0].renderOrder
+  ];
+  result["WebGLRenderer.instance.setTransparentSort"] = [
+    visits.slice(2, 4),
+    visits.slice(6),
+    renderer.info.render.calls
+  ];
+  // Use the browser frame clock for r180 and deliver the same three host
+  // frame events through the portable canvas binding on the headless runner.
+  const surface: any = canvas;
+  const ticks: any[] = [];
+  renderer.setAnimationLoop((time: number) => {
+    ticks.push("first", Number.isFinite(time));
+  });
+  for (let tick = 0; tick < 3; tick++) {
+    if (surface.props) {
+      surface.props.onFrame(16 * (tick + 1));
+    } else {
+      await new Promise<void>((done) =>
+        surface.ownerDocument.defaultView.requestAnimationFrame(() => done())
+      );
+    }
+    if (tick === 0) {
+      renderer.setAnimationLoop((time: number) => {
+        ticks.push("second", Number.isFinite(time));
+      });
+    }
+    if (tick === 1) {
+      renderer.setAnimationLoop(null);
+    }
+  }
+  result["WebGLRenderer.instance.setAnimationLoop"] = ticks;
   const pixels: number[] = [];
   for (let i = 0; i < 64 * 32; i++) {
     pixels.push(0.25);

@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import math
-import os
 import platform
 from pathlib import Path
 import shutil
@@ -39,7 +38,7 @@ def prepare(directory, modules):
                             '-o', directory / (key + '.zx')], **quiet)
             subprocess.run([ROOT / 'ziran', 'build', source, '--target', 'native',
                             '-o', directory / key], **quiet)
-    subprocess.run([os.environ.get('CC', 'cc'), '-O1', '-o', directory / 'peak',
+    subprocess.run([ROOT / 'tests/standalone-cc', '-O1', '-o', directory / 'peak',
                     HERE / 'peak.c'], **quiet)
     # The standalone image runner works from any directory, unlike the compiler.
     subprocess.run(['make', '-s', 'build/zx-core'], **quiet)

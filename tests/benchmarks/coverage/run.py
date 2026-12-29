@@ -66,7 +66,7 @@ class Comparison:
         self.runs = runs
         self.rows = []
         self.peak = work / "peak"
-        execute(["cc", "-O2", HERE.parent / "modules/peak.c", "-o", self.peak])
+        execute([ROOT / "tests/standalone-cc", "-O2", HERE.parent / "modules/peak.c", "-o", self.peak])
 
     def case(
         self,

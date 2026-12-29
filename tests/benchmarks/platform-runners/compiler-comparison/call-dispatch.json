@@ -1,0 +1,478 @@
+{
+  "method": "Linux x86-64 ELF, CPU 20, -O2, ZIRAN_HOT_CODE=0. Times are [elapsed_ms, cpu_ms]. Compile cleanup_branches.source() through the portable compiler in cleanup-opcodes.json (new). Rotate four runners for eight rounds then reverse the initial order and repeat. All 64 outputs matched native Ziran byte for byte. Both final outputs passed the independent reader. Ratios divide each CPU time by the control in its round. Shared machine load varied.",
+  "variants": {
+    "routecontrol": "2706e5d552426910257e69fd36d32158dd0b6c2a",
+    "routejump": "Direct call to leading constants only",
+    "routeret": "Return to global test only",
+    "routejumpret": "093af3b2fa82b3a15dfad4e6639bf29f870650bc"
+  },
+  "binaries": {
+    "routecontrol": "5a4bf2eee60c3410f098e92c6f23f3bc05f01acf078ffb310bcf63e863af3779",
+    "routejump": "9ece39842a6a0587d333e4ad0bdf09cbcb8da28bdf9e2aab02f5faf26149108b",
+    "routeret": "16967719621121c29beae74d724ec778c2b1cb10a35f3b1b99b6da08a2ca80b6",
+    "routejumpret": "7acdd9ebe2a5fe9d8a722feb27c0a270e620e9302b9bfd94190f631e152c2723"
+  },
+  "compiler": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+  "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+  "image": "3b73c95fc6d4c0c4443e583523f61ff1ad3f602c7bde100d6ed7d1fd45f90fb5",
+  "summary": {
+    "routecontrol": {
+      "median_cpu_ms": 667.154,
+      "median_paired_cpu_ratio": 1.0,
+      "cpu_wins": 0
+    },
+    "routejump": {
+      "median_cpu_ms": 661.847,
+      "median_paired_cpu_ratio": 0.98406,
+      "cpu_wins": 9
+    },
+    "routeret": {
+      "median_cpu_ms": 642.488,
+      "median_paired_cpu_ratio": 0.99212,
+      "cpu_wins": 8
+    },
+    "routejumpret": {
+      "median_cpu_ms": 646.756,
+      "median_paired_cpu_ratio": 0.96427,
+      "cpu_wins": 11
+    }
+  },
+  "rows": [
+    {
+      "routecontrol": [
+        788.808,
+        661.151
+      ],
+      "routejump": [
+        586.122,
+        565.507
+      ],
+      "routeret": [
+        1199.016,
+        576.12
+      ],
+      "routejumpret": [
+        571.815,
+        565.566
+      ]
+    },
+    {
+      "routejump": [
+        647.215,
+        611.721
+      ],
+      "routeret": [
+        699.898,
+        644.156
+      ],
+      "routejumpret": [
+        760.871,
+        642.492
+      ],
+      "routecontrol": [
+        812.024,
+        707.117
+      ]
+    },
+    {
+      "routeret": [
+        679.16,
+        661.652
+      ],
+      "routejumpret": [
+        714.9,
+        654.538
+      ],
+      "routecontrol": [
+        714.783,
+        631.387
+      ],
+      "routejump": [
+        673.413,
+        650.384
+      ]
+    },
+    {
+      "routejumpret": [
+        633.819,
+        622.811
+      ],
+      "routecontrol": [
+        724.22,
+        673.158
+      ],
+      "routejump": [
+        711.759,
+        664.753
+      ],
+      "routeret": [
+        672.43,
+        640.821
+      ]
+    },
+    {
+      "routecontrol": [
+        698.775,
+        681.601
+      ],
+      "routejump": [
+        708.562,
+        631.573
+      ],
+      "routeret": [
+        748.327,
+        703.598
+      ],
+      "routejumpret": [
+        850.253,
+        678.973
+      ]
+    },
+    {
+      "routejump": [
+        683.295,
+        664.738
+      ],
+      "routeret": [
+        654.098,
+        638.111
+      ],
+      "routejumpret": [
+        598.717,
+        581.48
+      ],
+      "routecontrol": [
+        630.689,
+        613.005
+      ]
+    },
+    {
+      "routeret": [
+        1102.753,
+        860.486
+      ],
+      "routejumpret": [
+        822.914,
+        719.355
+      ],
+      "routecontrol": [
+        871.996,
+        749.687
+      ],
+      "routejump": [
+        871.677,
+        731.32
+      ]
+    },
+    {
+      "routejumpret": [
+        680.943,
+        657.931
+      ],
+      "routecontrol": [
+        740.564,
+        695.249
+      ],
+      "routejump": [
+        656.26,
+        648.048
+      ],
+      "routeret": [
+        556.928,
+        534.208
+      ]
+    },
+    {
+      "routejumpret": [
+        625.776,
+        619.361
+      ],
+      "routeret": [
+        738.509,
+        682.942
+      ],
+      "routejump": [
+        683.276,
+        660.414
+      ],
+      "routecontrol": [
+        643.418,
+        632.829
+      ]
+    },
+    {
+      "routeret": [
+        636.805,
+        630.06
+      ],
+      "routejump": [
+        754.258,
+        740.613
+      ],
+      "routecontrol": [
+        699.787,
+        679.437
+      ],
+      "routejumpret": [
+        624.415,
+        622.033
+      ]
+    },
+    {
+      "routejump": [
+        596.733,
+        595.186
+      ],
+      "routecontrol": [
+        609.987,
+        606.959
+      ],
+      "routejumpret": [
+        666.85,
+        651.02
+      ],
+      "routeret": [
+        686.934,
+        680.757
+      ]
+    },
+    {
+      "routecontrol": [
+        751.224,
+        683.241
+      ],
+      "routejumpret": [
+        802.965,
+        755.813
+      ],
+      "routeret": [
+        647.398,
+        633.338
+      ],
+      "routejump": [
+        639.919,
+        624.306
+      ]
+    },
+    {
+      "routejumpret": [
+        643.05,
+        625.797
+      ],
+      "routeret": [
+        627.401,
+        621.058
+      ],
+      "routejump": [
+        803.111,
+        763.77
+      ],
+      "routecontrol": [
+        1026.089,
+        933.055
+      ]
+    },
+    {
+      "routeret": [
+        867.977,
+        790.023
+      ],
+      "routejump": [
+        677.369,
+        663.28
+      ],
+      "routecontrol": [
+        682.358,
+        638.547
+      ],
+      "routejumpret": [
+        801.927,
+        743.852
+      ]
+    },
+    {
+      "routejump": [
+        706.286,
+        682.281
+      ],
+      "routecontrol": [
+        651.784,
+        630.449
+      ],
+      "routejumpret": [
+        761.935,
+        719.225
+      ],
+      "routeret": [
+        578.521,
+        576.711
+      ]
+    },
+    {
+      "routecontrol": [
+        600.738,
+        596.32
+      ],
+      "routejumpret": [
+        587.803,
+        577.836
+      ],
+      "routeret": [
+        730.255,
+        696.399
+      ],
+      "routejump": [
+        757.736,
+        708.835
+      ]
+    }
+  ],
+  "execution": "Six C images validated independently, then executed with control and combined handlers. Stdout matched Clang -std=c99 -O2. Six alternating pairs for entry-constants.",
+  "cases": {
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "d7094e202b4feedcf8b57206ba3ec5d4841745f9d7d492315ff5927bc896b977",
+      "output": "2531519158\n",
+      "rows": [
+        {
+          "routecontrol": [
+            291.442,
+            279.738
+          ],
+          "routejumpret": [
+            303.569,
+            299.879
+          ]
+        },
+        {
+          "routejumpret": [
+            287.267,
+            285.741
+          ],
+          "routecontrol": [
+            309.276,
+            305.149
+          ]
+        },
+        {
+          "routecontrol": [
+            295.219,
+            294.197
+          ],
+          "routejumpret": [
+            646.304,
+            359.489
+          ]
+        },
+        {
+          "routejumpret": [
+            408.991,
+            322.663
+          ],
+          "routecontrol": [
+            318.509,
+            315.757
+          ]
+        },
+        {
+          "routecontrol": [
+            321.291,
+            312.829
+          ],
+          "routejumpret": [
+            322.612,
+            314.086
+          ]
+        },
+        {
+          "routejumpret": [
+            300.861,
+            299.765
+          ],
+          "routecontrol": [
+            321.139,
+            320.234
+          ]
+        }
+      ],
+      "median_ms": {
+        "routecontrol": 313.89250000000004,
+        "routejumpret": 313.0905
+      }
+    },
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "99c8eca0d4bcd0adad4f3a379d081b1a36a7edef38aab46fbcf8a05af8b246c7",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "ec286cb68a135f2238ef299eff60d941e20f5654e22494127bef5cfce5da8b9e",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "5a367f98db8521be5070c015717d8717e8c5deb56672522df8241c73044376b0",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "f572e663b4e25983236fd7a808014b0f556419b57a6460b026a0cc1b7f326fb9",
+      "output": "627471616\n"
+    }
+  },
+  "self_build_method": "Each pair uses one freshly bootstrapped compiler for all 67 sources. A missing run indicates source changes during measurement. Only runs passing independent reader, unchanged inputs and byte equality checks are included. Timings under contention are inconclusive.",
+  "self_builds": [
+    {
+      "host": "877d00eef29996252cfc51b157cf85f97ec396ebdc2ca2509e03618f54978d7a",
+      "runner": "5a4bf2eee60c3410f098e92c6f23f3bc05f01acf078ffb310bcf63e863af3779",
+      "files": 67,
+      "image": "f2f1ad7ea37740dc8c228e837bbeab941c4b400cfe23129f95d678388b406a24",
+      "bytes": 16861624,
+      "baseline_image": "f2f1ad7ea37740dc8c228e837bbeab941c4b400cfe23129f95d678388b406a24",
+      "trial_runner": "7acdd9ebe2a5fe9d8a722feb27c0a270e620e9302b9bfd94190f631e152c2723",
+      "native": {
+        "ms": 3113.8427,
+        "cpu_ms": 3111.629,
+        "rss_kib": 1009148,
+        "files": 67,
+        "bytes": 16861624,
+        "sha256": "f2f1ad7ea37740dc8c228e837bbeab941c4b400cfe23129f95d678388b406a24",
+        "host": "877d00eef29996252cfc51b157cf85f97ec396ebdc2ca2509e03618f54978d7a"
+      },
+      "trial_image": "f2f1ad7ea37740dc8c228e837bbeab941c4b400cfe23129f95d678388b406a24",
+      "trial": [
+        22139.598,
+        22045.846
+      ]
+    },
+    {
+      "host": "877d00eef29996252cfc51b157cf85f97ec396ebdc2ca2509e03618f54978d7a",
+      "runner": "5a4bf2eee60c3410f098e92c6f23f3bc05f01acf078ffb310bcf63e863af3779",
+      "files": 67,
+      "image": "de7d4374d3094f189c21e9d28e8330d9e0b004762b67c8a6016b0201af89ed03",
+      "bytes": 16861400,
+      "baseline_image": "de7d4374d3094f189c21e9d28e8330d9e0b004762b67c8a6016b0201af89ed03",
+      "trial_runner": "7acdd9ebe2a5fe9d8a722feb27c0a270e620e9302b9bfd94190f631e152c2723",
+      "native": {
+        "ms": 4594.7067,
+        "cpu_ms": 4252.418,
+        "rss_kib": 1013656,
+        "files": 67,
+        "bytes": 16861400,
+        "sha256": "de7d4374d3094f189c21e9d28e8330d9e0b004762b67c8a6016b0201af89ed03",
+        "host": "877d00eef29996252cfc51b157cf85f97ec396ebdc2ca2509e03618f54978d7a"
+      },
+      "trial_image": "de7d4374d3094f189c21e9d28e8330d9e0b004762b67c8a6016b0201af89ed03",
+      "base": [
+        23799.701,
+        23684.463
+      ]
+    }
+  ]
+}

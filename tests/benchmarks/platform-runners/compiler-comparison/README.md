@@ -128,3 +128,15 @@ At 4,096 strings, elapsed time improved by 4.43× and remained 55.7× FTLC's tim
 | 4,096 | 1,280.32 | 343.69 | 35.66 |
 
 At 4,096 strings this is a 3.73× speedup. ZX still took 9.64× FTLC's elapsed time. Median CPU times were 1,233.92, 343.02 and 35.32 ms respectively. FTLC timing varied substantially between runs. Compare within each run and avoid multiplying speedups across runs. Each compiler starts a new process. Provider libraries and verified-image records can be warm. No timed build reuses a compiled output.
+
+## Static object lookup
+
+`static-lookup.json` compares portable builds before and after `5176e85` on one Linux runner. Reproduce with `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py results.json --statics --guest NEW/compiler.zx --reference-guest OLD/compiler.zx --all-hosts --rounds 7`. The programs read both elements of each array and check the sum. Half the arrays have file scope and half have block scope. Every output ran successfully. Earlier and new ZX images of each program were byte-identical.
+
+| Arrays | Earlier ZX median (ms) | New ZX median (ms) | FTLC median (ms) |
+| ---: | ---: | ---: | ---: |
+| 128 | 410.45 | 460.59 | 21.61 |
+| 512 | 672.53 | 618.36 | 21.58 |
+| 2,048 | 1,826.88 | 1,603.29 | 14.75 |
+
+Direct lookup removed two repeated list scans. The largest build took 12.2% less time and still took 108.7 times as long as FTLC. The smallest took 12.2% longer. The machine was busy and FTLC also varied substantially. These results apply only to these workloads.

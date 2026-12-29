@@ -31,6 +31,18 @@ def literal_inputs(work):
         yield f'literals-{count}', source, b''
 
 
+def static_inputs(work):
+    # Read both elements of each distinct object, including block-scope statics.
+    for count in (128, 512, 2048):
+        source = work / f'statics-{count}.c'
+        rows = [f'static int a{i}[2]={{{i},{i+1}}};\n' for i in range(count)]
+        source.write_text(''.join(rows[:count//2]) + 'int main(void){\n' +
+                          ''.join(rows[count//2:]) + 'int s=0;for(int j=0;j<2;j++){\n' +
+                          ''.join(f's+=a{i}[j];\n' for i in range(count)) +
+                          f'}}return s!={count*count};}}\n')
+        yield f'statics-{count}', source, b''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
@@ -39,6 +51,7 @@ def main():
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
     suite.add_argument('--literals', action='store_const', dest='cases', const=literal_inputs)
+    suite.add_argument('--statics', action='store_const', dest='cases', const=static_inputs)
     parser.set_defaults(cases=inputs)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--guest', type=Path)

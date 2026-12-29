@@ -1842,6 +1842,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_DESTINATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_NAVIGATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_NAV_ACTIVATION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_NAV_TRANSITION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_PRECOMMIT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SERVER_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_LIST_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_READER_KEY] = zx_object(r, NULL, NULL, 0),

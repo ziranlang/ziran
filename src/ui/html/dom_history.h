@@ -403,6 +403,9 @@ static void init_history(ZxRuntime *r, Node *doc, ZxValue fields) {
   history_interface(r, fields, "NavigationDestination", HOST_DESTINATION_KEY, members);
   history_interface(r, fields, "NavigationActivation", HOST_NAV_ACTIVATION_KEY,
                     "entry from navigationType");
+  history_interface(r, fields, "NavigationTransition", HOST_NAV_TRANSITION_KEY,
+                    "committed finished from navigationType");
+  precommit_interface(r, fields);
   history_interface(r, fields, "Navigation", HOST_NAVIGATION_KEY,
                     "currentEntry activation transition canGoBack canGoForward");
   ZxValue nav = own_fields(r);

@@ -64,7 +64,7 @@ def render(site, catalog, key, suite):
             'A pass requires both AT&T and Intel syntax to produce the reference opcode and operands. '
             'For forms without a single decoded instruction, the emitted bytes must match the independent encoder. '
             'Each test samples one operand combination and checks the object without executing the instruction. '
-            'A memory operand distinguishes direction when available. EVEX cases specify {evex} explicitly.')
+            'A memory operand distinguishes direction when available. EVEX and MVEX cases specify the encoding explicitly. Unnamed KNC operations use the opcode suffix from iced.')
     if bits != 64:
         note += (f' Every source starts in .code{bits} mode inside an ELF64 object. A rejected mode directive '
                  'fails the build before the instruction is reached. This test does not measure ELF32 linking.')

@@ -163,7 +163,7 @@
           <div>
             <h1>x86 · 32-bit</h1>
             <p>
-              <strong>2,940 / 4,169 passed</strong> · Instruction forms · 2026-12-29
+              <strong>3,187 / 4,169 passed</strong> · Instruction forms · 2026-12-29
             </p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
@@ -172,7 +172,8 @@
               instruction, the emitted bytes must match the independent encoder. Each
               test samples one operand combination and checks the object without
               executing the instruction. A memory operand distinguishes direction when
-              available. EVEX cases specify {evex} explicitly. Every source starts in
+              available. EVEX and MVEX cases specify the encoding explicitly. Unnamed
+              KNC operations use the opcode suffix from iced. Every source starts in
               .code32 mode inside an ELF64 object. A rejected mode directive fails the
               build before the instruction is reached. This test does not measure ELF32
               linking.
@@ -192,7 +193,7 @@
             aria-labelledby="x86-32-diagram-title"
           >
             <title id="x86-32-diagram-title">
-              x86 · 32-bit · 2,940 passed, 1,229 failing, 0 untested
+              x86 · 32-bit · 3,187 passed, 982 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -200,7 +201,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="194.96111 276.46015"
+              stroke-dasharray="211.34049 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -208,11 +209,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="81.49905 276.46015"
-              stroke-dashoffset="-194.96111"
+              stroke-dasharray="65.11966 276.46015"
+              stroke-dashoffset="-211.34049"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">70.5%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">76.4%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -243,13 +244,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/x86-32?state=pass&amp;category=EVEX#x86-32-features"
-                    >1,276</a
+                    >1,340</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-32?state=fail&amp;category=EVEX#x86-32-features"
-                    >424</a
+                    >360</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -274,12 +275,12 @@
                 <th scope="row">VEX</th>
                 <td data-label="Passed">
                   <a href="/coverage/x86-32?state=pass&amp;category=VEX#x86-32-features"
-                    >669</a
+                    >852</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a href="/coverage/x86-32?state=fail&amp;category=VEX#x86-32-features"
-                    >193</a
+                    >10</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -374,8 +375,8 @@
           "vectors": "e009319a36c6a1c305123e51e33f1c911f2796f7434270dec9aefae966f8647a",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-32/features-0.json?v=790651dc58a71ed5"],
-            "results": ["/assets/coverage/x86-32/results-0.json?v=aa2d83f58eb5c253"]
+            "features": ["/assets/coverage/x86-32/features-0.json?v=8a3db36a147c7576"],
+            "results": ["/assets/coverage/x86-32/results-0.json?v=7760c90cfd6b89c5"]
           }
         },
         "groups": {}

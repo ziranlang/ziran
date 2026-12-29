@@ -119,11 +119,22 @@ def probe(bits, name, reference, syntax):
     fmt.gas_show_mnemonic_size_suffix = True
     fmt.hex_prefix, fmt.hex_suffix = '0x', ''
     fmt.show_branch_size = False
+    # MVEX has both a dedicated equality opcode and a general compare
+    # with immediate 0. Preserve the explicit predicate for the latter.
+    if ins.encoding == x86.EncodingKind.MVEX:
+        fmt.use_pseudo_ops = False
     line = fmt.format(ins)
     # The same source can denote VEX or EVEX with low registers. Ask for
     # the exact form under test even when the shorter encoding is valid.
     if ins.encoding == x86.EncodingKind.EVEX:
         line = '{evex} ' + line
+    elif ins.encoding == x86.EncodingKind.MVEX:
+        # iced prints every unnamed KNC opcode as 'undoc'. Qualify the
+        # mnemonic with its public Code identifier to retain the distinction.
+        if name.startswith('MVEX_UNDOC_'):
+            _, operands = line.split(' ', 1)
+            line = 'vundoc_' + name.split('_512_')[1].lower() + ' ' + operands
+        line = '{mvex} ' + line
     mode = f'.code{bits}\n' if bits != 64 else ''
     dialect = '.intel_syntax noprefix\n' if syntax == 'Intel' else ''
     source = f'.text\n{mode}{dialect}{line}\n'

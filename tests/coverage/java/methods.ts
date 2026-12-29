@@ -16,6 +16,9 @@ import { callbacks } from "./callbacks.ts";
 import { containers } from "./containers.ts";
 import { dataBuffers } from "./dataBuffers.ts";
 import { descriptors } from "./descriptors.ts";
+import { eventAdapters } from "./eventAdapters.ts";
+import { textEvents } from "./textEvents.ts";
+import { multicast } from "./multicast.ts";
 import { events } from "./events.ts";
 import { functions } from "./functions.ts";
 import { geometry } from "./geometry.ts";
@@ -563,6 +566,9 @@ methods.push(
   ...atomics,
   ...printing,
   ...events,
+  ...multicast,
+  ...textEvents,
+  ...eventAdapters,
   ...accessors,
   ...utilErrors,
   ...ioErrors,

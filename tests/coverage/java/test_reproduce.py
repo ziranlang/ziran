@@ -24,14 +24,20 @@ class Reproducibility(unittest.TestCase):
         script = """
 import assert from 'node:assert/strict';
 import { cases } from './tests/coverage/java/cases.ts';
-import { inFixtureOrder } from './tests/coverage/java/run.ts';
+import { fixtureBatches, inFixtureOrder } from './tests/coverage/java/run.ts';
 const standalone = cases.filter(test => !test.field && !test.batch);
 const batched = cases.filter(test => test.field || test.batch);
 const executed = [...standalone, ...batched];
 const ordered = inFixtureOrder(executed);
 assert.ok(ordered.every((row, index) => row === cases[index]));
 const programs = standalone.map(test => [test]);
-for (let i = 0; i < batched.length; i += 128) programs.push(batched.slice(i, i + 128));
+const groups = [...fixtureBatches(batched)];
+assert.deepEqual(groups.flat(), batched);
+assert.ok(groups.every(g => g.length <= 128 && g.every(t => t.declarations === g[0].declarations)));
+const header = {declarations: 'class Helper {}'};
+const split = [...fixtureBatches([{}, header, header, {}, ...Array(128).fill({})])];
+assert.deepEqual(split.map(g => g.length), [1, 2, 128, 1]);
+programs.push(...groups);
 const workers = Array.from({length: 6}, (_, index) =>
     structuredClone(programs.filter((_, i) => i % 6 === index)));
 assert.deepEqual(inFixtureOrder(workers.reverse().flat(2)), cases);

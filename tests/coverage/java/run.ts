@@ -43,6 +43,23 @@ export function inFixtureOrder<T extends { id: string }>(results: T[]): T[] {
   });
 }
 
+export function* fixtureBatches(fields: Fixture[]) {
+  for (let i = 0; i < fields.length;) {
+    // Only share imports and helper classes between identical source preambles.
+    const declarations = fields[i].declarations ?? "";
+    let end = i + 1;
+    while (
+      end < fields.length &&
+      end - i < 128 &&
+      (fields[end].declarations ?? "") === declarations
+    ) {
+      end++;
+    }
+    yield fields.slice(i, end);
+    i = end;
+  }
+}
+
 export async function java(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
@@ -60,9 +77,10 @@ export async function java(root: string, scratch: string, env: NodeJS.ProcessEnv
   // line, feature and result, including independent mismatches on each backend.
   const fields = cases.filter((test) => test.field || test.batch);
   const batches: Batch[] = [];
-  for (let i = 0; i < fields.length; i += 128) {
-    const group = fields.slice(i, i + 128);
-    const pkg = `constants${i}`;
+  let offset = 0;
+  for (const group of fixtureBatches(fields)) {
+    const declarations = group[0].declarations ?? "";
+    const pkg = `constants${offset}`;
     const source = path.join(directory, "current", pkg, "Main.java");
     fs.mkdirSync(path.dirname(source), { recursive: true });
     const body = group
@@ -74,10 +92,11 @@ export async function java(root: string, scratch: string, env: NodeJS.ProcessEnv
       .join("\n");
     fs.writeFileSync(
       source,
-      `package ${pkg}; public class Main { public static void main(String[] args) {\n${body}\n} }\n`
+      `package ${pkg}; ${declarations ? declarations + "\n" : ""}public class Main { public static void main(String[] args) {\n${body}\n} }\n`
     );
 
     batches.push({ group, pkg, source });
+    offset += group.length;
   }
   const programs = cases
     .filter((test) => !test.field && !test.batch)

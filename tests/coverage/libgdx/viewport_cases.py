@@ -214,19 +214,22 @@ public class ViewTrace {
     }
 }
 ''')
-    (directory/'views.ts').write_text(f'import {{ApplicationType}} from "{ROOT}/modules/gdx/contracts.c";\nimport {{Gdx,createApplication,Game}} from "{ROOT}/modules/gdx/game.c";\n'+'''
-let started=false;
+    (directory/'views.ts').write_text(f'import {{ApplicationType}} from "{ROOT}/modules/gdx/contracts.c";\nimport {{Gdx,createApplication,Game,Host}} from "{ROOT}/modules/gdx/game.c";\n'+'''
+let viewHost:Host|null=null;
+export function closeViewHost(){
+    if(viewHost!=null){viewHost.dispose();viewHost=null;}
+}
 export class ViewTrace {
     saved:any=null;
     desktop(){this.saved=Gdx.app; Gdx.app={getType(){return ApplicationType.Desktop;}} as any;}
     restore(){Gdx.app=this.saved;}
     log="";
     prepare(){
-        if(!started){
+        if(viewHost==null){
             const host=createApplication(new Game());
             host.frame(0,640,360);
             host.frame(125,640,360,1280,540);
-            started=true;
+            viewHost=host;
         }
         const trace=this;
         Gdx.gl={

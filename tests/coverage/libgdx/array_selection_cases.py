@@ -108,8 +108,13 @@ public class KeyTrace {
 }
 ''')
     (directory / 'keys.ts').write_text(f'import {{createApplication, Game}} from "{ROOT}/modules/gdx/game.c";\n' + '''
+import {closeViewHost} from "./views.ts";
+function startKeyHost(){
+    closeViewHost();
+    return createApplication(new Game());
+}
 export class KeyTrace {
-    host = createApplication(new Game());
+    host = startKeyHost();
     button(code:number, down:boolean) { this.host.pointer(12,34,down,code); }
     key(code:number, down:boolean) { this.host.key(code,down); }
     close() { this.host.dispose(); }

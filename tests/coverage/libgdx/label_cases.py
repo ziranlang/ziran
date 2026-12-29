@@ -77,7 +77,23 @@ def metrics():
                 yield 'draw('+bitmap.BATCH+',float)',run+'return '+expr+';'
 
 
+def style_fonts():
+    for widget,field in [('Label','font'), ('List','font'), ('SelectBox','font'),
+                         ('TextButton','font'), ('TextField','font'),
+                         ('TextField','messageFont'), ('Window','titleFont')]:
+        name=widget+'Style'
+        owner=UI+widget+'$'+name
+        setup=FONT+f'var original=new {name}(); '
+        if widget=='SelectBox':
+            setup+='original.scrollStyle=new ScrollPaneStyle(); original.listStyle=new ListStyle(); '
+        yield owner,field,setup+f'return original.{field}==null;'
+        setup+=f'original.{field}=font; var copied=new {name}(original); original.{field}=null; '
+        yield owner,field,setup+f'return copied.{field}==font;'
+        yield owner,field,setup+f'font.setColor(Color.BLUE); return copied.{field}.getColor().toString();'
+
+
 def fixtures():
+    yield from style_fonts()
     for method,body in (*text_cases(),*metrics()):
         yield OWNER,method,body
     yield SKIN,'getFont(java.lang.String)',NAMED+'return skin.getFont("face")==font;'

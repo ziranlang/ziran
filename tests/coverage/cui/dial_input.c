@@ -28,6 +28,22 @@ static void tools_ui(cui_ctx *ui) {
 }
 
 static void palette(cui_ctx *ui) {
+  // Locking changes the swatch state. Without a seed, shuffle only reports a press.
+  cui_color original[] = {CUI_RGB(0xff0044), CUI_RGB(0x0055ff)}, unchanged[2];
+  memcpy(unchanged, original, sizeof original);
+  bool pinned[2] = {false, false};
+  for (int f = 0; f < 7; f++) {
+    cui_input_mouse_move(ui, f < 4 ? 60 : 792, 55);
+    if (f == 2 || f == 3 || f == 5 || f == 6) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 2 || f == 5);
+    }
+    begin(100);
+    int flags = cui_palette_strip(ui, "Palette", unchanged, pinned, 2);
+    finish();
+    assert(flags == (f == 3 ? CUI_WELL_CHANGED : f == 6 ? CUI_WELL_ACTION : 0));
+    assert(pinned[0] == (f >= 3) && !pinned[1]);
+    assert(!memcmp(unchanged, original, sizeof original));
+  }
   cui_color samples[3];
   for (int pass = 0; pass < 3; pass++) {
     uint32_t start = pass == 1 ? 52 : 23, seed = start;

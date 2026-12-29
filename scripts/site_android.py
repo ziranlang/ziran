@@ -269,7 +269,7 @@ def check_imports(measurement):
 # their original hashes, batch timings and references in the download.
 CAPTURES = {
     'blocks': 'Unicode blocks', 'boot_dispatch': 'Bootstrap interface calls',
-    'collections': 'Collections', 'exceptions': 'Exception constructors',
+    'collections': 'Collections', 'dispatch': 'SDK interface calls', 'exceptions': 'Exception constructors',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
     'types': 'Bootstrap types', 'utilities': 'Java utilities',

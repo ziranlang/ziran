@@ -278,6 +278,7 @@ CAPTURES = {
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
     'graphics_geometry': 'Points, rectangles and insets',
     'rfc822': 'Email address tokens and cursor boundaries',
+    'segments': 'Prescribed text segment boundaries',
     'health_units': 'Health Connect unit factories and value methods',
     'print_attributes': 'Print media sizes, margins and resolutions',
     'rs_vectors': 'RenderScript vector constructors and mutable components',

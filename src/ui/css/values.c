@@ -1556,6 +1556,12 @@ static void inherit_fields(Style *style, const Style *from, unsigned flags) {
 /* Properties a browser inherits. Only these respond to `unset` by taking the
  * parent value; everything else resets to its initial value. */
 int css_property_inherits(const char *p) {
+  if (*p == '-' && (!strcasecmp(p, "-webkit-text-fill-color") ||
+                    !strcasecmp(p, "-webkit-text-stroke") ||
+                    !strcasecmp(p, "-webkit-text-stroke-color") ||
+                    !strcasecmp(p, "-webkit-text-stroke-width"))) {
+    return 1;
+  }
   return !strcasecmp(p, "font-width") || !strcasecmp(p, "text-size-adjust") ||
          !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
          !strcasecmp(p, "font-size-adjust") || !strcasecmp(p, "font-family") ||
@@ -3588,6 +3594,76 @@ static int wide_keyword(const char *value) {
          !strcasecmp(value, "revert-layer");
 }
 
+/* Compat §3.4.6. Parse both components before committing either longhand. */
+static int text_paint(const char *name, const char *v, Style *s, const Style *parent) {
+  int fill = !strcasecmp(name, "fill-color"), both = !strcasecmp(name, "stroke");
+  int width = both || !strcasecmp(name, "stroke-width");
+  int color = both || fill || !strcasecmp(name, "stroke-color");
+  if (!width && !color) {
+    return 0;
+  }
+  CssTextPaint next = {0};
+  if (wide_keyword(v)) {
+    if (parent && strcasecmp(v, "initial")) {
+      next = parent->text_paint;
+    }
+  } else {
+    char parts[2][512];
+    int count = css_value_parts(v, parts, 2, 0), got_width = 0, got_color = 0;
+    if (count < 1 || count > 1 + both) {
+      return 0;
+    }
+    for (int i = 0; i < count; i++) {
+      const char *part = parts[i];
+      if (width && !got_width && css_value_matches(part, "<line-width>")) {
+        int mode;
+        double n;
+        if (!strcasecmp(part, "thin")) {
+          n = 1;
+        } else if (!strcasecmp(part, "medium")) {
+          n = 3;
+        } else if (!strcasecmp(part, "thick")) {
+          n = 5;
+        } else if (strlen(part) >= 256 ||
+                   !css_parse_length_float(part, &mode, &n, 0, 0) || mode != STYLE_PX ||
+                   !isfinite(n) || n < 0 || n > STYLE_SIZE_MAX) {
+          return 0;
+        }
+        next.width = (float)n;
+        got_width = 1;
+      } else if (color && !got_color) {
+        unsigned rgb, alpha;
+        if (strcasecmp(part, "currentcolor")) {
+          if (!css_color(part, s, parent, &rgb, &alpha)) {
+            return 0;
+          }
+          if (fill) {
+            next.fill = style_background_color(rgb, alpha);
+            next.fill_set = 1;
+          } else {
+            next.stroke = style_background_color(rgb, alpha);
+            next.stroke_set = 1;
+          }
+        }
+        got_color = 1;
+      } else {
+        return 0;
+      }
+    }
+  }
+  if (width) {
+    s->text_paint.width = next.width;
+  }
+  if (fill) {
+    s->text_paint.fill = next.fill;
+    s->text_paint.fill_set = next.fill_set;
+  } else if (color) {
+    s->text_paint.stroke = next.stroke;
+    s->text_paint.stroke_set = next.stroke_set;
+  }
+  return 1;
+}
+
 int css_property_grammar(const char *p, const char *value) {
   const char *rule = property_parser(p).grammar;
   return rule && (wide_keyword(value) || (*rule && css_value_matches(value, rule)));
@@ -3736,6 +3812,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (parent && !strcasecmp(v, "inherit")) {
       reset = *parent;
     } else if (parent && strcasecmp(v, "initial")) {
+      reset.text_paint = parent->text_paint;
       static const char *const inherited[] = {
           "font-size",      "font-family",    "font-weight",  "font-style",
           "line-height",    "letter-spacing", "word-spacing", "border-collapse",
@@ -3802,6 +3879,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 1;
   }
 
+  if (*p == '-' && !strncasecmp(p, "-webkit-text-", 13)) {
+    return text_paint(p + 13, v, style, parent);
+  }
   /* Compat 3.4.4 maps properties, but the old grammar still applies after
    * variable substitution. Keep the orientation bit for legacy line clamping. */
   if (*p == '-' && !strncasecmp(p, "-webkit-box-", 12)) {

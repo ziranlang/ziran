@@ -161,7 +161,7 @@ void layout_label(Bundle *b, const Style *style, const char *text, TextFont font
   const int x = style->text_direction && room.w
                     ? room.x + room.w - inset - text_layout_row_width(&layout, 0)
                     : room.x + inset;
-  layout_paint_row(b, &layout, 0, x, y, color);
+  layout_paint_row(b, &layout, 0, x, y, style_text_fill(style, color));
   for (int i = first; room.w && i < b->scene.ntext; i++) {
     AppText *part = &b->scene.text[i];
     part->clip_x = room.x;
@@ -325,6 +325,7 @@ static int run_select(const Bundle *b, int index, int outer) {
 
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
                          TextFont font, unsigned long color, InlineMeta meta) {
+  unsigned long fill = style_text_fill(&b->style[node->style_id], color);
   size_t at = start;
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
@@ -334,7 +335,7 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
     }
     size_t offset = start + child->inline_offset - 1;
     if (at < offset) {
-      append_run(runs, offset, font, color, meta);
+      append_run(runs, offset, font, fill, meta);
     }
     const Style *style = &b->style[child->style_id];
     int margin, padding;
@@ -371,7 +372,7 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
     at = offset + (child->inline_object ? 3 : child->text_length);
   }
   if (at < start + node->text_length) {
-    append_run(runs, start + node->text_length, font, color, meta);
+    append_run(runs, start + node->text_length, font, fill, meta);
   }
 }
 
@@ -575,7 +576,7 @@ static LayoutLine line_text(LayoutLine line, TextFont font) {
 /* Paints a TEXT that the scene frees. */
 static void paint_run(Bundle *b, int x, int y, char *text, TextFont font,
                       unsigned long color, unsigned lines, const Style *style) {
-  add_line(b, x, y, font, color, text);
+  add_line(b, x, y, font, style ? style_text_fill(style, color) : color, text);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
   /* Text decoration draws with the text color unless a color is declared. */
   if (lines) {

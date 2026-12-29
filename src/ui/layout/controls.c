@@ -72,6 +72,7 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   if (!*value) {
     return;
   }
+  color = style_text_fill(metrics, color);
   RichTextRuns rich = rich_text_runs(b, n, value, face, color);
   const Style *field = &b->style[n->style_id];
   const int multiline = select_tag(n, "textarea");
@@ -81,7 +82,10 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   const int letters =
       platform_text_height(face.font, face.size, face.weight, face.italic);
   const int line_height =
-      multiline || rich.count ? layout_field_line(metrics, face) : letters;
+      multiline || rich.count
+          ? layout_field_line((metrics->flags & STYLE_LINE_HEIGHT) ? metrics : field,
+                              face)
+          : letters;
   const int spare = height - (int)text.count * line_height;
   const int top =
       y + (line_height - letters) / 2 +
@@ -408,8 +412,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                      (hint->flags & STYLE_LETTER_SPACING) ? hint->letter_spacing
                                                           : spacing};
     spacing = face.spacing;
-    field_text(b, n, (hint->flags & STYLE_LINE_HEIGHT) ? hint : st, hint_text, cx, cy,
-               iw - pl - pr, ih - pt - pb, face,
+    field_text(b, n, hint, hint_text, cx, cy, iw - pl - pr, ih - pt - pb, face,
                (hint->flags & STYLE_COLOR) ? hint->color : color);
   }
   for (int i = first_text; i < b->scene.ntext; i++) {
@@ -435,7 +438,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   n->h = ih;
   layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, n->select_prepared ? 4 : 3,
                     size, font, weight, italic, radius, 0, 0);
-  b->scene.button[b->scene.nbutton - 1].foreground = color;
+  b->scene.button[b->scene.nbutton - 1].foreground = style_text_fill(st, color);
   layout_register_gestures(b, n);
   return by + ih + mb;
 }
@@ -570,7 +573,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   }
   layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,
                     weight, italic, radius, border, border_color);
-  b->scene.button[b->scene.nbutton - 1].foreground = color;
+  b->scene.button[b->scene.nbutton - 1].foreground = style_text_fill(st, color);
   b->scene.button[b->scene.nbutton - 1].letter_spacing = st->letter_spacing;
   b->scene.button[b->scene.nbutton - 1].shadows = css_outer_shadows(st);
   b->scene.button[b->scene.nbutton - 1].appearance = appearance;
@@ -585,7 +588,8 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
                            : 1;
       const int spare = content_width - text_layout_row_width(&text, i);
       const int x = bx + pl + (side == 1 ? spare / 2 : side == 2 ? spare : 0);
-      layout_paint_row(b, &text, i, x, y + (int)i * line_height, color);
+      layout_paint_row(b, &text, i, x, y + (int)i * line_height,
+                       style_text_fill(st, color));
     }
     for (int i = first; i < b->scene.ntext; i++) {
       AppText *paint = &b->scene.text[i];

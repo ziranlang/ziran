@@ -2414,6 +2414,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->letter_spacing = parent->letter_spacing;
     style->word_spacing = parent->word_spacing;
     style->border_collapse = parent->border_collapse;
+    style->text_paint = parent->text_paint;
     style->fill = parent->fill;
     style->fill_set = parent->fill_set & 3;
     style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;

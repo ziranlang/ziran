@@ -88,6 +88,30 @@ static void changed_origin(void) {
   css_cache_tree(0);
 }
 
+static void field_fill(void) {
+  Bundle *b = &bundle;
+  Node *n = &b->node[0];
+  n->tag = UI_TAG_input;
+  css_reset();
+  css_add_text("input{color:#123456;-webkit-text-fill-color:#abcdef}input::-webkit-"
+               "input-placeholder{-webkit-text-fill-color:currentColor}");
+  CssNode node = {.tag = "input"};
+  Style *base = &b->style[0], hint;
+  css_compute(&node, base);
+  node.computed = base;
+  node.pseudo_element = "placeholder";
+  css_compute(&node, &hint);
+  for (int i = 0; i < 2; i++) {
+    const Style *style = i ? &hint : base;
+    assert(style->color == 0x123456);
+    field_text(b, n, style, "Search", 4, 2, 128, 24, (TextFont){.size = 16},
+               style->color);
+    assert(b->scene.ntext == 1 && b->scene.text[0].color == (i ? 0x123456 : 0xabcdef) &&
+           !strcmp(b->scene.text[0].text, "Search"));
+    layout_scene_restore(b, (LayoutMark){0});
+  }
+}
+
 static void fields(int variants, int passes) {
   Bundle *b = &bundle;
   Node *n = &b->node[0];
@@ -150,6 +174,7 @@ int main(void) {
   wrapping("word-wrap:anywhere", 8, 3);
   wrapping("word-wrap:anywhere;white-space:nowrap", 80, 1);
   changed_origin();
+  field_fill();
   fields(16, 64);
   fields(128, 12);
   fields(256, 12);

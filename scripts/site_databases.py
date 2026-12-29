@@ -158,7 +158,7 @@ def execution_suite(data, clients, snapshot):
                     detail += ' The same program printed the same text with the native C library.'
                 if fixture == 'modules/duckdb/tests/result_errors.c':
                     detail = (f'{fixture} checked {name}() on ZX for rejected, interrupted or destroyed results. '
-                              'Successful queries require the native DuckDB provider and are tested separately.')
+                              'The other DuckDB programs read successful queries.')
                 results.append(dict(id=case, status='pass', detail=detail))
         owner, repo, rest = path.split('/', 2)
         url = f'https://github.com/{owner}/{repo}/blob/{rest}'

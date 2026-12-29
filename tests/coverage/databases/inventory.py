@@ -25,8 +25,10 @@ FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
     'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
-    'duckdb': ('duckdb', ['values', 'result_errors']),
+    'duckdb': ('duckdb', ['values', 'result_errors', 'database', 'append', 'callbacks', 'tables', 'arrow']),
 }
+# Sources of the Linux providers. Their quoted includes follow.
+PROVIDERS = {'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py'), 'duckdb': ('engine.c', 'build-linux.py')}
 
 WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
 DEBUG = 'Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it.'
@@ -58,7 +60,7 @@ def call_inputs(root):
     directory = root / 'tests/coverage/databases'
     files = [directory / name for name in ('calls.py', 'inventory.py', 'example.c')]
     files.extend(include / header for header in HEADERS.values())
-    files.extend(modules / 'sqlite' / name for name in ('database.c', 'posix.c', 'file.c', 'build-linux.py'))
+    files.extend(modules / module / name for module, names in PROVIDERS.items() for name in names)
     for module, fixtures in FIXTURES.values():
         files.extend(modules / module / 'tests' / (name + '.c') for name in fixtures)
     inputs = {}

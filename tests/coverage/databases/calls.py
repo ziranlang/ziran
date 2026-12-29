@@ -21,7 +21,10 @@ from inventory import FIXTURES, HEADERS, call_inputs
 NATIVE = {
     'sqlite-c': ('sqlite3', ['NATIVE_REFERENCE', 'TEST_SQLITE_REFERENCE', 'SQLITE_ENABLE_SESSION',
                              'SQLITE_ENABLE_PREUPDATE_HOOK', 'SQLITE_ENABLE_SNAPSHOT', 'SQLITE_ENABLE_NORMALIZE']),
+    'duckdb': ('duckdb', ['REFERENCE']),
 }
+# Clients of the portable reader, which the original library does not have.
+ZX_ONLY = {('duckdb', 'result_errors')}
 TRACE = b'\nZX-CALLS '
 
 
@@ -32,20 +35,28 @@ def client_environment():
     lib = home / 'lib'
     if not (lib / 'libsqlite3.so.0').is_file():
         raise SystemExit('Build SQLite with python3 -B modules/sqlite/build-linux.py')
-    paths = [str(lib)]
-    if ENV.get('LD_LIBRARY_PATH'):
-        paths.append(ENV['LD_LIBRARY_PATH'])
-    return dict(ENV, SQLITE_HOME=str(home), LD_LIBRARY_PATH=os.pathsep.join(paths))
+    packages = ROOT / 'modules/duckdb/build/linux/lib/pkgconfig'
+    if not (packages / 'duckdb.pc').is_file():
+        raise SystemExit('Get DuckDB with python3 -B modules/duckdb/build-linux.py')
+
+    def first(path, name):
+        return os.pathsep.join([str(path), *filter(None, [ENV.get(name)])])
+    return dict(ENV, SQLITE_HOME=str(home), LD_LIBRARY_PATH=first(lib, 'LD_LIBRARY_PATH'),
+                PKG_CONFIG_PATH=first(packages, 'PKG_CONFIG_PATH'))
 
 
 def output(source, command, directory, env):
     """Run one client with its own empty directory for database files."""
     directory.mkdir()
-    proc = subprocess.run(command, cwd=ROOT, env=dict(env, SQLITE_TEST_DIR=str(directory)),
-                          capture_output=True, timeout=90)
+    env = dict(env, SQLITE_TEST_DIR=str(directory), DUCKDB_TEST_DIR=str(directory))
+    proc = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
     if proc.returncode:
         raise RuntimeError(f'{source.name} failed: {proc.stderr[-1000:]!r} {proc.stdout[-200:]!r}')
     return proc.stdout
+
+
+def native(key, source):
+    return key in NATIVE and (key, source.stem) not in ZX_ONLY
 
 
 def run(work, key, names, source, env):
@@ -76,12 +87,12 @@ int main(void) {{
     subprocess.run([ROOT / 'build/ziran-compile', 'build', wrapper, '--target', 'zx', '-o', image],
                    cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL, timeout=90)
     text = output(source, [ROOT / 'ziran', 'run', image], work / 'zx', env)
-    if key in NATIVE:
+    if native(key, source):
         library, defines = NATIVE[key]
         home = ROOT / 'modules' / FIXTURES[key][0] / 'build/linux'
         binary = work / 'native'
         subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *('-D' + d for d in defines), wrapper, '-I', home / 'include', '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
-                        '-l' + library, '-o', binary], check=True, timeout=90)
+                        '-l' + library, '-lm', '-o', binary], check=True, timeout=90)
         reference = output(source, [binary], work / 'reference', env)
         # A test can call more on the native side, for example to check the library version.
         if reference.partition(TRACE)[0] != text.partition(TRACE)[0]:
@@ -128,7 +139,7 @@ def main():
                 source = ROOT / 'modules' / module / 'tests' / (filename + '.c')
                 hits = jobs[key, filename].result()
                 tests[source.relative_to(ROOT).as_posix()] = {
-                    'sha256': sha256(source.read_bytes()).hexdigest(), 'native': key in NATIVE, 'calls': hits}
+                    'sha256': sha256(source.read_bytes()).hexdigest(), 'native': native(key, source), 'calls': hits}
                 print(source.name, len(hits), 'calls')
             records[key] = tests
             print(key, len({f for fixture in tests.values() for f in fixture['calls']}), '/',

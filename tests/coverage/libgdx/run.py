@@ -105,6 +105,7 @@ import text_button_cases
 import list_cases
 import select_box_cases
 import text_field_cases
+import draw_cases
 import button_group_cases
 import touchpad_cases
 import stage_cases
@@ -303,7 +304,7 @@ def probe_blocks():
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
         (scene_type_cases, array_selection_cases, button_cases, button_group_cases, touchpad_cases, skin_cases, slider_cases, number_utils_cases),
-        (label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases),
+        (label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -809,7 +810,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, number_utils_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, number_utils_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

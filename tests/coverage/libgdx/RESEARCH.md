@@ -1286,7 +1286,7 @@ same Batch recorder as Label.
 SelectBox uses a separate List inside a ScrollPane. Compare width modes,
 item synchronization, label placement and color against 1.14.2. Attach the
 popup to a Stage to check positioning, scroll focus restoration, Escape,
-actor removal and fade actions. Popup drawing is a separate ScrollPane gap.
+actor removal and fade actions.
 
 TextField editing compares the pinned JVM with ZX using the same bitmap font
 and a per-case Clipboard recorder. Install it during construction and restore
@@ -1302,3 +1302,9 @@ TextField drawing uses GlyphLayout advances, bitmap vertex data, and actual
 TextureRegionDrawable cursor and selection submissions. Check clipped text,
 alignment, placeholder and disabled colors, password glyphs and original text.
 Blink timing is not asserted by these single-frame measurements.
+
+Container drawing logs every batch call in order: transform matrices, flushes,
+tints and region bounds, followed by the scissor calls. Compare nested groups
+with and without transforms, culling edges, empty and offscreen clips, button
+offsets, bar rounding and scroll bar fades. ZX hosts draw continuously, so
+Button does not request a frame. `drawDebug` still needs ShapeRenderer.

@@ -40,17 +40,18 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int components = !strcmp(mode, "components");
   int stitching = !strcmp(mode, "stitching");
   int gradient = !strcmp(mode, "gradient");
   int spot = !strcmp(mode, "separation");
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = stitching || gradient     ? 512
-             : lab                     ? 302
-             : calibrated              ? 768
-             : soft || binary || mixed ? 1024
-                                       : 2048;
+  int edge = components || stitching || gradient ? 512
+             : lab                               ? 302
+             : calibrated                        ? 768
+             : soft || binary || mixed           ? 1024
+                                                 : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -85,6 +86,11 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (components) {
+          unsigned red = 17 * (x / 32), blue = 255 - red;
+          unsigned green = 2 * (red < blue ? red : blue);
+          expected = (red << 16) | (green << 8) | blue;
         }
         if (stitching) {
           static const unsigned bands[] = {0xff0000, 0x00ff00, 0x0000ff, 0xffff00};

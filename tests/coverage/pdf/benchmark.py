@@ -14,6 +14,7 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--components', action='store_true', help='Three 4096-sample discrete color scales')
 modes.add_argument('--stitching', action='store_true', help='256 discrete bands in a stitched axial shading')
 modes.add_argument('--gradient', action='store_true', help='Two columns of clipped sampled gradient bars')
 modes.add_argument('--separation', action='store_true', help='Mixed page with an exponential spot tint map')
@@ -70,6 +71,19 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.components:
+        # 12-bit lookup tables quantized to 16 elevation ranges.
+        colors = [(17*i, 34*min(i, 15-i), 255-17*i) for i in range(16)]
+        tables = [stream('/FunctionType 0 /Domain [0 1] /Range [0 1] /Size [4096] '
+                         '/BitsPerSample 8 /Filter /FlateDecode',
+                         zlib.compress(b''.join(bytes([c[j]])*256 for c in colors)).decode('latin1'))
+                  for j in range(3)]
+        resources = ('/Shading << /Scale << /ShadingType 2 /ColorSpace /DeviceRGB '
+                     '/Coords [0 0 512 0] /Function [8 0 R 9 0 R 10 0 R] >> >>')
+        page = document('/Scale sh', media='0 0 512 512', resources=resources, extra=tables)
+        compare('components', page)
         raise SystemExit(0)
 
     if args.stitching:

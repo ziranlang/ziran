@@ -362,3 +362,12 @@ agree with the formula within one byte level per channel at their sampling
 positions. Splash uses integer coordinates and Cairo uses pixel centers.
 The largest observed direct differences were 2 levels for the axial page
 and 5 for the radial page.
+
+`python3 tests/coverage/pdf/benchmark.py --components --compare 473e0eb`
+checks every pixel of a 512 × 512 scale with three compressed 4,096-entry
+lookup tables and 16 elevation bands. Six alternating pairs of nine timed
+reads after warmup gave median batch times of 2.7935 ms and 0.091 ms
+(30.7×). Including independent verification, medians were 3.100 ms and
+0.4065 ms (7.6×). Matching 8-bit tables share one sorted grid. Only knots
+inside a run that is flat in every component can be skipped. The component
+test checks isolated red, green and blue spikes in both directions.

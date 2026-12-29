@@ -74,7 +74,13 @@ def main():
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('rounds must be positive')
-    host = args.host.resolve()
+    # Hold the executable inode across atomic checkout rebuilds. Linux resolves
+    # this path in the benchmark process even after the name is replaced.
+    with args.host.open('rb') as executable:
+        measure(args, Path(f'/proc/{os.getpid()}/fd/{executable.fileno()}'), parser)
+
+
+def measure(args, host, parser):
     tools = {'Ziran': host, 'FTLC': 'ftlc'}
     if args.all_hosts:
         tools.update(TCC='tcc', Clang='clang', GCC='gcc')
@@ -96,7 +102,7 @@ def main():
         files['reference-guest'] = args.reference_guest.resolve()
     hashes = {key: digest(path) for key, path in files.items()}
     data = dict(sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(),
-                hot_code=os.environ.get('ZIRAN_HOT_CODE'), cases={})
+                hot_code=os.environ.get('ZIRAN_HOT_CODE'), pinned_host=True, cases={})
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder, ZIRAN_COMPILER_PROFILE='0')
@@ -147,6 +153,7 @@ def main():
     changed = [key for key, path in files.items() if hashes[key] != digest(path)]
     if changed:
         raise RuntimeError('compiler changed during run: ' + ', '.join(changed))
+    data['host_at_end'] = digest(args.host)
     data['load_end'] = os.getloadavg()
     with args.output.open('x') as out:
         json.dump(data, out, indent=2)

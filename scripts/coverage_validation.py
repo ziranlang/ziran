@@ -648,6 +648,10 @@ def provenance(suite, measured):
     tools = ' · '.join(f'{key.title()} <code>{artifacts[key][:12]}</code>' if key in artifacts
                        else f'{key.title()} hash unavailable' for key in ('compiler', 'runner'))
     scope = ''
+    if suite['name'] == 'three' and measurement.get('webgl2'):
+        browser = sum(set(row['backends']) == {'webgl2'} for row in suite['results'])
+        scope = (f'<p>{browser:,} cases run only in a browser with WebGL2. '
+                 'The remaining cases run in both the ZX interpreter and a native executable.</p>')
     if suite['name'] == 'javascript':
         eligible, excluded = corpus_counts(suite)
         total = eligible + excluded

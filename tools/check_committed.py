@@ -31,6 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = 4
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
+GUEST = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*<ziran_value\.h>', re.M)
+VALUE_HEADER = 'src/compiler/frontends/c99/include/ziran_value.h'
 UNITS = ('src/',)
 # Each names every C file of the interface: (repository, file).
 LISTS = (('', 'Makefile'), ('', 'tools/web/natives.ts'), ('src/compiler', 'driver/build.c'))
@@ -132,7 +134,10 @@ def including(folder, files):
             units.add(path)
         if not target.is_file():
             continue
-        for match in INCLUDE.findall(target.read_bytes()):
+        source = target.read_bytes()
+        if GUEST.search(source):
+            users.setdefault(folder / VALUE_HEADER, set()).add(path)
+        for match in INCLUDE.findall(source):
             ref = match.decode()
             for start in (path.parent, target.parent, folder / 'src'):
                 found = Path(os.path.normpath(start / ref))
@@ -184,18 +189,36 @@ def platform_of(unit):
     return 'web' if unit.startswith('src/zx/wasm/') else 'linux'
 
 
-def errors(text, folder):
+def errors(done, folder, unit, *, guest=False):
     """Error messages without their line numbers, which move with every edit."""
+    if not done.returncode:
+        return {}
+    text = (done.stderr or done.stdout).replace(str(folder) + '/', '').strip()
+    pattern = (r'(.*?):(\d+): (.*)' if guest else
+               r'(.*?):(\d+)(?::\d+)?: (?:fatal )?error: (.*)')
     found = {}
-    for line in text.replace(str(folder) + '/', '').splitlines():
-        match = re.match(r'(.*?):(\d+)(?::\d+)?: (?:fatal )?error: (.*)', line)
+    for line in text.splitlines():
+        match = re.match(pattern, line)
         if match:
             path = os.path.normpath(match[1])
             found.setdefault((path, match[3]), f'{path}:{match[2]}: {match[3]}')
+    if not found:
+        reason = text.splitlines()[0][:500] if text else f'exit {done.returncode}'
+        raise SystemExit(f'{unit}: compiler failed without a source diagnostic: {reason}')
     return found
 
 
 def check_unit(folder, unit):
+    # Frontends also contain guest adapters. Resolve their includes against
+    # the exported pins, even when the local SDK has uncommitted changes.
+    if (folder / unit).is_file() and GUEST.search((folder / unit).read_bytes()):
+        tool = ROOT / (os.environ.get('BUILD_DIR') or 'build') / 'ziran-compile'
+        if not os.access(tool, os.X_OK):
+            return None
+        done = subprocess.run(['nice', '-n', '15', tool, 'check', unit], cwd=folder,
+                              env=dict(os.environ, ZIRAN_ROOT=str(folder)),
+                              capture_output=True, text=True)
+        return errors(done, folder, unit, guest=True)
     tool = compiler(platform_of(unit))
     if not tool:
         return None
@@ -204,7 +227,7 @@ def check_unit(folder, unit):
          '-fmax-errors=0' if 'mingw' in tool[0] else '-ferror-limit=0', '-Werror=implicit-function-declaration',
          '-DZIRAN_UI', '-Isrc', '-Isrc/compiler', '-Imodules', '-Imodules/host', unit],
         cwd=folder, capture_output=True, text=True)
-    return errors(done.stderr, folder) if done.returncode else {}
+    return errors(done, folder, unit)
 
 
 def check_java(folder):
@@ -221,7 +244,7 @@ def check_java(folder):
         done = subprocess.run(['nice', '-n', '15', 'javac', '-proc:none', '-nowarn', '-Xmaxerrs',
                                '1000', '-cp', str(jars[-1]), '-d', classes, *files],
                               cwd=folder, capture_output=True, text=True)
-    return errors(done.stderr, folder) if done.returncode else {}
+    return errors(done, folder, 'Android classes')
 
 
 def check(folder, units, java):
@@ -261,7 +284,9 @@ def report(temp, files, java, base, head, moved):
         print(f'FAIL {len(failed)} of {len(found)} units do not compile as committed: '
               + ', '.join(sorted(failed)))
         return True
-    print(f'PASS {len(found) - len(skipped)} units compile as committed')
+    passed = len(found) - len(skipped) - len(old)
+    print('PASS 1 unit compiles as committed' if passed == 1 else
+          f'PASS {passed} units compile as committed')
     return False
 
 

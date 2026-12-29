@@ -1297,3 +1297,8 @@ undo/redo selection state and cancellation via a real ChangeEvent.
 Exercise TextField key events through the default listener and Stage. Compare
 focus traversal in nested groups, reverse order, hidden parents, disabled
 fields, cancelled edits, the typed character and text seen by a listener.
+
+TextField drawing uses GlyphLayout advances, bitmap vertex data, and actual
+TextureRegionDrawable cursor and selection submissions. Check clipped text,
+alignment, placeholder and disabled colors, password glyphs and original text.
+Blink timing is not asserted by these single-frame measurements.

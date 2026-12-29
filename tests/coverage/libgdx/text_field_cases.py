@@ -50,7 +50,28 @@ def input_cases():
         yield LISTENER,f'keyTyped({OWNER},char)',run+'return clip.after;'
 
 
+def draw_cases():
+    method='draw(com.badlogic.gdx.graphics.g2d.Batch,float)'
+    for width in (21,60):
+        for align in (1,8,16):
+            for edit in ('','field.setCursorPosition(4);', 'field.setText(""); field.setMessageText("BA");',
+                         'style.disabledFontColor=Color.GREEN; field.setDisabled(true);'):
+                run=START+edit+f'field.setBounds(4,7,{width},29); field.setAlignment({align}); var batch=trace.batch(new Color()); field.draw(batch,0.5f); '
+                for expr in ('trace.count','trace.vertices[0]','trace.vertices[1]','trace.vertices[2]','font.getColor().toString()', 'd.markupEnabled'):
+                    yield OWNER,method,run+'return '+expr+';'
+    for mask in ('A','B','?'):
+        run=START+f"field.setPasswordCharacter('{mask}'); field.setPasswordMode(true); var batch=trace.batch(new Color()); field.draw(batch,1); "
+        for expr in ('trace.vertices[3]','trace.vertices[23]','trace.vertices[5]','field.getText()'):
+            yield OWNER,'setPasswordCharacter(char)',run+'return '+expr+';'
+    for part in ('selection','cursor'):
+        for align in (1,8,16):
+            run=STAGED+f'style.{part}=new TextureRegionDrawable(region); field.setBounds(3,6,56,25); field.setAlignment({align}); field.setSelection(1,3); field.draw(batch,1); '
+            for i in range(4):
+                yield OWNER,method,run+f'return trace.values[{i}];'
+
+
 def fixtures():
+    yield from draw_cases()
     yield from input_cases()
     for value in ('null','""','"A?B"','"A\\r\\nBA"','"ABA"'):
         for expr in ('getText()', 'getCursorPosition()', 'getHeight()'):

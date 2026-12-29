@@ -1,0 +1,15 @@
+IDWriteFactory_CreateCustomRenderingParams 0 1 1
+IDWriteRenderingParams_GetGamma 1750
+IDWriteRenderingParams_GetEnhancedContrast 500
+IDWriteRenderingParams_GetClearTypeLevel 250
+IDWriteRenderingParams_GetPixelGeometry 2
+IDWriteRenderingParams_GetRenderingMode 4
+ID2D1Factory_CreateDrawingStateBlock 0 1
+ID2D1DrawingStateBlock_GetDescription 0 0 0 0 1 0 0 1 0 0
+ID2D1DrawingStateBlock_GetTextRenderingParams 1
+ID2D1DrawingStateBlock_SetDescription 1 2 123 456 2 1 -1 3 11 -7
+ID2D1DrawingStateBlock_SetTextRenderingParams 1
+ID2D1RenderTarget_RestoreDrawingState 1 2 123 456 11 -7 144 120
+ID2D1RenderTarget_GetTextRenderingParams 1
+ID2D1RenderTarget_SetTextRenderingParams 1
+ID2D1RenderTarget_SaveDrawingState 0 2 987 654 2 1 -1 3 11 -7

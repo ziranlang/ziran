@@ -4,7 +4,9 @@ The inventory lists every method each Direct2D 1.0 and DirectWrite 1.0 C
 interface declares, plus exported functions, public types, fields and constants, from the MinGW-w64 14.0.0
 headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
-inventory, so measurement does not need Windows.
+inventory, so measurement does not need Windows. state.c is separately compiled
+with MinGW -include modules/direct2d/system.h and the same link flags, then run
+on a private display under Wine 10.0. state-wine.txt holds only that probe.
 
   reference.py                      print the pinned observations
   reference.py --record [--cc GCC]  Windows only: rebuild and record them
@@ -96,8 +98,8 @@ def inventory(include):
     if len(set(ids)) != len(ids):
         raise ValueError('Duplicate Direct2D inventory entries')
     # A header refresh must never re-pin a modified Windows recording.
-    recording, _ = verified_reference()
-    sources.append(recording)
+    recordings, _ = verified_reference()
+    sources.extend(recordings)
     return {'$schema': '../inventory.schema.json', 'suite': 'direct2d', 'sources': sources,
             'features': features, 'excluded': []}
 
@@ -109,7 +111,12 @@ def verified_reference():
     data = OBSERVED.read_bytes()
     if digest(data) != recording['sha256']:
         raise ValueError('reference.txt differs from its pinned SHA-256')
-    return recording, data
+    state = next(source for source in pinned['sources']
+                 if source['name'] == 'Direct2D drawing state (Windows under Wine)')
+    extra = (HERE / 'state-wine.txt').read_bytes()
+    if digest(extra) != state['sha256']:
+        raise ValueError('state-wine.txt differs from its pinned SHA-256')
+    return [recording, state], data + extra
 
 
 def record(cc):
@@ -117,7 +124,7 @@ def record(cc):
         raise SystemExit('Recording needs Windows and its system Direct2D')
     with tempfile.TemporaryDirectory() as scratch:
         program = Path(scratch) / 'cases.exe'
-        subprocess.run([cc, '-std=c99', '-O2', '-Wall', '-Wextra', '-Wno-missing-braces',
+        subprocess.run([cc, '-DD2D_WINDOWS_RECORD', '-std=c99', '-O2', '-Wall', '-Wextra', '-Wno-missing-braces',
                         '-include', str(ROOT / 'modules/direct2d/system.h'),
                         str(HERE / 'cases.c'), '-o', str(program), '-ld2d1', '-ldwrite',
                         '-lwindowscodecs', '-lole32', '-luuid'], check=True)

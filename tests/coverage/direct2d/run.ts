@@ -5,8 +5,8 @@ import path from "node:path";
 import { freeze } from "../freeze.ts";
 import { agrees, observations } from "../graphics.ts";
 
-// The reference is cases.c on Windows' own Direct2D, recorded in
-// reference.txt and pinned in the inventory. Drawings compare "ink"
+// Windows observations and the separate Windows under Wine state probe
+// are pinned in the inventory. Drawings compare "ink"
 // statistics with shared raster tolerances. Other results must match exactly.
 export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const dir = path.join(scratch, "direct2d");
@@ -55,7 +55,9 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
       throw Error("Unexpected Direct2D observation");
     }
   }
-  const program = fs.readFileSync(path.join(root, source), "utf8");
+  const program = [source, "tests/coverage/direct2d/state.c"]
+    .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
+    .join("\n");
   const results = Array.from(expected, ([feature, value]) => {
     if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
       throw Error(`No call to ${feature}`);

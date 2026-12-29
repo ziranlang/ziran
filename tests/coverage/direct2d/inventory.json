@@ -22,6 +22,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/reference.txt",
       "sha256": "5a1e2948eedc014c5a848ee593a0cb73b64777574ed0ac568dc6453b59577ebf",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D drawing state (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/state-wine.txt",
+      "sha256": "12492e44bdfdd3cfec894fd82c3993a80b9a0aafae6f127861aa12f42e30bd69",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

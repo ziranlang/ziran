@@ -448,6 +448,11 @@ static void text(void) {
   IDWriteFactory_Release(dw);
 }
 
+#ifndef D2D_WINDOWS_RECORD
+#define D2D_SUITE
+#include "state.c"
+#endif
+
 int main(void) {
   HRESULT made = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
                                    NULL, (void **)&factory);
@@ -474,6 +479,9 @@ int main(void) {
   state();
   drawing();
   text();
+#ifndef D2D_WINDOWS_RECORD
+  drawing_state(factory, target);
+#endif
   ID2D1SolidColorBrush_Release(brush);
   ID2D1RenderTarget_Release(target);
   IWICBitmap_Release(bitmap);

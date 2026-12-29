@@ -242,6 +242,13 @@ static void location_navigate(ZxRuntime *r, Node *doc, ZxValue url, int replace)
 
 static ZxValue location_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
+  if (fn.heap->items[1].type == ZX_VOID) {
+    Node *doc = unwrap(fn.heap->items[0]);
+    if (doc->window.type == ZX_USERDATA && !doc->closed) {
+      zx_call(r, field(r, doc->navigation, "reload"), NULL, 0);
+    }
+    return zx_void();
+  }
   if (!count) {
     dom_exception(r, "TypeError", "missing location URL");
   }
@@ -308,8 +315,10 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (token_in("toString toJSON", key)) {
     return zx_native_closure(r, url_to_string, args, 1);
   }
-  if (doc && token_in("assign replace", key)) {
-    ZxValue data[] = {state, zx_boolean(!strcmp(key, "replace"))};
+  if (doc && token_in("assign replace reload", key)) {
+    ZxValue data[] = {state, !strcmp(key, "reload")
+                                 ? zx_void()
+                                 : zx_boolean(!strcmp(key, "replace"))};
     return zx_native_closure(r, location_method, data, 2);
   }
   if (doc && !strcmp(key, "ancestorOrigins")) {

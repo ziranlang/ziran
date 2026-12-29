@@ -41,7 +41,8 @@ verify(
     `let value='';form.addEventListener('formdata',e=>{value=e.formData.get('item');});i.setFormValue('ok','saved');const data=new FormData(form);print(i.form===form && i.labels.length===1 && i.labels[0]===form.firstChild && value==='ok' && data.get('item')==='ok');`
 );
 verify(
-  ["ElementInternals.shadowRoot", "interface/CustomStateSet"],
+  // The inventory links HTMLElement.states to #dom-elementinternals-states.
+  ["ElementInternals.shadowRoot", "interface/CustomStateSet", "HTMLElement.states"],
   field +
     `const root=el.attachShadow({mode:'closed'});i.states.add('busy');const busy=el.matches(':state(busy)');i.states.delete('busy');print(el.shadowRoot===null && i.shadowRoot===root && busy && !el.matches(':state(busy)'));`
 );

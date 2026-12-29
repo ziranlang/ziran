@@ -315,7 +315,7 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return navigation_error(r, "InvalidStateError", "inactive document");
     }
     return navigate_document(r, doc, url, zx_same_value(mode, zx_utf8(r, "replace")), 0,
-                             clone_value(r, state), info, zx_void());
+                             clone_value(r, state), info, zx_void(), 0);
   }
   if (token_in("pushState replaceState", op)) {
     if (count < 2) {
@@ -327,7 +327,7 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue state = clone_value(r, args[0]);
     int replace = !strcmp(op, "replaceState");
     if (navigation_enabled(doc)) {
-      navigate_document(r, doc, url, replace, 1, state, zx_void(), zx_void());
+      navigate_document(r, doc, url, replace, 1, state, zx_void(), zx_void(), 0);
     } else {
       check_same_document(r, doc, url);
       history_entry(r, doc, url, state, replace);
@@ -349,11 +349,11 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       if (!navigation_enabled(doc)) {
         return navigation_error(r, "InvalidStateError", "inactive document");
       }
-      if (state.type != ZX_VOID) {
-        (void)clone_value(r, state);
+      if (state.type == ZX_VOID) {
+        state = field(r, entries.heap->items[doc->index].heap->items[2], "state");
       }
-      return navigation_error(r, "NotSupportedError",
-                              "document reload requires a browsing host");
+      return navigate_document(r, doc, doc->address, 0, 0, clone_value(r, state), info,
+                               zx_void(), 1);
     }
   }
   double delta = !strcmp(op, "back")      ? -1
@@ -388,7 +388,7 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return result;
   }
   ZxValue url = field(r, record.heap->items[2], "url");
-  ZxValue result = navigate_document(r, doc, url, 0, 0, zx_void(), info, record);
+  ZxValue result = navigate_document(r, doc, url, 0, 0, zx_void(), info, record, 0);
   return navigation ? result : zx_void();
 }
 

@@ -1027,6 +1027,95 @@ const axisTip = `tooltipAxis={[{axisId:"t",dataIndex:row}]}`;
 const radarTip = `radar={{max:10,metrics:["Speed","Size","Price"]}} series={[{id:"s",label:"Wind",data:[8,8,8],fillArea:true}]}`;
 
 export const cases: Probe[] = [
+  ...[
+    [-10000, 10000, 1, 6],
+    [-0.5, 0.5, 1, 5],
+    [-100, 10, 2, 8],
+    [0, 100, 1, 10],
+    [-100, 0, 1, 10],
+    [1, 100, 5, 5],
+    [-0.5, 0.5, 0.1, 6]
+  ].map(([min, max, c, ticks]) =>
+    lines(
+      "XAxis.constant",
+      `symlog-domain-${min}-${max}-${c}`,
+      `xAxis={[{scaleType:"symlog",constant:${c},min:${min},max:${max},data:[${min},${max}],tickNumber:${ticks}}]} grid={{vertical:true}} series={[{data:[1,2]}]}`
+    )
+  ),
+  scatters(
+    "YAxis.constant",
+    "symlog-scatter",
+    `xAxis={[{scaleType:"symlog",constant:4,min:-100,max:100}]} yAxis={[{scaleType:"symlog",constant:2,min:-100,max:100}]} series={[{data:[{x:-50,y:75},{x:0,y:-20},{x:3,y:1}]}]}`
+  ),
+  axisClick(
+    "LineChart",
+    "symlog",
+    `xAxis={[{id:"s",scaleType:"symlog",constant:3,min:-100,max:100,data:[-100,-50,-20,-10,-5,-1,0,1,5,10,20,50,100]}]} series={[{id:"a",data:[1,2,3,4,5,6,7,8,9,10,11,12,13]}]}`,
+    ["1:-50:a=2", "6:0:a=7", "11:50:a=12"]
+  ),
+  ...Object.entries({
+    descending: [15, 10, 9, 5],
+    unordered: [5, 10, 11, 15],
+    duplicates: [5, 11, 11, 17]
+  }).map(([order, rows]) => {
+    const data = Array.from({ length: 21 }, (_, i) =>
+      order === "descending"
+        ? 100 - i * 10
+        : order === "unordered" && i === 2
+          ? 35
+          : order === "duplicates"
+            ? Math.floor(i / 2) * 20 - 100
+            : i * 10 - 100
+    );
+    return pointClick(
+      "LineChart",
+      `xAxis={[{scaleType:"symlog",constant:4,min:-100,max:100,data:[${data}]}]} yAxis={[{min:0,max:10}]} series={[{id:"line",data:Array(21).fill(5),showMark:false,curve:"linear"}]}`,
+      [
+        [105, 137],
+        [251, 137],
+        [350, 137],
+        [440, 137]
+      ],
+      rows.map((row) => `line:line:${row}`),
+      `symlog-${order}`,
+      "onLineClick"
+    );
+  }),
+  ...[0.25, 1, 10].flatMap((c) => [
+    lines(
+      "XAxis.constant",
+      `symlog-x-${c}`,
+      `xAxis={[{id:"s",scaleType:"symlog",constant:${c},min:-100,max:100,data:[-100,-10,-1,0,1,10,100],tickNumber:6,reverse:${c === 10}}]} grid={{vertical:true}} highlightedAxis={[{axisId:"s",dataIndex:4}]} series={[{data:[1,2,4,2,3,4,1],curve:"linear"}]}`
+    ),
+    bars(
+      "YAxis.constant",
+      `symlog-y-${c}`,
+      `xAxis={[{data:["A","B","C","D","E"]}]} yAxis={[{scaleType:"symlog",constant:${c},min:-100,max:100,tickNumber:4,reverse:${c === 0.25}}]} grid={{horizontal:true}} series={[{data:[-90,-1,0,1,90]}]}`
+    )
+  ]),
+  lines(
+    "YAxis.constant",
+    "symlog-interval",
+    `yAxis={[{scaleType:"symlog",constant:5,min:-50,max:200,tickInterval:[-50,-5,0,5,100],valueFormatter:v=>"Y"+v}]} series={[{data:[-50,-5,0,5,100],area:true,curve:"linear"}]}`
+  ),
+  ...[false, true].map((reverse) =>
+    pointClick(
+      "LineChart",
+      `xAxis={[{scaleType:"symlog",constant:3,min:-100,max:100,data:[-100,-80,-60,-40,-20,-10,-5,-1,0,1,5,10,20,40,60,80,100],reverse:${reverse}}]} yAxis={[{min:0,max:10}]} series={[{id:"level",data:Array(17).fill(5),showMark:false,curve:"linear"}]}`,
+      [
+        [104, 137],
+        [200, 137],
+        [270, 137],
+        [353, 137],
+        [449, 137]
+      ],
+      (reverse ? [13, 10, 8, 5, 2] : [3, 6, 8, 11, 14]).map(
+        (row) => `line:level:${row}`
+      ),
+      `symlog-${reverse}`,
+      "onLineClick"
+    )
+  ),
   tipProbe(
     "RadarChart",
     "axis-click",

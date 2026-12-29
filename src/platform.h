@@ -21,8 +21,9 @@ enum {
   PlatformCompose = 16384,
   PlatformPictureClose = 32768,
   PlatformVisibility = 262144, /* x is nonzero while hidden. */
+  PlatformMaximized = 524288, /* x is nonzero while maximized. */
   /* Keep last. Host queues allocate internal event bits starting here. */
-  PlatformFirstPrivate = PlatformVisibility << 1,
+  PlatformFirstPrivate = PlatformMaximized << 1,
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };

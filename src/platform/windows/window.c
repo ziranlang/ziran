@@ -51,7 +51,7 @@ static struct {
   int first, count;
   unsigned modifiers;
   double event_time;
-  int opened, w, h, cursor, shown;
+  int opened, w, h, cursor, shown, maximized;
   unsigned dpi; /* 96 is a scale of 100 % */
   unsigned long background;
   const App *page;
@@ -423,6 +423,11 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     return 1;
   case WM_SIZE:
     if (wparam != SIZE_MINIMIZED) {
+      int maximized = wparam == SIZE_MAXIMIZED && !window_options.fullscreen;
+      if (win.maximized != maximized) {
+        win.maximized = maximized;
+        emit(PlatformMaximized, maximized, 0, 0, NULL);
+      }
       measure_window();
     }
     return 0;

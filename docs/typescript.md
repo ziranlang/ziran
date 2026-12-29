@@ -285,8 +285,9 @@ does not link SQLite or the UI.
 The two-counter folder retains `host.tsx`/`ziran.toml` for the existing packaged
 scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler.
 
-`viewport()` from `ziran` returns the current logical `{width,height}` during
-rendering. Native windows reflow on resize; Android uses density-independent
+`viewport()` from `ziran` returns logical `width` and `height` and a `maximized`
+flag. X11 and Windows report maximization after the desktop changes the window.
+Other hosts return false. Native windows reflow on resize. Android uses density-independent
 coordinates and reflows when the keyboard changes the available height. The
 optional UI host supplies this capability; calling it without that host fails.
 `bounds(id)` from the same module returns an element's `{x,y,width,height}` in

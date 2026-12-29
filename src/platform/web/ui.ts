@@ -168,7 +168,7 @@ export function sceneSize(container: HTMLElement) {
   canvas.style.visibility = "hidden";
   container.append(canvas);
   try {
-    return { width: canvas.clientWidth, height: canvas.clientHeight };
+    return { width: canvas.clientWidth, height: canvas.clientHeight, maximized: false };
   } finally {
     canvas.remove();
   }

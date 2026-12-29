@@ -87,6 +87,63 @@ const drawing: Probe["read"] = (node) => {
   return `${svg?.getAttribute("viewBox")}\n${lines.join("\n")}`;
 };
 
+// MUI clips rectangles with stack and plot paths. Ziran cuts the outline
+// directly. Compare the visible spans at the same pixel centers in both SVGs.
+const visibleBars: Probe["read"] = (node) => {
+  const context = node.ownerDocument.createElement("canvas").getContext("2d")!;
+  const shape = (element: Element) => {
+    if (element.localName === "path") {
+      return new Path2D(element.getAttribute("d")!);
+    }
+    if (element.localName !== "rect") {
+      throw new Error("Unexpected bar shape");
+    }
+    const path = new Path2D();
+    const get = (name: string) => Number(element.getAttribute(name));
+    path.rect(get("x"), get("y"), get("width"), get("height"));
+    return path;
+  };
+  const clips = [...node.querySelectorAll("clipPath")];
+  const bars = [...node.querySelectorAll(".MuiBarChart-element")];
+  let visible = false;
+  const result = bars.map((bar) => {
+    const paths = [shape(bar)];
+    for (let el: Element | null = bar; el && el !== node; el = el.parentElement) {
+      const clip = el.getAttribute("clip-path");
+      if (!clip) {
+        continue;
+      }
+      const mask = clips.find((c) => clip === `url(#${c.id})`);
+      if (!mask || mask.children.length !== 1) {
+        throw new Error(`Unknown clip ${clip}`);
+      }
+      paths.push(shape(mask.children[0]));
+    }
+    const rows = [];
+    for (let y = 2.5; y < 300; y += 5) {
+      let start = -1,
+        end = -1;
+      for (let x = 2.5; x < 500; x += 5) {
+        if (paths.every((path) => context.isPointInPath(path, x, y))) {
+          if (start < 0) {
+            start = x;
+          }
+          end = x;
+          visible = true;
+        }
+      }
+      if (start >= 0) {
+        rows.push(`${y}=${start}-${end}`);
+      }
+    }
+    return `${bar.getAttribute("fill")} ${rows.join(" ")}`;
+  });
+  if (!visible) {
+    throw new Error("No visible bars");
+  }
+  return result.join("\n");
+};
+
 const legend: Probe["read"] = (node) =>
   [...node.querySelectorAll("li")]
     .map((item) => {
@@ -713,6 +770,44 @@ export const cases: Probe[] = [
       )
     };
   }),
+  ...[
+    [
+      "signed",
+      `borderRadius={15} series={[{data:[6,-5,0,0.6]}]} yAxis={[{min:-8,max:8}]}`
+    ],
+    ["horizontal", `layout="horizontal" borderRadius={12} series={[{data:[2,-4,6]}]}`],
+    [
+      "stack",
+      `borderRadius={18} series={[{data:[4,-3,2],stack:"s"},{data:[0.3,-2,-4],stack:"s"}]} yAxis={[{min:-6,max:6}]}`
+    ],
+    [
+      "reverse",
+      `borderRadius={12} series={[{data:[2,-4,6]}]} yAxis={[{reverse:true}]}`
+    ],
+    ["grouped", `borderRadius={100} series={[{data:[4,3,-2]},{data:[-3,6,4]}]}`],
+    [
+      "minimum",
+      `borderRadius={12} series={[{minBarSize:8,data:[0.01,-0.01,4]}]} yAxis={[{min:-4,max:4}]}`
+    ],
+    ["clip", `borderRadius={14} yAxis={[{min:2,max:8}]} series={[{data:[-2,1,5,10]}]}`],
+    [
+      "clip-horizontal",
+      `borderRadius={14} layout="horizontal" xAxis={[{min:-8,max:-2}]} series={[{data:[-10,-5,-1,2]}]}`
+    ],
+    ["square", `borderRadius={0} yAxis={[{min:2,max:8}]} series={[{data:[-2,1,5,10]}]}`]
+  ].map(([id, props]) =>
+    bars("BarChart.borderRadius", `rounded-${id}`, props, { read: visibleBars })
+  ),
+  {
+    id: "x-charts-bar-click-rounded",
+    feature: "BarChart.onItemClick",
+    imports: ["useState"],
+    materialImports: ["BarChart"],
+    source: `function App(){const [message,setMessage]=useState("ready"); return <div id="probe"><span id="message">{message}</span><BarChart ${size} borderRadius={12} series={[{id:"north",data:[2,null,-4]},{id:"south",data:[3,6,1]}]} onItemClick={(event,item)=>setMessage(item.type+":"+item.seriesId+":"+item.dataIndex)} /></div>;}`,
+    steps: [{ at: [771, 225] }, { at: [553, 137] }],
+    read: (node: HTMLElement) => node.querySelector("#message")!.textContent!,
+    expected: ["ready", "bar:north:2", "bar:south:0"]
+  },
   bars("BarChart", "bars", one),
   bars("BarChart.series", "bars-side-by-side", `${two} ${names}`),
   bars("BarChart.layout", "bars-level", `${two} layout="horizontal"`),

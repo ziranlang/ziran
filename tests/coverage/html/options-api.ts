@@ -68,3 +68,7 @@ verify(
   ["dict-member/SanitizerConfig.javascriptURLs", "Sanitizer.setJavascriptURLs(allow)"],
   `const a=document.createElement('div');const s=new Sanitizer({javascriptURLs:false});const h='<a href="javascript:alert(1)">one</a><a href="/two">two</a>';a.setHTMLUnsafe(h,{sanitizer:s});const filtered=!a.firstChild.hasAttribute('href') && a.lastChild.getAttribute('href')==='/two';const changed=s.setJavascriptURLs(true) && !s.setJavascriptURLs(true);a.setHTMLUnsafe(h,{sanitizer:s});const allowed=a.firstChild.hasAttribute('href');a.setHTML(h,{sanitizer:s});print(filtered && changed && allowed && !a.firstChild.hasAttribute('href'));`
 );
+verify(
+  ["event/HTMLElement.beforematch"],
+  `const a=document.createElement('div');a.hidden='until-found';a.innerHTML='<p id="found">target</p>';document.body.append(a);let seen=false;a.onbeforematch=e=>{seen=e.target===a && a.hasAttribute('hidden');};location.hash='found';setTimeout(()=>print(seen && !a.hasAttribute('hidden')),100);`
+);

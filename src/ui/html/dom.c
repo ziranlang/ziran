@@ -47,6 +47,7 @@ struct Node {
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue attributes, attribute_map; /* their objects */
   ZxValue current_script, nonce, command_target, popover_target, files;
+  unsigned track_state, track_generation;
   int hide_focus_ring;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
@@ -776,6 +777,7 @@ static void queue_select_event(ZxRuntime *r, Node *node) {
 #include "dom_sanitize.h"
 #include "dom_html_stream.h"
 #include "dom_frames.h"
+#include "dom_track_load.h"
 #include "dom_socket.h"
 #include "dom_presentation.h"
 #include "dom_node_classes.h"
@@ -1374,7 +1376,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return read_media(r, node, name);
     }
     if (element_in(node, "track") && !strcmp(name, "readyState")) {
-      return zx_number(0);
+      return zx_number(node->track_state);
     }
     if (element_in(node, "track") && !strcmp(name, "track")) {
       return element_track(r, node);

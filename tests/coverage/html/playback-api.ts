@@ -129,3 +129,13 @@ verify(
   live +
     `const list=v.videoTracks;let added=false,changed=false;list.onaddtrack=e=>{added=e.track===list[0] && e.target===list;};list.onchange=e=>{changed=e.target===list;};v.srcObject=stream;v.play().then(()=>{list[0].selected=false;setTimeout(()=>{print(added && changed && list.selectedIndex===-1 && !list[0].selected && t.enabled);v.srcObject=null;t.stop();},80);});ctx.fillRect(0,0,16,12);t.requestFrame();`
 );
+verify(
+  ["event/HTMLTrackElement.load"],
+  v +
+    `const a=document.createElement('track');a.kind='captions';const text='WEBVTT example\\r\\n\\r\\nNOTE ignored\\n\\nfirst\\r\\n00:00.500 --> 01:00.250\\r\\nhello\\r\\nworld\\r\\n\\r\\n00:96.123 --> 00:10.250\\nwrong\\n\\n01:00:02.000 --> 01:00:14.000\\nend\\n';a.src='data:text/vtt,'+encodeURIComponent(text);a.onload=e=>{const cues=a.track.cues;print(e.target===a && a.readyState===2 && cues.length===2 && cues[0].id==='first' && cues[0].text==='hello\\nworld' && cues[0].startTime===0.5 && cues[0].endTime===60.25 && cues[1].startTime===3602 && cues[1].text==='end');};v.append(a);a.track.mode='hidden';`
+);
+verify(
+  ["event/HTMLTrackElement.error"],
+  v +
+    `const a=document.createElement('track');a.src='data:text/vtt,bad';a.onerror=e=>print(e.target===a && a.readyState===3);v.append(a);a.track.mode='hidden';`
+);

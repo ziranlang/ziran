@@ -1,0 +1,223 @@
+{
+  "method": "Linux x86-64 ELF, CPU 20, -O2, ZIRAN_HOT_CODE=0. Count at the indirect jump in zx_run_steps during a 67-source portable compiler self-build. Excludes steps executed inside handlers. Input digests were stable. The result matched native Ziran byte for byte and passed the independent reader. Profiling adds overhead, so this run is excluded from timings.",
+  "execute_c_sha256": "52211f13d3935e892eeef992fbc2b8e752510f54b8977bcb9c4d454fd43c9a7c",
+  "instrumented_runner": "4c7fb69106cfe5bd3244da4425d67cf4490de7732700d76dc25e1b74f5c315c9",
+  "compiler": "f3ed1f4ce12a2b12787f52fd0a51149f738aafe0b8888d458addb20dadbb6c14",
+  "files": 67,
+  "image_bytes": 16877724,
+  "add_constant": {
+    "dispatched": 639339123,
+    "literal_slot_equals_result": 639339123,
+    "ordinary": 463792612,
+    "combined_with_jump_or_repeat": 175546511
+  },
+  "load_word": {
+    "dispatched": 680444692,
+    "followed_by_word_load": 196841254,
+    "feeds_next_word_load_address": 66328322,
+    "feeds_next_word_store_value": 27931670,
+    "feeds_next_immediate_equality_or_inequality_branch": 18747516
+  },
+  "store_word": 239886163,
+  "branch_experiment": {
+    "method": "Rotate the four runners over eight rounds compiling cleanup_branches.source() with the same portable compiler. All 32 outputs matched native Ziran. The independent reader checked the final image. Each runner also matched Clang -std=c99 -O2 stdout on the seven programs below. Times are [elapsed_ms, cpu_ms]. Neither branch change was adopted.",
+    "variants": {
+      "bb2base": "Control",
+      "bb2byte": "True successor in bytes instead of step count",
+      "bb2cmov": "x86-64 testl and cmovz for successor selection",
+      "bb2bytecmov": "Both changes"
+    },
+    "compiler": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+    "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+    "image": "3b73c95fc6d4c0c4443e583523f61ff1ad3f602c7bde100d6ed7d1fd45f90fb5",
+    "median_cpu_ms": {
+      "bb2base": 394.409,
+      "bb2byte": 396.412,
+      "bb2cmov": 524.572,
+      "bb2bytecmov": 519.8
+    },
+    "rows": [
+      {
+        "bb2base": [
+          455.873,
+          386.345
+        ],
+        "bb2byte": [
+          391.743,
+          390.295
+        ],
+        "bb2cmov": [
+          518.916,
+          511.615
+        ],
+        "bb2bytecmov": [
+          530.056,
+          523.474
+        ]
+      },
+      {
+        "bb2byte": [
+          417.1,
+          407.894
+        ],
+        "bb2cmov": [
+          550.467,
+          549.755
+        ],
+        "bb2bytecmov": [
+          563.928,
+          558.492
+        ],
+        "bb2base": [
+          424.455,
+          413.55
+        ]
+      },
+      {
+        "bb2cmov": [
+          569.027,
+          564.292
+        ],
+        "bb2bytecmov": [
+          525.287,
+          520.335
+        ],
+        "bb2base": [
+          487.229,
+          485.565
+        ],
+        "bb2byte": [
+          411.51,
+          394.409
+        ]
+      },
+      {
+        "bb2bytecmov": [
+          508.212,
+          497.928
+        ],
+        "bb2base": [
+          382.0,
+          381.77
+        ],
+        "bb2byte": [
+          376.16,
+          374.743
+        ],
+        "bb2cmov": [
+          504.187,
+          497.964
+        ]
+      },
+      {
+        "bb2base": [
+          379.043,
+          378.822
+        ],
+        "bb2byte": [
+          370.997,
+          370.346
+        ],
+        "bb2cmov": [
+          509.224,
+          508.914
+        ],
+        "bb2bytecmov": [
+          514.125,
+          510.981
+        ]
+      },
+      {
+        "bb2byte": [
+          442.996,
+          442.726
+        ],
+        "bb2cmov": [
+          548.351,
+          547.921
+        ],
+        "bb2bytecmov": [
+          519.671,
+          519.265
+        ],
+        "bb2base": [
+          383.959,
+          383.778
+        ]
+      },
+      {
+        "bb2cmov": [
+          521.369,
+          521.13
+        ],
+        "bb2bytecmov": [
+          499.387,
+          499.156
+        ],
+        "bb2base": [
+          402.75,
+          402.473
+        ],
+        "bb2byte": [
+          399.043,
+          398.415
+        ]
+      },
+      {
+        "bb2bytecmov": [
+          563.457,
+          562.869
+        ],
+        "bb2base": [
+          414.044,
+          410.252
+        ],
+        "bb2byte": [
+          402.464,
+          401.859
+        ],
+        "bb2cmov": [
+          528.191,
+          528.015
+        ]
+      }
+    ],
+    "cases": {
+      "index-bounds": {
+        "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+        "image": "99c8eca0d4bcd0adad4f3a379d081b1a36a7edef38aab46fbcf8a05af8b246c7",
+        "output": "2538058629\n"
+      },
+      "jump-loop": {
+        "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+        "image": "f572e663b4e25983236fd7a808014b0f556419b57a6460b026a0cc1b7f326fb9",
+        "output": "627471616\n"
+      },
+      "byte-branch": {
+        "source": "64362ae0835be69c58b4443b8bb820b87de91952df7dd963694fcfcc3da065b1",
+        "image": "7e9d2410171f421d42bc86e3ed506d048fdb763ff1ef0597a6dca916fc85e9e3",
+        "output": "329255456\n"
+      },
+      "entry-constants": {
+        "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+        "image": "d7094e202b4feedcf8b57206ba3ec5d4841745f9d7d492315ff5927bc896b977",
+        "output": "2531519158\n"
+      },
+      "address-load": {
+        "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+        "image": "ec286cb68a135f2238ef299eff60d941e20f5654e22494127bef5cfce5da8b9e",
+        "output": "2058640932\n"
+      },
+      "grouped-switch": {
+        "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+        "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+        "output": ""
+      },
+      "wide": {
+        "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+        "image": "5a367f98db8521be5070c015717d8717e8c5deb56672522df8241c73044376b0",
+        "output": "2731309981 1109019232\n"
+      }
+    }
+  }
+}

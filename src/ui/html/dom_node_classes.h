@@ -213,6 +213,14 @@ static const struct {
      "replaceChildren"},
     {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
+    {"DOMPointReadOnly", "", "", ""},
+    {"DOMPoint", "DOMPointReadOnly", "", ""},
+    {"DOMMatrixReadOnly", "", "", ""},
+    {"DOMMatrix", "DOMMatrixReadOnly", "", ""},
+    {"DOMQuad", "", "", ""},
+    {"SVGPoint", "", "", ""},
+    {"SVGMatrix", "", "", ""},
+    {"SVGRect", "", "", ""},
     {"DOMRectReadOnly", "", "", ""},
     {"DOMRect", "DOMRectReadOnly", "", ""},
     {"NodeRange", "AbstractRange", "", ""},
@@ -404,6 +412,27 @@ static void node_constants(ZxRuntime *r, ZxValue object) {
 static ZxValue new_static_range(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue new_range(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+static ZxValue svg_geometry(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  Node *owner = zx_userdata_data(args[1].heap->items[0], &node_class);
+  if (!owner || owner->html.type != HTML_ELEMENT || owner->html.ns != HTML_NS_SVG ||
+      strcmp(owner->html.name, "svg")) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  Node *doc = tree_root(owner);
+  if (doc->html.type != HTML_DOCUMENT) {
+    doc = active_document(r);
+  }
+  int kind = (int)args[0].number;
+  double m[16] = {0};
+  if (kind == GEO_SVG_MATRIX) {
+    geo_identity(m);
+  }
+  return geo_make(r, doc, kind, m, 1, NULL);
+}
+
 /* The class with this number in the window of DOCUMENT. */
 static void make_node_class(ZxRuntime *r, Node *document, int number) {
   const char *name = node_classes[number].name, *parent = node_classes[number].parent;
@@ -413,9 +442,13 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                  : above < 0 ? class_prototype(r, fields, parent)
                              : node_prototype(r, document, above);
   ZxValue key = zx_utf8(r, name);
-  ZxValue rect_args[] = {document->self, zx_boolean(!strcmp(name, "DOMRect"))};
+  int geometry = geo_kind(name);
+  ZxValue rect_args[] = {document->self, geometry >= 0
+                                             ? zx_number(geometry)
+                                             : zx_boolean(!strcmp(name, "DOMRect"))};
   ZxValue type =
-      token_in("DOMRect DOMRectReadOnly", name)
+      geometry >= GEO_SVG_POINT ? zx_native_closure(r, illegal_constructor, NULL, 0)
+      : geometry >= 0 || token_in("DOMRect DOMRectReadOnly", name)
           ? zx_native_closure(r, new_rect, rect_args, 2)
       : token_in("Text Comment Document DocumentFragment", name)
           ? zx_native_closure(r, new_node, &key, 1)
@@ -434,7 +467,7 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
   }
   share_methods(r, proto, node_classes[number].methods);
-  if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
+  if (geometry < 0 && (!*parent || !strcmp(name, "CSSKeyframesRule")) &&
       !token_in("DOMImplementation DOMRectReadOnly AbstractRange Selection "
                 "CaretPosition CSSRule DOMStringMap "
                 "NodeIterator StyleSheet TreeWalker",
@@ -448,8 +481,18 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                     1, 0)};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
   }
-  if (token_in("DOMRect DOMRectReadOnly", name)) {
+  if (geometry >= 0) {
+    geo_members(r, type, proto, geometry);
+  } else if (token_in("DOMRect DOMRectReadOnly", name)) {
     rect_members(r, type, proto, !strcmp(name, "DOMRect"));
+  } else if (!strcmp(name, "SVGSVGElement")) {
+    const char *factories[] = {"createSVGPoint", "createSVGMatrix", "createSVGRect"};
+    const int kinds[] = {GEO_SVG_POINT, GEO_SVG_MATRIX, GEO_SVG_RECT};
+    for (int i = 0; i < 3; i++) {
+      ZxValue method =
+          receiver_function(r, svg_geometry, zx_number(kinds[i]), factories[i], 0);
+      define_with(r, proto, zx_utf8(r, factories[i]), property_of(r, method, 1, 1));
+    }
   } else if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
@@ -525,6 +568,13 @@ static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
     ZxValue filter = node_filter(r);
     define_hidden(r, document->window.heap->items[0].heap->items[1], name, filter, 1);
     return filter;
+  }
+  if (!strcmp(name, "WebKitCSSMatrix")) {
+    const char *canonical = "DOMMatrix";
+    ZxValue type = field(r, node_prototype(r, document, node_class_named(canonical)),
+                         "constructor");
+    define_hidden(r, document->window.heap->items[0].heap->items[1], name, type, 1);
+    return type;
   }
   int number = node_class_named(name), event = event_class_named(name);
   ZxValue proto = number >= 0  ? node_prototype(r, document, number)

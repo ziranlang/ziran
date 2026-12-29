@@ -1754,6 +1754,307 @@ static ZxValue construct_animation(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   wa_error(r);
 }
 
+/* The update callback always gets its turn, even after an early skip. The
+ * ready promise describes the visual phase, finished also waits for update. */
+enum {
+  VT_DOCUMENT,
+  VT_CALLBACK,
+  VT_TYPES,
+  VT_READY,
+  VT_UPDATED,
+  VT_FINISHED,
+  VT_PHASE,
+  VT_COUNT
+};
+
+enum { VT_WAITING, VT_SKIPPED, VT_SHOWING, VT_DONE };
+
+/* A deletion before the cursor shifts its index back. A clear retains the
+ * current index, so a new list resumes at the same position. */
+enum { VT_SET, VT_POSITION, VT_LAST, VT_GENERATION, VT_PAIRS, VT_CURSOR_SIZE };
+
+static ZxValue vt_advance(ZxRuntime *r, ZxValue *cursor) {
+  if (cursor[VT_SET].type == ZX_VOID) {
+    return zx_void();
+  }
+  ZxValue *data = cursor[VT_SET].heap->items, order = data[1];
+  size_t at = (size_t)cursor[VT_POSITION].number;
+  if (cursor[VT_GENERATION].number == data[3].number) {
+    while (at && (at > order.heap->length ||
+                  order.heap->items[at - 1].number > cursor[VT_LAST].number)) {
+      at--;
+    }
+  }
+  if (at >= order.heap->length) {
+    cursor[VT_SET] = zx_void();
+    return zx_void();
+  }
+  cursor[VT_POSITION] = zx_number((double)at + 1);
+  cursor[VT_LAST] = order.heap->items[at];
+  cursor[VT_GENERATION] = data[3];
+  ZxValue item = data[0].heap->items[at];
+  if (zx_truth(cursor[VT_PAIRS])) {
+    ZxValue pair[] = {item, item};
+    return zx_array(r, pair, 2);
+  }
+  return item;
+}
+
+static ZxValue vt_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue item = vt_advance(r, fn.heap->items);
+  ZxRoots keep = {r->roots, &item, 1};
+  r->roots = &keep;
+  ZxValue result = zx_object(r, NULL, NULL, 0);
+  put(r, result, "value", item);
+  put(r, result, "done", zx_boolean(item.type == ZX_VOID));
+  r->roots = keep.parent;
+  return result;
+}
+
+static ZxValue vt_iter_self(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)r;
+  (void)args;
+  (void)count;
+  return fn.heap->items[0];
+}
+
+static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  ZxValue set = webidl_state(r, a[0], HOST_TRANSITION_TYPES_KEY);
+  char op[64];
+  member_name(args[0], op);
+  if (!strcmp(op, "size")) {
+    return zx_number((double)set.heap->items[0].heap->length);
+  }
+  if (!strcmp(op, "clear")) {
+    set.heap->items[3].number++;
+  }
+  if (token_in("keys values entries forEach", op)) {
+    ZxValue cursor[VT_CURSOR_SIZE] = {set, zx_number(0), zx_number(0),
+                                      set.heap->items[3],
+                                      zx_boolean(!strcmp(op, "entries"))};
+    if (!strcmp(op, "forEach")) {
+      if (!n || a[1].type != ZX_FUNCTION) {
+        dom_exception(r, "TypeError", "Expected a callback");
+      }
+      for (;;) {
+        ZxValue item = vt_advance(r, cursor);
+        if (item.type == ZX_VOID) {
+          return zx_void();
+        }
+        ZxValue call[] = {item, item, a[0]};
+        zx_call_this(r, a[1], n > 1 ? a[2] : zx_void(), call, 3);
+      }
+    }
+    ZxValue iterator = zx_object(r, NULL, NULL, 0);
+    put(r, iterator, "next", zx_native_closure(r, vt_next, cursor, VT_CURSOR_SIZE));
+    zx_set(r, iterator, well_known(r, "iterator"),
+           zx_native_closure(r, vt_iter_self, &iterator, 1));
+    return iterator;
+  }
+  if (n && zx_is_symbol(a[1]) && token_in("add delete has", op)) {
+    dom_exception(r, "TypeError", "Expected a transition type");
+  }
+  return string_set_method(r, set.heap->items, a[0], op, a + 1, n);
+}
+
+static ZxValue *vt_state(ZxRuntime *r, ZxValue self) {
+  return webidl_state(r, self, HOST_TRANSITION_KEY).heap->items;
+}
+
+static void vt_clear(ZxValue self, ZxValue *s) {
+  Node *doc = unwrap(s[VT_DOCUMENT]);
+  if (zx_same_value(doc->view_transition, self)) {
+    doc->view_transition = zx_null();
+  }
+}
+
+static void vt_skip(ZxRuntime *r, ZxValue self) {
+  ZxValue *s = vt_state(r, self);
+  if (s[VT_PHASE].number == VT_WAITING) {
+    s[VT_PHASE] = zx_number(VT_SKIPPED);
+    zx_promise_reject(r, s[VT_READY],
+                      dom_error(r, "AbortError", "View transition skipped"));
+  } else if (s[VT_PHASE].number == VT_SHOWING) {
+    s[VT_PHASE] = zx_number(VT_DONE);
+    zx_promise_resolve(r, s[VT_FINISHED], zx_void());
+  }
+  vt_clear(self, s);
+}
+
+static ZxValue vt_finish(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue self = fn.heap->items[0], *s = vt_state(r, self);
+  if (s[VT_PHASE].number == VT_SHOWING) {
+    s[VT_PHASE] = zx_number(VT_DONE);
+    vt_clear(self, s);
+    zx_promise_resolve(r, s[VT_FINISHED], zx_void());
+  }
+  return zx_void();
+}
+
+static ZxValue vt_updated(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue self = args[0], *s = vt_state(r, self);
+  zx_promise_resolve(r, s[VT_UPDATED], zx_void());
+  if (s[VT_PHASE].number == VT_SKIPPED) {
+    s[VT_PHASE] = zx_number(VT_DONE);
+    zx_promise_resolve(r, s[VT_FINISHED], zx_void());
+  } else {
+    s[VT_PHASE] = zx_number(VT_SHOWING);
+    zx_promise_resolve(r, s[VT_READY], zx_void());
+    document_task(r, s[VT_DOCUMENT], zx_native_closure(r, vt_finish, &self, 1),
+                  zx_array(r, NULL, 0), 1000. / 60, 0, 1);
+  }
+  return zx_void();
+}
+
+static ZxValue vt_failed(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *s = vt_state(r, args[0]);
+  if (s[VT_PHASE].number != VT_SKIPPED) {
+    zx_promise_reject(r, s[VT_READY], args[1]);
+  }
+  s[VT_PHASE] = zx_number(VT_DONE);
+  vt_clear(args[0], s);
+  zx_promise_reject(r, s[VT_UPDATED], args[1]);
+  zx_promise_reject(r, s[VT_FINISHED], args[1]);
+  return zx_void();
+}
+
+static ZxValue vt_update(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue live[] = {fn.heap->items[0], zx_void(), zx_void(), zx_void()};
+  ZxRoots keep = {r->roots, live, 4};
+  r->roots = &keep;
+  ZxValue *s = vt_state(r, live[0]);
+  int ok = s[VT_CALLBACK].type != ZX_FUNCTION ||
+           zx_protected_call(r, s[VT_CALLBACK], NULL, 0, &live[1]);
+  s[VT_CALLBACK] = zx_void();
+  if (!ok) {
+    vt_failed(r, zx_void(), live, 2);
+  } else if (zx_is_promise(live[1])) {
+    live[2] = zx_native_closure(r, vt_updated, NULL, 0);
+    live[3] = zx_native_closure(r, vt_failed, NULL, 0);
+    zx_awaitable_react(r, live[1], live[2], live[3], live[0]);
+  } else {
+    vt_updated(r, zx_void(), live, 2);
+  }
+  r->roots = keep.parent;
+  return zx_void();
+}
+
+static ZxValue vt_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue self = args[1].heap->items[0];
+  if (args[0].type == ZX_VOID) {
+    vt_skip(r, self);
+    return zx_void();
+  }
+  return vt_state(r, self)[(int)args[0].number];
+}
+
+static ZxValue vt_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  Node *doc = zx_userdata_data(a[0], &node_class);
+  if (!doc || doc->html.type != HTML_DOCUMENT) {
+    dom_exception(r, "TypeError", "Expected a Document");
+  }
+  if (!zx_truth(args[0])) {
+    return doc->view_transition.type == ZX_VOID ? zx_null() : doc->view_transition;
+  }
+  ZxValue options = args[1].heap->length > 1 ? a[1] : zx_void();
+  if (options.type != ZX_NULL && options.type != ZX_VOID && !webidl_object(options)) {
+    dom_exception(r, "TypeError", "Invalid view transition options");
+  }
+  ZxValue live[] = {zx_array(r, NULL, VT_COUNT), zx_void(), zx_void(), zx_void()};
+  ZxRoots keep = {r->roots, live, 4};
+  r->roots = &keep;
+  ZxValue *s = live[0].heap->items;
+  s[VT_DOCUMENT] = doc->self;
+  s[VT_PHASE] = zx_number(VT_WAITING);
+  live[1] = zx_array(r, NULL, 4);
+  live[1].heap->items[3] = zx_number(0);
+  live[1].heap->items[0] = zx_array(r, NULL, 0);
+  live[1].heap->items[1] = zx_array(r, NULL, 0);
+  live[1].heap->items[2] = zx_number(0);
+  if (options.type == ZX_FUNCTION) {
+    s[VT_CALLBACK] = options;
+  } else {
+    live[2] = wa_get(r, options, "types");
+    if (live[2].type != ZX_VOID && live[2].type != ZX_NULL) {
+      if (!webidl_object(live[2]) ||
+          (live[2].type != ZX_ARRAY &&
+           zx_get(r, live[2], well_known(r, "iterator")).type != ZX_FUNCTION)) {
+        dom_exception(r, "TypeError", "Expected a sequence of transition types");
+      }
+      live[2] = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), &live[2], 1);
+      for (size_t i = 0; i < live[2].heap->length; i++) {
+        ZxValue value = live[2].heap->items[i];
+        if (zx_is_symbol(value)) {
+          dom_exception(r, "TypeError", "Expected a transition type");
+        }
+        string_set_method(r, live[1].heap->items, zx_void(), "add", &value, 1);
+      }
+    }
+    s[VT_CALLBACK] = wa_get(r, options, "update");
+    if (s[VT_CALLBACK].type != ZX_VOID && s[VT_CALLBACK].type != ZX_NULL &&
+        s[VT_CALLBACK].type != ZX_FUNCTION) {
+      dom_exception(r, "TypeError", "Expected a transition update callback");
+    }
+  }
+  ZxValue fields = doc->window.heap->items[0].heap->items[1];
+  s[VT_TYPES] =
+      webidl_instance(r, HOST_TRANSITION_TYPES_KEY, "ViewTransitionTypeSet", live[1],
+                      class_prototype(r, fields, "ViewTransitionTypeSet"));
+  for (int i = VT_READY; i <= VT_FINISHED; i++) {
+    s[i] = navigation_promise(r);
+  }
+  live[3] = webidl_instance(r, HOST_TRANSITION_KEY, "ViewTransition", live[0],
+                            class_prototype(r, fields, "ViewTransition"));
+  if (doc->view_transition.type == ZX_OBJECT) {
+    vt_skip(r, doc->view_transition);
+  }
+  doc->view_transition = live[3];
+  document_task(r, doc->self, zx_native_closure(r, vt_update, &live[3], 1),
+                zx_array(r, NULL, 0), 0, 0, 0);
+  r->roots = keep.parent;
+  return live[3];
+}
+
+static void vt_globals(ZxRuntime *r, ZxValue fields, ZxValue document) {
+  ZxValue proto = webidl_interface(r, fields, "ViewTransition"),
+          set = webidl_interface(r, fields, "ViewTransitionTypeSet");
+  const char *props[] = {"types", "ready", "updateCallbackDone", "finished"};
+  for (int i = VT_TYPES; i <= VT_FINISHED; i++) {
+    webidl_getter(r, proto, props[i - VT_TYPES], vt_member, i);
+  }
+  om_method(r, proto, "skipTransition", vt_member, zx_void(), 0);
+  webidl_accessor(r, set, "size", vt_set_member, zx_utf8(r, "size"));
+  const char *methods[] = {"add", "delete", "has", "clear"};
+  for (int i = 0; i < 4; i++) {
+    om_method(r, set, methods[i], vt_set_member, zx_utf8(r, methods[i]), i != 3);
+  }
+  om_iterable(r, set, vt_set_member, 0);
+  webidl_getter(r, document, "activeViewTransition", vt_document, 0);
+  om_method(r, document, "startViewTransition", vt_document, zx_boolean(1), 0);
+}
+
 static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   ZxValue proto[WA_CLASSES];
   for (int k = 0; k < WA_CLASSES; k++) {
@@ -1813,6 +2114,7 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   }
   om_accessor(r, proto[WA_TIMELINE], "currentTime", wa_clock_get, 0, 0);
   om_accessor(r, document, "timeline", wa_clock_get, 1, 0);
+  vt_globals(r, fields, document);
   om_method(r, element, "animate", wa_element, zx_boolean(1), 1);
   om_method(r, element, "getAnimations", wa_element, zx_boolean(0), 0);
   om_method(r, document, "getAnimations", wa_element, zx_boolean(0), 0);

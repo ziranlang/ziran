@@ -31,7 +31,7 @@ struct Node {
   FormNames *past_names;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations, selection;
-  ZxValue timeline, animations, css_animation;
+  ZxValue timeline, animations, css_animation, view_transition;
   double animation_time;
   int animation_queued, style_observed;
   double xpath_version;
@@ -104,6 +104,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->timeline);
   mark(node->animations);
   mark(node->css_animation);
+  mark(node->view_transition);
   mark(node->cookies);
   mark(node->top_layer);
   mark(node->previous_focus);
@@ -1803,6 +1804,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_GEOMETRY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_ANIMATION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_TRANSITION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_TRANSITION_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),

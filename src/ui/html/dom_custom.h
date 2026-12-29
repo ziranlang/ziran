@@ -486,12 +486,11 @@ static void custom_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   put(r, fields, "CustomElementRegistry", zx_native_closure(r, new_registry, NULL, 0));
 }
 
-static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  ZxValue *data = fn.heap->items[0].heap->items;
+/* CustomStateSet and ViewTransitionTypeSet both have ordered DOMString
+ * entries. Keep insertion order separate from the live value list. */
+static ZxValue string_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
+                                 const char *op, const ZxValue *args, size_t count) {
   ZxValue states = data[0], order = data[1];
-  char op[64];
-  member_name(fn.heap->items[1], op);
   if (!strcmp(op, "clear")) {
     states.heap->length = order.heap->length = 0;
     return zx_void();
@@ -502,14 +501,14 @@ static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     /* Deletion compacts both lists. Insertion numbers let each nested walk
      * resume after its last visit, even across clear and re-insertion. */
-    ZxValue kept[] = {fn, args[0], count > 1 ? args[1] : zx_void()};
+    ZxValue kept[] = {self, args[0], count > 1 ? args[1] : zx_void()};
     ZxRoots roots = {r->roots, kept, 3};
     r->roots = &roots;
     size_t i = 0;
     while (i < states.heap->length) {
       double id = order.heap->items[i].number;
       ZxValue value = states.heap->items[i++];
-      ZxValue given[] = {value, value, fn.heap->items[2]};
+      ZxValue given[] = {value, value, self};
       zx_call_this(r, kept[1], kept[2], given, 3);
       while (i && (i > order.heap->length || order.heap->items[i - 1].number > id)) {
         i--;
@@ -540,6 +539,14 @@ static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     remove_index(order, index);
   }
   return zx_boolean(found);
+}
+
+static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  char op[64];
+  member_name(fn.heap->items[1], op);
+  return string_set_method(r, fn.heap->items[0].heap->items, fn.heap->items[2], op,
+                           args, count);
 }
 
 static ZxValue state_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,

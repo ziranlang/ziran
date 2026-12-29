@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 331,
+  "library_entries": 332,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -34,6 +34,7 @@
     "media",
     "mesh",
     "mui",
+    "mysql",
     "ocr",
     "place",
     "react",
@@ -42,26 +43,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 298,
+  "example_entries": 299,
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 298
+      "passed": 299
     },
     "ts": {
-      "passed": 298
+      "passed": 299
     },
     "js": {
-      "passed": 298
+      "passed": 299
     },
     "lua": {
-      "passed": 298
+      "passed": 299
     },
     "c99": {
-      "passed": 298
+      "passed": 299
     },
     "java": {
-      "passed": 298
+      "passed": 299
     }
   },
   "modules": [
@@ -48636,6 +48637,192 @@
       ]
     },
     {
+      "module": "mysql/mysql",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/main.c",
+      "source_sha256": "d9e6c285a9ff3fa8efc3fb2bb2a5574e21a68e3eba0eb64c7312b7e213315a32",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/main.c",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/main.c": "d9e6c285a9ff3fa8efc3fb2bb2a5574e21a68e3eba0eb64c7312b7e213315a32",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331312+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
+      "module": "mysql/mysql",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/Main.java",
+      "source_sha256": "610520a0eaa48e3e97ab0bfa5fe8bc3e7e9393f5231f2b83269cdb95bf3cfcd2",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/Main.java",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/Main.java": "610520a0eaa48e3e97ab0bfa5fe8bc3e7e9393f5231f2b83269cdb95bf3cfcd2",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.124,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331597+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
+      "module": "mysql/mysql",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/main.js",
+      "source_sha256": "def1962066cb6de6492a9984fabbde6df0f1ae5236f7a1cca8f31d5a08e609f6",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/main.js",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/main.js": "def1962066cb6de6492a9984fabbde6df0f1ae5236f7a1cca8f31d5a08e609f6",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.123,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331692+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
+      "module": "mysql/mysql",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/main.lua",
+      "source_sha256": "0739ff9c13e2a67ccb053d30d95b8947e77f8378dfd6d34861518b70c8e39670",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/main.lua",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/main.lua": "0739ff9c13e2a67ccb053d30d95b8947e77f8378dfd6d34861518b70c8e39670",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.223,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331777+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
+      "module": "mysql/mysql",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/main.py",
+      "source_sha256": "932c3da618e673f39c2fcf75beb1c929e38ae86f9536b1c6752709b0ec641c27",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/main.py",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/main.py": "932c3da618e673f39c2fcf75beb1c929e38ae86f9536b1c6752709b0ec641c27",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 6.25,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331860+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
+      "module": "mysql/mysql",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/mysql_mysql/main.ts",
+      "source_sha256": "28b331bf8c67c57486bdef29647484b66c1e9ad68542de76ec6bb031e96112d9",
+      "runner_entry": "examples/module-libraries/entries/mysql_mysql/main.ts",
+      "module_sha256": "262b5c5a46bc6e6ec288efb0e99c978059d333c648f4fa9c09ace6f5f4102d34",
+      "inputs": {
+        "examples/module-libraries/entries/mysql_mysql/main.ts": "28b331bf8c67c57486bdef29647484b66c1e9ad68542de76ec6bb031e96112d9",
+        "examples/module-libraries/entries/mysql_mysql/binding.c": "180d537d25e115a724cb03d11ce21a0bc9b8bc0c38059dd98f140118a80dca99",
+        "examples/module-libraries/entries/mysql_mysql/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:03.331941+00:00",
+      "package": "ziran/mysql",
+      "entry": "mysql",
+      "module_source": "modules/mysql/mysql.c",
+      "assertions": 3,
+      "operations": [
+        "m.mysql_hex_string(\"\u00e9\ud83d\ude00\")",
+        "m.mysql_escape_string(\"\u00e9\ud83d\ude00's\")",
+        "m.mysql_hex_string(\"\")"
+      ]
+    },
+    {
       "module": "namespace/directory",
       "language": "c99",
       "status": "passed",
@@ -74833,9 +75020,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-29T11:52:31.096806+00:00",
+  "updated_at": "2026-12-29T11:57:03.345907+00:00",
   "refreshed_modules": [
-    "asm/asm"
+    "mysql/mysql"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

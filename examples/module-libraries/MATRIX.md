@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-298 example entries / 331 manifest library entries outside the Python compatibility inventory.
+299 example entries / 332 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -210,6 +210,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/mui:tabs` | [mui/tabs.tsx](../../modules/mui/tabs.tsx) | P | P | P | P | P | P |
 | `ziran/mui:theme` | [mui/theme.ts](../../modules/mui/theme.ts) | P | P | P | P | P | P |
 | `ziran/mui:text-field` | [mui/text-field.tsx](../../modules/mui/text-field.tsx) | P | P | P | P | P | P |
+| `ziran/mysql:mysql` | [mysql/mysql.c](../../modules/mysql/mysql.c) | P | P | P | P | P | P |
 | `ziran/namespace:namespace` | [namespace/namespace.ts](../../modules/namespace/namespace.ts) | P | P | P | P | P | P |
 | `ziran/namespace:directory` | [namespace/directory.ts](../../modules/namespace/directory.ts) | P | P | P | P | P | P |
 | `ziran/namespace:operations` | [namespace/operations.ts](../../modules/namespace/operations.ts) | P | P | P | P | P | P |
@@ -338,6 +339,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 298}; ts {'passed': 298}; js {'passed': 298}; lua {'passed': 298}; c99 {'passed': 298}; java {'passed': 298}.
+Per frontend: python {'passed': 299}; ts {'passed': 299}; js {'passed': 299}; lua {'passed': 299}; c99 {'passed': 299}; java {'passed': 299}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

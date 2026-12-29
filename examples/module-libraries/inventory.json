@@ -1463,6 +1463,13 @@
     "example": true
   },
   {
+    "module": "mysql/mysql",
+    "source": "mysql/mysql.c",
+    "package": "ziran/mysql",
+    "entry": "mysql",
+    "example": true
+  },
+  {
     "module": "namespace/namespace",
     "source": "namespace/namespace.ts",
     "package": "ziran/namespace",

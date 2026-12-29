@@ -19,6 +19,11 @@ export const places = {
 /** The component behind each instance type, with a view of that type as `first`. */
 export const types: Record<string, string> = {
   HostInstance: "View",
+  SwitchInstance: "Switch",
+  ActivityIndicatorInstance: "ActivityIndicator",
+  ProgressBarAndroidInstance: "ProgressBarAndroid",
+  TextInputInstance: "TextInput",
+  ScrollViewInstance: "ScrollView",
   ViewInstance: "View",
   TextInstance: "Text",
   ImageInstance: "Image",
@@ -55,12 +60,26 @@ export const tree = (create: any, native: any, component: string, refs: any) => 
 
 /** Member name to a reading of it. Views are named by their place in the tree. */
 const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
+  pointerCapture: ({ first, second }) => {
+    const state = () => [
+      first.hasPointerCapture(7),
+      second.hasPointerCapture(7),
+      first.hasPointerCapture(8)
+    ];
+    const before = state();
+    first.setPointerCapture(7);
+    const held = state();
+    first.releasePointerCapture(7);
+    return [before, held, state()];
+  },
   childElementCount: ({ root, first }) => [
     root.childElementCount,
     first.childElementCount
   ],
-  childNodes: ({ root }, name) => Array.from(root.childNodes).map(name),
-  children: ({ root }, name) => Array.from(root.children).map(name),
+  childNodes: ({ root, first }, name) =>
+    [root, first].map((node) => Array.from(node.childNodes).map(name)),
+  children: ({ root, first }, name) =>
+    [root, first].map((node) => Array.from(node.children).map(name)),
   clientHeight: ({ first, second }) => [first.clientHeight, second.clientHeight],
   clientLeft: ({ first, second }) => [first.clientLeft, second.clientLeft],
   clientTop: ({ first, second }) => [first.clientTop, second.clientTop],
@@ -79,8 +98,14 @@ const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
     first.contains(root),
     first.contains(first)
   ],
-  firstChild: ({ root }, name) => name(root.firstChild),
-  firstElementChild: ({ root }, name) => name(root.firstElementChild),
+  firstChild: ({ root, first }, name) => [
+    name(root.firstChild),
+    name(first.firstChild)
+  ],
+  firstElementChild: ({ root, first }, name) => [
+    name(root.firstElementChild),
+    name(first.firstElementChild)
+  ],
   getBoundingClientRect: ({ root, first }) => {
     const [outer, rect] = [root, first].map((node) => node.getBoundingClientRect());
     return [
@@ -96,11 +121,14 @@ const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
     first.getRootNode() === first.ownerDocument,
     first.getRootNode().nodeName
   ],
-  hasChildNodes: ({ root, inner }) => [root.hasChildNodes(), inner.hasChildNodes()],
+  hasChildNodes: ({ root, first }) => [root.hasChildNodes(), first.hasChildNodes()],
   id: ({ first, second }) => [first.id, second.id],
   isConnected: ({ first }) => first.isConnected,
-  lastChild: ({ root }, name) => name(root.lastChild),
-  lastElementChild: ({ root }, name) => name(root.lastElementChild),
+  lastChild: ({ root, first }, name) => [name(root.lastChild), name(first.lastChild)],
+  lastElementChild: ({ root, first }, name) => [
+    name(root.lastElementChild),
+    name(first.lastElementChild)
+  ],
   measure: ({ first }) => {
     let found: any[] = [];
     first.measure((...values: any[]) => (found = values));
@@ -161,12 +189,32 @@ const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
   textContent: ({ first, third }) => [first.textContent, third.textContent]
 };
 
+function coverage(type: string, component: string, member: string) {
+  if (member === "pointerCapture") {
+    return ["setPointerCapture", "hasPointerCapture", "releasePointerCapture"].map(
+      (method) => `${type}.${method}`
+    );
+  }
+  const features = [`${type}.${member}`];
+  // The callback ref must resolve to the mounted host, with the supplied ID and
+  // absolute bounds. SafeAreaView inherits ViewProps, already tested by View.
+  if (type !== "HostInstance" && component !== "SafeAreaView") {
+    if (member === "id") {
+      features.push(`${component}Props.nativeID`);
+    }
+    if (member === "getBoundingClientRect") {
+      features.push(`${component}Props.style`);
+    }
+  }
+  return features;
+}
+
 /** TREES returns, by component name, the references of one mounted tree. */
 export const elements = (trees: () => any): Case[] =>
   Object.entries(types).flatMap(([type, component]) =>
     Object.entries(readings).map(([member, read]) => ({
       id: `${type}.${member}`,
-      covers: [`${type}.${member}`],
+      covers: coverage(type, component, member),
       run: () => {
         const refs = trees()[component];
         const name = (node: any) =>

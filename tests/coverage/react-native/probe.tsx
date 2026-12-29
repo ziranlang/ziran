@@ -8,6 +8,10 @@ import {
 } from "ziran/react";
 import {
   AccessibilityInfo,
+  ActivityIndicator,
+  ProgressBarAndroid,
+  ScrollView,
+  Switch,
   ActionSheetIOS,
   Alert,
   Animated,
@@ -82,6 +86,10 @@ import { values } from "./values.ts";
 
 const native: any = {
   AccessibilityInfo,
+  ActivityIndicator,
+  ProgressBarAndroid,
+  ScrollView,
+  Switch,
   ActionSheetIOS,
   Alert,
   Animated,

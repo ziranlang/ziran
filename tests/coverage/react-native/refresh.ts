@@ -12,8 +12,9 @@ import { exported } from "./names.ts";
  * script needs them, so install them in a folder of their own first. Its layout
  * engine also needs g++:
  *   npm install --ignore-scripts react-native@0.88.1 react@19.3.1 react-test-renderer@19.3.1 \
- *     @react-native/babel-preset @babel/core babel-plugin-transform-flow-enums
- *   node tests/coverage/react-native/refresh.ts FOLDER */
+ *     @react-native/babel-preset@0.88.1 @babel/core@7 babel-plugin-transform-flow-enums
+ *   node tests/coverage/react-native/refresh.ts FOLDER
+ * Append --js to refresh only JavaScript cases, retaining the recorded Yoga scenes. */
 const here = import.meta.dirname;
 const packages = path.resolve(process.argv[2] ?? "");
 const require = createRequire(path.join(packages, "package.json"));
@@ -105,20 +106,40 @@ try {
   const cases = lines
     .filter((line) => line.startsWith("case "))
     .map((line) => JSON.parse(line.slice(5)));
-  cases.push(
-    ...yoga(scenes, path.join(packages, "node_modules/react-native"), scratch)
-  );
+  const jsOnly = process.argv[3] === "--js";
+  if (!jsOnly) {
+    cases.push(
+      ...yoga(scenes, path.join(packages, "node_modules/react-native"), scratch)
+    );
+  }
   const failed = cases.filter(([, text]) => text.startsWith("failed: "));
   if (failed.length) {
     throw Error(`Invalid cases:\n${failed.map((item) => item.join(": ")).join("\n")}`);
   }
   const save = (name: string, value: unknown) =>
     fs.writeFileSync(path.join(here, name), JSON.stringify(value, null, 2) + "\n");
-  save("expected.json", { version, cases: Object.fromEntries(cases) });
-  save("inventory.json", inventory);
-  const types = path.join(packages, "node_modules/react-native/types_generated");
-  save("properties.json", declared(path.join(types, "index.d.ts")));
-  save("names.json", exported(path.join(types, "index.d.ts")));
+  if (jsOnly) {
+    const previous = JSON.parse(
+      fs.readFileSync(path.join(here, "expected.json"), "utf8")
+    );
+    if (previous.version !== version) {
+      throw Error("Refresh the entire suite after a version change");
+    }
+    const result = Object.fromEntries(cases);
+    for (const scene of scenes) {
+      if (typeof previous.cases[scene.id] !== "string") {
+        throw Error(`Missing Yoga reference for ${scene.id}`);
+      }
+      result[scene.id] = previous.cases[scene.id];
+    }
+    save("expected.json", { version, cases: result });
+  } else {
+    save("expected.json", { version, cases: Object.fromEntries(cases) });
+    save("inventory.json", inventory);
+    const types = path.join(packages, "node_modules/react-native/types_generated");
+    save("properties.json", declared(path.join(types, "index.d.ts")));
+    save("names.json", exported(path.join(types, "index.d.ts")));
+  }
   console.log(`Recorded ${cases.length} cases from React Native ${version}`);
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

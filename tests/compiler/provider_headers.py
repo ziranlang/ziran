@@ -91,6 +91,20 @@ def main():
 
         first = package('first')
         assert package('unchanged') == first, 'unchanged locked headers missed provider cache'
+        # The header reader reuses a growing buffer. Check exact capacity,
+        # an empty neighbor, and a same-size edit beyond the first block.
+        local = provider / 'local.h'
+        local.write_bytes(b' ' * 32768)
+        (provider / 'empty.h').touch()
+        padded = package('padded')
+        assert padded != first
+        stamp_ns = local.stat().st_mtime_ns
+        local.write_bytes(b' ' * 32767 + b'\n')
+        os.utime(local, ns=(stamp_ns, stamp_ns))
+        assert package('last-byte') != padded, 'missed the final byte of a local header'
+        local.unlink()
+        (provider / 'empty.h').unlink()
+        assert package('restored') == first
         original = header.read_bytes()
         header.write_bytes(original + b'\n/* synthetic integrity probe */\n')
         failure = run(ROOT / 'build/ziran-compile', 'package', 'main.ts', '-o', work / 'tampered', success=False)

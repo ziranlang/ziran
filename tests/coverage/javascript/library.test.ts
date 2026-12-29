@@ -2399,3 +2399,19 @@ test("borrowed credential and payment operations distinguish foreign errors and 
     assert.doesNotMatch(probe.source, /\.show\(|\.credentials\.create\(/);
   }
 });
+
+test("WebGPU receiver checks run a cross-frame positive control and observe argument conversion", () => {
+  for (const name of [
+    "GPUDevice.createBuffer",
+    "GPUQueue.submit",
+    "GPUComputePassEncoder.dispatchWorkgroups",
+    "GPURenderCommandsMixin.draw"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /GPUCanvasContext.prototype.getConfiguration.*Reflect.apply\(valid,ctx.*reads\+\+.*Reflect.apply\(method,ctx,args\).*await result.*child.TypeError.*print\(reads,ctx.getConfiguration.*frame.remove/s
+    );
+  }
+});

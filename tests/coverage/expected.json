@@ -10,7 +10,7 @@
   "datetime": {"passes": 103, "backends": {"c-zx": 103, "java-zx": 103, "js-zx": 103, "lua-zx": 103, "py-native": 103, "py-zx": 103, "ts-zx": 103}, "known": []},
   "direct2d": {"passes": 923, "backends": {"compile": 923, "native": 923, "portable": 923, "zx": 923}, "known": []},
   "gfm": {"passes": 728, "backends": {"typescript/zx": 728}, "known": []},
-  "pdf": {"passes": 5435, "backends": {"c99/linux": 5435}, "known": []},
+  "pdf": {"passes": 5456, "backends": {"c99/linux": 5456}, "known": []},
   "docx": {"passes": 10096, "backends": {"c99/native": 10096}, "known": []},
   "pptx": {"passes": 8424, "backends": {"c99/native": 8424}, "known": []},
   "odt": {"passes": 3483, "backends": {"c99/native": 3483}, "known": []},

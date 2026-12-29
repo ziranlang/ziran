@@ -269,6 +269,9 @@
   <url><loc>https://ziran-lang.org/coverage/windows</loc></url>
   <url><loc>https://ziran-lang.org/coverage/wire</loc></url>
   <url><loc>https://ziran-lang.org/coverage/x-charts</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/x86-16</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/x86-32</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/x86-64</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xlsx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xml</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xterm</loc></url>

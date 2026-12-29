@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { nativeLinker } from "../native.ts";
 import { freeze } from "../freeze.ts";
 import { agrees, observations } from "../graphics.ts";
 
@@ -19,7 +20,7 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
       timeout: 600000
     });
   }
-  const { compiler, runner, worker, native, capture, finish } = freeze(
+  const { compiler, runner, worker, capture, finish } = freeze(
     "direct2d",
     root,
     dir,
@@ -30,10 +31,29 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
   const reference = run("python3", ["tests/coverage/direct2d/reference.py"]);
   const expected = observations(reference, true);
   run(compiler, ["source", source, "-o", image]);
-  // The C frontend reads the module headers while compiling this program.
+  // Pass both captured provider sources to the final link. The host-free
+  // entry point cannot resolve host.identity when fopen creates the font.
+  const providers = ["modules/host/clib.c", "tests/coverage/direct2d/providers.c"];
+  const native = nativeLinker(
+    dir,
+    run,
+    compiler,
+    path.join(dir, "include/src"),
+    path.join(dir, "runtime.o"),
+    "prepare_direct2d_services",
+    providers
+  );
+  for (const file of providers) {
+    if (!capture.inputs.some((input) => input.path === file)) {
+      throw Error(`Missing Direct2D provider input: ${file}`);
+    }
+  }
+  // Check the C frontend headers and providers before running the image.
+
   for (const item of capture.inputs) {
     if (
-      /^(modules\/direct2d\/|tests\/coverage\/direct2d\/|src\/compiler\/c99\/include\/)/.test(
+      providers.includes(item.path) ||
+      /^(modules\/direct2d\/|tests\/coverage\/direct2d\/|src\/compiler\/frontends\/c99\/include\/)/.test(
         item.path
       )
     ) {

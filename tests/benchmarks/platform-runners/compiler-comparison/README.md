@@ -1067,3 +1067,9 @@ Compiler 276606d sends ordinary identifiers and literals to the postfix parser a
 Compiler 75e73d9 checks a bitmap before looking for matching expressions. A possible match still needs identical operands. The encoder initializes the general lowering state only for functions that need it and records source positions through the last potentially trapping instruction or call.
 
 `scalar-search.json` records 13 alternating launch-to-exit pairs on CPU 9 with `paired.py --additional --case calls-2048 --rounds 13` and hot code disabled. Median time was 396.39 ms for the guest from `integer-operands.json` and 377.34 ms for the new guest, which won nine pairs. The checkout also changed between guest builds, and the one-minute load average was 29.7. A separate instrumented trial found a median paired gain of only 0.54 ms in body encoding across 13 pairs. The full launch difference cannot be attributed to the encoder alone.
+
+### C directive scan
+
+Compiler ed97223 sends ordinary tokens to the parser while scanning for directives, up to a possible macro, pragma, annotation or invalid preprocessing number. A pending invocation still spans an include return.
+
+`directive-scan-phases.json` contains 13 alternating profiles for 2,048 calls on CPU 9, with hot code disabled and profiling enabled. The `scalar` guest is the trial from `scalar-search.json`. The `prefix` guest reduced median preprocessing time from 31.19 to 27.59 ms and won ten pairs. The median paired reduction was 4.19 ms. Both guests wrote the same bytes as the native reference in every profile. Phase times exclude launch. A separate launch trial was rejected because the SDK headers changed during measurement.

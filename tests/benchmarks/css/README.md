@@ -172,3 +172,28 @@ and emits a native text paint command. Assertions cover inherited color, selecti
 background, field width, hint text, size, italic face and placement. The host
 supplies fixed ASCII metrics. The timing excludes initial stylesheet registration,
 platform font rasterization, live editing and window presentation.
+
+### Pseudo-element cache measurements
+
+Build the same `fields.c` with `computed.c` from f1264129c and the optimized
+version, then run `python3 tests/benchmarks/css/compare.py "$TMPDIR/fields-old" "$TMPDIR/fields-new"`.
+Five alternating CPU medians in milliseconds follow. Repeat times omit the first
+pass. Each pair of timings uses the checksum for the entire run. Physical Alpha
+independently recomputed all eight checksums from 44,032 expected widths and
+colors. A separate assertion changes the origin color in place and restores it.
+
+| Fields | Passes | Checksum | Total before | Total after | Repeat before | Repeat after |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 16 | 64 | ab9c0400 | 0.649 | 0.415 | 0.502 | 0.276 |
+| 128 | 12 | a4140600 | 1.699 | 1.359 | 0.760 | 0.409 |
+| 256 | 12 | 48080c00 | 3.362 | 2.689 | 1.483 | 1.047 |
+| 384 | 12 | ebdc1200 | 5.093 | 4.016 | 2.345 | 1.499 |
+| 512 | 12 | 8f901800 | 6.956 | 5.430 | 3.247 | 2.164 |
+| 768 | 12 | d6982400 | 64.379 | 8.057 | 56.345 | 2.843 |
+| 1024 | 12 | 1d203000 | 79.592 | 75.898 | 71.950 | 69.841 |
+| 1536 | 4 | 55901800 | 41.691 | 38.616 | 30.387 | 29.214 |
+
+At 768 variants the same 2 MiB cache went from zero to 25,344 hits in 27,648
+lookups. That yielded 8.0× including the first pass and 19.8× on repeats. Both
+larger working sets still evicted every entry before reuse. Smaller sets already
+fit and gained 1.3–1.6× overall.

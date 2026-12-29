@@ -14,6 +14,8 @@ typedef struct Entry {
 
 static Entry *buckets[512];
 static Entry *oldest, *newest;
+/* The UI computes selection and placeholder styles immediately after the field. */
+static const Entry *last_origin;
 static size_t bytes;
 static char key[8192];
 static size_t key_length;
@@ -90,6 +92,7 @@ static void store_ancestor(const CssNode *node, const Style *computed,
 
 static void remember_ancestor(const Entry *entry, const Style *computed) {
   if (key_node) {
+    last_origin = entry;
     store_ancestor(key_node, computed, entry->identity);
   }
 }
@@ -126,6 +129,7 @@ void css_cache_clear(void) {
   memset(long_text, 0, sizeof long_text);
   last_text = 0;
   key_node = NULL;
+  last_origin = NULL;
   oldest = newest = NULL;
 }
 
@@ -250,7 +254,16 @@ int css_cache_get(const CssNode *node, Style *style) {
   unsigned char inheritance = !inherited                                      ? 0
                               : known_parent && parent->computed == inherited ? 2
                                                                               : 1;
+  /* A frame can override the computed origin before its pseudo-elements are
+   * styled. Only substitute the unique cache identity for an exact match.
+   * Keep the full selector and ancestry key for the pseudo-element itself. */
+  if (cache_tree && node->pseudo_element && inherited && last_origin &&
+      !memcmp(inherited, &last_origin->style, sizeof *inherited)) {
+    inheritance = 3;
+  }
   if (!append(&inheritance, sizeof inheritance) ||
+      (inheritance == 3 &&
+       !append(&last_origin->identity, sizeof last_origin->identity)) ||
       (inheritance == 1 && !append(inherited, sizeof *inherited))) {
     key_length = 0;
     return 0;
@@ -325,6 +338,9 @@ void css_cache_put(const Style *style) {
   size_t size = sizeof(Entry) + key_length;
   while (bytes + size > 2 * 1024 * 1024 && oldest) {
     Entry *entry = oldest;
+    if (entry == last_origin) {
+      last_origin = NULL;
+    }
     unlink_recency(entry);
     *entry->link = entry->next;
     if (entry->next) {

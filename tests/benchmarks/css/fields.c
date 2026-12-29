@@ -68,11 +68,31 @@ static void wrapping(const char *css, int minimum, int count) {
   layout_scene_restore(b, (LayoutMark){0});
 }
 
+/* Frame overrides can change the style without changing the origin address. */
+static void changed_origin(void) {
+  css_reset();
+  css_cache_tree(1);
+  CssNode node = {.tag = "input", .inline_style = "color:#123456"};
+  Style base, hint;
+  css_compute(&node, &base);
+  node.computed = &base;
+  node.pseudo_element = "placeholder";
+  css_compute(&node, &hint);
+  assert(hint.color == 0x123456);
+  base.color = 0xabcdef;
+  css_compute(&node, &hint);
+  assert(hint.color == 0xabcdef);
+  base.color = 0x123456;
+  css_compute(&node, &hint);
+  assert(hint.color == 0x123456);
+  css_cache_tree(0);
+}
+
 static void fields(int variants, int passes) {
   Bundle *b = &bundle;
   Node *n = &b->node[0];
   n->tag = UI_TAG_input;
-  char styles[512][80];
+  char styles[1536][80];
   for (int i = 0; i < variants; i++) {
     snprintf(styles[i], sizeof styles[i], "width:%dpx;color:#%06x", 128 + i,
              0x120000 + i);
@@ -85,7 +105,7 @@ static void fields(int variants, int passes) {
       "field::-webkit-input-placeholder{font-size:12px;font-style:italic}");
   unsigned hash = 0;
   unsigned long hits = css_cache_hits();
-  clock_t start = clock();
+  clock_t start = clock(), first = start;
   for (int j = 0; j < passes; j++) {
     css_cache_tree(1);
     for (int i = 0; i < variants; i++) {
@@ -111,11 +131,17 @@ static void fields(int variants, int passes) {
       layout_scene_restore(b, (LayoutMark){0});
     }
     css_cache_tree(0);
+    if (!j) {
+      first = clock();
+    }
   }
-  double ms = 1000.0 * (clock() - start) / CLOCKS_PER_SEC;
+  clock_t end = clock();
+  double ms = 1000.0 * (end - start) / CLOCKS_PER_SEC;
+  double repeat = 1000.0 * (end - first) / CLOCKS_PER_SEC;
   fprintf(stderr, "%d variants, %lu/%d cache hits\n", variants, css_cache_hits() - hits,
           3 * variants * passes);
   printf("fields-%d %08x %.3f ms\n", variants, hash, ms);
+  printf("repeat-%d %08x %.3f ms\n", variants, hash, repeat);
 }
 
 int main(void) {
@@ -123,11 +149,15 @@ int main(void) {
   wrapping("word-wrap:break-word", 80, 3);
   wrapping("word-wrap:anywhere", 8, 3);
   wrapping("word-wrap:anywhere;white-space:nowrap", 80, 1);
+  changed_origin();
   fields(16, 64);
   fields(128, 12);
   fields(256, 12);
   fields(384, 12);
   fields(512, 12);
+  fields(768, 12);
+  fields(1024, 12);
+  fields(1536, 4);
   css_reset();
   return 0;
 }

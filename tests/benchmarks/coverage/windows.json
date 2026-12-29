@@ -4,8 +4,8 @@
   "groups": 883,
   "total": 141266,
   "sha256": "cca85a5ff75ff1d43bed0737e2593c8fbf893a0ee1c4c94ef7fb3bc7c846ac92",
-  "verified": 6,
-  "missing": 141260,
+  "verified": 24,
+  "missing": 141242,
   "application_imports": {
     "libEGL.a": {
       "sha256": "bfe2c9d584e23039efcd208f1df89c970bdd30a6af2acb2797717aa7954fdb13",
@@ -21,7 +21,7 @@
     }
   },
   "failed": 0,
-  "untested": 141260,
+  "untested": 141242,
   "results": [
     {
       "id": "libd2d1.a:D2D1CreateFactory",
@@ -212,77 +212,616 @@
           }
         }
       }
+    },
+    {
+      "id": "libmsvcrt.a:strlen",
+      "status": "pass",
+      "expected": {
+        "strlen": "8 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strlen": "8 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strlen": "8 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strlen": "8 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strchr",
+      "status": "pass",
+      "expected": {
+        "strchr": "1 8 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strchr": "1 8 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strchr": "1 8 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strchr": "1 8 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strrchr",
+      "status": "pass",
+      "expected": {
+        "strrchr": "3 8 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strrchr": "3 8 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strrchr": "3 8 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strrchr": "3 8 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strstr",
+      "status": "pass",
+      "expected": {
+        "strstr": "2 0 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strstr": "2 0 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strstr": "2 0 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strstr": "2 0 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strpbrk",
+      "status": "pass",
+      "expected": {
+        "strpbrk": "5 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strpbrk": "5 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strpbrk": "5 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strpbrk": "5 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strspn",
+      "status": "pass",
+      "expected": {
+        "strspn": "5 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strspn": "5 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strspn": "5 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strspn": "5 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strcspn",
+      "status": "pass",
+      "expected": {
+        "strcspn": "6 8"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strcspn": "6 8"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strcspn": "6 8"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strcspn": "6 8"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:memchr",
+      "status": "pass",
+      "expected": {
+        "memchr": "9 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "memchr": "9 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "memchr": "9 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "memchr": "9 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strcmp",
+      "status": "pass",
+      "expected": {
+        "strcmp": "1 0 -1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strcmp": "1 0 -1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strcmp": "1 0 -1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strcmp": "1 0 -1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strncmp",
+      "status": "pass",
+      "expected": {
+        "strncmp": "0 -1 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strncmp": "0 -1 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strncmp": "0 -1 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strncmp": "0 -1 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:memcmp",
+      "status": "pass",
+      "expected": {
+        "memcmp": "0 -1 1"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "memcmp": "0 -1 1"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "memcmp": "0 -1 1"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "memcmp": "0 -1 1"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:memcpy",
+      "status": "pass",
+      "expected": {
+        "memcpy": "1 65 120 0 122 69 70 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "memcpy": "1 65 120 0 122 69 70 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "memcpy": "1 65 120 0 122 69 70 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "memcpy": "1 65 120 0 122 69 70 71 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:memmove",
+      "status": "pass",
+      "expected": {
+        "memmove": "2 65 66 65 66 67 68 69 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "memmove": "2 65 66 65 66 67 68 69 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "memmove": "2 65 66 65 66 67 68 69 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "memmove": "2 65 66 65 66 67 68 69 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:memset",
+      "status": "pass",
+      "expected": {
+        "memset": "1 65 120 120 120 120 70 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "memset": "1 65 120 120 120 120 70 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "memset": "1 65 120 120 120 120 70 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "memset": "1 65 120 120 120 120 70 71 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strcpy",
+      "status": "pass",
+      "expected": {
+        "strcpy": "2 65 66 120 121 0 70 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strcpy": "2 65 66 120 121 0 70 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strcpy": "2 65 66 120 121 0 70 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strcpy": "2 65 66 120 121 0 70 71 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strncpy",
+      "status": "pass",
+      "expected": {
+        "strncpy": "1 65 120 121 0 0 0 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strncpy": "1 65 120 121 0 0 0 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strncpy": "1 65 120 121 0 0 0 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strncpy": "1 65 120 121 0 0 0 71 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strcat",
+      "status": "pass",
+      "expected": {
+        "strcat": "0 65 66 120 121 122 0 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strcat": "0 65 66 120 121 122 0 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strcat": "0 65 66 120 121 122 0 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strcat": "0 65 66 120 121 122 0 71 0"
+          }
+        }
+      }
+    },
+    {
+      "id": "libmsvcrt.a:strncat",
+      "status": "pass",
+      "expected": {
+        "strncat": "0 65 66 120 121 0 70 71 0"
+      },
+      "backends": {
+        "zx": {
+          "passed": true,
+          "observations": {
+            "strncat": "0 65 66 120 121 0 70 71 0"
+          }
+        },
+        "portable": {
+          "passed": true,
+          "observations": {
+            "strncat": "0 65 66 120 121 0 70 71 0"
+          }
+        },
+        "native": {
+          "passed": true,
+          "observations": {
+            "strncat": "0 65 66 120 121 0 70 71 0"
+          }
+        }
+      }
     }
   ],
   "inputs": {
-    "tests/coverage/compatibility/windows-cases.c": "c5046042757f55f2e4ea349d4dc9f210b91e486785f7218c8f7f4f594adca740",
-    "tests/coverage/compatibility/windows_behavior.py": "fe11ae6823641485779c4d5cf12d028b2e0fdada823838dcaa8e9faa0aef26ae",
-    "tests/coverage/compatibility/native.py": "8eb81969bb4b4515736a43c38f0e91164697cfc053b1e6d36fe26548aa6b3d3c",
+    "tests/coverage/compatibility/windows-cases.c": "417cd2c2c7a4dc49bfe92d0a5d19e3f7bb3e8df5866fbf4ff113024c7600d868",
+    "tests/coverage/compatibility/windows-msvcrt-wine.txt": "78328167231f09f4111a9de55e4c0e486be9a592542c9bc4d74190df7606e29b",
+    "tests/coverage/compatibility/windows_behavior.py": "9ce8d89ef5600409ff9f38150a3330ec78832788af40b9099dd556f7af8cde07",
+    "tests/coverage/compatibility/native.py": "9ff67b96de20615a83861d14697c4b40e24d7e790a76b757371d7e1538655dda",
     "tests/coverage/compatibility/windows.json": "bae145a872b21cf08906f5291613c341aa68a62cb1f725de66d3d68ccfec121b",
-    "tests/coverage/direct2d/inventory.json": "47f1e87262e0d550fb2a9f45efce889cce7457fa40e522163ddef40df9b0b5d1",
+    "tests/coverage/direct2d/inventory.json": "37a82a920d33e7787c9ef15c0d97c718651193ea3d4ed55ad1768ad803a466f8",
     "tests/coverage/direct2d/reference.txt": "5a1e2948eedc014c5a848ee593a0cb73b64777574ed0ac568dc6453b59577ebf",
-    "tests/coverage/direct2d/reference.py": "411339ce3f98585d67ae0d596e821e1b9c7a6d3a33c3a5fcff85b910008322f8",
-    "build/ziran-compile": "32eb181d1f58a8925478679ce4261678ac515f604592877490bb953ec76c2b44",
-    "build/ziran-run": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
-    "tests/coverage/portable.ts": "3e4101a28262a133fa8cbe68c73e0f43f0e922b8e4ad6eb06fbd22c8733a388e",
-    "build/libzx.a": "aeedf74677a3af5f7e0066de2a7bee6adf276ca9547d3ea1105112adb374fb50",
+    "tests/coverage/direct2d/reference.py": "c481a524fd29d30562668e65890cc7ac4dd637e6a5211d0fcf692d3ce4918d68",
+    "build/ziran-compile": "1301feff0ab36936ab215e7101a6c7fdb85d0fcf59899c8be60d0a3aefd3fe7b",
+    "build/ziran-run": "37816d10f823b88dd27f6667107e13f4c7b2c207f60dcf57fc22ed68ba6f1b00",
+    "tests/coverage/portable.ts": "d38ef8bf8016e4c0a10b5159e7f2a49de8f022ce9c701ba0d5bff14504ac6170",
+    "build/libzx.a": "f63a4c04e0c15824bf82d6634935f9f486431e44cf5d34e1e334f68a787593d4",
+    "modules/direct2d/analysis.h": "ac92dc067eede12141413818dc1b3ffd0784963918f5e89181e1de878931b85d",
+    "modules/direct2d/bitmap.h": "926a204ea2a3becac63b20217d273255847037e7759a5e53d34ac2b461e4307b",
+    "modules/direct2d/brushes.h": "66b55fc9b73b7d6aad468423657dd7b89d3676fa383001d796971646cf4dc339",
+    "modules/direct2d/collections.h": "2175f11b9b2f0b3f21be3635b3212e0c463c47884a8a56e65dd0e21fbb5d0d57",
     "modules/direct2d/com.h": "0db0b0f37b92c55a080fe1906232b8930a3bf9dfde1f87d1328b79cca6db6094",
     "modules/direct2d/d2d1.h": "3ae4ae4df2855794710757c1882e9a0c67dc6108365d94d27328fcf979a3c287",
-    "modules/direct2d/d2d1_portable.h": "ae97538919c6a5782ada50c6c7d86ca5b003eb029ae4856ecd70abd612bb0bdb",
+    "modules/direct2d/d2d1_portable.h": "2898142d544f45d93b510ab93903b174b9896b7bb887d3c26ae46ba9aed894d5",
+    "modules/direct2d/d2d1_types.h": "ae3262a263ac352d72fded17eb35856930cbe587846d3faed9e8c14df21d87c4",
+    "modules/direct2d/dc.h": "f67db6a91006a462177586828a70e413547d2aaff25096dfdbe445b4608af13a",
+    "modules/direct2d/drawtext.h": "1df603e3765d4fc42d681e15eb76a6609578605121d04e29b3af9ee5f3d66e8d",
     "modules/direct2d/dwrite.h": "78ae81884ff7be96acf3267f4c5198b9fc266aa6c8f6ba35f0c0791e9dc85c21",
-    "modules/direct2d/dwrite_portable.h": "a94d1d2b511071c31b1b3030bafbe7011cc33c0fb96dfe3da24874dec5bf32c0",
-    "modules/direct2d/system.h": "61471dd7a0e759a3bfd6aabaad02691929055f145909a60b086d213231db6911",
+    "modules/direct2d/dwrite_portable.h": "e45a5a01455bd92e71888d0aaba0901dd7049ebee8bf8c1e733f208193901446",
+    "modules/direct2d/dwrite_types.h": "cd4baf9dfcefc383b52078a5e184007bcc68f5e2027542a8cb719ef008598c93",
+    "modules/direct2d/fonts.h": "836ede5acbd7a9e6027ea8757261a015b64925a64013a67c74cd4273626be421",
+    "modules/direct2d/gdi.h": "68eaa542369e88751db7dceeefb51000e261db28d84aacc12d75f96d4db960fe",
+    "modules/direct2d/geometry_sink.h": "135e19343f708b51966ae5b244051c9bdb40e60fca128431f83eff3f24f95b50",
+    "modules/direct2d/glyphs.h": "2023aea136faa068e235e9a73ce349c839c87750a176c0cfd26368a1f1744fb6",
+    "modules/direct2d/gradients.h": "c45cf7ca934c820f217e4d6640f8414fe38d14c453c928c7247105d86fafbcb0",
+    "modules/direct2d/layers.h": "dae891108c40f74a76cf7b7fc4dfe2ae81ffb8f52cf0122691ac1bc7b26c66d5",
+    "modules/direct2d/layout.h": "9977fbd89da411da4d6f31a7ac15e2ab12c7e5585cb7b8dd55f9b0bc0dd1f76c",
+    "modules/direct2d/mesh.h": "96a826d4f5b377743fae4203b79212ba60083060b34da4480064e34dba597f39",
+    "modules/direct2d/path_api.h": "dc9488adaf288ff27b292389058ff8ee97c75af14e409ce7d6ce21f57d341112",
+    "modules/direct2d/path_math.h": "816a58e8c2f098e9fc1b4106650f8b43f742e80df86a692658dbb7068ae3b1a2",
+    "modules/direct2d/path_regions.h": "6cf2de0fc639645c2bb553da0586065f1f6a75bf562e8bbb89afa640f5829056",
+    "modules/direct2d/paths.h": "121a487af2fe13bde28aabae7f0c63fe977e4c4afec4ef8f60b90283be294f93",
+    "modules/direct2d/rendering.h": "e9b17041412ca715c8e48b89e4042530785904d690fb01cca9eaf149ef3e1777",
+    "modules/direct2d/state.h": "3ee060759960fda8538e4a5d96db82e6f1bab33f8b83871847b813c70c454091",
+    "modules/direct2d/strokes.h": "2db9514c2c5cfd3c74f9269702ac01daa310cdced065f7a42a713be95da4f82a",
+    "modules/direct2d/system.h": "49edd0b300c4a628b71c3728e5da48debd68c8fda234a746e3553c11bb1631cb",
+    "modules/direct2d/text_renderer.h": "988db745c07aa0e7a16b001a10fe2cda6233558405c30d62ec3ac79b8eb11f26",
+    "modules/direct2d/typography.h": "ef6ecb2e4ae986b26e401fdb3b9534a7ce3cfd0e8fb0f23cc97e0623888f9220",
     "modules/direct2d/wic.h": "b75675b22935e45862a83f6ac470f8e93f836ef11429df9781aa46a5b7c93159",
     "modules/direct2d/wincodec.h": "a432baa0c5dbb0131b7eb1c4b3966b87b24e8ec49addc52ec1ebe60a9ecc52ee"
   },
   "artifacts": {
-    "calls.exe": "4ec287f7b4a017f3b14ca210fa8df1f5b11c94a36fe1efc0ea53204081e81ea9",
-    "calls.zx": "70fce35844647e46cee0540762fc5bcc7695ae5d241faf26c6aaa65104cf1062",
-    "calls": "da0b6878b680fc5f5631ea4b6889cc37092ad0050c3e345148524cdbb76d319c"
+    "calls.exe": "74c73a205bbcbd7b3dc22ba0b95a4e3afef62ea2c38f8ae4585c20822401ddb0",
+    "calls.zx": "0ee8117ed2eaa4f44eebbab55764a5f1148d094adce10b659d1271572a165f7e",
+    "calls": "5954428a6ef5ec23f0cad84367ec8399a3bff26e68a705e798666f683d33c0b2"
   },
-  "scope": "Direct2D and DirectWrite on ZX, portable and Linux native. Windows observations are pinned. PE import inspection checks linkage only. Unlisted symbols are untested.",
+  "wine_version": "wine-10.0 (Debian 10.0~repack-6)",
+  "imports": [
+    "libd2d1.a:D2D1CreateFactory",
+    "libd2d1.a:D2D1InvertMatrix",
+    "libd2d1.a:D2D1IsMatrixInvertible",
+    "libd2d1.a:D2D1MakeRotateMatrix",
+    "libd2d1.a:D2D1MakeSkewMatrix",
+    "libdwrite.a:DWriteCreateFactory",
+    "libmsvcrt.a:memchr",
+    "libmsvcrt.a:memcmp",
+    "libmsvcrt.a:memcpy",
+    "libmsvcrt.a:memmove",
+    "libmsvcrt.a:memset",
+    "libmsvcrt.a:strcat",
+    "libmsvcrt.a:strchr",
+    "libmsvcrt.a:strcmp",
+    "libmsvcrt.a:strcpy",
+    "libmsvcrt.a:strcspn",
+    "libmsvcrt.a:strlen",
+    "libmsvcrt.a:strncat",
+    "libmsvcrt.a:strncmp",
+    "libmsvcrt.a:strncpy",
+    "libmsvcrt.a:strpbrk",
+    "libmsvcrt.a:strrchr",
+    "libmsvcrt.a:strspn",
+    "libmsvcrt.a:strstr"
+  ],
+  "scope": "Direct2D and DirectWrite use the pinned Windows recording. MSVCRT uses Windows under Wine. Each PE import is checked against its DLL and each case runs on ZX, portable and Linux native. Unlisted symbols are untested.",
   "benchmark": {
     "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
     "samples_ns": {
       "zx": [
-        3989400,
-        3375766,
-        4275161,
-        5097824,
-        2295791,
-        1884770,
-        2813804,
-        6548061,
-        7406786
+        3014467,
+        2513626,
+        2431485,
+        3175506,
+        2662836,
+        2842777,
+        3386227,
+        2764916,
+        3046767
       ],
       "portable": [
-        595178356,
-        506834962,
-        511451575,
-        382809723,
-        384643552,
-        422426696,
-        486375158,
-        545177426,
-        629669698
+        287039347,
+        299414065,
+        328200881,
+        346004571,
+        437168505,
+        351834383,
+        319117739,
+        320333022,
+        317144315
       ],
       "native": [
-        5242855,
-        5057375,
-        3929989,
-        4550183,
-        3015624,
-        2143370,
-        3014794,
-        5213686,
-        8507112
+        6559385,
+        5853393,
+        6694295,
+        8639219,
+        7749398,
+        7623947,
+        7587647,
+        8236468,
+        6766515
       ]
     },
     "metric": "Launch to exit including stdout, one warmup, rotating order",
     "median_ns": {
-      "zx": 3989400,
-      "portable": 506834962,
-      "native": 4550183
+      "zx": 2842777,
+      "portable": 320333022,
+      "native": 7587647
     }
   }
 }

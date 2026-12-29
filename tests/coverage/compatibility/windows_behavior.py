@@ -22,7 +22,7 @@ BACKENDS = ('zx', 'portable', 'native')
 
 # Each symbol has a Windows observation and independent checks. The checks
 # constrain the original API observation and earn no extra inventory credit.
-CASES = {
+GRAPHICS = {
     'libd2d1.a:D2D1CreateFactory': {'graphics_object': '1'},
     'libdwrite.a:DWriteCreateFactory': {'text_object': '1'},
     'libd2d1.a:D2D1MakeRotateMatrix': {'quarter_turn': '0 -1000 1000 0 -10000 4000'},
@@ -32,6 +32,14 @@ CASES = {
         'reflection_success': '1', 'reflection_inverse': '0 250 500 0 4000 -1500',
     },
 }
+
+
+WINE = HERE / 'windows-msvcrt-wine.txt'
+WINE_SHA256 = '78328167231f09f4111a9de55e4c0e486be9a592542c9bc4d74190df7606e29b'
+CRT = ('strlen', 'strchr', 'strrchr', 'strstr', 'strpbrk', 'strspn', 'strcspn',
+       'memchr', 'strcmp', 'strncmp', 'memcmp', 'memcpy', 'memmove', 'memset',
+       'strcpy', 'strncpy', 'strcat', 'strncat')
+CASES = {**GRAPHICS, **{f'libmsvcrt.a:{name}': {} for name in CRT}}
 
 
 def command(*args):
@@ -51,10 +59,17 @@ def observations(output):
 def reference():
     # The Direct2D reader verifies the original Windows recording's SHA-256.
     recorded = observations(command('python3', DIRECT2D / 'reference.py'))
+    raw = WINE.read_bytes()
+    if sha256(raw).hexdigest() != WINE_SHA256:
+        raise ValueError('Changed Windows under Wine recording')
+    crt = observations(raw.decode())
+    if crt.keys() != set(CRT):
+        raise ValueError('Incomplete MSVCRT recording')
     expected = {}
     for entry, checks in CASES.items():
         name = entry.split(':')[1]
-        expected[entry] = {name: recorded[name], **checks}
+        source = recorded if entry in GRAPHICS else crt
+        expected[entry] = {name: source[name], **checks}
     return expected
 
 
@@ -93,7 +108,7 @@ def compare(symbols, expected, outputs):
 
 
 def inputs():
-    files = [SOURCE, Path(__file__), HERE / 'native.py', HERE / 'windows.json',
+    files = [SOURCE, WINE, Path(__file__), HERE / 'native.py', HERE / 'windows.json',
              DIRECT2D / 'inventory.json', DIRECT2D / 'reference.txt', DIRECT2D / 'reference.py',
              COMPILER, RUNNER, PORTABLE, ROOT / 'build/libzx.a',
              *sorted((ROOT / 'modules/direct2d').glob('*.h'))]
@@ -112,9 +127,18 @@ def measure(inventory, samples=0):
     with tempfile.TemporaryDirectory(prefix='windows-coverage-') as scratch:
         folder = Path(scratch)
         pe, image, binary = (folder / f'calls{ext}' for ext in ('.exe', '.zx', ''))
-        command(PREFIX + 'gcc', '-std=c99', '-O2', '-include', 'modules/direct2d/system.h',
+        command(PREFIX + 'gcc', '-std=c99', '-O2', '-fno-builtin', '-include', 'modules/direct2d/system.h',
                 SOURCE, '-o', pe, '-ld2d1', '-ldwrite', '-luuid')
         check_imports(command(PREFIX + 'objdump', '-p', pe))
+        # Keep Wine and its services isolated from any existing desktop session.
+        wine_version = command('wine', '--version').strip()
+        wine = observations(command(
+            'env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', '-u', 'XAUTHORITY',
+            '-u', 'DBUS_SESSION_BUS_ADDRESS', 'HARMONY_DESKTOP_RECOVERY=0',
+            f'WINEPREFIX={folder}/wine', 'WINEDEBUG=-all', 'xvfb-run', '-a',
+            'sh', '-c', 'wine "$1"; rc=$?; wineserver -w; exit "$rc"', 'probe', pe))
+        if {name: wine[name] for name in CRT} != observations(WINE.read_text()):
+            raise ValueError('MSVCRT execution disagrees with the pinned Wine recording')
         command(COMPILER, 'source', SOURCE, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
         commands = {'zx': [RUNNER, image], 'portable': ['node', PORTABLE, image], 'native': [binary]}
@@ -140,8 +164,10 @@ def measure(inventory, samples=0):
     report = {key: value for key, value in inventory.items() if key != 'symbols'}
     report.update(verified=count, failed=len(results) - count, untested=len(symbols) - len(results),
                   missing=len(symbols) - count, results=results, inputs=before, artifacts=artifacts,
-                  scope='Direct2D and DirectWrite on ZX, portable and Linux native. Windows observations '
-                        'are pinned. PE import inspection checks linkage only. Unlisted symbols are untested.')
+                  wine_version=wine_version, imports=sorted(CASES),
+                  scope='Direct2D and DirectWrite use the pinned Windows recording. MSVCRT uses '
+                        'Windows under Wine. Each PE import is checked against its DLL and each '
+                        'case runs on ZX, portable and Linux native. Unlisted symbols are untested.')
     if samples and not report['failed']:
         report['benchmark'] = dict(host=platform.platform(), samples_ns=timings,
                                    metric='Launch to exit including stdout, one warmup, rotating order',

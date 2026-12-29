@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 static long scaled(double value) {
   return (long)floor(value * 1000 + 0.5);
@@ -34,7 +35,64 @@ static void factories(void) {
   }
 }
 
+/* Compare signs, not implementation-specific differences. */
+static int sign_of(int value) {
+  return (value > 0) - (value < 0);
+}
+
+static int position(const char *base, const char *hit) {
+  return hit ? (int)(hit - base) : -1;
+}
+
+static void searches(void) {
+  char text[] = "ababa:42\0x";
+  printf("strlen %d %d\n", (int)strlen(text), (int)strlen(""));
+  printf("strchr %d %d %d\n", position(text, strchr(text, 'b')),
+         position(text, strchr(text, 0)), position(text, strchr(text, 'x')));
+  printf("strrchr %d %d %d\n", position(text, strrchr(text, 'b')),
+         position(text, strrchr(text, 0)), position(text, strrchr(text, 'x')));
+  printf("strstr %d %d %d\n", position(text, strstr(text, "aba:")),
+         position(text, strstr(text, "")), position(text, strstr(text, "abb")));
+  printf("strpbrk %d %d\n", position(text, strpbrk(text, "24:")),
+         position(text, strpbrk(text, "xy")));
+  printf("strspn %d %d\n", (int)strspn(text, "ba"), (int)strspn(text, ""));
+  printf("strcspn %d %d\n", (int)strcspn(text, "24"), (int)strcspn(text, "x"));
+  printf("memchr %d %d\n", position(text, memchr(text, 'x', 10)),
+         position(text, memchr(text, 'x', 9)));
+  printf("strcmp %d %d %d\n", sign_of(strcmp(text, "ababa")),
+         sign_of(strcmp(text, "ababa:42")), sign_of(strcmp("a", "b")));
+  printf("strncmp %d %d %d\n", sign_of(strncmp(text, "abb", 2)),
+         sign_of(strncmp(text, "abb", 3)), sign_of(strncmp(text, "", 0)));
+  printf("memcmp %d %d %d\n", sign_of(memcmp("a\0x", "a\0y", 2)),
+         sign_of(memcmp("a\0x", "a\0y", 3)), sign_of(memcmp("\377", "a", 1)));
+}
+
+/* Include the return pointer, terminators, padding and untouched bytes. */
+static void bytes(const char *name, char *d, char *result) {
+  printf("%s %d %d %d %d %d %d %d %d %d\n", name, position(d, result), d[0], d[1], d[2],
+         d[3], d[4], d[5], d[6], d[7]);
+}
+
+static void writes(void) {
+  char a[] = "ABCDEFG";
+  char b[] = "ABCDEFG";
+  char c[] = "ABCDEFG";
+  char d[] = "ABCDEFG";
+  char e[] = "ABCDEFG";
+  char f[] = "AB\0DEFG";
+  char g[] = "AB\0DEFG";
+  bytes("memcpy", a, memcpy(a + 1, "x\0z", 3));
+  bytes("memmove", b, memmove(b + 2, b, 5));
+  bytes("memset", c, memset(c + 1, 376, 4));
+  bytes("strcpy", d, strcpy(d + 2, "xy"));
+  bytes("strncpy", e, strncpy(e + 1, "xy", 5));
+  bytes("strcat", f, strcat(f, "xyz"));
+  bytes("strncat", g, strncat(g, "xyz", 2));
+}
+
 int main(void) {
+  searches();
+  writes();
   factories();
   D2D1_POINT_2F center = {10, 20};
   D2D1_MATRIX_3X2_F m;

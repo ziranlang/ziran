@@ -20,10 +20,12 @@ def validate(report):
     spec = importlib.util.spec_from_file_location('windows_behavior', SUITE / 'windows_behavior.py')
     behavior = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(behavior)
-    for file in (behavior.SOURCE, SUITE / 'windows_behavior.py', behavior.DIRECT2D / 'reference.txt'):
+    for file in (behavior.SOURCE, behavior.WINE, SUITE / 'windows_behavior.py', behavior.DIRECT2D / 'reference.txt'):
         if report['inputs'][str(file.relative_to(ROOT))] != sha256(file.read_bytes()).hexdigest():
             site_evidence.changed(str(REPORT.relative_to(ROOT)), f'Windows measurement uses a different {file.name}')
     expected = behavior.reference()
+    if report.get('imports') != sorted(expected) or not report.get('wine_version'):
+        raise ValueError('Incomplete Windows import or Wine evidence')
     seen = set()
     passed = 0
     for row in report['results']:
@@ -87,9 +89,11 @@ def content(report, scorecard):
       Additional assertions check object creation and affine transformations. Coordinates are
       rounded to thousandths. Each import must pass every assertion on all three executors.</p>
       <p>The cross-compiled executable imports the functions from their expected DLLs.
-      These tests do not establish binary compatibility or run the executable on Windows.</p>
+      Windows under Wine supplies the MSVCRT string and memory observations, including
+      offsets, comparison signs and destination bytes. These tests do not establish binary compatibility.</p>
       <nav class="report-links"><a href="/coverage/direct2d">Direct2D API coverage</a>
       <a href="{SOURCE}/coverage/direct2d/reference.txt">Windows recording</a>
+      <a href="{SOURCE}/coverage/compatibility/windows-msvcrt-wine.txt">MSVCRT Wine recording</a>
       <a href="{SOURCE}/coverage/compatibility/windows-cases.c">C99 probe</a>
       <a href="{SOURCE}/benchmarks/coverage/windows.json">Results, timings and hashes</a></nav>
       <div class="table-wrap"><table class="inventory" aria-label="Measured Windows imports">

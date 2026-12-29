@@ -19,7 +19,7 @@ class WindowsBehavior(unittest.TestCase):
 
     def test_multiple_assertions_and_backends_count_once(self):
         rows = windows.compare(self.symbols, self.expected, self.outputs)
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 24)
         self.assertTrue(all(row['status'] == 'pass' for row in rows))
 
     def test_mismatch_fails_only_the_affected_symbol(self):
@@ -44,6 +44,12 @@ class WindowsBehavior(unittest.TestCase):
         self.symbols[0] = 'libdwrite.a:D2D1CreateFactory'
         with self.assertRaisesRegex(ValueError, 'inventory symbol'):
             windows.compare(self.symbols, self.expected, self.outputs)
+
+    def test_corrupt_padding_fails_only_strncpy(self):
+        self.outputs['native']['strncpy'] = '1 65 120 121 0 69 70 71 0'
+        rows = windows.compare(self.symbols, self.expected, self.outputs)
+        self.assertEqual([row['id'] for row in rows if row['status'] == 'fail'],
+                         ['libmsvcrt.a:strncpy'])
 
     def test_wrong_dll_does_not_count(self):
         with self.assertRaisesRegex(ValueError, 'libdwrite.a:DWriteCreateFactory'):

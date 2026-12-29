@@ -37,6 +37,16 @@ class WindowsPage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'counts disagree'):
             windows.validate(self.report)
 
+    def test_missing_import_evidence(self):
+        self.report['imports'].remove('libmsvcrt.a:memmove')
+        with self.assertRaisesRegex(ValueError, 'Incomplete Windows import'):
+            windows.validate(self.report)
+
+    def test_changed_wine_recording(self):
+        self.report['inputs']['tests/coverage/compatibility/windows-msvcrt-wine.txt'] = ''
+        with self.assertRaisesRegex(ValueError, 'different windows-msvcrt-wine.txt'):
+            windows.validate(self.report)
+
     def test_changed_probe_requires_remeasurement(self):
         self.report['inputs']['tests/coverage/compatibility/windows-cases.c'] = ''
         with self.assertRaisesRegex(ValueError, 'different windows-cases.c'):

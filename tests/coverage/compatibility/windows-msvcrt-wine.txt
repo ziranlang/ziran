@@ -1,0 +1,18 @@
+strlen 8 0
+strchr 1 8 -1
+strrchr 3 8 -1
+strstr 2 0 -1
+strpbrk 5 -1
+strspn 5 0
+strcspn 6 8
+memchr 9 -1
+strcmp 1 0 -1
+strncmp 0 -1 0
+memcmp 0 -1 1
+memcpy 1 65 120 0 122 69 70 71 0
+memmove 2 65 66 65 66 67 68 69 0
+memset 1 65 120 120 120 120 70 71 0
+strcpy 2 65 66 120 121 0 70 71 0
+strncpy 1 65 120 121 0 0 0 71 0
+strcat 0 65 66 120 121 122 0 71 0
+strncat 0 65 66 120 121 0 70 71 0

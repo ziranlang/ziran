@@ -467,6 +467,36 @@ export function nodes() {
     firstHalf[0].distance,
     picker.intersectObject(billboard, false).length
   ];
+  const drawBatch: any = new THREE.BatchedMesh(5, 16, 24, surf);
+  const drawGeo = drawBatch.addGeometry(faceGeo);
+  for (let i = 0; i < 4; i++) {
+    const slot = drawBatch.addInstance(drawGeo);
+    drawBatch.setMatrixAt(
+      slot,
+      new THREE.Matrix4().makeTranslation(i === 2 ? 40 : 0, 0, -i)
+    );
+  }
+  drawBatch.setVisibleAt(3, false);
+  const passCamera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 20);
+  passCamera.position.z = 5;
+  passCamera.updateMatrixWorld(true);
+  const passLog: any[] = [];
+  drawBatch.setCustomSort((list: any[], camera: any) => {
+    passLog.push([
+      camera === passCamera,
+      list.map((item) => [item.index, item.start, item.count, item.z])
+    ]);
+    list.reverse();
+  });
+  drawBatch.onBeforeRender(null, null, passCamera, drawBatch.geometry, surf);
+  drawBatch.perObjectFrustumCulled = false;
+  drawBatch.onBeforeRender(null, null, passCamera, drawBatch.geometry, surf);
+  result["BatchedMesh.prototype.onBeforeRender"] = passLog.slice();
+  drawBatch.perObjectFrustumCulled = true;
+  passCamera.position.x = 40;
+  passCamera.updateMatrixWorld(true);
+  drawBatch.onBeforeShadow(null, null, eye, passCamera, drawBatch.geometry, surf);
+  result["BatchedMesh.prototype.onBeforeShadow"] = passLog[2];
   const pool: any = new THREE.BatchedMesh(4, 20, 30, mat);
   const first = pool.addGeometry(tile, 5, 6),
     second = pool.addGeometry(tile);

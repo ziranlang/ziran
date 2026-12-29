@@ -232,6 +232,12 @@ static const struct {
     {"SVGAnimatedLengthList", "", "", ""},
     {"SVGAnimatedNumberList", "", "", ""},
     {"SVGAnimatedTransformList", "", "", ""},
+    {"SVGAnimatedRect", "", "", ""},
+    {"SVGAnimatedNumber", "", "", ""},
+    {"SVGAnimatedString", "", "", ""},
+    {"SVGAnimatedBoolean", "", "", ""},
+    {"SVGAnimatedInteger", "", "", ""},
+    {"SVGAnimatedEnumeration", "", "", ""},
     {"SVGAnimatedLength", "", "", ""},
     {"SVGAnimatedAngle", "", "", ""},
     {"SVGAnimatedPreserveAspectRatio", "", "", ""},
@@ -507,6 +513,9 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                     values.type == ZX_FUNCTION ? values : shared_function(r, "values"),
                     1, 0)};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
+  }
+  if (svg < 0 && geometry < 0 && !strncmp(name, "SVG", 3)) {
+    svg_element_members(r, type, proto, name);
   }
   if (svg >= 0) {
     svg_members(r, type, proto, svg);

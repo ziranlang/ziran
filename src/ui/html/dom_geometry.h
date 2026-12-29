@@ -695,6 +695,12 @@ enum {
   SV_ANIM_LENGTH_LIST,
   SV_ANIM_NUMBER_LIST,
   SV_ANIM_TRANSFORM_LIST,
+  SV_ANIM_RECT,
+  SV_ANIM_NUMBER,
+  SV_ANIM_STRING,
+  SV_ANIM_BOOL,
+  SV_ANIM_INTEGER,
+  SV_ANIM_ENUM,
   SV_COUNT
 };
 
@@ -714,7 +720,13 @@ static const char *const svg_types[] = {"SVGLength",
                                         "SVGAnimatedPreserveAspectRatio",
                                         "SVGAnimatedLengthList",
                                         "SVGAnimatedNumberList",
-                                        "SVGAnimatedTransformList"};
+                                        "SVGAnimatedTransformList",
+                                        "SVGAnimatedRect",
+                                        "SVGAnimatedNumber",
+                                        "SVGAnimatedString",
+                                        "SVGAnimatedBoolean",
+                                        "SVGAnimatedInteger",
+                                        "SVGAnimatedEnumeration"};
 
 enum {
   SV_KIND,
@@ -789,7 +801,17 @@ static ZxValue svg_value(ZxRuntime *r, Node *doc, int kind, ZxValue owner, ZxVal
     state.heap->items[SV_MATRIX] = matrix;
     push(r, webidl_state(r, matrix, HOST_GEOMETRY_KEY), state);
   }
-  if (kind >= SV_ANIM_LENGTH) {
+  if (kind == SV_ANIM_RECT) {
+    double data[4] = {0};
+    for (int i = 0; i < 2; i++) {
+      ZxValue rect = geo_make(r, doc, GEO_SVG_RECT, data, 1, NULL);
+      state.heap->items[i ? SV_VALUE : SV_UNIT] = rect;
+      ZxValue g = webidl_state(r, rect, HOST_GEOMETRY_KEY);
+      push(r, g, owner);
+      push(r, g, zx_boolean(i));
+    }
+  }
+  if (kind >= SV_ANIM_LENGTH && kind <= SV_ANIM_TRANSFORM_LIST) {
     int base = kind >= SV_ANIM_LENGTH_LIST ? SV_LENGTH_LIST + kind - SV_ANIM_LENGTH_LIST
                                            : kind - SV_ANIM_LENGTH;
     state.heap->items[SV_UNIT] = svg_value(r, doc, base, owner, attr, 0);
@@ -1472,6 +1494,303 @@ static void svg_list_members(ZxRuntime *r, ZxValue proto, int kind) {
   }
 }
 
+/* These are the XML spellings, in Web IDL enumeration order. The first
+ * nonzero value is not always the initial value (e.g. markerUnits). */
+typedef struct {
+  const char *tags, *keys, *interface, *prefix, *words;
+  unsigned initial;
+} SvgEnumeration;
+
+static const SvgEnumeration svg_enums[] = {
+    {"feBlend", "mode", "SVGFEBlendElement", "SVG_FEBLEND_MODE_",
+     "normal multiply screen darken lighten overlay color-dodge color-burn hard-light "
+     "soft-light difference exclusion hue saturation color luminosity",
+     1},
+    {"feFuncA feFuncB feFuncG feFuncR", "type", "SVGComponentTransferFunctionElement",
+     "SVG_FECOMPONENTTRANSFER_TYPE_", "identity table discrete linear gamma", 1},
+    {"feColorMatrix", "type", "SVGFEColorMatrixElement", "SVG_FECOLORMATRIX_TYPE_",
+     "matrix saturate hueRotate luminanceToAlpha", 1},
+    {"feComposite", "operator", "SVGFECompositeElement", "SVG_FECOMPOSITE_OPERATOR_",
+     "over in out atop xor arithmetic", 1},
+    {"feConvolveMatrix", "edgeMode", "SVGFEConvolveMatrixElement", "SVG_EDGEMODE_",
+     "duplicate wrap none", 1},
+    {"feDisplacementMap", "xChannelSelector yChannelSelector",
+     "SVGFEDisplacementMapElement", "SVG_CHANNEL_", "R G B A", 4},
+    {"feMorphology", "operator", "SVGFEMorphologyElement", "SVG_MORPHOLOGY_OPERATOR_",
+     "erode dilate", 1},
+    {"feTurbulence", "stitchTiles", "SVGFETurbulenceElement", "SVG_STITCHTYPE_",
+     "stitch noStitch", 2},
+    {"feTurbulence", "type", "SVGFETurbulenceElement", "SVG_TURBULENCE_TYPE_",
+     "fractalNoise turbulence", 2},
+    {"linearGradient radialGradient", "spreadMethod", "SVGGradientElement",
+     "SVG_SPREADMETHOD_", "pad reflect repeat", 1},
+    {"marker", "markerUnits", "SVGMarkerElement", "SVG_MARKERUNITS_",
+     "userSpaceOnUse strokeWidth", 2},
+    {"marker", "orientType", "SVGMarkerElement", "SVG_MARKER_ORIENT_", "auto angle", 2},
+    {"text textPath tspan", "lengthAdjust", "SVGTextContentElement", "LENGTHADJUST_",
+     "spacing spacingAndGlyphs", 1},
+    {"textPath", "method", "SVGTextPathElement", "TEXTPATH_METHODTYPE_",
+     "align stretch", 1},
+    {"textPath", "spacing", "SVGTextPathElement", "TEXTPATH_SPACINGTYPE_", "auto exact",
+     2},
+    {"linearGradient radialGradient", "gradientUnits", NULL, NULL,
+     "userSpaceOnUse objectBoundingBox", 2},
+    {"mask", "maskUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 2},
+    {"mask", "maskContentUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 1},
+    {"pattern", "patternUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 2},
+    {"pattern", "patternContentUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox",
+     1},
+    {"filter", "filterUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 2},
+    {"filter", "primitiveUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 1},
+    {"clipPath", "clipPathUnits", NULL, NULL, "userSpaceOnUse objectBoundingBox", 1}};
+
+static int svg_enum(const char *tag, const char *key) {
+  for (size_t i = 0; i < sizeof svg_enums / sizeof *svg_enums; i++) {
+    if (token_in(svg_enums[i].tags, tag) && token_in(svg_enums[i].keys, key)) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+static ZxValue svg_enum_member(ZxRuntime *r, ZxValue *s, Node *node, const char *attr,
+                               const char *text, int set, ZxValue input) {
+  const SvgEnumeration *entry = &svg_enums[(int)s[SV_UNIT].number];
+  unsigned value = set ? (webidl_uint32(r, input) & 65535) : 0;
+  unsigned code = 1;
+  for (const char *p = entry->words; *p; code++) {
+    size_t n = strcspn(p, " ");
+    if (set && code == value) {
+      ZxValue word = !strcmp(attr, "orient") && code == 2 ? zx_utf8(r, "0")
+                                                          : zx_utf8_bytes(r, p, n);
+      write_attribute(r, node, attr, word, 0);
+      return zx_void();
+    }
+    if (!set && text && strlen(text) == n && !strncmp(p, text, n)) {
+      return zx_number(code);
+    }
+    p += n;
+    if (*p) {
+      p++;
+    }
+  }
+  if (set) {
+    dom_exception(r, "TypeError", "Invalid SVG enumeration value");
+  }
+  if (!strcmp(attr, "orient") && text && !strcmp(text, "auto-start-reverse")) {
+    return zx_number(0);
+  }
+  return zx_number(entry->initial);
+}
+
+static ZxValue svg_numeric_text(ZxRuntime *r, ZxValue *values, int count) {
+  char out[4 * 50];
+  size_t used = 0;
+  for (int i = 0; i < count; i++) {
+    if (i) {
+      out[used++] = ' ';
+    }
+    computed_number(out + used, 48, values[i].number);
+    used += strlen(out + used);
+  }
+  return zx_utf8_bytes(r, out, used);
+}
+
+static void svg_rect_read(ZxValue state) {
+  if (state.heap->length <= GEO_DATA + 4) {
+    return;
+  }
+  ZxValue *g = state.heap->items;
+  const char *p = attribute(unwrap(g[GEO_DATA + 4]), "viewBox");
+  if (!p || svg_numbers(&p, g + GEO_DATA, 4) != 4 || p[strspn(p, " \t\n\r")] ||
+      g[GEO_DATA + 2].number < 0 || g[GEO_DATA + 3].number < 0) {
+    for (int i = 0; i < 4; i++) {
+      g[GEO_DATA + i] = zx_number(0);
+    }
+  }
+}
+
+static ZxValue svg_scalar_member(ZxRuntime *r, ZxValue *s, int set, ZxValue input) {
+  char attr[64];
+  member_name(s[SV_ATTR], attr);
+  int kind = (int)s[SV_KIND].number;
+  Node *node = unwrap(s[SV_OWNER]);
+  const char *text = attribute(node, attr);
+  if (kind == SV_ANIM_ENUM) {
+    return svg_enum_member(r, s, node, attr, text, set, input);
+  }
+  if (kind == SV_ANIM_STRING) {
+    if (!set) {
+      if (!text && !strcmp(attr, "href")) {
+        text = attribute(node, "xlink:href");
+      }
+      return zx_utf8(r, text ? text : "");
+    }
+    write_attribute(r, node, attr, zx_text(r, input), 0);
+    return zx_void();
+  }
+  if (kind == SV_ANIM_BOOL) {
+    if (!set) {
+      return zx_boolean(text && !strcmp(text, "true"));
+    }
+    write_attribute(r, node, attr, zx_utf8(r, zx_truth(input) ? "true" : "false"), 0);
+    return zx_void();
+  }
+  double value = 0;
+  if (set) {
+    value = kind == SV_ANIM_INTEGER ? (double)(int32_t)webidl_uint32(r, input)
+                                    : svg_float(r, input);
+    text = attribute(node, attr);
+  }
+  int axis = (int)s[SV_VALUE].number;
+  ZxValue pair[] = {s[SV_UNIT], s[SV_UNIT]};
+  if (text) {
+    const char *p = text;
+    int n = svg_numbers(&p, pair, axis ? 2 : 1);
+    if (n == 1 && !strcmp(attr, "offset") && !strcmp(node->html.name, "stop") &&
+        *p == '%') {
+      pair[0] = zx_number(pair[0].number / 100);
+      p++;
+    }
+    if (!n || p[strspn(p, " \n\t\r")] ||
+        (kind == SV_ANIM_INTEGER && (trunc(pair[0].number) != pair[0].number ||
+                                     trunc(pair[1].number) != pair[1].number))) {
+      pair[0] = pair[1] = s[SV_UNIT];
+    } else if (n == 1) {
+      pair[1] = pair[0];
+    }
+  }
+  if (!set) {
+    return pair[axis == 2];
+  }
+  pair[axis == 2] = zx_number(value);
+  write_attribute(
+      r, node, attr,
+      svg_numeric_text(r, pair, axis && pair[0].number != pair[1].number ? 2 : 1), 0);
+  return zx_void();
+}
+
+static int svg_scalar_type(const char *tag, const char *key, const char **attr,
+                           int *axis, int *initial) {
+  if (!strcmp(key, "className")) {
+    *attr = "class";
+    return SV_ANIM_STRING;
+  }
+  if (!strcmp(key, "target") && !strcmp(tag, "a")) {
+    return SV_ANIM_STRING;
+  }
+  if (!strcmp(key, "href") &&
+      token_in("a animate animateMotion animateTransform feImage filter image "
+               "linearGradient mpath pattern radialGradient script set textPath use",
+               tag)) {
+    return SV_ANIM_STRING;
+  }
+  if (!strcmp(key, "viewBox") && token_in("svg symbol marker pattern view", tag)) {
+    return SV_ANIM_RECT;
+  }
+  if (!strcmp(key, "pathLength") &&
+      token_in("circle ellipse line path polygon polyline rect", tag)) {
+    return SV_ANIM_NUMBER;
+  }
+  if (!strcmp(key, "offset") && !strcmp(tag, "stop")) {
+    return SV_ANIM_NUMBER;
+  }
+  if (!strcmp(key, "orientType") && !strcmp(tag, "marker")) {
+    *attr = "orient";
+  }
+  int index = svg_enum(tag, key);
+  if (index >= 0) {
+    *initial = index;
+    return SV_ANIM_ENUM;
+  }
+  if (strncmp(tag, "fe", 2)) {
+    return -1;
+  }
+  if (!strcmp(key, "in1") &&
+      token_in("feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix "
+               "feDiffuseLighting feDisplacementMap feDropShadow feGaussianBlur "
+               "feMergeNode feMorphology feOffset feSpecularLighting feTile",
+               tag)) {
+    *attr = "in";
+    return SV_ANIM_STRING;
+  }
+  if (!strcmp(key, "in2") && token_in("feBlend feComposite feDisplacementMap", tag)) {
+    return SV_ANIM_STRING;
+  }
+  if (!strcmp(tag, "feConvolveMatrix")) {
+    if (!strcmp(key, "preserveAlpha")) {
+      return SV_ANIM_BOOL;
+    }
+    if (token_in("targetX targetY", key)) {
+      return SV_ANIM_INTEGER;
+    }
+  }
+  if (!strcmp(tag, "feTurbulence") && !strcmp(key, "numOctaves")) {
+    *initial = 1;
+    return SV_ANIM_INTEGER;
+  }
+
+  static const struct {
+    const char *tags, *name;
+    int initial;
+  } pairs[] = {
+      {"feGaussianBlur", "stdDeviation", 0},
+      {"feDropShadow", "stdDeviation", 2},
+      {"feMorphology", "radius", 0},
+      {"feTurbulence", "baseFrequency", 0},
+      {"feConvolveMatrix", "order", 3},
+      {"feConvolveMatrix feDiffuseLighting feSpecularLighting", "kernelUnitLength", 0}};
+
+  for (size_t i = 0; i < sizeof pairs / sizeof *pairs; i++) {
+    size_t n = strlen(pairs[i].name);
+    if (!strncmp(key, pairs[i].name, n) && (key[n] == 'X' || key[n] == 'Y') &&
+        !key[n + 1] && token_in(pairs[i].tags, tag)) {
+      *attr = pairs[i].name;
+      *axis = key[n] == 'X' ? 1 : 2;
+      *initial = pairs[i].initial;
+      return !strcmp(*attr, "order") ? SV_ANIM_INTEGER : SV_ANIM_NUMBER;
+    }
+  }
+
+  static const struct {
+    const char *tags, *names;
+    int initial;
+  } numbers[] = {{"feFuncA feFuncB feFuncG feFuncR", "amplitude exponent slope", 1},
+                 {"feFuncA feFuncB feFuncG feFuncR", "intercept offset", 0},
+                 {"feComposite", "k1 k2 k3 k4", 0},
+                 {"feConvolveMatrix", "bias divisor", 0},
+                 {"feDiffuseLighting", "diffuseConstant surfaceScale", 1},
+                 {"feDisplacementMap", "scale", 0},
+                 {"feDistantLight", "azimuth elevation", 0},
+                 {"feDropShadow", "dx dy", 2},
+                 {"feOffset", "dx dy", 0},
+                 {"fePointLight feSpotLight", "x y z", 0},
+                 {"feSpecularLighting", "specularConstant surfaceScale", 1},
+                 {"feSpotLight feSpecularLighting", "specularExponent", 1},
+                 {"feSpotLight", "limitingConeAngle pointsAtX pointsAtY pointsAtZ", 0},
+                 {"feTurbulence", "seed", 0}};
+
+  for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) {
+    if (token_in(numbers[i].tags, tag) && token_in(numbers[i].names, key)) {
+      *initial = numbers[i].initial;
+      return SV_ANIM_NUMBER;
+    }
+  }
+  if (token_in("feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix "
+               "feDiffuseLighting feDisplacementMap feDropShadow feFlood "
+               "feGaussianBlur feImage feMerge feMorphology feOffset "
+               "feSpecularLighting feTile feTurbulence",
+               tag)) {
+    if (token_in("x y width height", key)) {
+      return SV_ANIM_LENGTH;
+    }
+    if (!strcmp(key, "result")) {
+      return SV_ANIM_STRING;
+    }
+  }
+  return -1;
+}
+
 static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
@@ -1480,6 +1799,9 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue *call = args[1].heap->items, *s = svg_slots(r, call[0], kind);
   size_t n = args[1].heap->length - 1;
   ZxValue first = n ? call[1] : zx_void();
+  if (kind >= SV_ANIM_NUMBER) {
+    return svg_scalar_member(r, s, op < 0, first);
+  }
   if (kind >= SV_ANIM_LENGTH) {
     return s[key == 1 ? SV_UNIT : SV_VALUE];
   }
@@ -1568,8 +1890,9 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
   const char *tag = node->html.name;
-  int kind = -1;
+  int axis = 0, initial = 0;
   const char *attr = key;
+  int kind = svg_scalar_type(tag, key, &attr, &axis, &initial);
   if (token_in("polygon polyline", tag) && token_in("points animatedPoints", key)) {
     kind = SV_POINT_LIST;
     attr = "points";
@@ -1615,6 +1938,7 @@ static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
       {"radialGradient", "cx cy r fx fy fr"},
       {"marker", "refX refY markerWidth markerHeight"},
       {"svg use image pattern mask foreignObject filter", "x y width height"},
+      {"text tspan textPath", "textLength"},
       {"textPath", "startOffset"}};
 
   for (size_t i = 0; i < sizeof lengths / sizeof *lengths; i++) {
@@ -1634,6 +1958,11 @@ static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
     Node *doc = owner.type == ZX_USERDATA ? unwrap(owner) : active_document(r);
     result = svg_value(r, doc, kind, node->self, zx_utf8(r, attr),
                        !strcmp(key, "animatedPoints"));
+    if (kind >= SV_ANIM_NUMBER) {
+      ZxValue *data = svg_slots(r, result, kind);
+      data[SV_UNIT] = zx_number(initial);
+      data[SV_VALUE] = zx_number(axis);
+    }
     put(r, node->svg_values, key, result);
   }
   return result;
@@ -1654,6 +1983,81 @@ static void svg_constants(ZxRuntime *r, ZxValue type, ZxValue proto, const char 
     if (*p) {
       p++;
     }
+  }
+}
+
+static ZxValue svg_element_setter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *call = args[1].heap->items;
+  Node *node = zx_userdata_data(call[0], &node_class);
+  int op = (int)args[0].number;
+  const char *tag = op == 0 ? "feGaussianBlur" : op == 1 ? "feDropShadow" : "marker";
+  if (!node || node->html.type != HTML_ELEMENT || node->html.ns != HTML_NS_SVG ||
+      strcmp(node->html.name, tag)) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  size_t n = args[1].heap->length - 1;
+  if (op < 2) {
+    if (n < 2) {
+      dom_exception(r, "TypeError", "Expected two standard deviations");
+    }
+    ZxValue values[2];
+    values[0] = zx_number(svg_float(r, call[1]));
+    values[1] = zx_number(svg_float(r, call[2]));
+    write_attribute(
+        r, node, "stdDeviation",
+        svg_numeric_text(r, values, values[0].number == values[1].number ? 1 : 2), 0);
+  } else if (op == 2) {
+    write_attribute(r, node, "orient", zx_utf8(r, "auto"), 0);
+  } else {
+    if (!n) {
+      dom_exception(r, "TypeError", "Expected an SVG angle");
+    }
+    ZxValue *s = svg_slots(r, call[1], SV_ANGLE);
+    if (s[SV_OWNER].type == ZX_USERDATA) {
+      field(r, call[1], "value");
+    }
+    write_attribute(r, node, "orient", svg_text(r, s), 0);
+  }
+  return zx_void();
+}
+
+static void svg_element_members(ZxRuntime *r, ZxValue type, ZxValue proto,
+                                const char *name) {
+  for (size_t i = 0; i < sizeof svg_enums / sizeof *svg_enums; i++) {
+    const SvgEnumeration *entry = svg_enums + i;
+    if (!entry->interface || strcmp(entry->interface, name)) {
+      continue;
+    }
+    char keys[256] = "UNKNOWN ";
+    size_t at = strlen(keys);
+    for (const char *p = entry->words; *p; p++) {
+      if (at + 1 >= sizeof keys) {
+        zx_error("SVG enumeration names too long");
+      }
+      keys[at++] = *p == '-' ? '_' : (char)toupper((unsigned char)*p);
+    }
+    keys[at] = 0;
+    svg_constants(r, type, proto, entry->prefix, keys);
+  }
+
+  static const struct {
+    const char *owner, *method;
+    int length;
+  } methods[] = {{"SVGFEGaussianBlurElement", "setStdDeviation", 2},
+                 {"SVGFEDropShadowElement", "setStdDeviation", 2},
+                 {"SVGMarkerElement", "setOrientToAuto", 0},
+                 {"SVGMarkerElement", "setOrientToAngle", 1}};
+
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    if (strcmp(name, methods[i].owner)) {
+      continue;
+    }
+    ZxValue method = receiver_function(r, svg_element_setter, zx_number(i),
+                                       methods[i].method, methods[i].length);
+    define_with(r, proto, zx_utf8(r, methods[i].method), property_of(r, method, 1, 1));
   }
 }
 
@@ -1722,7 +2126,7 @@ static void svg_members(ZxRuntime *r, ZxValue type, ZxValue proto, int kind) {
     snprintf(label, sizeof label, "get %s", field_name);
     put(r, desc, "get",
         receiver_function(r, svg_value_member, zx_number(slot), label, 0));
-    if (kind == SV_NUMBER || kind == SV_RATIO ||
+    if ((kind >= SV_ANIM_NUMBER && i == 1) || kind == SV_NUMBER || kind == SV_RATIO ||
         ((kind == SV_ANGLE || kind == SV_LENGTH) && i != 1)) {
       label[0] = 's';
       put(r, desc, "set",
@@ -1738,6 +2142,17 @@ static void svg_members(ZxRuntime *r, ZxValue type, ZxValue proto, int kind) {
 static void svg_geometry_write(ZxRuntime *r, ZxValue state, int kind, int index,
                                ZxValue value) {
   ZxValue *g = state.heap->items, list = zx_void();
+  if (kind == GEO_SVG_RECT && state.heap->length > GEO_DATA + 4) {
+    if (zx_truth(g[GEO_DATA + 5])) {
+      throw_dom_exception(r, "NoModificationAllowedError",
+                          "Animated SVG rectangles are read-only");
+    }
+    svg_rect_read(state);
+    g[GEO_DATA + index] = value;
+    write_attribute(r, unwrap(g[GEO_DATA + 4]), "viewBox",
+                    svg_numeric_text(r, g + GEO_DATA, 4), 0);
+    return;
+  }
   if (kind == GEO_SVG_MATRIX && state.heap->length > GEO_DATA + 16) {
     ZxValue *s = g[GEO_DATA + 16].heap->items;
     svg_writable(r, s);

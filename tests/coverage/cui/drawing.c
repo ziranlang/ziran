@@ -876,6 +876,48 @@ static void curve_editor(cui_ctx *ui) {
        "cui_curve_result.hover_y");
 }
 
+static void gradient_editor(cui_ctx *ui) {
+  cui_gradient_stop stops[3] = {{0, {240, 0, 20, 255}}, {1, {0, 160, 220, 127}}};
+  int count = 2, selected = 0;
+  cui_input_mouse_leave(ui);
+  SHOW(cui_gradient_opts.height,
+       cui_gradient_editor(ui, "height", stops, &count, 3, .height = alt ? 60 : 28));
+  for (int frame = 0; frame < 8; frame++) {
+    /* Halfway between the end stops, including the ramp's equal insets. */
+    cui_input_mouse_move(ui, 250, 16);
+    if (frame == 2 || frame == 3) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 2);
+    } else if (frame == 4 || frame == 5) {
+      press(ui, cui_focused_id(ui), frame == 4 ? CUI_KEY_RIGHT : CUI_KEY_LEFT,
+            frame == 4 ? 0 : CUI_MOD_SHIFT);
+    } else if (frame >= 6) {
+      press(ui, cui_focused_id(ui), CUI_KEY_DELETE, 0);
+    }
+    begin(13000);
+    cui_gradient_result r = cui_gradient_editor(
+        ui, "gradient", stops, &count, 3, .width = CUI_PX(500), .selected = &selected);
+    cui_id id = cui_last_id(ui);
+    finish();
+    assert(cui_get_rect(ui, id).w == 500);
+    assert(r.added == (frame == 2 ? 1 : -1) && r.removed == (frame == 6 ? 1 : -1));
+    assert(r.changed == (frame == 2 || (frame >= 4 && frame <= 6)));
+    assert(r.selected == selected && selected == (frame < 2 ? 0 : 1));
+    if (frame >= 2 && frame < 6) {
+      const float position[] = {.5f, .5f, .51f, .509f};
+      assert(count == 3 && fabsf(stops[1].pos - position[frame - 2]) < .0001f);
+      cui_color c = stops[1].color;
+      assert(c.r == 120 && c.g == 80 && c.b == 120 && c.a == 191);
+    } else {
+      assert(count == 2 && stops[0].pos == 0 && stops[1].pos == 1);
+    }
+  }
+  puts("ramp-edits cui_gradient_editor cui_gradient_editor_ex cui_gradient_opts "
+       "cui_gradient_opts.width cui_gradient_opts.selected cui_gradient_result "
+       "cui_gradient_result.changed cui_gradient_result.added "
+       "cui_gradient_result.removed "
+       "cui_gradient_result.selected");
+}
+
 void drawing(void) {
   assert(zx_cui_engine_init(&engine));
   scale(&engine);
@@ -895,5 +937,6 @@ void drawing(void) {
   hex_layout(engine.ui);
   capacity_meter(engine.ui);
   curve_editor(engine.ui);
+  gradient_editor(engine.ui);
   zx_cui_engine_close(&engine);
 }

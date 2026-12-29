@@ -108,6 +108,10 @@ def inventory(include):
 
 
 def verified_reference():
+    # The ZX image carries the same test font used by the standalone probe.
+    fixture = (HERE / 'font_fixture.h').read_text().split('{', 1)[1].split('}', 1)[0]
+    if bytes(map(int, re.findall(r'\d+', fixture))) != (ROOT / 'tests/windows/fonts/regular.ttf').read_bytes():
+        raise ValueError('DirectWrite font fixture differs from regular.ttf')
     pinned = json.loads(INVENTORY.read_text())
     recording = next(source for source in pinned['sources']
                      if source['name'] == 'Windows Direct2D observations')
@@ -120,6 +124,13 @@ def verified_reference():
         ('bitmap', 'bitmaps'),
         ('declarations', 'declarations'),
         ('format', 'format'),
+    ]
+    probes = [
+        ('state', 'drawing state'),
+        ('bitmap', 'bitmaps'),
+        ('declarations', 'declarations'),
+        ('format', 'format'),
+        ('fonts', 'fonts'),
     ]
     for probe, label in probes:
         source = next(item for item in pinned['sources']
@@ -144,6 +155,10 @@ def record(cc):
                         '-lwindowscodecs', '-lole32', '-luuid'], check=True)
         output = subprocess.run([str(program)], check=True, capture_output=True).stdout
     OBSERVED.write_bytes(output.replace(b'\r\n', b'\n'))
+    # The ZX image carries the same test font used by the standalone probe.
+    fixture = (HERE / 'font_fixture.h').read_text().split('{', 1)[1].split('}', 1)[0]
+    if bytes(map(int, re.findall(r'\d+', fixture))) != (ROOT / 'tests/windows/fonts/regular.ttf').read_bytes():
+        raise ValueError('DirectWrite font fixture differs from regular.ttf')
     pinned = json.loads(INVENTORY.read_text())
     for source in pinned['sources']:
         if source['name'] == 'Windows Direct2D observations':

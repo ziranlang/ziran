@@ -1,0 +1,27 @@
+IDWriteFactory_CreateFontFileReference 0 1
+IDWriteFontFile_GetReferenceKey 1 1
+IDWriteFontFile_GetLoader 0 1
+IDWriteLocalFontFileLoader_GetFilePathLengthFromKey 1
+IDWriteLocalFontFileLoader_GetFilePathFromKey 1
+IDWriteLocalFontFileLoader_GetLastWriteTimeFromKey 123456 123000000
+IDWriteFontFileLoader_CreateStreamFromKey 0 1
+IDWriteFontFileStream_GetFileSize 744
+IDWriteFontFileStream_GetLastWriteTime 00000000 1
+IDWriteFontFileStream_ReadFileFragment 0 10 0 128
+IDWriteFontFileStream_ReleaseFileFragment 0 36
+IDWriteFontFile_Analyze 1 2 1 1
+IDWriteFactory_CreateFontFace 0 1
+IDWriteFontFace_GetType 1
+IDWriteFontFace_GetFiles 1 1
+IDWriteFontFace_GetIndex 0
+IDWriteFontFace_GetSimulations 0
+IDWriteFontFace_IsSymbolFont 0
+IDWriteFontFace_GetMetrics 1000 1000 200 0 700 500 0 71 0 71
+IDWriteFontFace_GetGlyphCount 3
+IDWriteFontFace_GetGlyphIndices 2 1 0 0
+IDWriteFontFace_GetDesignGlyphMetrics 100 1000 100 200 1200 200 1000 0 1000 1000 1000 1200 200 1000
+IDWriteFontFace_TryGetFontTable 1 54 3 232
+IDWriteFontFace_ReleaseFontTable 1 32 3
+IDWriteFontFace_GetGdiCompatibleMetrics 00000000 1000 1000 200
+IDWriteFontFace_GetGdiCompatibleGlyphMetrics 00000000 100 1000 100
+IDWriteFontFace_GetRecommendedRenderingMode 00000000 2

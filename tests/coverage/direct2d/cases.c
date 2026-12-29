@@ -453,6 +453,7 @@ static void text(void) {
 #include "state.c"
 #include "bitmap.c"
 #include "format.c"
+#include "fonts.c"
 #include "declarations.c"
 #endif
 
@@ -486,6 +487,7 @@ int main(void) {
   drawing_state(factory, target);
   bitmap_cases(target, bitmap);
   format_cases();
+  fonts_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

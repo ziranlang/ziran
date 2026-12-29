@@ -487,6 +487,98 @@ int platform_window_bounds(int x, int y, int width, int height) {
   return 1;
 }
 
+static void window_frame(int decorated) {
+  unsigned long hints[5] = {2, 0, decorated ? 1 : 0, 0, 0};
+  Atom motif = XInternAtom(x11.d, "_MOTIF_WM_HINTS", False);
+  XChangeProperty(x11.d, x11.win, motif, motif, 32, PropModeReplace,
+                  (unsigned char *)hints, 5);
+}
+
+typedef struct {
+  const char *action;
+  int accepted;
+} WindowRequest;
+
+static void control_window(void *payload) {
+  WindowRequest *request = payload;
+  const char *action = request->action;
+  if (!x11.d || !x11.win || embed_parent != None) {
+    return;
+  }
+  Window root = DefaultRootWindow(x11.d);
+  if (!strcmp(action, "available")) {
+    Atom type;
+    int format;
+    unsigned long count, left;
+    unsigned char *data = NULL;
+    Atom moveresize = XInternAtom(x11.d, "_NET_WM_MOVERESIZE", False);
+    int move = 0, wide = 0, tall = 0;
+    if (XGetWindowProperty(x11.d, root, XInternAtom(x11.d, "_NET_SUPPORTED", False), 0,
+                           4096, False, XA_ATOM, &type, &format, &count, &left,
+                           &data) == Success &&
+        type == XA_ATOM && format == 32) {
+      for (unsigned long i = 0; i < count; i++) {
+        Atom atom = ((Atom *)data)[i];
+        move |= atom == moveresize;
+        wide |= atom == x11.wm_wide;
+        tall |= atom == x11.wm_tall;
+      }
+    }
+    XFree(data);
+    request->accepted = move && wide && tall;
+    return;
+  }
+  if (!strcmp(action, "minimize")) {
+    request->accepted = XIconifyWindow(x11.d, x11.win, DefaultScreen(x11.d));
+  } else if (!strcmp(action, "clientFrame") || !strcmp(action, "systemFrame")) {
+    window_frame(!strcmp(action, "systemFrame"));
+    request->accepted = 1;
+  } else {
+    XEvent event = {0};
+    XClientMessageEvent *message = &event.xclient;
+    message->type = ClientMessage;
+    message->window = x11.win;
+    message->format = 32;
+    long *words = message->data.l;
+    if (!strcmp(action, "toggleMaximize")) {
+      message->message_type = x11.wm_state;
+      words[0] = 2; /* _NET_WM_STATE_TOGGLE */
+      words[1] = x11.wm_wide;
+      words[2] = x11.wm_tall;
+      words[3] = 1;
+    } else if (!strcmp(action, "move") || !strcmp(action, "resize")) {
+      Window child, parent;
+      int x, y, local_x, local_y;
+      unsigned int state;
+      if (!XQueryPointer(x11.d, x11.win, &parent, &child, &x, &y, &local_x, &local_y,
+                         &state) ||
+          !(state & Button1Mask)) {
+        return;
+      }
+      message->message_type = XInternAtom(x11.d, "_NET_WM_MOVERESIZE", False);
+      words[0] = x;
+      words[1] = y;
+      words[2] = !strcmp(action, "move") ? 8 : 4; /* Move or bottom right. */
+      words[3] = 1;
+      words[4] = 1;
+      XUngrabPointer(x11.d, CurrentTime);
+    } else {
+      return;
+    }
+    request->accepted = XSendEvent(
+        x11.d, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &event);
+  }
+  XFlush(x11.d);
+}
+
+int platform_window_control(const char *action) {
+  WindowRequest request = {action, 0};
+  if (app.opened) {
+    x11_call(control_window, &request);
+  }
+  return request.accepted;
+}
+
 /* Xdnd source and target share the window but own separate transfer state. */
 static struct {
   Atom aware, enter, position, status, leave, drop, finished, selection;
@@ -1246,10 +1338,7 @@ static void open_display(void *payload) {
   }
   {
     /* Motif decoration policy and EWMH initial state are read before mapping. */
-    unsigned long hints[5] = {2, 0, window_options.decorated ? 1 : 0, 0, 0};
-    Atom motif = XInternAtom(x11.d, "_MOTIF_WM_HINTS", False);
-    XChangeProperty(x11.d, x11.win, motif, motif, 32, PropModeReplace,
-                    (unsigned char *)hints, 5);
+    window_frame(window_options.decorated);
     Atom states[4];
     int count = 0;
     if (window_options.maximized) {

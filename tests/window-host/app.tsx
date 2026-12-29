@@ -47,6 +47,8 @@ export function beforeOpen() {
     weight: number
   ) => unknown;
   const detach = native("window.detachPopover") as (id: string) => boolean;
+  const control = native("window.control") as (action: string) => boolean;
+  if (control("available") || control("move")) throw new Error("No open window");
   return [measure("A", 14, 400) === undefined, typeof detach === "function"];
 }
 

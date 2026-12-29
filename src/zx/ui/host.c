@@ -432,6 +432,23 @@ static ZxValue detach_popover(ZxRuntime *r, ZxValue self, const ZxValue *args,
 #endif
 }
 
+static ZxValue window_control(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t n) {
+  (void)self;
+  if (n != 1 || args[0].type != ZX_STRING || args[0].heap->length > 32) {
+    zx_error("window.control requires an action name");
+  }
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(ZX_EMBEDDED_VIEW)
+  char *action = zx_to_utf8_bytes(r, args[0], NULL);
+  int accepted = platform_window_control(action);
+  free(action);
+  return zx_boolean(accepted);
+#else
+  (void)r;
+  return zx_boolean(0);
+#endif
+}
+
 /* window.textSize(text, size, weight): the width and height of a line in the window's
  * font, or void while there is no window yet. Layout events come after that. */
 static ZxValue text_size(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -472,6 +489,7 @@ void zx_ui_prepare(ZxRuntime *r) {
   /* The runner resolves cold native imports before the first frame. */
   prepare_binding(r, "window.textSize", text_size);
   prepare_binding(r, "window.detachPopover", detach_popover);
+  prepare_binding(r, "window.control", window_control);
   r->viewport = ui_viewport;
   r->monitor_bounds = ui_monitor_bounds;
 #ifndef __EMSCRIPTEN__

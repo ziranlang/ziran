@@ -515,6 +515,67 @@ public class Click implements ViewFactory {
 }
 """)
 
+    def test_linkify_regex_types(self):
+        self.check_identity('transformUrl', '''import android.text.util.Linkify.TransformFilter;
+import java.util.regex.Matcher;
+import java.util.regex.MatchResult;
+public class Click implements TransformFilter {
+    public String transformUrl(%s m, String url) { return m == null ? url : m.group(); }
+    public static void main(String[] args) {
+        TransformFilter f = new Click();
+        System.out.println("raw".equals(f.transformUrl(null, "raw")));
+    }
+}''', 'Matcher', 'MatchResult')
+
+    def test_linkify_live_matcher(self):
+        # The pinned SDK supplies both interfaces. java.* runs on the host JVM.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'Links.java'
+            source.write_text('''import android.text.util.Linkify.TransformFilter;
+import android.text.util.Linkify.MatchFilter;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import java.util.regex.MatchResult;
+public class Links implements TransformFilter, MatchFilter {
+    public boolean acceptMatch(CharSequence text, int start, int end) {
+        return start > 0 && end <= text.length() && text.charAt(start - 1) != '@';
+    }
+    public String transformUrl(Matcher m, String url) {
+        if (m == null) return url;
+        return m.group(1) + ":" + m.start(1) + "/" + m.end(1) + "/" + url;
+    }
+    public static void main(String[] args) {
+        String s = "@abc 123 #xyz 456";
+        Matcher m = Pattern.compile("([a-z]+) ([0-9]+)").matcher(s);
+        Links links = new Links();
+        TransformFilter transform = links;
+        MatchFilter filter = links;
+        System.out.println(transform.transformUrl(null, "raw"));
+        System.out.println(m.find());
+        MatchResult first = m.toMatchResult();
+        System.out.println(filter.acceptMatch(s, m.start(), m.end()));
+        System.out.println(transform.transformUrl(m, m.group(2)));
+        System.out.println(m.find());
+        System.out.println(filter.acceptMatch(s, m.start(), m.end()));
+        System.out.println(transform.transformUrl(m, m.group(2)));
+        System.out.println(first.group() + "/" + first.start() + "/" + first.end(2));
+        MatchResult live = m;
+        System.out.println(live.group(1) + "/" + live.start(2) + "/" + live.end());
+    }
+}''')
+            javac = ['javac', '-J-XX:ActiveProcessorCount=1', '-d', root]
+            subprocess.run([*javac, '--release', '21', generate.HERE.parent / 'SdkProbeLoader.java'], check=True)
+            subprocess.run([*javac, '-source', '8', '-target', '8', '-bootclasspath', self.jar,
+                            '-Xlint:none', source], check=True)
+            actual = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', root,
+                                              'SdkProbeLoader', self.jar, root, source.stem], text=True)
+            self.assertEqual(actual.splitlines(), ['raw', 'true', 'false', 'abc:1/4/123', 'true', 'true',
+                                                  'xyz:10/13/456', 'abc 123/1/8', 'xyz/14/17'])
+            for profile in ('android-37.0', 'android-37.0-source'):
+                with self.subTest(profile=profile):
+                    dispatch_reference.check_zx(root, source.stem, actual, profile)
+
     def test_distinct_arities_preserve_implementation_and_result(self):
         self.check_identity("group", """import java.util.regex.MatchResult;
 public class Click implements MatchResult {

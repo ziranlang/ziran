@@ -12,10 +12,12 @@ static Graph graph(const uint32_t *words, size_t n) {
 
 static void clean_without_lines(Graph *g) {
   Graph lines = {0};
-  Graph scratch = {0};
-  memset(reserve(&scratch, 512), 0xff, 512 * sizeof(uint32_t));
-  clean_body(g, &lines, &scratch);
-  free(scratch.words);
+  Linkage link = {0};
+  memset(reserve(&link.control, 512), 0xff, 512 * sizeof(uint32_t));
+  memset(reserve(&link.scratch, 512), 0xff, 512 * sizeof(uint32_t));
+  clean_body(g, &lines, &link);
+  free(link.control.words);
+  free(link.scratch.words);
   free(lines.words);
 }
 
@@ -584,9 +586,10 @@ int main(int argc, char **argv) {
     push(&image, 0);
   }
   LineTable table = {0};
-  Graph scratch = {0};
-  emit_body(&image, &body, &table, &scratch);
-  free(scratch.words);
+  Linkage link = {0};
+  emit_body(&image, &body, &table, &link);
+  free(link.control.words);
+  free(link.scratch.words);
   free(table.lines.words);
   free(table.steps.words);
   free(table.bytes.words);

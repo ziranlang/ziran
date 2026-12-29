@@ -748,3 +748,18 @@ The lower median for 2,048 calls did not hold across paired rounds. The portable
 Separate instrumented runs counted 142,145,763 and 139,653,721 dispatches on 2,048 calls. The combined step ran 2,526,914 times. The net reduction differs because the word-load loop can also handle adjacent comparisons. `address-load.c` produced 2058640932 with native C and both runners. `tests/zx-image/live_code/memory.c` retained its bounds error in `sum` on line 82 and identical traceback.
 
 `address-launch.json` includes driver discovery. Repeat with `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --all-hosts --guest COMPILER.zx --rounds 11` from this directory. On 2,048 calls, median elapsed times were 573.03 ms for portable Ziran, 27.94 ms for native Ziran, 17.66 ms for FTLC 0.5.0, 3.06 ms for TCC, 107.10 ms for Clang and 265.18 ms for GCC. The portable compiler took 32.4 times as long as FTLC. FTLC timing varies across runs, so use paired CPU savings to assess the runtime change. Ziran emitted ZX images and the four C tools emitted Linux executables.
+
+### Jumps and register moves
+
+`transfer-loop.json` follows the `address-pairs.json` protocol. Runtime 9544005 enters grouped register moves directly after jumps or ordinary loop repeats and handles a jump directly after grouped moves. Trace entry, turn checks, source updates and register write order are preserved. Of 4,105,259 measured repeat transitions in the baseline, 4,061,399 went to a move, pair or triple. The comparison uses two runs of 13 pairs each with identical runner and portable compiler hashes. Each run starts with the old runner first, then alternates.
+
+| Input | Previous CPU ms | Updated CPU ms | Faster pairs | Median paired CPU saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 139.45 | 140.54 | 9/26 | -2.27 |
+| Metadata | 180.07 | 178.61 | 17/26 | 2.42 |
+| 512 calls | 238.15 | 238.18 | 11/26 | -0.69 |
+| 2,048 calls | 537.62 | 527.70 | 20/26 | 9.15 |
+
+For 2,048 calls, instrumented dispatch counts went from 139,653,721 (`address-after`) to 136,893,205 with only repeat-to-triple transitions (`repeat-count`) and 133,003,789 with the complete change (`repeat-final-count`). Both runners matched native C for `address-load.c`, and the bounds fault and traceback in `memory.c` were unchanged. The timing benefit was strongest for the largest input. Hello regressed and the 512-call medians were essentially unchanged.
+
+`transfer-launch.json` repeats `address-launch.json` with the new production runner. On 2,048 calls, full-command medians were 563.70 ms for self-hosted Ziran, 17.69 ms for native Ziran, 17.51 ms for FTLC 0.5.0, 3.13 ms for TCC, 110.96 ms for Clang and 269.24 ms for GCC. Self-hosted Ziran took 32.2 times as long as FTLC in this run. These are ZX images versus native Linux executables. Use the paired measurements above for attribution.

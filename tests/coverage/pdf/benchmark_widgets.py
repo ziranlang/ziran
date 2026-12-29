@@ -1,5 +1,6 @@
 """Compare complete AcroForm page reads against the original widget implementation."""
 import argparse
+import json
 from pathlib import Path
 from statistics import median
 import subprocess
@@ -36,7 +37,15 @@ if __name__ == '__main__':
             def verify_output(data):
                 before, after = [subprocess.check_output([probe, '--widgets', '120'], input=data, timeout=15)
                                  for probe in (old_probe, new_probe)]
-                assert before == after, 'Widget metadata or raster mismatch'
+                if b'PdfWidgetAppearance' not in header:
+                    old_header, old_records, old_rgb = before.split(b'\n', 2)
+                    new_header, new_records, new_rgb = after.split(b'\n', 2)
+                    result = json.loads(new_records)
+                    for w in result['widgets']:
+                        assert w.pop('H') == 'I' and w.pop('MK') is None
+                    assert (old_header, json.loads(old_records), old_rgb) == (new_header, result, new_rgb)
+                else:
+                    assert before == after, 'Widget metadata or raster mismatch'
 
             for model in TYPES:
                 for merged in (True, False):

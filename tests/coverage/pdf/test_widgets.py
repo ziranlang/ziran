@@ -13,7 +13,7 @@ OPTIONS = '[[(a) (Alpha)] (Beta) [(c) (Gamma)]]'
 
 
 def fixture(document, model='FieldTx', *, merged=False, parent='10 0 R', kids='8 0 R',
-            root='10 0 R', form=DA, ancestor='', widget='', catalog=None, **entries):
+            root='10 0 R', form=DA, ancestor='', widget='', catalog=None, extra=(), **entries):
     ft, flags, _ = TYPES[model]
     fields = dict(FT='/'+ft, Ff=str(flags), T='(item)', TU='(Hint)', TM='(export)')
     fields.update(entries)
@@ -25,10 +25,10 @@ def fixture(document, model='FieldTx', *, merged=False, parent='10 0 R', kids='8
     body = f'/Type /Annot /Subtype /Widget /Rect [10 10 30 30] /P 4 0 R {ap} {widget}'
     leaf = f'{terminal} /Parent {parent}' if merged else '/Parent 9 0 R'
     branch = '8 0 R' if merged else '9 0 R'
-    extra = [f'<< {body} {leaf} >>'.encode(), f'<< {terminal} /Kids [{kids}] /Parent {parent} >>'.encode(),
+    objects = [f'<< {body} {leaf} >>'.encode(), f'<< {terminal} /Kids [{kids}] /Parent {parent} >>'.encode(),
              f'<< /T (order) /Kids [{branch}] {ancestor} >>'.encode(), ON, OFF,
              f'<< /Fields [{root}] {form} >>'.encode()]
-    return document('', attributes='/Annots [8 0 R]', extra=extra,
+    return document('', attributes='/Annots [8 0 R]', extra=[*objects, *extra],
                     catalog='/AcroForm 13 0 R' if catalog is None else catalog)
 
 
@@ -57,6 +57,26 @@ def compare_widgets(document, read, check):
         assert bool(data['widgets']) == bool(data['complete'])
         return bool(data['complete'])
 
+    check('AnnotWidget/H', [field(widget=h)['H'] for h in ('', '/H /N', '/H /O', '/H /P', '/H /T')], list('INOPT'))
+    check('AnnotWidget/MK', [field(widget=mk)['MK'] is not None for mk in ('', '/MK << >>')], [False, True])
+    for key, value, default, expected in [('R', '-90', 0, 270), ('BC', '[0.5]', '', '#808080'),
+                                           ('BG', '[1 0 0 0]', '', '#00ffff'), ('TP', '6', 0, 6),
+                                           ('CA', '<FEFF00430061006600E9>', '', 'Café'),
+                                           ('RC', '(Hover)', '', 'Hover'), ('AC', '(Press)', '', 'Press')]:
+        def appearance(widget, extra=()):
+            return field('FieldBtnPush', widget=widget, extra=extra)['MK'][key]
+        check('AppearanceCharacteristics/'+key,
+              [appearance('/MK << >>'), appearance(f'/MK << /{key} {value} >>'),
+               appearance('/MK 14 0 R', [f'<< /{key} 15 0 R >>'.encode(), value.encode()])],
+              [default, expected, expected])
+    for bad in ('/H /X', '/MK 14 1 R', '/MK []', '/MK << /R 45 >>', '/MK << /TP 7 >>',
+                '/MK << /BC [1 2] >>', '/MK << /BG /Red >>', '/MK << /CA /Name >>'):
+        assert not valid('FieldBtnPush', widget=bad)
+    assert field(ancestor='/MK << /R 180 >> /H /P')['MK'] is None
+    assert field(widget='/MK << /BC [] /BG [] >>')['MK']['BC'] == ''
+    for mode in ('N', 'P'):
+        _, pixel = inspect('FieldBtnPush', widget=f'/H /{mode} /MK << /BG [0 1 0] /CA (Press) >>')
+        assert pixel == 'ff0000'
     check('Catalog/AcroForm', [valid(catalog=c) for c in (None, '', '/AcroForm 13 1 R')], [True, False, False])
     check('InteractiveForm/Fields', [valid(root=v) for v in ('', '10 0 R')], [False, True])
     check('ArrayOfFields/*', [valid(root=v) for v in ('10 0 R', '10 1 R')], [True, False])
@@ -160,6 +180,27 @@ def independent_widgets():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        for merged in (False, True):
+            for position in range(7):
+                mk = (f'<< /R 90 /TP {position} /BC [1 0 0] /BG [0 1 0] /CA (Press) '
+                      '/RC (Hover) /AC <FEFF00430061006600E9> >>')
+                data = fixture(document, 'FieldBtnPush', merged=merged, widget='/H /P /MK 14 0 R', extra=[mk.encode()])
+                _, note, pixels = subprocess.check_output([probe, '--widgets', '120'], input=data).split(b'\n', 2)
+                w, = json.loads(note)['widgets']
+                obj = PdfReader(BytesIO(data)).pages[0]['/Annots'][0].get_object()
+                assert w['H'] == obj['/H'][1:]
+                for key in ('R', 'CA', 'RC', 'AC', 'TP'):
+                    assert w['MK'][key] == obj['/MK']['/'+key]
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                    page = pdf[0]
+                    ref, = page.widgets()
+                    assert ref.button_caption == w['MK']['CA']
+                    for key, rgb in [('BC', ref.border_color), ('BG', ref.fill_color)]:
+                        assert w['MK'][key] == '#' + bytes(round(c*255) for c in rgb).hex()
+                ppm = subprocess.check_output(['pdftoppm', '-f', '1', '-l', '1', '-r', '72', '-singlefile', '-'],
+                                              input=data, timeout=10)
+                assert ppm == b'P6\n120 80\n255\n' + pixels
+        print('14 widget appearance fixtures matched pypdf, MuPDF metadata and Poppler pixels.')
         total = 0
         for model, entries in fields:
             for merged in (False, True):

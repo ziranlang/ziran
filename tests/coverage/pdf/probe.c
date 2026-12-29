@@ -46,6 +46,23 @@ static void widgets(const PdfPage *page) {
       }
       putchar(']');
     }
+#ifndef BEFORE_WIDGET_APPEARANCE
+    printf(",\"H\":");
+    quoted(w->highlight);
+    const PdfWidgetAppearance *a = w->appearance;
+    if (a) {
+      printf(",\"MK\":{\"R\":%d,\"TP\":%d,\"BC\":\"%s\",\"BG\":\"%s\",\"CA\":",
+             a->rotation, a->text_position, a->border_color, a->background_color);
+      quoted(a->caption);
+      printf(",\"RC\":");
+      quoted(a->rollover_caption);
+      printf(",\"AC\":");
+      quoted(a->down_caption);
+      putchar('}');
+    } else {
+      printf(",\"MK\":null");
+    }
+#endif
     printf(",\"I\":[");
     for (size_t j = 0; j < w->index_count; j++) {
       printf("%s%d", j ? "," : "", w->indices[j]);

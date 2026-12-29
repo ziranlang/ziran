@@ -63,12 +63,18 @@ MuPDF for seven widget kinds in merged and separate dictionaries. All 134,400
 pixels matched Poppler. MuPDF matched the 12 non-signature pages and painted
 its own graphic on the two unsigned signature widgets. The reader displays
 their authored normal appearance. No signature validity is inferred.
+Another 14 push button fixtures cover all seven caption positions on merged
+and separate widgets. pypdf checks rotation, highlight mode, placement and
+three captions. MuPDF confirms the normal caption and colors. Poppler checks
+all 134,400 additional pixels against the authored normal appearance.
 The page suite also checks inherited values, malformed field paths, repeated
 exports, multiple selections and separate appearance states within a radio group.
 
 `python3 tests/coverage/pdf/benchmark_widgets.py` compares the original widget
-reader `c7f0712` with the checkout. It compares complete widget records and
-RGB pixels byte for byte on 14 form fixtures and five generated page sizes.
+reader `c7f0712` with the checkout. It compares all shared widget fields and exact
+RGB bytes on 14 form fixtures and five generated page sizes. When comparing
+against readers without appearance fields, it also verifies the new default
+highlight and absent appearance dictionary on those fixtures.
 Six alternating pairs use one warm-up and nine timed `pdf_read_page` calls
 per binary. Each read checks annotation positions, every pixel, field values,
 qualified names, inherited flags and default appearance outside the timer.

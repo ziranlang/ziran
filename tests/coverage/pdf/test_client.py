@@ -51,7 +51,7 @@ def main():
         notes.extend([b'<< /Type /Annot /Subtype /Link /Rect [0 0 20 10] /QuadPoints [1 1 19 1 19 9 1 9] /Dest [3 0 R /XYZ null 42 1.5] >>',
                       b'<< /Type /Annot /Subtype /Link /Rect [40 0 60 10] /H /O /A << /S /URI /URI (guide) /IsMap true /Next [<< /S /Named /N /NextPage >> << /S /GoToR /F (part.pdf) /D <410042> /NewWindow false >>] >> >>'])
         notes.append(b'<< /Type /Annot /Subtype /Ink /Rect [0 0 40 40] /InkList [[2 3 4 5] [6 7 8 9 10 11]] >>')
-        notes.extend([b'<< /Type /Annot /Subtype /Widget /Rect [0 10 25 20] /Parent 22 0 R >>',
+        notes.extend([b'<< /Type /Annot /Subtype /Widget /Rect [0 10 25 20] /Parent 22 0 R /H /O /MK << /R -90 /BC [1 0 0] /BG [0.5] >> >>',
                       b'<< /T (city) /FT /Ch /Ff 2097152 /V [(A) (C)] /DV (B) /Kids [21 0 R] '
                       b'/Opt [[(A) (Asuncion)] (B) [(C) (Cordoba)]] /I [0 2] /TI 1 /TU (City) /TM (place) >>'])
         notes.append(b'<< /Type /Annot /Subtype /Line /Rect [0 0 50 50] /L [5 6 30 31] /LE [/Circle /ClosedArrow] '
@@ -100,7 +100,10 @@ def main():
         assert first['mediaBox'] == first['cropBox'] == first['bleedBox'] == first['trimBox'] == [0, 0, 120, 80]
         assert first['artBox'] == [4, 5, 72, 60] and second['artBox'] == [0, 0, 40, 60]
         assert first['widgetsComplete'] and second['widgetsComplete'] and second['widgets'] == []
-        assert first['widgets'] == [dict(annotation=6, name='city', kind='listBox', alternate='City',
+        assert first['widgets'] == [dict(annotation=6, highlight='O',
+                                         appearance=dict(rotation=270, borderColor='#ff0000', backgroundColor='#808080',
+                                                         caption='', rolloverCaption='', downCaption='', textPosition=0),
+                                         name='city', kind='listBox', alternate='City',
                                          mapping='place', flags=2097152, values=['A', 'C'], defaults=['B'],
                                          appearanceState='', defaultAppearance='/F1 10 Tf 0 g', alignment=2,
                                          maxLength=-1, indices=[0, 2], topIndex=1, exports=['A', 'B', 'C'],

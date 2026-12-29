@@ -1,0 +1,293 @@
+{
+  "hashes": {
+    "base": "2dc65e7f858b39ea28fc5676596c85039553d8a23d3c3f0d8f229ba6b837f8bf",
+    "trial": "1e2fffce6606c76152e67f34117b10508b2ecd6abff6ce044a8a83b6153e34f2",
+    "guest": "63d6401412150574505a134a2577bae5e42a0b1fefdde39c80fd4615a039fdcc",
+    "host": "d9120c13367f83267ad924b1e0a15a8a94ad861c1420d95205478afb89aaa0b1",
+    "reader": "a21c44ef5fc782c943c52ecd379e1fefd924c6a3c88e604a3e1c719764e37f6f",
+    "time": "20d1927bedac6ea7a1fa7063af8944bba22624eeb5400ea65ebfd60623ec66c5",
+    "process": "3e805ce8a3fcbe01cbec08c5991b02c18e135b5c845616cce624f5c7dcceeb7d"
+  },
+  "cpu": [
+    20
+  ],
+  "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          827.574,
+          757.222
+        ],
+        "trial": [
+          881.475,
+          771.775
+        ]
+      },
+      {
+        "trial": [
+          826.037,
+          747.947
+        ],
+        "base": [
+          762.724,
+          721.497
+        ]
+      },
+      {
+        "base": [
+          815.208,
+          675.183
+        ],
+        "trial": [
+          623.63,
+          586.474
+        ]
+      },
+      {
+        "trial": [
+          582.076,
+          563.502
+        ],
+        "base": [
+          697.059,
+          647.108
+        ]
+      },
+      {
+        "base": [
+          700.146,
+          630.036
+        ],
+        "trial": [
+          819.927,
+          610.946
+        ]
+      },
+      {
+        "trial": [
+          638.109,
+          590.599
+        ],
+        "base": [
+          541.579,
+          535.764
+        ]
+      },
+      {
+        "base": [
+          506.061,
+          503.008
+        ],
+        "trial": [
+          549.209,
+          541.431
+        ]
+      },
+      {
+        "trial": [
+          620.279,
+          580.45
+        ],
+        "base": [
+          584.471,
+          525.003
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        698.6025,
+        638.572
+      ],
+      "trial": [
+        630.8695,
+        588.5365
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1483.448,
+          1467.835
+        ],
+        "trial": [
+          1440.919,
+          1429.769
+        ]
+      },
+      {
+        "trial": [
+          1494.336,
+          1451.835
+        ],
+        "base": [
+          1492.256,
+          1465.39
+        ]
+      },
+      {
+        "base": [
+          1595.957,
+          1553.036
+        ],
+        "trial": [
+          1523.136,
+          1448.603
+        ]
+      },
+      {
+        "trial": [
+          1428.768,
+          1401.745
+        ],
+        "base": [
+          1737.095,
+          1639.215
+        ]
+      },
+      {
+        "base": [
+          2107.815,
+          1943.556
+        ],
+        "trial": [
+          1725.684,
+          1649.482
+        ]
+      },
+      {
+        "trial": [
+          1836.619,
+          1740.591
+        ],
+        "base": [
+          1991.548,
+          1832.817
+        ]
+      },
+      {
+        "base": [
+          2167.79,
+          1925.003
+        ],
+        "trial": [
+          2110.615,
+          1961.258
+        ]
+      },
+      {
+        "trial": [
+          1671.032,
+          1644.979
+        ],
+        "base": [
+          2025.672,
+          1848.946
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1864.3215,
+        1736.016
+      ],
+      "trial": [
+        1597.084,
+        1548.407
+      ]
+    }
+  },
+  "base_runtime": "35e3c8193eaad16c7b0efa2b369fa2aaa446d054",
+  "trial_runtime": "ac3ce9310f4241ed98f5b215a4fadeee9f048bf8",
+  "platform": "Omega Linux x86-64, 2026-12-29, runner_pairs.py --rounds 8. Native reference executable held open via /proc during the run to keep the same inode across concurrent builds.",
+  "wide_loop": {
+    "rows": [
+      {
+        "chain": [
+          300.363,
+          276.964
+        ],
+        "i64": [
+          96.941,
+          93.292
+        ]
+      },
+      {
+        "i64": [
+          97.355,
+          94.342
+        ],
+        "chain": [
+          255.558,
+          254.279
+        ]
+      },
+      {
+        "chain": [
+          248.189,
+          245.907
+        ],
+        "i64": [
+          103.481,
+          98.745
+        ]
+      },
+      {
+        "i64": [
+          95.575,
+          93.881
+        ],
+        "chain": [
+          298.751,
+          276.725
+        ]
+      },
+      {
+        "chain": [
+          274.266,
+          268.465
+        ],
+        "i64": [
+          95.279,
+          94.758
+        ]
+      },
+      {
+        "i64": [
+          91.089,
+          90.548
+        ],
+        "chain": [
+          248.245,
+          247.436
+        ]
+      },
+      {
+        "chain": [
+          286.848,
+          283.316
+        ],
+        "i64": [
+          161.705,
+          122.734
+        ]
+      }
+    ],
+    "output": "2731309981 1109019232\n",
+    "image": "204be1175f5263f0b9ea8aad51f3515a579448cde87766c9cf7e8d3f1636378f",
+    "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+    "method": "wide.c compiled once with native Ziran to ZX, verified by the independent reader. Each row alternates execution of that image with the loaded-bound runner (chain) and the new runner (i64). Hot code disabled. Output checked against Clang -O2 on every execution. Each pair contains elapsed and process CPU milliseconds.",
+    "median_cpu_ms": {
+      "chain": 268.465,
+      "i64": 94.342
+    }
+  },
+  "note": "Shared host under heavy load. Compilation and loop execution are separate benchmarks."
+}

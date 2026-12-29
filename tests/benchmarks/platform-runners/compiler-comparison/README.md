@@ -261,3 +261,21 @@ Three runs on 28–29 December used the same 16,614,024-byte compiler image (`68
 Each workload had one output digest across all three runs and the native Ziran builds. The independent reader checked every ZX file and all toolchains ran their outputs. The final portable build took 31.9 times the FTLC median on 2,048 calls. Native Ziran took 32.7 ms. The targets still differ. Ziran emits ZX and the C tools produce Linux executables.
 
 A separate temporary step counter found 19,378,489 successive move triples and 12,394,719 successive equality tests against constants during the 2,048-call build. The timing runs excluded that instrumentation. `tests/decoder_graph.py` in zx-runtime covers all 27 three-slot transfers in eager and resident modes. Alpha checked a separate model on 280,391 mappings of one to six slots with two possible external sources. The old rule needed 516,905 snapshots and the new one needed 291,884 across those mappings. This count is specific to the model.
+
+## C switch dispatch
+
+Compiler `334c1b5` sorts normalized case values once, partitions groups larger than six with unsigned comparisons and reuses the comparison temporaries. The body stays in source order. This follows the idea of choosing a dispatch strategy by case count in [FTLC switch lowering](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/src/ir/switch.cpp). The implementations and target instructions differ.
+
+`switch.json` uses `--additional` and `switch-cases.json` uses `--switches`. Both ran `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py <output> --guest <new> --reference-guest <earlier> --all-hosts --rounds 7` from this directory. The guest hashes were `e56b921c…` and `6844da24…`. Each suite pinned one native host. Hosts differed between suites, the runner stayed the same and the two guests include concurrent frontend changes. Machine load varied. Compare within rows. Each build created a new file. All outputs ran and every ZX image passed the independent reader. Native Ziran and the new guest emitted identical bytes for every program.
+
+| Median ms | Earlier ZX | New ZX | Native Ziran | FTLC | TCC | Clang | GCC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 651.7 | 633.6 | 27.0 | 20.7 | 2.5 | 50.9 | 27.6 |
+| Metadata | 517.4 | 437.7 | 14.9 | 19.5 | 4.3 | 78.3 | 47.2 |
+| 512 calls | 613.9 | 593.9 | 15.6 | 17.3 | 4.1 | 98.0 | 121.4 |
+| 2,048 calls | 1384.0 | 1378.5 | 45.0 | 19.2 | 5.2 | 174.9 | 413.1 |
+| 32 labels | 185.5 | 179.6 | 1.1 | 6.8 | 1.4 | 59.1 | 28.1 |
+| 128 labels | 180.0 | 158.8 | 1.2 | 5.4 | 1.4 | 39.8 | 18.9 |
+| 512 labels | 420.0 | 203.0 | 2.6 | 6.3 | 1.5 | 43.5 | 23.6 |
+
+The switch fixture permutes labels using an odd stride and checks each hit and a neighboring miss. The largest switch took 51.7% less time. The 2,048-call median changed by only 0.4% and remained 71.6 times the FTLC result. `switch-heap.json` reports 6,231,756 interpreted calls in both builds, with 25,936 more accounted bytes in the new guest. Ziran emits ZX while the C toolchains emit Linux executables.

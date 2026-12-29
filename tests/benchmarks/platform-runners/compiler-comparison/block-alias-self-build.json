@@ -1,0 +1,66 @@
+{
+  "method": "Omega Linux x86-64, CPU 20. Both portable compilers build the same current 67 sources on one runner, hot code disabled, process and time providers warmed. Times in [elapsed_ms, cpu_ms]. Input digests checked within each pair. All outputs passed the independent reader and matched the native bootstrap SHA-256.",
+  "base_compiler": "b8738c591341d6b511914bf84c7f65142d51afd7",
+  "trial_compiler": "c16b436b1bedd6f7f6228b56241d4b92b8c078cb",
+  "runtime": "ffc39fdc34a23dcfc682b17b7a05a27aeccfc685",
+  "self_build": [
+    {
+      "host": "9c072ae27677e3e016a75b8d767b7b607abc3be198ca14c6bcdc09f2b069d7e6",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+      "bytes": 16969692,
+      "baseline_image": "90e485c3a95f5c7cc8975ada25506e2ff6a2c9c08ba0668c94abba8c3386cba1",
+      "trial_runner": null,
+      "native": {
+        "ms": 1469.7822,
+        "cpu_ms": 1459.271,
+        "rss_kib": 1102688,
+        "files": 67,
+        "bytes": 16969692,
+        "sha256": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+        "host": "9c072ae27677e3e016a75b8d767b7b607abc3be198ca14c6bcdc09f2b069d7e6"
+      },
+      "base": [
+        22930.013,
+        22933.285
+      ],
+      "trial": [
+        22367.266,
+        22341.307
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    }
+  ],
+  "correctness": "Before and after compilers emitted identical images. Each passed the independent reader and matched output of Clang -std=c99 -O2.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "cf9d3301778a0f7049f8a00415a4b8dc9a754e83fd4eae9a74a5e8e2c98471c1",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "d54cee386308c5042cdb1bf85ebd8dde87b84d8db2330ef5b597fe6283d473f5",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "204be1175f5263f0b9ea8aad51f3515a579448cde87766c9cf7e8d3f1636378f",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
+      "output": "627471616\n"
+    }
+  }
+}

@@ -439,7 +439,7 @@ export function freeze(
     // Temporal also loads the native module provider through the ZX runner.
     providers.push("zx-html.so", "zx-modules.so");
   }
-  if (suite === "python") {
+  if (suite === "python" || suite === "go-stdlib") {
     providers.push("zx-process.so");
   }
   if (suite === "python" || suite === "requests") {
@@ -634,11 +634,27 @@ export function freeze(
       ...(suite === "python" || suite === "go-stdlib"
         ? ["modules/time/clock-host.c"]
         : []),
-      ...(audio || http || suite === "typescript" || suite === "python"
+      ...(suite === "go-stdlib"
+        ? [
+            "modules/process/command-host.c",
+            "modules/host/clib.c",
+            "tests/coverage/go-stdlib/services.c"
+          ]
+        : []),
+      ...(audio ||
+      http ||
+      suite === "typescript" ||
+      suite === "python" ||
+      suite === "go-stdlib"
         ? ["modules/host/services.c"]
         : [])
     ],
-    [...audioFlags, ...windowFlags, ...httpFlags]
+    [
+      ...audioFlags,
+      ...windowFlags,
+      ...httpFlags,
+      ...(suite === "go-stdlib" ? ["-Imodules/host"] : [])
+    ]
   );
   const hashes = (snapshot: typeof before): InputHashes =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
@@ -657,7 +673,7 @@ export function freeze(
     compiler,
     includes,
     runtime,
-    suite === "go-stdlib" ? "zx_time_register" : (audio?.prepare ?? http?.prepare),
+    suite === "go-stdlib" ? "prepare_go_services" : (audio?.prepare ?? http?.prepare),
     [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
   const htmlNative =

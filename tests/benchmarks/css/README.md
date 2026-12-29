@@ -62,3 +62,37 @@ optimizations versus both enabled. Mixed order uses 17 repeating priorities.
 | 5 × 48 | 0.435 → 0.127 (3.4×) | 1.137 → 0.216 (5.3×) |
 | 16 × 64 | 1.755 → 0.441 (4.0×) | 14.791 → 0.757 (19.5×) |
 | 32 × 64 | 3.427 → 0.802 (4.3×) | 51.595 → 1.464 (35.2×) |
+
+## Native CSS box painting
+
+`paint.c` checks each tiled raster against rendering the same box one scanline at
+a time, including untouched stride padding. The 512-pixel tile width follows the
+GPU scene painter. `compare.py` also requires identical before/after pixel hashes.
+This measures CPU rasterization, excluding GPU upload, compositing the scene and
+window presentation. Keep assertions enabled.
+
+```sh
+flags='-O2 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc -Isrc/ui/css'
+bench=tests/benchmarks/css
+sources="$bench/paint.c src/ui/css/gradient.c src/ui/css/background.c src/ui/css/color.c src/ui/css/numeric.c src/ui/css/syntax.c"
+git show 7c231692b:src/ui/css/border.c | cc $flags $sources -x c - -lm -o "$TMPDIR/paint-old"
+cc $flags $sources src/ui/css/border.c -lm -o "$TMPDIR/paint-new"
+python3 "$bench/compare.py" "$TMPDIR/paint-old" "$TMPDIR/paint-new"
+```
+
+Local CPU medians for four renders per sample, five alternating samples per build.
+
+| Box | Pixel hash | Before (ms) | After (ms) | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| 768 × 240 banner | 7dea9f45 | 27.408 | 0.140 | 195.8× |
+| 360 × 180 rounded card | e7f8067d | 10.430 | 0.897 | 11.6× |
+| 640 × 96 repeating strip | 8e0e754d | 9.762 | 0.930 | 10.5× |
+| Dashed edges | 493d5d7d | 2.446 | 0.603 | 4.1× |
+| Inset shadow | d703ba39 | 5.405 | 3.786 | 1.4× |
+| No repeat | 50ae220f | 1.375 | 1.409 | 0.98× |
+| Spaced repeats | 4b9612c5 | 2.128 | 2.106 | 1.01× |
+| Diagonal | 36077529 | 1.940 | 2.023 | 0.96× |
+
+The last three controls do not reuse scanlines. The comparison uses the same
+painter for the reference scanlines, so it tests equivalence with the previous
+output and tile boundaries, not agreement with an external rendering engine.

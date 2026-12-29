@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Support legacy layout, background, animation and transition aliases, fix attribute matching and speed up queries, ordering and grid placement.
+- Support legacy layout, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
 - Use Go slice views, map lookups and updates, multiple results and floating-point division in ZX programs.
 - Build multi-file Go programs and check portable ZX support for 192 functions across 12 standard packages.
 

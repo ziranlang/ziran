@@ -599,3 +599,62 @@ for (const [key, good, bad] of [
     "sheet"
   ]);
 }
+
+// CSS Break 3 §3.4 restricts the legacy grammar and maps always to page.
+for (const edge of ["before", "after", "inside"]) {
+  const name = `page-break-${edge}`;
+  const target = `break-${edge}`;
+  const legacy = edge === "inside" ? "avoid" : "always";
+  const mapped = edge === "inside" ? "avoid" : "page";
+  const invalid = edge === "inside" ? "always" : "column";
+  aliasCases.push(
+    [
+      `other-${name}`,
+      `properties/${name}`,
+      `@supports (${name}:${legacy}){#target{width:37px}}@supports (${name}:${invalid}){#target{width:91px}}`,
+      { width: 37 },
+      "sheet"
+    ],
+    [
+      `other-map-${name}`,
+      `properties/${name}`,
+      `.container{--b:${legacy};${name}:var(--b);${name}:${invalid}}@container style(${target}:${mapped}){#target{width:42px}}`,
+      { width: 42 },
+      "sheet"
+    ],
+    [
+      `other-reverse-${name}`,
+      `properties/${name}`,
+      `.container{${target}:${mapped}}@container style(${name}:${legacy}){#target{width:42px}}`,
+      { width: 42 },
+      "sheet"
+    ]
+  );
+}
+legacyQuery("font-stretch", "font-width", "87.5%", "-1%");
+legacyQuery("-webkit-text-size-adjust", "text-size-adjust", "120%", "12px");
+// Webref 8.8.2 touch-action syntax allows one direction per axis and optional pinch zoom.
+for (const [key, good, bad] of [
+  ["axis", "pan-down pan-left pinch-zoom", "pan-left pan-right"],
+  ["zoom", "pinch-zoom pan-y", "pan-y pan-up"],
+  ["gesture", "manipulation", "manipulation pinch-zoom"],
+  ["none", "none", "none pan-x"],
+  ["auto", "auto", "auto pan-y"]
+]) {
+  aliasCases.push(
+    [
+      `other-touch-${key}`,
+      "properties/touch-action",
+      `@supports (touch-action:${good}){#target{width:37px}}@supports (touch-action:${bad}){#target{width:91px}}`,
+      { width: 37 },
+      "sheet"
+    ],
+    [
+      `other-touch-value-${key}`,
+      "properties/touch-action",
+      `.container{touch-action:${good};touch-action:${bad}}@container style(touch-action:${good}){#target{width:42px}}`,
+      { width: 42 },
+      "sheet"
+    ]
+  );
+}

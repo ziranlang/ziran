@@ -150,8 +150,24 @@ typedef struct StyleFeature {
 static StyleFeature *style_features;
 static size_t style_feature_count;
 
+/* Keep page-break declarations in their original grammar through var()
+ * substitution. Only the validated value enters the shared break-* cascade. */
+static const char *style_name(const char *name) {
+  if ((*name == 'p' || *name == 'P') && (!strcasecmp(name, "page-break-before") ||
+                                         !strcasecmp(name, "page-break-after") ||
+                                         !strcasecmp(name, "page-break-inside"))) {
+    return name + 5;
+  }
+  return css_property_name(name);
+}
+
+static const char *break_value(const char *name, const char *value) {
+  return !strcasecmp(value, "always") && !strncasecmp(name, "page-break-", 11) ? "page"
+                                                                               : value;
+}
+
 static StyleFeature *style_feature(const char *name) {
-  name = css_property_name(name);
+  name = style_name(name);
   for (StyleFeature *f = style_features; f; f = f->next) {
     if (!strcasecmp(f->name, name)) {
       return f;
@@ -1128,7 +1144,7 @@ static void watch_style_features(CP *p, const char *query) {
     if (!f) {
       css_die(p, "cannot allocate style query");
     }
-    strcpy(f->name, css_property_name(prop.text));
+    strcpy(f->name, style_name(prop.text));
     f->index = style_feature_count++;
     f->next = style_features;
     style_features = f;
@@ -1775,7 +1791,7 @@ static int container_query(const CssNode *node, const char *query) {
         if (css_numeric_read(actual, &ctx, &a) && css_numeric_read(value, &ctx, &b)) {
           return a.unit == b.unit && fabs(a.value - b.value) < 1e-8;
         }
-        return !strcmp(actual, value);
+        return !strcmp(actual, break_value(property, value));
       }
       const char *actual = css_variable_at(property, scope->end_mark);
       return actual && (!value || !strcmp(actual, trim(value)));
@@ -1970,7 +1986,7 @@ static void cascade_style_features(Scope *scope, const CssProperty *inline_style
         }
         for (; decl; decl = decl->next) {
           if (decl->important != important ||
-              (strcasecmp(decl->name, f->name) &&
+              (strcasecmp(style_name(decl->name), f->name) &&
                (strcasecmp(decl->name, "all") || !strcasecmp(f->name, "direction") ||
                 !strcasecmp(f->name, "unicode-bidi")))) {
             continue;
@@ -1988,7 +2004,7 @@ static void cascade_style_features(Scope *scope, const CssProperty *inline_style
           } else if (!strcasecmp(value, "unset") || !strcasecmp(value, "revert")) {
             strcpy(out, unset);
           } else {
-            strcpy(out, value);
+            strcpy(out, break_value(decl->name, value));
           }
         }
       }

@@ -23,7 +23,7 @@ const char *css_property_name(const char *name) {
         [14] = {"animation-name", "flex-direction", "mask-composite"},
         [15] = {"animation-delay", "background-clip", "background-size",
                 "justify-content", "transform-style"},
-        [16] = {"transform-origin", "transition-delay"},
+        [16] = {"text-size-adjust", "transform-origin", "transition-delay"},
         [17] = {"background-origin"},
         [18] = {"animation-duration", "perspective-origin"},
         [19] = {"animation-direction", "animation-fill-mode", "backface-visibility",
@@ -59,6 +59,8 @@ const char *css_property_name(const char *name) {
         }
       }
     }
+  } else if ((*name == 'f' || *name == 'F') && !strcasecmp(name, "font-stretch")) {
+    return "font-width";
   } else if ((*name == 'w' || *name == 'W') && !strcasecmp(name, "word-wrap")) {
     return "overflow-wrap";
   } else if ((*name == 'g' || *name == 'G') && !strncasecmp(name, "grid-", 5) &&

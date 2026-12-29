@@ -270,6 +270,47 @@ function mediaMember(member: ts.TypeElement) {
 for (const name of ["StyleSheetList", "TextTrackCueList", "MediaKeyStatusMap"]) {
   record(name, listMembers(name).map(mediaMember));
 }
+// IndexedDB returns IDBRequest<T> throughout the store and cursor APIs. Keep
+// its type parameter and default on the declaration, including recursive uses.
+for (const name of [
+  "DOMStringList",
+  "IDBFactory",
+  "IDBDatabase",
+  "IDBTransaction",
+  "IDBObjectStore",
+  "IDBIndex",
+  "IDBKeyRange",
+  "IDBCursor",
+  "IDBCursorWithValue",
+  "IDBRequest",
+  "IDBOpenDBRequest"
+]) {
+  const declaration = statements.find(
+    (node): node is ts.InterfaceDeclaration =>
+      ts.isInterfaceDeclaration(node) && node.name.text === name
+  )!;
+  const parents =
+    declaration.heritageClauses?.flatMap((clause) =>
+      clause.types.map((type) => type.getText())
+    ) ?? [];
+  const fields = listMembers(name).map(mediaMember);
+  if (parents.includes("EventTarget")) {
+    fields.push("dispatchEvent(event: Event): boolean;");
+  }
+  const base = parents
+    .filter((type) => type !== "EventTarget")
+    .map((type) => type + " & ")
+    .join("");
+  const parameters = declaration.typeParameters
+    ?.map((parameter) => parameter.getText())
+    .join(", ");
+  const prefix = parameters ? `<${parameters}>` : "";
+  lines.push(
+    `{"${name}", ${parameters ? "LIBRARY_ALIAS" : "0"},`,
+    ...[prefix + base + "{", ...fields, "}"].map((s) => `    ${JSON.stringify(s)}`),
+    "},"
+  );
+}
 // ElementInternals includes the ARIA reflection properties. CustomStateSet
 // combines its own callback signature with the iterable Set declaration.
 record(
@@ -382,6 +423,10 @@ for (const node of statements) {
     const type = checker.getTypeFromTypeNode(node.type);
     if (type.isUnion() && type.types.every((part) => part.isStringLiteral())) {
       lines.push(`{"${node.name.text}", 0, ${JSON.stringify(render(type))}},`);
+    } else if (node.name.text === "IDBValidKey") {
+      lines.push(
+        `{"${node.name.text}", LIBRARY_ALIAS, ${JSON.stringify(node.type.getText())}},`
+      );
     } else if (
       [
         "EventListenerOrEventListenerObject",

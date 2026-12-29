@@ -2,6 +2,63 @@ import { THREE } from "./reference.ts";
 
 export function nodes() {
   const result: any = {};
+  const pickGeometry = new THREE.BufferGeometry()
+    .setFromPoints([
+      new THREE.Vector3(-2, 0, 0),
+      new THREE.Vector3(2, 0, 0),
+      new THREE.Vector3(0, 2, 0),
+      new THREE.Vector3(0, 0, -4)
+    ])
+    .setIndex([3, 0, 1, 2]);
+  pickGeometry.setDrawRange(1, 3);
+  const pickRay = new THREE.Raycaster(
+    new THREE.Vector3(1, 0.25, 5),
+    new THREE.Vector3(0, 0, -1),
+    0,
+    6
+  );
+  const pickLine = new THREE.Line(pickGeometry);
+  pickLine.position.x = 1;
+  pickLine.updateMatrixWorld(true);
+  pickRay.params.Line.threshold = 0.25;
+  const lineHits: any[] = [];
+  pickLine.raycast(pickRay, lineHits);
+  pickRay.far = 4;
+  const clippedHits = pickRay.intersectObject(pickLine, false);
+  pickRay.far = 6;
+  const loopPick = new THREE.LineLoop(pickGeometry);
+  pickRay.ray.origin.set(-1, 1, 5);
+  const loopHits = pickRay.intersectObject(loopPick, false);
+  result["Line.prototype.raycast"] = [
+    lineHits.length,
+    lineHits[0].point.toArray(),
+    lineHits[0].distance,
+    lineHits[0].index,
+    lineHits[0].object === pickLine,
+    clippedHits.length,
+    loopHits.length,
+    loopHits[0].index,
+    loopHits[0].point.toArray()
+  ];
+  const pickPoints = new THREE.Points(pickGeometry);
+  pickPoints.scale.setScalar(2);
+  pickPoints.updateMatrixWorld(true);
+  pickRay.ray.origin.set(4, 0.5, 5);
+  pickRay.params.Points.threshold = 0.5;
+  const edgeHits = pickRay.intersectObject(pickPoints, false);
+  pickRay.params.Points.threshold = 0.6;
+  const pointHits: any[] = [];
+  pickPoints.raycast(pickRay, pointHits);
+  result["Points.prototype.raycast"] = [
+    edgeHits.length,
+    pointHits.length,
+    pointHits[0].point.toArray(),
+    pointHits[0].distance,
+    pointHits[0].distanceToRay,
+    pointHits[0].index,
+    pointHits[0].object === pickPoints,
+    pickRay.ray.origin.toArray()
+  ];
   const geo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(3, 4, 0),

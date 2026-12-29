@@ -226,10 +226,12 @@ void voice(void);
 void typography(void);
 void tools(void);
 void panels(void);
+void planning(void);
 
 int main(void) {
   tools();
   panels();
+  planning();
   drawing();
   renderer();
   voice();

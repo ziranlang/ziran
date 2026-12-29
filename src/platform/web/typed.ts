@@ -297,7 +297,8 @@ export const Memory = {
   Units: 16,
   UnitData: 17,
   TreeData: 18,
-  Tree: 19
+  Tree: 19,
+  Trim: 20
 } as const;
 
 function sizeClass(bytes: number) {
@@ -632,6 +633,9 @@ export class LinearMemory {
     switch (op) {
       case Memory.Alloc:
         return this.alloc(x);
+      case Memory.Trim:
+        // ArrayBuffer cannot release individual pages.
+        return 0;
       case Memory.Free:
         this.free(x);
         return undefined;

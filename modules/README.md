@@ -38,6 +38,7 @@ Habits, and UI components use the optional UI host.
 | `pdf/` | Sheet previews and PDF export for ruled documents and illustrated books on Linux and Android |
 | `color/` | Clamped RGB-to-hex formatting and RGB, HSV, HLS and YIQ conversions |
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
+| `elf/` | Write x86-64 ELF64 relocatable objects with [C99 section, symbol and relocation arrays](elf/ziran_elf.h) or [a single function from machine code](../examples/core/elf). |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `gnumeric/` | Native CSV, ODS, XLSX and Gnumeric import, CSV, ODS and Gnumeric save, plus the portable editing model using `csv` and `formula` |

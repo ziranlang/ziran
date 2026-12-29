@@ -47,6 +47,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/direct2d` | [ziran/direct2d](https://git.waozi.xyz/ziran/direct2d) |
 | `modules/device-secret` | [ziran/device-secret](https://git.waozi.xyz/ziran/device-secret) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
+| `modules/elf` | [ziran/elf](https://git.waozi.xyz/ziran/elf) |
 | `modules/embedded-app` | [ziran/embedded-app](https://git.waozi.xyz/ziran/embedded-app) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |

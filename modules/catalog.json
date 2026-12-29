@@ -6,6 +6,7 @@
     "cpp": "cpp.h",
     "crypto": "sha512.h",
     "csv": "csv.c",
+    "elf": "ziran_elf.h",
     "formula": "reference.c",
     "gltf": "gltf.c",
     "http": "validation.h",

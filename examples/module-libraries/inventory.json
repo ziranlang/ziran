@@ -366,6 +366,13 @@
     "example": true
   },
   {
+    "module": "elf/elf",
+    "source": "elf/elf.c",
+    "package": "ziran/elf",
+    "entry": "elf",
+    "example": true
+  },
+  {
     "module": "embedded-app/embedded",
     "source": "embedded-app/embedded.ts",
     "package": "ziran/embedded-app",

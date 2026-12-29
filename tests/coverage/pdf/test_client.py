@@ -36,7 +36,7 @@ def main():
         notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
                  b'/Lang (es) /StructParent 7 /ca 0.75 /BM /Multiply /Popup 11 0 R /Open true '
                  b'/Name /Key /RC (<body>Draft</body>) /NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
-                 b'<< /Type /Annot /Subtype /Square /AF [12 0 R] /IRT 8 0 R /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
+                 b'<< /Type /Annot /Subtype /Square /AF [12 0 R] /IRT 8 0 R /Rect [50 10 60 20] /RD [1 2 3 1] /IC [0 1 0] /BS << /W 3 >> /C [0 1 1 0] >>']
         notes.append(b'<< /Type /OCG /Name (Editor) /Usage << /Language << /Lang (es-PY) >> '
                      b'/User << /Type /Ind /Name (Ana) >> >> >>')
         notes.append(b'<< /Type /Annot /Subtype /Popup /Parent 8 0 R /Rect [50 40 90 70] >>')
@@ -48,13 +48,14 @@ def main():
         notes.extend([b'<< /Type /StructTreeRoot /K 16 0 R /AF [12 0 R] /ParentTree << /Nums [3 [16 0 R] 7 17 0 R] >> >>',
                       b'<< /Type /StructElem /S /Span /Pg 4 0 R /P 15 0 R /K [0 17 0 R] /AF [12 0 R] >>',
                       b'<< /Type /StructElem /S /Annot /Pg 4 0 R /P 16 0 R /K << /Type /OBJR /Obj 8 0 R >> >>'])
-        notes.extend([b'<< /Type /Annot /Subtype /Link /Rect [0 0 20 10] /Dest [3 0 R /XYZ null 42 1.5] >>',
+        notes.extend([b'<< /Type /Annot /Subtype /Link /Rect [0 0 20 10] /QuadPoints [1 1 19 1 19 9 1 9] /Dest [3 0 R /XYZ null 42 1.5] >>',
                       b'<< /Type /Annot /Subtype /Link /Rect [40 0 60 10] /H /O /A << /S /URI /URI (guide) /IsMap true /Next [<< /S /Named /N /NextPage >> << /S /GoToR /F (part.pdf) /D <410042> /NewWindow false >>] >> >>'])
+        notes.append(b'<< /Type /Annot /Subtype /Ink /Rect [0 0 40 40] /InkList [[2 3 4 5] [6 7 8 9 10 11]] >>')
         catalog = ('/Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -119,7 +120,11 @@ def main():
                             borderWidth=2, created='', modified='', language='es', structureParent=7,
                             fillOpacity=0.75, blendMode='Multiply', popup=2, popupParent=-1, open=True,
                             richContents='<body>Draft</body>', inReplyTo=-1, replyType='', icon='Key',
-                            state='', stateModel='', intent=''), output
+                            state='', stateModel='', intent='', quadPoints=[], line=[], vertices=[],
+                            callout=[], insets=[], inkList=[], interiorColor=''), output
+        assert square['insets'] == [1, 2, 3, 1] and square['interiorColor'] == '#00ff00'
+        assert first['annotations'][3]['quadPoints'] == [1, 1, 19, 1, 19, 9, 1, 9]
+        assert first['annotations'][5]['inkList'] == [[2, 3, 4, 5], [6, 7, 8, 9, 10, 11]]
         assert popup['popupParent'] == 0 and popup['popup'] == -1 and not popup['open'], popup
         assert square['inReplyTo'] == 0 and square['replyType'] == 'R', square
         assert square['subtype'] == 'Square' and square['borderWidth'] == 3 and square['color'] == '#ff0000', output

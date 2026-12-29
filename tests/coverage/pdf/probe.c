@@ -87,6 +87,14 @@ static void links(const PdfPage *page) {
   puts("]}");
 }
 
+static void coordinates(const PdfCoordinates *c) {
+  putchar('[');
+  for (size_t i = 0; i < c->count; i++) {
+    printf("%s%.17g", i ? "," : "", c->values[i]);
+  }
+  putchar(']');
+}
+
 static void metadata(const PdfPage *page) {
   if (!page->annotation_count) {
     puts("null");
@@ -95,6 +103,24 @@ static void metadata(const PdfPage *page) {
   const PdfAnnotation *a = page->annotations;
   printf("{\"Rect\":[%g,%g,%g,%g],\"F\":%u,\"Border\":%g,\"CA\":%g", a->rect[0],
          a->rect[1], a->rect[2], a->rect[3], a->flags, a->border, a->opacity);
+  printf(",\"IC\":\"%s\",\"L\":", a->interior_color);
+  coordinates(&a->line);
+  printf(",\"QuadPoints\":");
+  coordinates(&a->quad_points);
+  printf(",\"Vertices\":");
+  coordinates(&a->vertices);
+  printf(",\"CL\":");
+  coordinates(&a->callout);
+  printf(",\"RD\":");
+  coordinates(&a->insets);
+  printf(",\"InkList\":[");
+  for (size_t i = 0; i < a->stroke_count; i++) {
+    if (i) {
+      putchar(',');
+    }
+    coordinates(&a->ink[i]);
+  }
+  putchar(']');
   const char *keys[] = {"Subtype", "Contents",     "NM",    "M",         "C",  "T",
                         "Subj",    "CreationDate", "Lang",  "BM",        "RC", "IT",
                         "RT",      "Name",         "State", "StateModel"};

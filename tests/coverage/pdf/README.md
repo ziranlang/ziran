@@ -39,6 +39,13 @@ Node. The test compares page and object data, checks image replacement and
 checks each provider's image type. It does not exercise browser display or an
 Android app. Integration assertions earn no extra inventory credit.
 
+Run `python3 tests/coverage/pdf/annotations.py` with pypdf and PyMuPDF for
+an independent comparison of the optimized C99 probe against 54 fixtures.
+pypdf checks the stored values, including Link quadrilaterals. MuPDF checks
+non-link vertices, pen strokes, rectangle differences and fill channels.
+The page suite also checks stale references, malformed arrays and the shared
+coordinate limit. These checks measure metadata extraction only.
+
 Across 28 annotation subtypes, the fixtures change one field
 at a time and compare decoded values, including original flags and PDF dates.
 Page tests cover inconsistent Type and P declarations, structure keys, language,

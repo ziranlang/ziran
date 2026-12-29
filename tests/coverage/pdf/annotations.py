@@ -95,6 +95,7 @@ def compare_appearances(document, read, check):
 
 def compare_annotations(document, read, check):
     compare_appearances(document, read, check)
+    compare_geometry(document, read, check)
     for kind in TYPES:
         prefix = 'Annot' + ('TrapNetwork' if kind == 'TrapNet' else kind) + '/'
 
@@ -165,3 +166,119 @@ def compare_annotations(document, read, check):
                 continue
             _, changed = observe(**{key: replacement})
             check(prefix + key, [pixel(20, 20), changed(20, 20)], ['ff0000', expected])
+
+
+# Values are in default user space. Keep shape data independent of /Rect and /AP.
+GEOMETRY = [
+    (('Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Redact', 'Link'), 'QuadPoints',
+     [10, 30, 38, 30, 10, 24, 38, 24],
+     [10, 30, 38, 30, 10, 24, 38, 24, 10, 18, 27.5, 18, 10, 12, 27.5, 12]),
+    (('Polygon', 'PolyLine'), 'Vertices', [5, 5, 20, 30, 35, 5], [5, 5, 20, 30, 35, 5, 20, 10]),
+    (('Line',), 'L', [2, 4, 36, 32], [36, 32, -2.5, 4]),
+    (('Ink',), 'InkList', [[5, 8, 20, 22]], [[5, 8, 20, 22], [21, 18, 24.5, 30, 32, 19]]),
+    (('FreeText',), 'CL', [2, 2, 10, 12], [2, 2, 5, 12, 10, 12]),
+    (('Square', 'Circle', 'FreeText', 'Caret'), 'RD', [1, 2, 3, 4], [4, 3, 2, 0.5]),
+]
+FILLED = ('Square', 'Circle', 'Line', 'Polygon', 'PolyLine', 'Redact')
+
+
+def shape(document, kind, fields, extra=(), refs='8 0 R'):
+    required = {'FreeText': '/DA (/F1 12 Tf 0 g) /IT /FreeTextCallout', 'Link': '/Dest [3 0 R /Fit]'}
+    note = f'<< /Type /Annot /Subtype /{kind} /Rect [-5 0 40 40] {required.get(kind, "")} {fields} >>'
+    return document('', attributes=f'/Annots [{refs}]', extra=[note.encode(), *extra])
+
+
+def geometry_cases(document):
+    for kinds, key, first, second in GEOMETRY:
+        for kind in kinds:
+            direct = shape(document, kind, f'/{key} {str(first).replace(",", "")}')
+            indirect = shape(document, kind, f'/{key} 9 0 R', [str(second).replace(',', '').encode()])
+            yield kind, key, [(direct, first), (indirect, second)]
+    for kind in FILLED:
+        yield kind, 'IC', [(shape(document, kind, TYPES[kind]+' /IC '+value), color)
+                           for value, color in [('[0.5]', '#808080'), ('[0 1 0]', '#00ff00'),
+                                                ('[1 0 0 0]', '#00ffff'), ('[]', '')]]
+
+
+def compare_geometry(document, read, check):
+    def note(data):
+        return read(data, annotations=True)[0]
+
+    for kind, key, cases in geometry_cases(document):
+        results = [note(data) for data, _ in cases]
+        check(f'Annot{kind}/{key}', [(r['complete'], r[key]) for r in results],
+              [(1, expected) for _, expected in cases])
+    for kind, key, bad in [('Ink', 'InkList', '[[1 2 3 4] [1 2 3]]'), ('Line', 'L', '[1 2 /X 4]'),
+                           ('Polygon', 'Vertices', '[1 2 3 4]'), ('Link', 'QuadPoints', '[1 2 3 4]'),
+                           ('FreeText', 'CL', '[1 2 3 4 5]'), ('Circle', 'RD', '9 1 R')]:
+        result = note(shape(document, kind, f'/{key} {bad}', [b'[1 2 3 4]']))
+        assert not result['complete'] and result[key] == [], (kind, result)
+    bad_color = note(shape(document, 'Square', '/IC [1 0] /RD [1 2 3 4]'))
+    assert not bad_color['complete'] and not bad_color['IC'] and bad_color['RD'] == [1, 2, 3, 4]
+    # Indirect strokes share PDF objects, but each occurrence consumes output space.
+    for count in (64, 65):
+        repeated = '/InkList [' + '9 0 R ' * count + ']'
+        result = note(shape(document, 'Ink', repeated, [b'[' + b'1 2 '*512 + b']']))
+        assert result['complete'] == (count == 64)
+        assert len(result['InkList']) == (64 if count == 64 else 0)
+    for copies in (2, 3):
+        fields = '/InkList [' + '9 0 R ' * 32 + ']'
+        result = note(shape(document, 'Ink', fields, [b'[' + b'1 2 '*512 + b']'], '8 0 R ' * copies))
+        assert result['complete'] == (copies == 2) and len(result['InkList']) == 32
+    result = note(shape(document, 'Ink', '/InkList [9 0 R]', [b'[10 0 R 1 2 3]', b'8.25']))
+    assert result['complete'] and result['InkList'] == [[8.25, 1, 2, 3]]
+
+
+def independent_geometry():
+    from io import BytesIO
+    import json
+    from pathlib import Path
+    import subprocess
+    import tempfile
+    import pymupdf
+    from pypdf import PdfReader
+    from run import HERE, MODULE, document
+
+    def points(vertices):
+        # MuPDF gives top-down coordinates for this unrotated 80-point page.
+        return [v for x, y in vertices for v in (x, 80-y)]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        probe = Path(tmp) / 'probe'
+        flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
+        subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
+                        HERE / 'probe.c', MODULE / 'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        total = 0
+        for kind, key, cases in geometry_cases(document):
+            for data, expected in cases:
+                output = subprocess.check_output([probe, '0', '120'], input=data, timeout=10)
+                note = json.loads(output.split(b'\n', 2)[1])
+                assert note['complete'] and note[key] == expected, (kind, key, note)
+                obj = PdfReader(BytesIO(data)).pages[0]['/Annots'][0].get_object()
+                raw = obj['/'+key]
+                assert obj['/Subtype'] == '/'+kind
+                if key != 'IC':
+                    assert note[key] == raw, (kind, key, raw)
+                else:
+                    assert note[key] == {(0.5,): '#808080', (0, 1, 0): '#00ff00',
+                                         (1, 0, 0, 0): '#00ffff', (): ''}[tuple(raw)]
+                total += 1
+                if kind == 'Link':  # MuPDF separates links from annotation vertices.
+                    continue
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                    page = pdf[0]
+                    annot = page.first_annot
+                    if key == 'IC':
+                        assert annot.colors['fill'] == raw, (kind, raw, annot.colors)
+                    elif key == 'RD':
+                        left, bottom, right, top = annot.rect_delta
+                        assert note[key] == [left, bottom, -right, -top]
+                    elif key == 'InkList':
+                        assert note[key] == [points(stroke) for stroke in annot.vertices]
+                    else:
+                        assert note[key] == points(annot.vertices), (kind, annot.vertices)
+        print(f'{total} annotation fixtures matched pypdf. MuPDF also confirmed non-link shapes and color channels.')
+
+
+if __name__ == '__main__':
+    independent_geometry()

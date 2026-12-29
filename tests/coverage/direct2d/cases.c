@@ -460,6 +460,7 @@ static void text(void) {
 #include "strokes.c"
 #include "renderer.c"
 #include "analysis.c"
+#include "glyphs.c"
 #include "declarations.c"
 #endif
 
@@ -500,6 +501,7 @@ int main(void) {
   strokes_cases();
   renderer_cases();
   analysis_cases();
+  glyphs_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

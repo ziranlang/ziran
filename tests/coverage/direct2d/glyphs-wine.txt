@@ -1,0 +1,4 @@
+IDWriteFactory_CreateGlyphRunAnalysis 0 1
+IDWriteGlyphRunAnalysis_GetAlphaTextureBounds 6 5 54 24 0
+IDWriteGlyphRunAnalysis_CreateAlphaTexture 8007007a 130560 1885593600
+IDWriteGlyphRunAnalysis_GetAlphaBlendParams 1.75 0.50 0.75

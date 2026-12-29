@@ -195,6 +195,20 @@ def verified_reference():
         ('renderer', 'renderer'),
         ('analysis', 'analysis'),
     ]
+    probes = [
+        ('state', 'drawing state'),
+        ('bitmap', 'bitmaps'),
+        ('declarations', 'declarations'),
+        ('format', 'format'),
+        ('fonts', 'fonts'),
+        ('collection', 'collection'),
+        ('layout', 'layout'),
+        ('paths', 'paths'),
+        ('strokes', 'strokes'),
+        ('renderer', 'renderer'),
+        ('analysis', 'analysis'),
+        ('glyphs', 'glyphs'),
+    ]
     for probe, label in probes:
         source = next(item for item in pinned['sources']
                       if item['name'] == f'Direct2D {label} (Windows under Wine)')

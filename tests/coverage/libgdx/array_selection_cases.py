@@ -2,6 +2,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+UTILS = 'com.badlogic.gdx.scenes.scene2d.utils.UIUtils'
 SELECTION = 'com.badlogic.gdx.scenes.scene2d.utils.Selection'
 OWNER = 'com.badlogic.gdx.scenes.scene2d.utils.ArraySelection'
 START = ('var v = new Array<String>(); v.add("a"); v.add("b"); v.add("c"); v.add("d"); '
@@ -36,13 +37,31 @@ def type_checks():
         yield owner, '@type', f'arraySelectionIdentity{name}()'
 
 
+def ui_fixtures():
+    for name, first in [('left',0), ('right',1), ('middle',2), ('alt',57), ('shift',59)]:
+        device = 'key' if first >= 57 else 'button'
+        for code in (-1,0,1,2,3,56,57,58,59,60,61,129):
+            yield name+'(int)', f'return UIUtils.{name}({code});'
+        for code in [first, first+1, first+2]:
+            for release in ('', f'keys.{device}({code},false);'):
+                yield name+'()', (f'var keys=new KeyTrace(); keys.{device}({code},true); {release} '
+                                  f'var result=UIUtils.{name}(); keys.close(); return result;')
+        yield name+'()', (f'var keys=new KeyTrace(); keys.{device}({first},true); keys.{device}({first+1},true); '
+                          f'keys.{device}({first+1},false); var result=UIUtils.{name}(); keys.close(); return result;')
+
+
 def cases():
     yield from type_checks()
+    for index, (method, _) in enumerate(ui_fixtures()):
+        yield UTILS, method, f'uiInputCase{index}()'
     for index, (method, _) in enumerate(fixtures()):
         yield OWNER, method, f'arraySelectionCase{index}()'
 
 
 def helpers(language):
+    for index, (_, body) in enumerate(ui_fixtures()):
+        prefix = 'static Object' if language == 'java' else 'function'
+        yield f'{prefix} uiInputCase{index}() {{ {body} }}\n'
     for name in ('Selection', 'ArraySelection'):
         if language == 'java':
             yield (f'static Object arraySelectionIdentity{name}() {{ {START} Object wide=s; Object other=v; '
@@ -73,14 +92,17 @@ import java.lang.reflect.Proxy;
 import java.util.HashSet;
 public class KeyTrace {
     private final Input saved = Gdx.input;
+    private final HashSet<Integer> buttons = new HashSet<>();
     private final HashSet<Integer> pressed = new HashSet<>();
     public KeyTrace() {
         Gdx.input = (Input)Proxy.newProxyInstance(Input.class.getClassLoader(), new Class<?>[]{Input.class},
             (proxy, method, args) -> {
+                if (method.getName().equals("isButtonPressed")) return buttons.contains(args[0]);
                 if (method.getName().equals("isKeyPressed")) return pressed.contains(args[0]);
                 return method.invoke(saved, args);
             });
     }
+    public void button(int code, boolean down) { if (down) buttons.add(code); else buttons.remove(code); }
     public void key(int code, boolean down) { if (down) pressed.add(code); else pressed.remove(code); }
     public void close() { Gdx.input = saved; }
 }
@@ -88,10 +110,11 @@ public class KeyTrace {
     (directory / 'keys.ts').write_text(f'import {{createApplication, Game}} from "{ROOT}/modules/gdx/game.c";\n' + '''
 export class KeyTrace {
     host = createApplication(new Game());
+    button(code:number, down:boolean) { this.host.pointer(12,34,down,code); }
     key(code:number, down:boolean) { this.host.key(code,down); }
     close() { this.host.dispose(); }
 }
 ''')
     with (directory / 'java.bindings').open('a') as bindings:
         bindings.write('probes.KeyTrace keys.ts\n')
-    return f'import probes.KeyTrace;\nimport {OWNER};\n', 'import {KeyTrace} from "./keys.ts";\n'
+    return f'import probes.KeyTrace;\nimport {OWNER};\nimport {UTILS};\n', 'import {KeyTrace} from "./keys.ts";\n'

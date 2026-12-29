@@ -1181,7 +1181,7 @@ restart clears active and result while preserving the subclass count. Probes
 vary both the accepted and delivered classes, activation and target attachment.
 
 The range selection probes drive the upstream 1.14.2 `ArraySelection` with
-a key-state input trace. The JVM input proxy supplies only pressed-key state.
+a key-state input trace. The JVM input proxy supplies the pressed-key state.
 ZX receives the same transitions through the game host. Both run their own
 modifier logic, selection changes, event cancellation and validation against
 a live array. `UIUtils` needs `gdx-jnigen-loader` 2.5.2 from the upstream POM.
@@ -1220,3 +1220,9 @@ Stage.act compares explicit deltas and the 1/30 second cap using the ViewTrace
 clock. A scoped desktop ApplicationType drives hover updates as actors move.
 The batch fixture exposes its identity transform for viewport scissor checks.
 A touchpad nested in the stage distinguishes circular from rectangular hits.
+
+The UIUtils input probes compare integer classification with independent
+left, right, middle, Alt and Shift press/release traces. The JVM input proxy
+keeps raw key and mouse states separate. ZX tracks simultaneous mouse buttons
+in the game host and exposes them to the Scene2D input queries. Platform flags
+and the platform-specific Ctrl mapping remain outside these probes.

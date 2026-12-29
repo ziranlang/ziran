@@ -20,9 +20,12 @@ APPS = {'tests/compiler/app_sizes/counter.tsx': (11_500, False),
         'tests/compiler/app_sizes/callback.js': (1_000, False),
         # A value of unknown type can be a function, whose text needs them.
         'tests/compiler/app_sizes/function_text.js': (40_000, True),
-        # It asks JavaScript for nothing else.
-        'tests/compiler/app_sizes/json.ts': (108_000, True),
-        'examples/react/main.tsx': (165_000, False)}
+        # It asks JavaScript for nothing else. Decoding strings, numbers and object fields
+        # in one pass brought it to 111,144 bytes.
+        'tests/compiler/app_sizes/json.ts': (114_500, True),
+        # 167,688 bytes, with the style sheets and React features added since 23 December.
+        # Material's helpers use operators on values of unknown type, which need them.
+        'examples/react/main.tsx': (172_500, True)}
 OUTPUT = {'tests/compiler/app_sizes/fields.ts': '1 x\n2 5 true\n',
           'tests/compiler/app_sizes/lists.ts': '2,4\n',
           'tests/compiler/app_sizes/callback.js': '1 4\n',

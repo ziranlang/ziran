@@ -8,7 +8,7 @@ typedef struct {
   ZxRuntime *owner;
   ZxValue handle, url, name, source, clients, endpoints;
   ZxValue scope, ports;
-  int module, shared, started, entered, closed, terminated;
+  int module, shared, extended, credentials, started, entered, closed, terminated;
   double timer;
 } WorkerRealm;
 
@@ -217,7 +217,8 @@ static ZxValue connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
   ZxValue port = field(r, channel, "port1"), peer = field(r, channel, "port2");
   push(r, w->ports, peer);
   ZxValue captures[] = {zx_number(i), w->handle};
-  put(r, peer, "onmessage", zx_native_closure(r, relay_port, captures, 1));
+  ZxValue endpoint = peer.heap->items[0].heap->items[0];
+  endpoint.heap->items[PORT_RELAY] = zx_native_closure(r, relay_port, captures, 1);
   put(w->owner, local, "onmessage",
       zx_native_closure(w->owner, relay_port, captures, 2));
   if (w->shared) {
@@ -325,6 +326,19 @@ static ZxValue run_worker(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return zx_number(zx_async_delay_ms(r, html_dom_pump(r)));
 }
 
+static ZxValue worker_exception(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  (void)count;
+  WorkerRealm *w = r->host;
+  ZxValue event = new_event(r, "ErrorEvent", "error");
+  set_part(r, event, "cancelable", zx_boolean(1));
+  set_part(r, event, "filename", worker_copy(r, w->url));
+  set_part(r, event, "error", args[0]);
+  set_part(r, event, "message", zx_text(r, args[0]));
+  return zx_boolean(dispatch_event(r, w->scope, event));
+}
+
 static ZxValue worker_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)args;
@@ -342,15 +356,24 @@ static ZxValue worker_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxRuntime *child = &w->runtime;
   ZxValue turn = zx_native_closure(child, run_worker, NULL, 0), result;
   int ok = zx_protected_call(child, turn, NULL, 0, &result);
-  zx_raise_runtime(r);
+  int notify = !ok;
   if (!ok) {
-    w->closed = 1;
+    ZxValue uncanceled, handler = zx_native_closure(child, worker_exception, NULL, 0);
+    if (zx_protected_call(child, handler, &result, 1, &uncanceled)) {
+      notify = zx_truth(uncanceled);
+    }
+  }
+  zx_raise_runtime(r);
+  if (notify) {
     if (result.type == ZX_OBJECT) {
       result = field(child, result, "message");
     }
     report_worker_error(w, result.type == ZX_STRING ? worker_copy(r, result)
                                                     : zx_utf8(r, "worker exception"));
-  } else if (!w->closed && result.number >= 0) {
+  }
+  if (!ok && !w->closed) {
+    schedule_worker(w, 0);
+  } else if (ok && !w->closed && result.number >= 0) {
     schedule_worker(w, result.number);
   }
   return zx_void();
@@ -373,8 +396,12 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue options = count > 1 ? args[1] : zx_void();
   /* Convert the dictionary in Web IDL order. Local script URLs require no
    * credentials, but the request mode must still be read and validated. */
+  int credentials = 0;
   if (!shared || options.type != ZX_STRING) {
     ZxValue mode = init_field(r, options, "credentials", zx_utf8(r, "same-origin"));
+    credentials = zx_same_value(mode, zx_utf8(r, "omit"))      ? 1
+                  : zx_same_value(mode, zx_utf8(r, "include")) ? 2
+                                                               : 0;
     if (!zx_same_value(mode, zx_utf8(r, "omit")) &&
         !zx_same_value(mode, zx_utf8(r, "same-origin")) &&
         !zx_same_value(mode, zx_utf8(r, "include"))) {
@@ -390,10 +417,12 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!valid) {
     dom_exception(r, "TypeError", "invalid worker type");
   }
+  int extended = shared && options.type == ZX_OBJECT &&
+                 zx_truth(field(r, options, "extendedLifetime"));
   WorkerRealm *w = NULL;
   for (size_t i = 0; shared && i < registry.heap->length; i++) {
     WorkerRealm *item = zx_userdata_data(registry.heap->items[i], &worker_class);
-    if (!item->closed && item->module == module && zx_same_value(item->url, url) &&
+    if (!item->closed && zx_same_value(item->url, url) &&
         zx_same_value(item->name, name)) {
       w = item;
       break;
@@ -402,19 +431,26 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!w) {
     w = worker_realm(r, script_source(r, url, module), url, name, module, shared);
     if (shared) {
+      w->extended = extended;
+      w->credentials = credentials;
       push(r, registry, w->handle);
     }
   }
   ZxValue client = target_object(r, shared ? "SharedWorker" : "Worker");
-  push(r, w->clients, client);
   if (shared) {
     ZxValue channel = message_channel(r, zx_void(), NULL, 0);
     put(r, client, "port", field(r, channel, "port1"));
+    if (w->extended != extended || w->module != module ||
+        w->credentials != credentials) {
+      queue_event(r, client, new_event(r, "Event", "error"));
+      return client;
+    }
     push(r, w->endpoints, field(r, channel, "port2"));
   } else {
     put(r, client, "postMessage", zx_native_closure(r, worker_post, &w->handle, 1));
     put(r, client, "terminate", zx_native_closure(r, worker_terminate, &w->handle, 1));
   }
+  push(r, w->clients, client);
   schedule_worker(w, 0);
   return client;
 }

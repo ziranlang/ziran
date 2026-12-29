@@ -51,9 +51,12 @@ def build(directory, generate):
             raise ValueError('Empty, duplicate or unknown Android member')
     classes = directory / 'classes'
     javac = ['javac', '-J-XX:ActiveProcessorCount=1', '-J-Xmx192m', '-d', classes]
+    # Keep Android implementations out of the Java caller source path.
+    reference = directory / 'reference-sources'
+    reference.mkdir()
     for owner, source in sources.items():
-        (directory / (owner.rsplit('/', 1)[1] + '.java')).write_text(source)
-    subprocess.run([*javac, *sorted(directory.glob('*.java'))], check=True)
+        (reference / (owner.rsplit('/', 1)[1] + '.java')).write_text(source)
+    subprocess.run([*javac, *sorted(reference.glob('*.java'))], check=True)
     real = set().union(*(members((classes / (owner + '.class')).read_bytes(), owner) for owner in owners))
     if not set(ids) <= real:
         raise ValueError('Missing pinned Android implementation')

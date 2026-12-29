@@ -83,6 +83,8 @@ def storage(t):
         return '{' + FUNCTIONS[t] + '}|null'
     if t in ENUM_VALUES:
         return '{' + enum_marker(t) + '():void;name():string;ordinal():number;}|null'
+    if t in ('Landroid/graphics/Rect;', 'Landroid/graphics/Point;', 'Landroid/graphics/Insets;'):
+        return '$Graphics' + java_type(t) + '|null'
     if reference(t):
         return '{$' + reference_name(t).replace('.', '_') + ':never}|null'
     if t.startswith('['):

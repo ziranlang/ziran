@@ -12,7 +12,13 @@ const textCallers: Record<string, string> = {
   text_utils: "TextOperations",
   text_classification: "TextClassification"
 };
-const valueSuites = ["measure_units", "rs_vectors", "print_attributes", "health_units"];
+const valueSuites = [
+  "measure_units",
+  "rs_vectors",
+  "print_attributes",
+  "health_units",
+  "graphics_geometry"
+];
 const suites = [
   "framework",
   "camera",

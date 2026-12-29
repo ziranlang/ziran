@@ -15,6 +15,22 @@ import spreadsheet_model
 
 
 class FormatScope(unittest.TestCase):
+    def test_spreadsheet_mutations_target_the_named_fields(self):
+        from lxml import etree as ET
+        import spreadsheet_variants
+        for name in ('ods', 'xlsx'):
+            previous = None
+            for source, member, index, attr, field, _, keys in spreadsheet_model.cases(name):
+                strict = keys[0].startswith('ecma1.')
+                if (source, member, strict) != previous:
+                    parts = spreadsheet_variants.parts_for(source, strict)
+                    nodes = list(ET.fromstring(parts[member]).iter())
+                    previous = source, member, strict
+                node = nodes[index]
+                if attr:
+                    self.assertIn(attr, node.attrib, (source, member, index))
+                self.assertEqual(ET.QName(attr or node.tag).localname, field, (source, member, index))
+
     def test_group_boundary(self):
         groups = formats.site.GROUPS
         self.assertEqual(groups['formats'][1], ('json', 'xml', 'yaml', 'csv', 'tsv', 'struct', *office.SPREADSHEETS))

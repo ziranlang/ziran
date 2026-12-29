@@ -859,7 +859,7 @@ export const cases: Probe[] = [
   ),
   pointClick(
     "PieChart",
-    `series={[{id:"split",innerRadius:40,valueFormatter:(item,context)=>context.dataIndex+"/"+item.value,data:[{id:"a",value:5,color:"red"},{id:"b",value:5,color:"blue"}]}]}`,
+    `series={[{id:"split",innerRadius:40,arcLabel:"formattedValue",valueFormatter:(item,context)=>context.dataIndex+"/"+item.value,data:[{id:"a",value:5,color:"red"},{id:"b",value:5,color:"blue"}]}]}`,
     [
       [350, 150],
       [150, 150]
@@ -874,6 +874,29 @@ export const cases: Probe[] = [
       "pie:auto-generated-id-0:1:auto-generated-pie-id-auto-generated-id-0-1:1:1000:1,000:blue"
     ],
     "pie-ids"
+  ),
+  {
+    ...pointClick(
+      "PieChart",
+      `series={[{id:9,outerRadius:60,data:[{value:4,color:"red"},{value:4,color:"blue"}]},{id:"outer",innerRadius:80,outerRadius:135,data:[{value:4,color:"green"},{value:4,color:"pink"}]}]}`,
+      [
+        [320, 150],
+        [285, 150],
+        [355, 150]
+      ],
+      [
+        "ready",
+        "pie:9:0:auto-generated-pie-id-9-0:0:4:4:red",
+        "pie:outer:0:auto-generated-pie-id-outer-0:0:4:4:green"
+      ],
+      "pie-rings"
+    ),
+    feature: "PieSeries.id"
+  },
+  pies(
+    "PieSeries.valueFormatter",
+    "pie-formatter-context",
+    `series={[{id:"sale",data:[{value:4,label:"A"},{value:6,label:"B"}],arcLabel:"formattedValue",valueFormatter:(item,context)=>context.dataIndex+"-"+item.label+"-"+item.value}]}`
   ),
   {
     id: "x-charts-bar-click-rounded",

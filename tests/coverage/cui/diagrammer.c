@@ -148,12 +148,17 @@ static void editors(cui_ctx *ui) {
 
 static void board_motion(cui_ctx *ui);
 
+static void wiring(cui_ctx *ui);
+static void board_events(cui_ctx *ui);
+
 void diagrammer(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
   boards(engine.ui);
   editors(engine.ui);
   board_motion(engine.ui);
+  wiring(engine.ui);
+  board_events(engine.ui);
   zx_cui_engine_close(&engine);
 }
 
@@ -224,4 +229,178 @@ static void board_motion(cui_ctx *ui) {
        "cui_board_opts.drag_selects cui_board_opts.read_only "
        "cui_board_item_opts.locked cui_board_item_opts.fixed_size "
        "cui_board_item_opts.min_width cui_board_item_opts.min_height CUI_MOUSE_MIDDLE");
+}
+
+static void key(cui_ctx *ui, cui_key k) {
+  cui_input_key(ui, k, true, 0);
+  cui_input_key(ui, k, false, 0);
+}
+
+static void wiring(cui_ctx *ui) {
+  for (int compatible = 0; compatible <= 1; compatible++) {
+    cui_node_view v = {0};
+    float x = 48, y = 64, dx = 420, dy = 140;
+    bool connected = false;
+    for (int f = 0; f <= 9; f++) {
+      cui_input_mouse_move(ui,
+                           f < 3   ? 232
+                           : f < 6 ? 420
+                                   : 95,
+                           f < 3   ? 117
+                           : f < 6 ? 193
+                                   : 80);
+      if (f == 2 || f == 4 || f == 6 || f == 7) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 2 || f == 6);
+      }
+      if (f == 8) {
+        key(ui, CUI_KEY_DELETE);
+      }
+      begin(3400 + compatible);
+      assert(cui_node_editor_begin(ui, "graph", &v));
+      int from = -1, to = -1, link = -1, node = -1;
+      bool created = cui_node_link_created(ui, &from, &to);
+      assert(created == (compatible && f == 4));
+      if (created) {
+        assert(from == 11 && to == 22 && !cui_node_link_created(ui, NULL, NULL));
+        connected = true;
+      }
+      assert(cui_node_deleted(ui, &node) == (f == 8));
+      if (f == 8) {
+        assert(node == 1);
+      }
+      assert(cui_node_link_removed(ui, &link) == (f == 8 && compatible));
+      if (f == 8 && compatible) {
+        assert(link == 31);
+        connected = false;
+      }
+      if (f < 8) {
+        bool selected = cui_node_begin(ui, 1, &x, &y, "Input");
+        if (f == 7) {
+          assert(selected);
+        }
+        bool out = cui_node_output(ui, 11, "Value", .type = 1);
+        assert(out == (compatible && f >= 5));
+        cui_node_end(ui);
+      }
+      cui_node_begin(ui, 2, &dx, &dy, "Result");
+      bool in = cui_node_input(ui, 22, "Source", .type = compatible ? 1 : 2);
+      cui_node_end(ui);
+      if (f == 5 || f == 9) {
+        assert(in == (compatible && f == 5));
+      }
+      if (connected) {
+        assert(!cui_node_link(ui, 31, 11, 22));
+      }
+      cui_node_editor_end(ui);
+      finish();
+    }
+  }
+  puts("connected-pins cui_node_link_created cui_node_link cui_node_link_removed "
+       "cui_node_deleted");
+}
+
+static void board_events(cui_ctx *ui) {
+  enum { CREATE, DROP, DISABLED, DELETE_LINK, ACTIVATE, EDIT, MENU_CARD, MENU_LINE };
+
+  for (int mode = CREATE; mode <= MENU_LINE; mode++) {
+    // Separate independent gestures by more than the double-click interval.
+    for (int idle = 0; idle < 6; idle++) {
+      zx_cui_engine_begin(&engine, W, H, .1f, false);
+      zx_cui_engine_end(&engine);
+    }
+    cui_node_view v = {0};
+    cui_rect a = {60, 40, 160, 80}, b = {440, 40, 160, 80};
+    bool activated = false, menu = false, changed = false;
+    char label[16] = "Text";
+    for (int f = 0; f < 10; f++) {
+      int x = mode <= DISABLED                        ? (f < 2          ? 180
+                                                         : f < 4        ? 232
+                                                         : mode == DROP ? 350
+                                                                        : 480)
+              : mode == ACTIVATE || mode == MENU_CARD ? 110
+                                                      : 330;
+      cui_input_mouse_move(ui, x, 80);
+      if (f == 3 || f == 5 || (mode == ACTIVATE && (f == 6 || f == 7))) {
+        cui_input_mouse_button(ui, mode >= MENU_CARD ? CUI_MOUSE_RIGHT : CUI_MOUSE_LEFT,
+                               f == 3 || f == 6);
+      }
+      if (mode == DELETE_LINK && f == 6) {
+        key(ui, CUI_KEY_DELETE);
+      }
+      if (mode == EDIT && f == 6) {
+        cui_input_text(ui, "New label");
+      }
+      if (mode == EDIT && f == 7) {
+        key(ui, CUI_KEY_ENTER);
+      }
+      if (mode >= MENU_CARD && f == 8) {
+        key(ui, CUI_KEY_ESCAPE);
+      }
+      begin(3500 + mode);
+      assert(cui_board_begin(ui, "diagram", &v, .no_connect = mode == DISABLED));
+      int from = -1, to = -1, id = -1;
+      float px = -1, py = -1;
+      bool created = cui_board_link_created(ui, &from, &to);
+      assert(created == (mode == CREATE && f == 5));
+      if (created) {
+        assert(from == 1 && to == 2);
+      }
+      bool dropped = cui_board_link_dropped(ui, &from, &px, &py);
+      assert(dropped == (mode == DROP && f == 5));
+      if (dropped) {
+        assert(from == 1 && px == 350 && py == 80);
+      }
+      bool removed = cui_board_link_removed(ui, &id);
+      assert(removed == (mode == DELETE_LINK && f == 7));
+      if (removed) {
+        assert(id == 3);
+      }
+      if (cui_board_activated(ui, &id, &px, &py)) {
+        assert(id == 1 && px == 110 && py == 80 && !activated);
+        activated = true;
+      }
+      if (cui_board_label_changed(ui, &id)) {
+        assert(id == 3 && !changed);
+        changed = true;
+      }
+      cui_board_item(ui, 1, &a) {
+        cui_text(ui, "A");
+      }
+      cui_board_item(ui, 2, &b) {
+        cui_text(ui, "B");
+      }
+      if (mode == EDIT) {
+        cui_board_link(ui, 3, 1, 2, .label_edit = label, .label_cap = 6);
+      } else if (mode == MENU_LINE || (mode == DELETE_LINK && f < 7)) {
+        bool selected = cui_board_link(ui, 3, 1, 2);
+        if (mode == DELETE_LINK && f == 5) {
+          assert(selected);
+        }
+      }
+      cui_board_end(ui);
+      if (mode >= MENU_CARD) {
+        cui_board_target target;
+        cui_board_menu(ui, "diagram", &target) {
+          menu = true;
+          assert(target.item == (mode == MENU_CARD ? 1 : -1) &&
+                 target.link == (mode == MENU_CARD ? -1 : 3));
+          assert(target.x == x && target.y == 80);
+          cui_text(ui, "Inspect");
+        }
+      }
+      finish();
+    }
+    assert(activated == (mode == ACTIVATE));
+    assert(menu == (mode >= MENU_CARD));
+    assert(changed == (mode == EDIT));
+    if (changed) {
+      assert(!strcmp(label, "New l"));
+    }
+  }
+  puts("board-events cui_board_opts.no_connect cui_board_link cui_board_link_created "
+       "cui_board_link_dropped cui_board_link_removed cui_board_activated "
+       "cui_board_label_changed cui_board_link_opts.label_edit "
+       "cui_board_link_opts.label_cap cui_board_menu cui_board_menu_begin "
+       "cui_board_menu_end cui_board_target cui_board_target.item "
+       "cui_board_target.link cui_board_target.x cui_board_target.y");
 }

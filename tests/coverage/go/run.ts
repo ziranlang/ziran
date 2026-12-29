@@ -5,6 +5,15 @@ import { grammar } from "../grammar.ts";
 
 const cases = [
   {
+    id: "literals",
+    rules:
+      "unicode_digit binary_digit octal_digit hex_digit binary_lit octal_lit hex_lit binary_digits octal_digits hex_digits float_lit decimal_float_lit decimal_exponent hex_float_lit hex_mantissa hex_exponent rune_lit byte_value octal_byte_value hex_byte_value little_u_value big_u_value escaped_char raw_string_lit Conversion",
+    input: fs.readFileSync(
+      new URL("../../../src/compiler/frontends/go/tests/literals.go", import.meta.url),
+      "utf8"
+    )
+  },
+  {
     id: "sum",
     rules: `SourceFile PackageClause PackageName ImportDecl ImportSpec ImportPath TopLevelDecl Declaration ConstDecl ConstSpec IdentifierList ExpressionList FunctionDecl FunctionName Signature Parameters ParameterList ParameterDecl Type TypeName Result FunctionBody Block StatementList Statement VarDecl VarSpec ForStmt ForClause InitStmt PostStmt SimpleStmt ShortVarDecl IncDecStmt IfStmt ContinueStmt Assignment assign_op ReturnStmt ExpressionStmt Expression UnaryExpr unary_op binary_op rel_op mul_op add_op PrimaryExpr Operand OperandName Literal BasicLit QualifiedIdent Arguments identifier letter unicode_letter newline unicode_char decimal_digit decimal_digits int_lit decimal_lit string_lit interpreted_string_lit unicode_value`,
     input: `package main

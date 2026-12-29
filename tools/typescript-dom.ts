@@ -67,24 +67,15 @@ const lines = [
 // Resolve event types from the map, including inherited members and default
 // type parameters. Their Window constructors are registered by the host.
 const statements = program.getSourceFile(file)!.statements;
-const eventMap = statements.find(
-  (n): n is ts.InterfaceDeclaration =>
-    ts.isInterfaceDeclaration(n) && n.name.text === "GlobalEventHandlersEventMap"
-)!;
+const interfaces = new Map(
+  statements.filter(ts.isInterfaceDeclaration).map((n) => [n.name.text, n])
+);
 const events = new Map<string, ts.Type>();
-const entries = eventMap.members.map((member) => {
-  if (
-    !ts.isPropertySignature(member) ||
-    !ts.isStringLiteral(member.name) ||
-    !member.type
-  ) {
-    throw Error("Invalid DOM event map member");
-  }
-  const value = checker.getTypeFromTypeNode(member.type);
-  const name = value.getSymbol()!.getName();
-  events.set(name, value);
-  return `${JSON.stringify(member.name.text)}: ${name};`;
-});
+
+function declared(name: string) {
+  const node = interfaces.get(name)!;
+  return checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(node.name)!);
+}
 
 function record(name: string, fields: string[]) {
   lines.push(
@@ -94,14 +85,77 @@ function record(name: string, fields: string[]) {
   );
 }
 
-record(eventMap.name.text, entries);
+for (const map of [
+  "GlobalEventHandlersEventMap",
+  "ElementEventMap",
+  "HTMLElementEventMap",
+  "HTMLMediaElementEventMap",
+  "AudioScheduledSourceNodeEventMap",
+  "ScriptProcessorNodeEventMap",
+  "TextTrackCueEventMap",
+  "TextTrackEventMap",
+  "FileReaderEventMap",
+  "XMLHttpRequestEventTargetEventMap",
+  "XMLHttpRequestEventMap",
+  "AnimationEventMap",
+  "MediaQueryListEventMap",
+  "WebSocketEventMap",
+  "MessagePortEventMap",
+  "MessageEventTargetEventMap",
+  "BroadcastChannelEventMap",
+  "EventSourceEventMap",
+  "OffscreenCanvasEventMap",
+  "ScreenOrientationEventMap",
+  "VisualViewportEventMap"
+]) {
+  record(
+    map,
+    declared(map)
+      .getProperties()
+      .map((member) => {
+        const type = checker.getTypeOfSymbol(member);
+        const name = type.getSymbol()!.getName();
+        // Progress events narrow their target to the owning interface. Keep the
+        // instantiated declaration private, so each map retains its own target.
+        const key =
+          name === "ProgressEvent" &&
+          map !== "GlobalEventHandlersEventMap" &&
+          checker.typeToString(type) !== "ProgressEvent<EventTarget>"
+            ? `__lib.${map}ProgressEvent`
+            : name;
+        if (
+          !events.has(key) &&
+          !["MessageEvent", "CloseEvent", "MediaQueryListEvent"].includes(name)
+        ) {
+          events.set(key, type);
+        }
+        return `${JSON.stringify(member.name)}: ${key};`;
+      })
+  );
+}
+for (const name of [
+  "Touch",
+  "BlobEvent",
+  "StorageEvent",
+  "PopStateEvent",
+  "CommandEvent",
+  "TrackEvent",
+  "PageSwapEvent",
+  "PageRevealEvent",
+  "PromiseRejectionEvent"
+]) {
+  events.set(name, declared(name));
+}
 const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
-initializers.add("EventModifierInit");
-const touch = statements.find(
-  (n): n is ts.InterfaceDeclaration =>
-    ts.isInterfaceDeclaration(n) && n.name.text === "Touch"
-)!;
-events.set("Touch", checker.getTypeAtLocation(touch));
+for (const name of [
+  "EventModifierInit",
+  "AudioBufferSourceOptions",
+  "OscillatorOptions",
+  "WaveShaperOptions",
+  "EffectTiming"
+]) {
+  initializers.add(name);
+}
 for (const [name, event] of events) {
   record(
     name,
@@ -117,6 +171,14 @@ for (const [name, event] of events) {
   );
 }
 for (const node of statements) {
+  if (ts.isTypeAliasDeclaration(node) && !node.typeParameters) {
+    const type = checker.getTypeFromTypeNode(node.type);
+    if (type.isUnion() && type.types.every((part) => part.isStringLiteral())) {
+      lines.push(`{"${node.name.text}", 0, ${JSON.stringify(render(type))}},`);
+    } else if (node.name.text === "CSSNumberish") {
+      lines.push(`{"CSSNumberish", 0, ${JSON.stringify(node.type.getText())}},`);
+    }
+  }
   if (!ts.isInterfaceDeclaration(node) || node.typeParameters) {
     continue;
   }

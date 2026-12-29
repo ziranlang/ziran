@@ -1,3 +1,4 @@
+import { options } from "./options.ts";
 import { hooks } from "./hooks.ts";
 import { colors } from "./colors.ts";
 import { props } from "./props.ts";
@@ -19,6 +20,7 @@ export const cases: Probe[] = [
   ...classes,
   ...helpers,
   ...slots,
+  ...options,
   ...hooks,
   ...colors,
   ...props,

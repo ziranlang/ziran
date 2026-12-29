@@ -22,6 +22,15 @@ def lzw_codes(codes, early=1):
     return int(digits, 2).to_bytes(len(digits)//8, 'big')
 
 
+def stitching(functions, bounds, encode, domain='0 1', limits='', kind=3):
+    return (f'<< /FunctionType {kind} /Domain [{domain}] /Functions [{functions}] '
+            f'/Bounds [{bounds}] /Encode [{encode}] {limits} >>')
+
+
+def solid(rgb):
+    return f'<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [{rgb}] /C1 [{rgb}] >>'
+
+
 def compare(document, read, check):
     black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'
 
@@ -433,6 +442,47 @@ def compare(document, read, check):
 
     def spot(fn=ramp(), name='/Rose', base='/DeviceRGB'):
         return f'[/Separation {name} {base} {fn}]'
+
+    # A boundary belongs to the interval on its right. The final interval
+    # also owns the upper domain endpoint. Check both sides with exact tints.
+    primaries = ' '.join(map(solid, ['1 0 0', '0 1 0', '0 0 1']))
+    inputs = '0 .249 .25 .251 .749 .75 .751 1'.split()
+    bands = [red]*2 + ['00ff00']*3 + [blue]*3
+    clear = [white]*8
+
+    def tint_marks(function, extra=()):
+        content = '/S cs ' + ' '.join(f'{x} scn {i*10} 0 10 20 re f' for i, x in enumerate(inputs))
+        return sample(content, [(5+10*i, 10) for i in range(8)], extra=extra,
+                      resources=f'/ColorSpace << /S {spot(function)} >>')
+
+    def band_fn(bounds='.25 .75', **kw):
+        return stitching(primaries, bounds, '0 1 0 1 0 1', **kw)
+
+    variants('FunctionType3/FunctionType', [3, 6], lambda k: tint_marks(band_fn(kind=k)), [bands, clear])
+    variants('FunctionType3/Bounds', ['.25 .75', '.25 .5', '.75 .25', '.25 .25', '0 .75',
+                                     '.25 1', '.25', '.25 .75 .8', '/Bad .75'],
+             lambda b: tint_marks(band_fn(b)), [bands, [red]*2 + ['00ff00']*2 + [blue]*4] + [clear]*7)
+    variants('FunctionType3/Range', ['', '/Range [0 .4 0 .8 0 .2]', '/Range [0 1]',
+                                     '/Range [1 0 0 1 0 1]'],
+             lambda r: tint_marks(band_fn(limits=r)),
+             [bands, ['660000']*2 + ['00cc00']*3 + ['000033']*3, clear, clear])
+    cycle = stitching('8 0 R', '', '0 1').encode()
+    check('FunctionType3/Functions',
+          [tint_marks(stitching('8 0 R 9 0 R 8 0 R', '.25 .75', '0 1 0 1 0 1'),
+                    [solid('0 0 1').encode(), solid('1 0 0').encode()]),
+           tint_marks('8 0 R', [cycle]), tint_marks(stitching('', '', '')),
+           tint_marks(stitching('<< /FunctionType 2 /Domain [0 1] /N 1 >>', '', '0 1'))],
+          [[blue]*2 + [red]*3 + [blue]*3, clear, clear, clear])
+    # The four packed values address 0, 1/3, 2/3 and 1. The two equal
+    # intervals each have their own mapping into the same child ramp.
+    pair_fn = f'{ramp()} {ramp()}'
+    variants('FunctionType3/Encode', ['0 1 1 0', '1 0 0 1', '.2 .2 .8 .8', '0 1', '0 1 0 /Bad'],
+             lambda e: strip(spot(stitching(pair_fn, '.5', e))),
+             [[white, 'ff5555', 'ff5555', white], [red, 'ffaaaa', 'ffaaaa', red],
+              ['ffcccc']*2 + ['ff3333']*2, blank, blank])
+    variants('FunctionType3/Domain', ['0 1', '.2 .8', '1 0', '.5 .5', '0 1 2 3'],
+             lambda d: strip(spot(stitching(ramp(), '', '0 1', domain=d))),
+             [pink, [white, 'ffc6c6', 'ff3939', red], blank, blank, blank])
 
     variants('SeparationColorSpace/0', ['Separation', 'Unknown'],
              lambda family: strip(spot().replace('Separation', family)), [pink, blank])

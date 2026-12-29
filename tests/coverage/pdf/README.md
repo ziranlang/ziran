@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 557 page checks overlap 475 of the 3,964
-structural checks. The other 3,489 entries have evidence for typed object
+checks 4,046 distinct entries. The 563 page checks overlap 481 of the 3,964
+structural checks. The other 3,483 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -315,3 +315,17 @@ Flate stream. Poppler at 72 dpi matched all 9,600 reference pixels. The
 checks alter one dictionary field at a time and rebuild byte offsets so
 unrelated object positions remain correct. Controls distinguish an empty
 page from a broken reference and test individual form and image lengths.
+
+### Type 3 stitching
+
+All six FunctionType3 fields have pixel checks. Vector marks test the lower
+and upper endpoints and both sides of internal bounds. Packed image tints
+test per-interval encoding, reversal, constant mappings and domain clipping.
+Malformed counts, non-increasing bounds, incompatible children and a cycle
+must leave the background untouched.
+
+`python3 tests/coverage/pdf/test_stitching.py` compares native-resolution
+pages with Poppler at 72 dpi. The third color starts at the second bound,
+including the bound itself. At exactly 0.75 the local `pdftoppm` kept the
+second color in one 16 × 24 swatch. The test reports those pixels separately
+and requires the reader to select blue. At 0.749 and 0.751 both readers agree.

@@ -380,6 +380,7 @@ export function freeze(
   suite:
     | "c"
     | "java"
+    | "go"
     | "kotlin"
     | "python"
     | "raylib"

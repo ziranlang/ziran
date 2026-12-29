@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Compile single-file Go main programs and compare their output with Go 1.27.4 in the language coverage suite.
 - Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
 - Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.

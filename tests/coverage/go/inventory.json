@@ -1,0 +1,1011 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "go",
+  "sources": [
+    {
+      "name": "The Go Programming Language Specification",
+      "version": "go1.27.4",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html",
+      "sha256": "a249c493e0ad58ccfeac8081426d5b0e77f92b9761b95548f85c9e4d23d0a753",
+      "license": "BSD-3-Clause, grammar rule identifiers"
+    }
+  ],
+  "features": [
+    {
+      "id": "grammar/newline",
+      "name": "newline",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L111"
+    },
+    {
+      "id": "grammar/unicode_char",
+      "name": "unicode_char",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L112"
+    },
+    {
+      "id": "grammar/unicode_letter",
+      "name": "unicode_letter",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L113"
+    },
+    {
+      "id": "grammar/unicode_digit",
+      "name": "unicode_digit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L114"
+    },
+    {
+      "id": "grammar/letter",
+      "name": "letter",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L130"
+    },
+    {
+      "id": "grammar/decimal_digit",
+      "name": "decimal_digit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L131"
+    },
+    {
+      "id": "grammar/binary_digit",
+      "name": "binary_digit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L132"
+    },
+    {
+      "id": "grammar/octal_digit",
+      "name": "octal_digit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L133"
+    },
+    {
+      "id": "grammar/hex_digit",
+      "name": "hex_digit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L134"
+    },
+    {
+      "id": "grammar/identifier",
+      "name": "identifier",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L241"
+    },
+    {
+      "id": "grammar/int_lit",
+      "name": "int_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L304"
+    },
+    {
+      "id": "grammar/decimal_lit",
+      "name": "decimal_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L305"
+    },
+    {
+      "id": "grammar/binary_lit",
+      "name": "binary_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L306"
+    },
+    {
+      "id": "grammar/octal_lit",
+      "name": "octal_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L307"
+    },
+    {
+      "id": "grammar/hex_lit",
+      "name": "hex_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L308"
+    },
+    {
+      "id": "grammar/decimal_digits",
+      "name": "decimal_digits",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L310"
+    },
+    {
+      "id": "grammar/binary_digits",
+      "name": "binary_digits",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L311"
+    },
+    {
+      "id": "grammar/octal_digits",
+      "name": "octal_digits",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L312"
+    },
+    {
+      "id": "grammar/hex_digits",
+      "name": "hex_digits",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L313"
+    },
+    {
+      "id": "grammar/float_lit",
+      "name": "float_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L369"
+    },
+    {
+      "id": "grammar/decimal_float_lit",
+      "name": "decimal_float_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L371"
+    },
+    {
+      "id": "grammar/decimal_exponent",
+      "name": "decimal_exponent",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L374"
+    },
+    {
+      "id": "grammar/hex_float_lit",
+      "name": "hex_float_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L376"
+    },
+    {
+      "id": "grammar/hex_mantissa",
+      "name": "hex_mantissa",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L377"
+    },
+    {
+      "id": "grammar/hex_exponent",
+      "name": "hex_exponent",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L380"
+    },
+    {
+      "id": "grammar/imaginary_lit",
+      "name": "imaginary_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L428"
+    },
+    {
+      "id": "grammar/rune_lit",
+      "name": "rune_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L519"
+    },
+    {
+      "id": "grammar/unicode_value",
+      "name": "unicode_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L520"
+    },
+    {
+      "id": "grammar/byte_value",
+      "name": "byte_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L521"
+    },
+    {
+      "id": "grammar/octal_byte_value",
+      "name": "octal_byte_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L522"
+    },
+    {
+      "id": "grammar/hex_byte_value",
+      "name": "hex_byte_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L523"
+    },
+    {
+      "id": "grammar/little_u_value",
+      "name": "little_u_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L524"
+    },
+    {
+      "id": "grammar/big_u_value",
+      "name": "big_u_value",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L525"
+    },
+    {
+      "id": "grammar/escaped_char",
+      "name": "escaped_char",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L527"
+    },
+    {
+      "id": "grammar/string_lit",
+      "name": "string_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L593"
+    },
+    {
+      "id": "grammar/raw_string_lit",
+      "name": "raw_string_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L594"
+    },
+    {
+      "id": "grammar/interpreted_string_lit",
+      "name": "interpreted_string_lit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L595"
+    },
+    {
+      "id": "grammar/Type",
+      "name": "Type",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L810"
+    },
+    {
+      "id": "grammar/TypeName",
+      "name": "TypeName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L811"
+    },
+    {
+      "id": "grammar/TypeArgs",
+      "name": "TypeArgs",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L812"
+    },
+    {
+      "id": "grammar/TypeList",
+      "name": "TypeList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L813"
+    },
+    {
+      "id": "grammar/TypeLit",
+      "name": "TypeLit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L814"
+    },
+    {
+      "id": "grammar/ArrayType",
+      "name": "ArrayType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L933"
+    },
+    {
+      "id": "grammar/ArrayLength",
+      "name": "ArrayLength",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L934"
+    },
+    {
+      "id": "grammar/ElementType",
+      "name": "ElementType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L935"
+    },
+    {
+      "id": "grammar/SliceType",
+      "name": "SliceType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L993"
+    },
+    {
+      "id": "grammar/StructType",
+      "name": "StructType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1063"
+    },
+    {
+      "id": "grammar/FieldDecl",
+      "name": "FieldDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1064"
+    },
+    {
+      "id": "grammar/EmbeddedField",
+      "name": "EmbeddedField",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1065"
+    },
+    {
+      "id": "grammar/Tag",
+      "name": "Tag",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1066"
+    },
+    {
+      "id": "grammar/PointerType",
+      "name": "PointerType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1204"
+    },
+    {
+      "id": "grammar/BaseType",
+      "name": "BaseType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1205"
+    },
+    {
+      "id": "grammar/FunctionType",
+      "name": "FunctionType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1222"
+    },
+    {
+      "id": "grammar/Signature",
+      "name": "Signature",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1223"
+    },
+    {
+      "id": "grammar/Result",
+      "name": "Result",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1224"
+    },
+    {
+      "id": "grammar/Parameters",
+      "name": "Parameters",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1225"
+    },
+    {
+      "id": "grammar/ParameterList",
+      "name": "ParameterList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1226"
+    },
+    {
+      "id": "grammar/ParameterDecl",
+      "name": "ParameterDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1227"
+    },
+    {
+      "id": "grammar/InterfaceType",
+      "name": "InterfaceType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1272"
+    },
+    {
+      "id": "grammar/InterfaceElem",
+      "name": "InterfaceElem",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1273"
+    },
+    {
+      "id": "grammar/MethodElem",
+      "name": "MethodElem",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1274"
+    },
+    {
+      "id": "grammar/MethodName",
+      "name": "MethodName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1275"
+    },
+    {
+      "id": "grammar/TypeElem",
+      "name": "TypeElem",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1276"
+    },
+    {
+      "id": "grammar/TypeTerm",
+      "name": "TypeTerm",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1277"
+    },
+    {
+      "id": "grammar/UnderlyingType",
+      "name": "UnderlyingType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1278"
+    },
+    {
+      "id": "grammar/MapType",
+      "name": "MapType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1638"
+    },
+    {
+      "id": "grammar/KeyType",
+      "name": "KeyType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1639"
+    },
+    {
+      "id": "grammar/ChannelType",
+      "name": "ChannelType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L1701"
+    },
+    {
+      "id": "grammar/Block",
+      "name": "Block",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2138"
+    },
+    {
+      "id": "grammar/StatementList",
+      "name": "StatementList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2139"
+    },
+    {
+      "id": "grammar/Declaration",
+      "name": "Declaration",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2195"
+    },
+    {
+      "id": "grammar/TopLevelDecl",
+      "name": "TopLevelDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2196"
+    },
+    {
+      "id": "grammar/ConstDecl",
+      "name": "ConstDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2343"
+    },
+    {
+      "id": "grammar/ConstSpec",
+      "name": "ConstSpec",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2344"
+    },
+    {
+      "id": "grammar/IdentifierList",
+      "name": "IdentifierList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2346"
+    },
+    {
+      "id": "grammar/ExpressionList",
+      "name": "ExpressionList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2347"
+    },
+    {
+      "id": "grammar/TypeDecl",
+      "name": "TypeDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2461"
+    },
+    {
+      "id": "grammar/TypeSpec",
+      "name": "TypeSpec",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2462"
+    },
+    {
+      "id": "grammar/AliasDecl",
+      "name": "AliasDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2473"
+    },
+    {
+      "id": "grammar/TypeDef",
+      "name": "TypeDef",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2520"
+    },
+    {
+      "id": "grammar/TypeParameters",
+      "name": "TypeParameters",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2645"
+    },
+    {
+      "id": "grammar/TypeParamList",
+      "name": "TypeParamList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2646"
+    },
+    {
+      "id": "grammar/TypeParamDecl",
+      "name": "TypeParamDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2647"
+    },
+    {
+      "id": "grammar/TypeConstraint",
+      "name": "TypeConstraint",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2713"
+    },
+    {
+      "id": "grammar/VarDecl",
+      "name": "VarDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2819"
+    },
+    {
+      "id": "grammar/VarSpec",
+      "name": "VarSpec",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2820"
+    },
+    {
+      "id": "grammar/ShortVarDecl",
+      "name": "ShortVarDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2873"
+    },
+    {
+      "id": "grammar/FunctionDecl",
+      "name": "FunctionDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2933"
+    },
+    {
+      "id": "grammar/FunctionName",
+      "name": "FunctionName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2934"
+    },
+    {
+      "id": "grammar/FunctionBody",
+      "name": "FunctionBody",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2935"
+    },
+    {
+      "id": "grammar/MethodDecl",
+      "name": "MethodDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2990"
+    },
+    {
+      "id": "grammar/Receiver",
+      "name": "Receiver",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L2991"
+    },
+    {
+      "id": "grammar/Operand",
+      "name": "Operand",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3124"
+    },
+    {
+      "id": "grammar/Literal",
+      "name": "Literal",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3125"
+    },
+    {
+      "id": "grammar/BasicLit",
+      "name": "BasicLit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3126"
+    },
+    {
+      "id": "grammar/OperandName",
+      "name": "OperandName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3127"
+    },
+    {
+      "id": "grammar/QualifiedIdent",
+      "name": "QualifiedIdent",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3158"
+    },
+    {
+      "id": "grammar/CompositeLit",
+      "name": "CompositeLit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3183"
+    },
+    {
+      "id": "grammar/LiteralType",
+      "name": "LiteralType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3184"
+    },
+    {
+      "id": "grammar/LiteralValue",
+      "name": "LiteralValue",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3186"
+    },
+    {
+      "id": "grammar/ElementList",
+      "name": "ElementList",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3187"
+    },
+    {
+      "id": "grammar/KeyedElement",
+      "name": "KeyedElement",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3188"
+    },
+    {
+      "id": "grammar/Key",
+      "name": "Key",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3189"
+    },
+    {
+      "id": "grammar/FieldName",
+      "name": "FieldName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3190"
+    },
+    {
+      "id": "grammar/Element",
+      "name": "Element",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3191"
+    },
+    {
+      "id": "grammar/FunctionLit",
+      "name": "FunctionLit",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3425"
+    },
+    {
+      "id": "grammar/PrimaryExpr",
+      "name": "PrimaryExpr",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3456"
+    },
+    {
+      "id": "grammar/Selector",
+      "name": "Selector",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3465"
+    },
+    {
+      "id": "grammar/Index",
+      "name": "Index",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3466"
+    },
+    {
+      "id": "grammar/Slice",
+      "name": "Slice",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3467"
+    },
+    {
+      "id": "grammar/TypeAssertion",
+      "name": "TypeAssertion",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3469"
+    },
+    {
+      "id": "grammar/Arguments",
+      "name": "Arguments",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3470"
+    },
+    {
+      "id": "grammar/MethodExpr",
+      "name": "MethodExpr",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3643"
+    },
+    {
+      "id": "grammar/ReceiverType",
+      "name": "ReceiverType",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L3644"
+    },
+    {
+      "id": "grammar/Expression",
+      "name": "Expression",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4821"
+    },
+    {
+      "id": "grammar/UnaryExpr",
+      "name": "UnaryExpr",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4822"
+    },
+    {
+      "id": "grammar/binary_op",
+      "name": "binary_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4824"
+    },
+    {
+      "id": "grammar/rel_op",
+      "name": "rel_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4825"
+    },
+    {
+      "id": "grammar/add_op",
+      "name": "add_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4826"
+    },
+    {
+      "id": "grammar/mul_op",
+      "name": "mul_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4827"
+    },
+    {
+      "id": "grammar/unary_op",
+      "name": "unary_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L4829"
+    },
+    {
+      "id": "grammar/Conversion",
+      "name": "Conversion",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L5410"
+    },
+    {
+      "id": "grammar/Statement",
+      "name": "Statement",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L5957"
+    },
+    {
+      "id": "grammar/SimpleStmt",
+      "name": "SimpleStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L5962"
+    },
+    {
+      "id": "grammar/EmptyStmt",
+      "name": "EmptyStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6053"
+    },
+    {
+      "id": "grammar/LabeledStmt",
+      "name": "LabeledStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6065"
+    },
+    {
+      "id": "grammar/Label",
+      "name": "Label",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6066"
+    },
+    {
+      "id": "grammar/ExpressionStmt",
+      "name": "ExpressionStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6084"
+    },
+    {
+      "id": "grammar/SendStmt",
+      "name": "SendStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6116"
+    },
+    {
+      "id": "grammar/Channel",
+      "name": "Channel",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6117"
+    },
+    {
+      "id": "grammar/IncDecStmt",
+      "name": "IncDecStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6151"
+    },
+    {
+      "id": "grammar/Assignment",
+      "name": "Assignment",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6176"
+    },
+    {
+      "id": "grammar/assign_op",
+      "name": "assign_op",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6178"
+    },
+    {
+      "id": "grammar/IfStmt",
+      "name": "IfStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6337"
+    },
+    {
+      "id": "grammar/SwitchStmt",
+      "name": "SwitchStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6372"
+    },
+    {
+      "id": "grammar/ExprSwitchStmt",
+      "name": "ExprSwitchStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6403"
+    },
+    {
+      "id": "grammar/ExprCaseClause",
+      "name": "ExprCaseClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6404"
+    },
+    {
+      "id": "grammar/ExprSwitchCase",
+      "name": "ExprSwitchCase",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6405"
+    },
+    {
+      "id": "grammar/TypeSwitchStmt",
+      "name": "TypeSwitchStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6497"
+    },
+    {
+      "id": "grammar/TypeSwitchGuard",
+      "name": "TypeSwitchGuard",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6498"
+    },
+    {
+      "id": "grammar/TypeCaseClause",
+      "name": "TypeCaseClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6499"
+    },
+    {
+      "id": "grammar/TypeSwitchCase",
+      "name": "TypeSwitchCase",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6500"
+    },
+    {
+      "id": "grammar/ForStmt",
+      "name": "ForStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6614"
+    },
+    {
+      "id": "grammar/Condition",
+      "name": "Condition",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6615"
+    },
+    {
+      "id": "grammar/ForClause",
+      "name": "ForClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6645"
+    },
+    {
+      "id": "grammar/InitStmt",
+      "name": "InitStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6646"
+    },
+    {
+      "id": "grammar/PostStmt",
+      "name": "PostStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6647"
+    },
+    {
+      "id": "grammar/RangeClause",
+      "name": "RangeClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6727"
+    },
+    {
+      "id": "grammar/GoStmt",
+      "name": "GoStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L6971"
+    },
+    {
+      "id": "grammar/SelectStmt",
+      "name": "SelectStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7012"
+    },
+    {
+      "id": "grammar/CommClause",
+      "name": "CommClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7013"
+    },
+    {
+      "id": "grammar/CommCase",
+      "name": "CommCase",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7014"
+    },
+    {
+      "id": "grammar/RecvStmt",
+      "name": "RecvStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7015"
+    },
+    {
+      "id": "grammar/RecvExpr",
+      "name": "RecvExpr",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7016"
+    },
+    {
+      "id": "grammar/ReturnStmt",
+      "name": "ReturnStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7118"
+    },
+    {
+      "id": "grammar/BreakStmt",
+      "name": "BreakStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7217"
+    },
+    {
+      "id": "grammar/ContinueStmt",
+      "name": "ContinueStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7252"
+    },
+    {
+      "id": "grammar/GotoStmt",
+      "name": "GotoStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7281"
+    },
+    {
+      "id": "grammar/FallthroughStmt",
+      "name": "FallthroughStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7337"
+    },
+    {
+      "id": "grammar/DeferStmt",
+      "name": "DeferStmt",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L7352"
+    },
+    {
+      "id": "grammar/SourceFile",
+      "name": "SourceFile",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8024"
+    },
+    {
+      "id": "grammar/PackageClause",
+      "name": "PackageClause",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8035"
+    },
+    {
+      "id": "grammar/PackageName",
+      "name": "PackageName",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8036"
+    },
+    {
+      "id": "grammar/ImportDecl",
+      "name": "ImportDecl",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8065"
+    },
+    {
+      "id": "grammar/ImportSpec",
+      "name": "ImportSpec",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8066"
+    },
+    {
+      "id": "grammar/ImportPath",
+      "name": "ImportPath",
+      "category": "grammar",
+      "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8067"
+    }
+  ]
+}

@@ -45,3 +45,11 @@ classes.push(
     `JSON.stringify(generateUtilityClasses("Card",["header","focused","footer","header"],"App"))`
   )
 );
+classes.push(
+  expression(
+    "unstable_ClassNameGenerator",
+    `(() => {unstable_ClassNameGenerator.configure((name:string)=>"demo-"+name);const values=[getButtonUtilityClass("root"),getButtonUtilityClass("disabled"),generateUtilityClass("Card","body"),buttonClasses.root];unstable_ClassNameGenerator.configure((name:string)=>name);return [...values,getButtonUtilityClass("root")].join("/");})()`,
+    "",
+    ["getButtonUtilityClass", "generateUtilityClass", "buttonClasses"]
+  )
+);

@@ -12,6 +12,9 @@ static void paths_check(HRESULT hr) {
 #undef ID2D1Geometry_Simplify
 #define ID2D1Geometry_Simplify(g, o, m, t, s) (g)->lpVtbl->Simplify(g, o, m, t, s)
 #endif
+#if !defined(_WIN32) || defined(REGION_RECORD)
+#include "regions.h"
+#endif
 /* Wine lacks these methods. Verify their results locally without emitting
  * reference observations or adding them to the coverage score. */
 #ifndef _WIN32
@@ -270,6 +273,11 @@ static void paths_cases(void) {
     printf("ID2D1RenderTarget_CreateMesh %d %d\n", (int)hr, mesh != NULL);
 #ifndef _WIN32
     paths_portable(f, p, t, bitmap, mesh);
+    ID2D1Mesh_Release(mesh);
+    paths_check(ID2D1RenderTarget_CreateMesh(t, &mesh));
+#endif
+#if !defined(_WIN32) || defined(REGION_RECORD)
+    region_cases(f, t, bitmap, mesh);
 #endif
     ID2D1Mesh_Release(mesh);
   }

@@ -163,6 +163,8 @@ static void indicators(cui_ctx *ui) {
 static void history(cui_ctx *ui);
 static void bars(cui_ctx *ui);
 
+static void action_flags(cui_ctx *ui);
+
 void monitoring(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
@@ -170,6 +172,7 @@ void monitoring(void) {
   indicators(engine.ui);
   history(engine.ui);
   bars(engine.ui);
+  action_flags(engine.ui);
   zx_cui_engine_close(&engine);
 }
 
@@ -318,4 +321,96 @@ static void bars(cui_ctx *ui) {
   REASON(thinking, true);
   puts("reasoning-panel cui_reasoning cui_reasoning_begin cui_reasoning_end "
        "cui_reasoning_opts");
+}
+
+static void tap_key(cui_ctx *ui, cui_key key) {
+  cui_input_key(ui, key, true, 0);
+  cui_input_key(ui, key, false, 0);
+}
+
+static void action_flags(cui_ctx *ui) {
+  const int response[] = {CUI_RESPONSE_COPY, CUI_RESPONSE_REGENERATE, CUI_RESPONSE_UP,
+                          CUI_RESPONSE_DOWN, CUI_RESPONSE_SHARE};
+  const int comment[] = {CUI_COMMENT_LIKE, CUI_COMMENT_REPLY};
+  const int player[] = {CUI_PLAYER_PREV, CUI_PLAYER_TOGGLE, CUI_PLAYER_NEXT};
+  cui_input_mouse_move(ui, -1, -1);
+  for (int group = 0; group < 3; group++) {
+    int count = group == 0 ? 5 : group == 1 ? 2 : 3;
+    int vote = 0, likes = 4;
+    bool liked = false;
+    cui_now_playing song = {.title = "Song", .artist = "Artist", .duration = 100};
+    cui_focus_id(ui, 0);
+    for (int f = 0; f <= 2 * count; f++) {
+      if (f) {
+        tap_key(ui, f % 2 ? CUI_KEY_TAB : CUI_KEY_ENTER);
+      }
+      begin(2300 + group);
+      int action =
+          group == 0   ? cui_response_actions(ui, "response", .copy_text = "Answer",
+                                              .vote = &vote)
+          : group == 1 ? cui_comment(ui, "comment", "Ada", "Text", .likes = &likes,
+                                     .liked = &liked)
+                       : cui_now_playing(ui, "player", &song, .width = CUI_PX(510));
+      finish();
+      int expected = f && f % 2 == 0 ? (group == 0   ? response
+                                        : group == 1 ? comment
+                                                     : player)[f / 2 - 1]
+                                     : 0;
+      if (action != expected) {
+        fprintf(stderr, "group %d frame %d got %d expected %d\n", group, f, action,
+                expected);
+      }
+      assert(action == expected);
+      if (group == 0) {
+        assert(vote == (f >= 8 ? -1 : f >= 6 ? 1 : 0));
+      }
+      if (group == 1) {
+        assert(liked == (f >= 2) && likes == (f >= 2 ? 5 : 4));
+      }
+    }
+  }
+  puts("keyboard-actions CUI_RESPONSE_COPY CUI_RESPONSE_REGENERATE CUI_RESPONSE_UP "
+       "CUI_RESPONSE_DOWN CUI_RESPONSE_SHARE CUI_COMMENT_LIKE CUI_COMMENT_REPLY "
+       "CUI_PLAYER_PREV CUI_PLAYER_NEXT");
+  const char *files[] = {"A", "B"};
+  const cui_model choices[] = {{.name = "Quick"}, {.name = "Deep"}};
+
+  struct {
+    int x, y, flag;
+  } clicks[] = {{24, 62, CUI_COMPOSER_ATTACH},  {794, 62, CUI_COMPOSER_SEND},
+                {794, 62, CUI_COMPOSER_STOP},   {756, 62, CUI_COMPOSER_RECORD},
+                {24, 44, CUI_COMPOSER_CANCEL},  {794, 44, CUI_COMPOSER_VOICE},
+                {151, 25, CUI_COMPOSER_REMOVE}, {65, 62, CUI_COMPOSER_MODEL}};
+
+  for (int i = 0; i < 8; i++) {
+    int flag = clicks[i].flag, removed = -1, model = 0;
+    char draft[64] = "Question";
+    bool picker = flag == CUI_COMPOSER_MODEL;
+    int last = picker ? 6 : 3;
+    for (int f = 0; f <= last; f++) {
+      cui_input_mouse_move(ui, clicks[i].x, f > 3 ? 132 : clicks[i].y);
+      if (f == 2 || f == 3 || f >= 5) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 2 || f == 5);
+      }
+      begin(2400 + i);
+      int action = cui_chat_composer(
+          ui, "ask", draft, sizeof draft, .mic = true,
+          .busy = flag == CUI_COMPOSER_STOP,
+          .recording = flag == CUI_COMPOSER_CANCEL || flag == CUI_COMPOSER_VOICE,
+          .attachments = files, .attachment_count = flag == CUI_COMPOSER_REMOVE ? 2 : 0,
+          .removed = &removed, .models = choices, .model_count = picker ? 2 : 0,
+          .model = &model);
+      finish();
+      if (action != (f == last ? flag : 0)) {
+        fprintf(stderr, "composer %d frame %d got %d expected %d\n", i, f, action,
+                flag);
+      }
+      assert(action == (f == last ? flag : 0));
+    }
+    assert(removed == (flag == CUI_COMPOSER_REMOVE ? 1 : -1) && model == (int)picker);
+    assert(!strcmp(draft, "Question"));
+  }
+  puts("composer-actions CUI_COMPOSER_ATTACH CUI_COMPOSER_SEND CUI_COMPOSER_STOP "
+       "CUI_COMPOSER_RECORD CUI_COMPOSER_CANCEL CUI_COMPOSER_VOICE CUI_COMPOSER_REMOVE "
+       "CUI_COMPOSER_MODEL cui_composer_opts.removed");
 }

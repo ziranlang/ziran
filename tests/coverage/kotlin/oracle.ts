@@ -20,7 +20,7 @@ function jar(group: string, name: string, version: string) {
   return path.join(base, files[0]);
 }
 
-export function reference(dir: string) {
+export function reference(dir: string, programs = [...cases, ...remaining]) {
   const stdlib = jar("org.jetbrains.kotlin", "kotlin-stdlib", "2.2.0");
   const compiler = [
     stdlib,
@@ -32,7 +32,7 @@ export function reference(dir: string) {
   ].join(path.delimiter);
   const classes = path.join(dir, "classes");
   const common = path.join(dir, "Common.kt");
-  const sources = [...cases, ...remaining].map(([id, rules, body, decl = ""], i) => {
+  const sources = programs.map(([id, rules, body, decl = ""], i) => {
     const script = id === "script";
     const input = script ? `${body}\n` : `${decl}\nfun main() {\n${body}\n}\n`;
     const file = path.join(dir, `Case${i}.${script ? "kts" : "kt"}`);
@@ -63,9 +63,9 @@ export function reference(dir: string) {
       stdlib,
       "-d",
       classes,
-      "-Xmulti-platform",
-      `-Xcommon-sources=${common}`,
-      common,
+      ...(fs.existsSync(common)
+        ? ["-Xmulti-platform", `-Xcommon-sources=${common}`, common]
+        : []),
       ...sources.filter((item) => !item.script).map((item) => item.file)
     ],
     { timeout: 120000 }

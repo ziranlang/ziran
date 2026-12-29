@@ -296,7 +296,7 @@ static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config, int 
           replacements = field(r, config, "replaceWithChildrenElements");
   for (Node *node = first(fragment), *after; node; node = after) {
     after = next(node);
-    if (node->html.type == HTML_TEXT ||
+    if (node->html.type == HTML_TEXT || node->html.type == HTML_DOCTYPE ||
         (node->html.type == HTML_COMMENT && zx_truth(field(r, config, "comments")))) {
       continue;
     }
@@ -336,32 +336,69 @@ static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config, int 
   }
 }
 
-static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count,
-                     int safe) {
-  if (!count) {
-    dom_exception(r, "TypeError", "markup required");
-  }
-  ZxValue option =
-      count > 1 ? init_field(r, args[1], "sanitizer", zx_void()) : zx_void();
-  if (!safe && option.type == ZX_VOID) {
-    replace_content(r, node, args[0], 1);
-    return;
+static ZxValue sanitizer_options(ZxRuntime *r, ZxValue options, int *safe) {
+  ZxValue option = init_field(r, options, "sanitizer", zx_void());
+  if (!*safe && option.type == ZX_VOID) {
+    return zx_void();
   }
   ZxValue config;
   if (sanitizer_default(r, option)) {
     config = sanitizer_config(r, zx_void());
     put(r, config, "comments", zx_boolean(0));
     put(r, config, "dataAttributes", zx_boolean(0));
-    safe = 1;
+    *safe = 1;
   } else {
     ZxValue keys[] = {option, host_state(r).heap->items[HOST_SANITIZER_KEY]};
     ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2);
     if (state.type == ZX_ARRAY) {
       config = state.heap->items[0];
-      safe |= zx_truth(state.heap->items[1]);
+      *safe |= zx_truth(state.heap->items[1]);
     } else {
       config = sanitizer_config(r, option);
     }
+  }
+  return config;
+}
+
+static ZxValue parse_document_html(ZxRuntime *r, const ZxValue *args, size_t count,
+                                   int safe) {
+  if (!count) {
+    dom_exception(r, "TypeError", "markup required");
+  }
+  ZxValue config = sanitizer_options(r, count > 1 ? args[1] : zx_void(), &safe);
+  ZxValue held[] = {config, zx_void()};
+  ZxRoots keep = {r->roots, held, 2};
+  r->roots = &keep;
+  Node *doc = parse_html_document(r, zx_text(r, args[0]));
+  held[1] = doc->self;
+  if (config.type != ZX_VOID) {
+    sanitize_children(r, doc, config, safe);
+  }
+  r->roots = keep.parent;
+  return doc->self;
+}
+
+static ZxValue parse_html_unsafe(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  return parse_document_html(r, args, count, 0);
+}
+
+static ZxValue parse_html_safe(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  return parse_document_html(r, args, count, 1);
+}
+
+static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count,
+                     int safe) {
+  if (!count) {
+    dom_exception(r, "TypeError", "markup required");
+  }
+  ZxValue config = sanitizer_options(r, count > 1 ? args[1] : zx_void(), &safe);
+  if (config.type == ZX_VOID) {
+    replace_content(r, node, args[0], 1);
+    return;
   }
   ZxRoots keep = {r->roots, &config, 1};
   r->roots = &keep;

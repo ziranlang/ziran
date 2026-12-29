@@ -184,15 +184,6 @@ static ZxValue dom_parser(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return parser;
 }
 
-static ZxValue parse_html_unsafe(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                 size_t count) {
-  (void)fn;
-  if (count != 1 || args[0].type != ZX_STRING) {
-    zx_error("parseHTMLUnsafe requires markup");
-  }
-  return parse_html_document(r, args[0])->self;
-}
-
 static Node *new_html_document(ZxRuntime *r) {
   static const char empty[] = "<!doctype html><html><head></head><body></body></html>";
   return import_tree(r, html_document_parse(empty, sizeof empty - 1));

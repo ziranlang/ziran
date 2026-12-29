@@ -101,6 +101,9 @@ static ZxValue audio_add_module(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(child, w->scope, "sampleRate", zx_number(ctx->rate));
     put(child, w->scope, "currentFrame", zx_number(0));
     put(child, w->scope, "currentTime", zx_number(0));
+    /* addModule runs the entry here. The first worker turn must only pump
+     * tasks, preserving the port endpoints installed by audio_node. */
+    w->entered = 1;
     entry = *zx_global(child, child->program.root, (uint32_t)child->program.entry);
   } else {
     ZxRuntime image = {0};

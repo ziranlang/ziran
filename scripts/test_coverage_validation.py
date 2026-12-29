@@ -769,6 +769,21 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
                 evidence.archived_toolchain(suite, captured, live)
 
+    def test_native_source_matches_the_sdk_runner_and_specification_pins(self):
+        old = '10e69f0e034c5a737f87ad96b3e28f5f01d5e380'
+        new = 'f9df92b924b9d5bfaccd4b888f0595ca2c35aa1b'
+        wire = dict(path='src/zx/wire.h', tracked=True, modified=False,
+                    sha256='c5f0a9e4f80575f12d40f1962d647796cdb5eb4968957dce009c532319eb2fdc')
+        runner = dict(path='src/zx/apps.c', tracked=True, modified=False,
+                      sha256='d30e79f0afbe5f04dda27a69b91457b9fbcb9e54d1a72fd35f72027f9788e9e8')
+        self.assertTrue(evidence.native_source_matches(old, wire))
+        self.assertFalse(evidence.native_source_matches(new, wire))
+        self.assertTrue(evidence.native_source_matches(new, runner))
+        for row in (wire, runner):
+            for change in (dict(modified=True), dict(tracked=False), dict(sha256='0' * 64),
+                           dict(path='src/zx/../wire.h'), dict(path='src/zx/execute.c')):
+                self.assertFalse(evidence.native_source_matches(old, row | change))
+
     def test_typescript_archive_requires_pinned_dom_and_runtime_sources(self):
         def snapshot(rev):
             paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/native-env',

@@ -1179,3 +1179,10 @@ cleared cancellation, target and related actor for both keyboard and scroll.
 listener dispatch. The pinned `EventAction` and its listener bytecode show that
 restart clears active and result while preserving the subclass count. Probes
 vary both the accepted and delivered classes, activation and target attachment.
+
+The range selection probes drive the upstream 1.14.2 `ArraySelection` with
+a key-state input trace. The JVM input proxy supplies only pressed-key state.
+ZX receives the same transitions through the game host. Both run their own
+modifier logic, selection changes, event cancellation and validation against
+a live array. `UIUtils` needs `gdx-jnigen-loader` 2.5.2 from the upstream POM.
+The loader is checksum-pinned and excluded from the core inventory.

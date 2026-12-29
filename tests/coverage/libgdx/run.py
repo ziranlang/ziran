@@ -98,6 +98,7 @@ import scroll_cases
 import profile_cases
 import panel_cases
 import selection_cases
+import array_selection_cases
 import sprite_cases
 import spatial_cases
 import heap_cases
@@ -121,16 +122,17 @@ SHA = 'a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc'
 PACKAGE = 'com.badlogic.gdx.math.'
 HEADLESS_SHA = '0e503f992ad8d10c4ad19fe336af03b8493a8973ba7ba9048f875f638764cc1e'
 NATIVES_SHA = 'f4847981d27c6524a30f5665036ec8c11f48c8eda7610bb63f742de95ffe1970'
+LOADER_SHA = 'df81f23cfd6785c52d35e108eeaa3930f559d4d2770a6102e75ca7bfa6f9f27a'
 
 
-def artifact(module, suffix, checksum):
+def artifact(module, suffix, checksum, version=VERSION):
     cache = Path(os.getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran' / 'coverage'
     cache.mkdir(parents=True, exist_ok=True)
-    jar = cache / f'{module}-{VERSION}{suffix}.jar'
+    jar = cache / f'{module}-{version}{suffix}.jar'
     if jar.exists():
         data = jar.read_bytes()
     else:
-        url = f'https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/{module}/{VERSION}/{jar.name}'
+        url = f'https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/{module}/{version}/{jar.name}'
         with urllib.request.urlopen(url, timeout=60) as response:
             data = response.read()
     if hashlib.sha256(data).hexdigest() != checksum:
@@ -147,9 +149,9 @@ def reference():
 def jvm_command(jar, source, *, native, headless=False):
     """Compile the exact Java client sent to ZX. Keep JNI in a separate JVM entry."""
     directory = source.parent
-    libraries = [str(jar)]
+    libraries = [str(jar), str(artifact('gdx-jnigen-loader', '', LOADER_SHA, '2.5.2'))]
     sources = [source]
-    for recorder in ('ProfileTrace.java', 'ViewTrace.java', 'TextureTrace.java'):
+    for recorder in ('KeyTrace.java', 'ProfileTrace.java', 'ViewTrace.java', 'TextureTrace.java'):
         path = directory / 'fixture' / recorder
         if path.is_file():
             sources.append(path)
@@ -287,7 +289,7 @@ def probe_blocks():
         (vector_rectangle_cases, arrays_cases, vector3_cases, gl_cases, geometry_cases,
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
-        (scene_type_cases,),
+        (scene_type_cases, array_selection_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -660,6 +662,8 @@ def client_sources(directory, probes):
     imports += texture_java + ''.join(f'import {name};\n' for name in texture_cases.GAME if name != surface_cases.TEX)
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
+    keys_java, keys_ts = array_selection_cases.imports(directory)
+    imports += keys_java
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -737,14 +741,14 @@ def client_sources(directory, probes):
                       + f'import {{ Gdx, Graphics }} from "{ROOT}/modules/gdx/game.c";\n'
                       + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GLProfiler, GLErrorListener, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{ Image, SplitPane }} from "{ROOT}/modules/gdx/scene.c";\n'
-                      + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ Selection, ArraySelection }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Sprite, PolygonRegion, PolygonSprite, TextureAtlas, TextureAtlasData, AtlasRegion, AtlasSprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ BinaryHeap, Node as HeapNode }} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{ GlyphRun, GlyphLayout, BitmapFontData, BitmapFont, BitmapFontCache, Colors, Mesh, VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ TiledMapImageLayer, TiledMapTileMapObject, TiledMapTile }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + spawn_ts + view_ts + texture_ts + shader_ts
+                      + keys_ts + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
@@ -789,7 +793,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, array_selection_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

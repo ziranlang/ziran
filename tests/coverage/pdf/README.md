@@ -141,6 +141,18 @@ dense direct links 0.307 versus 0.299 ms and ascending links 0.3195 versus
 0.3055 ms. pypdf also checks all targets at 1,024 entries per leaf, where the
 previous reader failed verification. The index still uses at most 4,096 slots.
 
+`python3 tests/coverage/pdf/test_pages.py --geo-only` checks rectilinear and
+geospatial viewports. pypdf provides the registration points for independent
+page interpolation and row-vector multiplication. The tests vary each matrix
+coefficient, verify geographic and projected precedence, and compare all pixels
+with MuPDF. See the [PDF 2.0 corrections to Table 269](https://pdf-issues.pdfa.org/32000-2-2020/clause12.html).
+
+`python3 tests/coverage/pdf/benchmark_links.py --maps --compare 488b6c0`
+checks the raster in both readers and every new map registration. The earlier
+reader skipped these registrations. Across six alternating pairs, one map took
+0.003 ms in both readers and 16 maps took 0.0105 versus 0.0115 ms. Single and
+480-link controls took 0.107 versus 0.1065 and 0.282 versus 0.286 ms.
+
 The viewport cases read page-local scales, reversed corners, indirect unit
 chains, format options, omitted Y and origin, and malformed neighboring entries.
 `test_pages.py` independently computes the 40 m by 1,500 cm drawing extent and

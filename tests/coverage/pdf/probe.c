@@ -333,6 +333,56 @@ static void coordinates(const PdfCoordinates *c) {
   putchar(']');
 }
 
+#ifndef BEFORE_GEO
+static void geo_system(const PdfCoordinateSystem *s) {
+  if (!s->type) {
+    printf("null");
+    return;
+  }
+  printf("{\"type\":\"%s\",\"epsg\":", s->type);
+  if (s->epsg) {
+    printf("%d", s->epsg);
+  } else {
+    printf("null");
+  }
+  printf(",\"wkt\":");
+  if (s->wkt) {
+    quoted(s->wkt);
+  } else {
+    printf("null");
+  }
+  printf("}");
+}
+
+static void geo_view(const PdfGeospatial *g) {
+  printf(",\"geospatial\":");
+  if (!g) {
+    printf("null");
+    return;
+  }
+  printf("{\"source\":");
+  geo_system(&g->source);
+  printf(",\"display\":");
+  geo_system(&g->display);
+  printf(",\"units\":[");
+  for (int i = 0; i < 3 && g->units[i]; i++) {
+    if (i) {
+      putchar(',');
+    }
+    quoted(g->units[i]);
+  }
+  printf("],\"bounds\":");
+  coordinates(&g->bounds);
+  printf(",\"pagePoints\":");
+  coordinates(&g->page_points);
+  printf(",\"groundPoints\":");
+  coordinates(&g->ground_points);
+  printf(",\"matrix\":");
+  coordinates(&g->matrix);
+  printf("}");
+}
+#endif
+
 static void metadata(const PdfPage *page) {
   if (!page->annotation_count) {
     puts("null");
@@ -481,6 +531,9 @@ static int run(const char *first, const char *second, unsigned char *input,
       }
       printf(",\"box\":");
       coordinates(&(PdfCoordinates){v->box, 4});
+#ifndef BEFORE_GEO
+      geo_view(v->geo);
+#endif
       printf(",\"measure\":");
       if (!v->ratio) {
         printf("null}");

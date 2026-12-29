@@ -81,7 +81,7 @@ def main():
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/BoxColorInfo << /ArtBox << /C [0 .5 1] /S /D /D [5 2] >> >> /VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
+                                                 attributes='/BoxColorInfo << /ArtBox << /C [0 .5 1] /S /D /D [5 2] >> >> /VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >> << /BBox [10 5 110 65] /Measure << /Subtype /GEO /GCS << /Type /GEOGCS /EPSG 4326 >> /GPTS [10 20 12 20 12 21 10 21] /LPTS [0 0 0 1 1 1 1 0] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -122,9 +122,12 @@ def main():
         assert first['viewportsComplete'] and second['viewportsComplete'] and second['viewports'] == []
         unit = dict(unit='cm', factor=.5, fraction='D', denominator=16, fixed=False,
                     thousands=',', decimal='.', prefix=' ', suffix=' ', unitFirst=False)
-        assert first['viewports'] == [dict(name=None, box=[5, 6, 25, 16], measure=dict(
+        assert first['viewports'] == [dict(name=None, box=[5, 6, 25, 16], geospatial=None, measure=dict(
             ratio='1:2', origin=[5, 6], width=10, height=5, yToX=None, x=[unit], y=[unit],
-            distance=[dict(unit, factor=1)], area=[dict(unit, unit='cm2', factor=1)], angle=[], slope=[]))]
+            distance=[dict(unit, factor=1)], area=[dict(unit, unit='cm2', factor=1)], angle=[], slope=[])),
+            dict(name=None, box=[10, 5, 110, 65], measure=None, geospatial=dict(
+                source=dict(type='GEOGCS', epsg=4326, wkt=None), display=None, units=[], bounds=[], matrix=[],
+                pagePoints=[10, 5, 10, 65, 110, 65, 110, 5], groundPoints=[10, 20, 12, 20, 12, 21, 10, 21]))]
         assert first['artBox'] == [4, 5, 72, 60] and second['artBox'] == [0, 0, 40, 60]
         assert first['widgetsComplete'] and second['widgetsComplete'] and second['widgets'] == []
         assert first['widgets'][:1] == [dict(annotation=6, highlight='O',

@@ -277,7 +277,7 @@ def compare_viewports(document, read, check):
 
     other = '<< /BBox [0 0 1 2] >>'
     check('PageObject/VP', [inspect(vp='null'), inspect(vp=f'[8 1 R {other}]'), invalid(vp='8 0 R')],
-          [(1, []), (0, [dict(box=[0, 0, 1, 2], name=None, measure=None)]), True])
+          [(1, []), (0, [dict(box=[0, 0, 1, 2], name=None, measure=None, geospatial=None)]), True])
     for key, arg, source, token in [('Viewport/Type', 'view', VIEW, '/Viewport'),
                                     ('MeasureRL/Type', 'scale', SCALE, '/Measure'),
                                     ('MeasureRL/Subtype', 'scale', SCALE, '/RL'),
@@ -316,12 +316,91 @@ def compare_viewports(document, read, check):
     assert inspect(vp='[8 0 R 8 1 R 8 0 R]') == (0, [v, v])
 
 
+GEO = ('/Type /Measure /Subtype /GEO /GCS 10 0 R /DCS 11 0 R /PDU [/KM /HA /DEG] '
+       '/Bounds [.25 0 0 1 1 1 1 .25] /LPTS 12 0 R /GPTS [10 20 12 20 12 21 10 21]')
+GEOGRAPHIC = '/Type /GEOGCS /EPSG 4326'
+PROJECTED = '/Type /PROJCS /EPSG 3857'
+LOCAL = '[0 0 0 1 1 1 1 0]'
+MATRIX = [100, 5, 0, -2, 200, 0, 0, 0, 1, 300, 400, 0]
+
+
+def geo_document(document, fields=GEO, source=GEOGRAPHIC, display=PROJECTED, local=LOCAL, matrix=None, vp='8 0 R'):
+    if matrix is not None:
+        fields += ' /PCSM ['+' '.join(map(str, matrix))+']'
+    return document(MARK, attributes='/VP ['+vp+']', catalog='/Version /2.0', extra=[
+        b'<< /Type /Viewport /BBox [10 5 110 65] /Name (Map) /Measure 9 0 R >>',
+        f'<< {fields} >>'.encode(), f'<< {source} >>'.encode(), f'<< {display} >>'.encode(), local.encode()])
+
+
+def compare_geo(document, read, check):
+    def geo(**opts):
+        meta, pixel = read(geo_document(document, **opts), boxes=True)
+        assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        if not meta['viewportsComplete']:
+            assert not meta['viewports']
+            return None
+        view, = meta['viewports']
+        assert view['measure'] is None and view['name'] == 'Map'
+        return view['geospatial']
+
+    g = geo()
+    def changed(old, new):
+        return geo(fields=GEO.replace(old, new))
+
+    check('MeasureGEO/Type', [changed('/Type /Measure', '') == g, changed('/Measure', '/Wrong')], [True, None])
+    check('MeasureGEO/Subtype', [g is not None, changed('/GEO', '/RL'), changed('/GEO', '/Unknown')], [True, None, None])
+    check('MeasureGEO/Bounds', [g['bounds'], changed('.25 0', '2 0'), changed('1 .25]', '1]')],
+          [[35, 5, 10, 65, 110, 65, 110, 20], None, None])
+    check('MeasureGEO/GCS', [g['source']['epsg'], changed('10 0 R', '10 1 R'), changed('10 0 R', 'null')], [4326, None, None])
+    check('MeasureGEO/DCS', [g['display']['epsg'], changed('11 0 R', 'null')['display'], changed('11 0 R', '11 1 R')],
+          [3857, None, None])
+    check('MeasureGEO/PDU', [g['units'], changed('/PDU', '/Other')['units'], changed('/KM ', '')], [['KM', 'HA', 'DEG'], [], None])
+    for i, (unit, alt) in enumerate(zip(g['units'], ['FT', 'SQFT', 'GRD'])):
+        check('ArrayOf3PDUNames/'+str(i), [changed('/'+unit, '/'+alt)['units'][i], changed('/'+unit, '/Bad')], [alt, None])
+    check('MeasureGEO/LPTS', [g['pagePoints'], geo(local='[0 1]'), geo(local=LOCAL.replace('0', '-1', 1))],
+          [[10, 5, 10, 65, 110, 65, 110, 5], None, None])
+    check('MeasureGEO/GPTS', [g['groundPoints'], changed('10 21]', '10]'), changed('/GPTS', '/Absent')],
+          [[10, 20, 12, 20, 12, 21, 10, 21], None, None])
+    for model, label, code in [('GeographicCoordinateSystem', 'GEOGCS', 4326), ('ProjectedCoordinateSystem', 'PROJCS', 3857)]:
+        base = '/Type /'+label+' '
+        check(model+'/Type', [geo(source=base+'/EPSG '+str(code))['source']['type'], geo(source='/EPSG '+str(code)),
+                              geo(source='/Type /Invalid /EPSG '+str(code))], [label, None, None])
+        check(model+'/EPSG', [geo(source=base+'/EPSG '+v) is not None for v in (str(code), '0', '1.5', 'null')],
+              [True, False, False, False])
+        text = label+'["Local grid"]'
+        check(model+'/WKT', [geo(source=base+'/WKT ('+text+')')['source'], geo(source=base+'/WKT <ff>')],
+              [dict(type=label, epsg=None, wkt=text), None])
+    projected = geo(source=PROJECTED, matrix=MATRIX)
+    check('MeasureGEO/PCSM', [projected['groundPoints'], geo(matrix=MATRIX) == g, geo(source=PROJECTED, matrix=MATRIX[:-1])],
+          [[300, 400, 298, 600, 398, 605, 400, 405], True, None])
+    for i in range(12):
+        values = MATRIX.copy()
+        values[i] += 7
+        result = geo(source=PROJECTED, matrix=values)
+        # Only x, y and translation contribute to a two-dimensional page.
+        expected = projected['groundPoints'].copy()
+        row, col = divmod(i, 3)
+        if col < 2:
+            for point, vector in enumerate([(0, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (1, 0, 0, 1)]):
+                expected[2*point+col] += 7*vector[row]
+        values[i] = 'null'
+        check('ArrayOf3DTransMatrix/'+str(i), [result['matrix'][i], result['groundPoints'], geo(source=PROJECTED, matrix=values)],
+              [MATRIX[i]+7, expected, None])
+    mixed = read(geo_document(document, vp='8 0 R 8 1 R << /BBox [0 0 1 1] >>'), boxes=True)[0]
+    check('ArrayOfViewports/*', [mixed['viewportsComplete'], [v['name'] for v in mixed['viewports']]], [0, ['Map', None]])
+    assert not read(geo_document(document), boxes=True, page=1)[0]['viewports']
+    assert geo(local='['+'0 1 '*4097+']') is None
+    assert geo(source=GEOGRAPHIC+' /WKT <410042>') is None
+    assert geo(source=PROJECTED, matrix=MATRIX, fields=GEO.replace('10 21]', '10 null]')) is None
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
     compare_print(document, read, check)
     compare_transitions(document, read, check)
     compare_metadata(document, read, check)
     compare_viewports(document, read, check)
+    compare_geo(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -395,7 +474,7 @@ def compare_pages(document, read, check):
         assert [link['page'] for link in result['links']] == list(range(5720, 6200))[::1 if ascending else -1]
 
 
-def compare_references():
+def compare_references(geo_only=False):
     from io import BytesIO
     import json
     from pathlib import Path
@@ -411,6 +490,44 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        for source, matrix in [(GEOGRAPHIC, MATRIX), (PROJECTED, None), (PROJECTED, MATRIX)]:
+            data = geo_document(document, source=source, matrix=matrix, local='[.25 .5 0 1 1 1 1 0]')
+            _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+            geo = json.loads(note)['viewports'][0]['geospatial']
+            vp = PdfReader(BytesIO(data)).pages[0]['/VP'][0].get_object()
+            m = vp['/Measure']
+            x0, y0, x1, y1 = vp['/BBox']
+            for key, name in [('LPTS', 'pagePoints'), ('Bounds', 'bounds')]:
+                coords = m['/'+key]
+                assert geo[name] == [(1-f)*lo+f*hi for f, lo, hi in zip(coords, [x0, y0]*4, [x1, y1]*4)]
+            assert geo['source']['epsg'] == m['/GCS']['/EPSG'] and geo['display']['epsg'] == m['/DCS']['/EPSG']
+            assert geo['units'] == [unit[1:] for unit in m['/PDU']]
+            if '/PCSM' in m and m['/GCS']['/Type'] == '/PROJCS':
+                columns = [m['/PCSM'][i::3] for i in range(2)]
+                points = zip(m['/LPTS'][::2], m['/LPTS'][1::2])
+                assert geo['groundPoints'] == [sum(a*b for a, b in zip([x, y, 0, 1], col)) for x, y in points for col in columns]
+            else:
+                assert geo['groundPoints'] == m['/GPTS'] and geo['matrix'] == []
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                assert pixels == pdf[0].get_pixmap().samples
+        print('pypdf and analytical transforms matched three map registrations. MuPDF matched every pixel.')
+        if geo_only:
+            def read(data, boxes, page=0):
+                header, body = subprocess.check_output([probe, '--boxes', str(page)], input=data).split(b'\n', 1)
+                note, pixels = body[int(header.split()[-1]):].split(b'\n', 1)
+                def rgb(x, y):
+                    start = 3*((79-y)*120+x)
+                    return pixels[start:start+3].hex()
+                return json.loads(note), rgb
+            seen = set()
+            def check(key, actual, expected):
+                assert actual == expected and key not in seen, (key, actual, expected)
+                seen.add(key)
+            compare_viewports(document, read, check)
+            compare_geo(document, read, check)
+            assert seen <= {f['id'] for f in json.loads((HERE/'inventory.json').read_text())['features']}
+            print(len(seen), 'viewport checks passed')
+            return
         data = print_document(document)
         ref = PdfReader(BytesIO(data))
         prefs = ref.trailer['/Root']['/ViewerPreferences']
@@ -563,4 +680,7 @@ def compare_references():
 
 
 if __name__ == '__main__':
-    compare_references()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--geo-only', action='store_true')
+    compare_references(parser.parse_args().geo_only)

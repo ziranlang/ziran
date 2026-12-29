@@ -35,6 +35,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             timer_body = b'#define BEFORE_FOLDERS 1\n' + timer_body
         if b'PdfCollection' not in header:
             timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
+        if b'PdfGeospatial' not in header:
+            timer_body = b'#define BEFORE_GEO 1\n' + timer_body
         if b'PdfBoxGuide' not in header:
             timer_body = b'#define BEFORE_PRINT_OPTIONS 1\n' + timer_body
         if b'PdfViewport' not in header:
@@ -74,9 +76,21 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         subprocess.run([*command, timer, MODULE/'reader.c', '-o', binary, *flags.split(), '-lm'], check=True)
 
 
+def map_sheet(count):
+    views = []
+    for j in range(count):
+        x, y = 30*(j % 4), 30*(j//4)
+        views.append(f'<< /BBox [{x} {y} {x+30} {y+30}] /Measure << /Subtype /GEO /GCS 8 0 R '
+                     f'/PCSM [100 5 0 -2 200 0 0 0 1 {300+j} 400 0] /LPTS [0 0 0 1 1 1 1 0] '
+                     f'/GPTS [{300+j} 400 {298+j} 600 {398+j} 605 {400+j} 405] >> >>')
+    return document('1 0 0 rg 0 0 60 120 re f', media='0 0 120 120', catalog='/Version /2.0',
+                    attributes='/VP ['+' '.join(views)+']', extra=[b'<< /Type /PROJCS /EPSG 3857 >>'])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compare')
+    parser.add_argument('--maps', action='store_true')
     parser.add_argument('--portfolio', action='store_true')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
@@ -89,8 +103,12 @@ if __name__ == '__main__':
                  ('many', 480), ('large', 48), ('four', 480), ('repeated', 480), ('articles', 480)]
         if args.portfolio:
             cases = [('narrow', 4), ('portfolio', 64), ('single', 1), ('destinations', 480)]
+        if args.maps:
+            cases = [('map', 1), ('atlas', 16), ('single', 1), ('destinations', 480)]
         for mode, count in cases:
-            if mode in ('portfolio', 'narrow'):
+            if mode in ('map', 'atlas'):
+                pdf = map_sheet(count)
+            elif mode in ('portfolio', 'narrow'):
                 pdf = dense_portfolio(document, count)
             else:
                 pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',

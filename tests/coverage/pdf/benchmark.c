@@ -37,6 +37,7 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int maps = !strcmp(mode, "map") ? 1 : !strcmp(mode, "atlas") ? 16 : 0;
   int columns = !strcmp(mode, "portfolio") ? 64 : !strcmp(mode, "narrow") ? 4 : 0;
   int articles = !strcmp(mode, "articles");
   int repeated = !strcmp(mode, "repeated");
@@ -69,7 +70,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      destinations || columns ? 120
+      destinations || columns || maps ? 120
       : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
@@ -92,6 +93,30 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         page.height != edge || cairo_image_surface_get_width(page.surface) != width ||
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
+    }
+    if (maps) {
+#ifndef BEFORE_GEO
+      if (!page.viewports_complete || page.viewport_count != (size_t)maps) {
+        return 1;
+      }
+      for (int j = 0; j < maps; j++) {
+        const PdfGeospatial *g = page.viewports[j].geo;
+        double x = 30 * (j % 4), y = 30 * (j / 4);
+        double local[] = {x, y, x, y + 30, x + 30, y + 30, x + 30, y};
+        double ground[] = {300 + j, 400, 298 + j, 600, 398 + j, 605, 400 + j, 405};
+        if (!g || g->source.epsg != 3857 || g->page_points.count != 8 ||
+            g->ground_points.count != 8 ||
+            memcmp(g->page_points.values, local, sizeof local) ||
+            memcmp(g->ground_points.values, ground, sizeof ground)) {
+          return 1;
+        }
+      }
+#elif !defined(BEFORE_VIEWPORTS)
+      /* Pre-GEO readers rejected the registration but still drew the page. */
+      if (page.viewports_complete || page.viewport_count) {
+        return 1;
+      }
+#endif
     }
     if (destinations) {
       if (!page.links_complete || !page.annotations_complete ||
@@ -228,7 +253,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
-        if (destinations || columns) {
+        if (destinations || columns || maps) {
           expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {

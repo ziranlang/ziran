@@ -7,6 +7,8 @@ typedef struct {
 
 typedef struct CanvasState {
   struct CanvasState *previous;
+  ZxValue fill_paint, stroke_paint, lang;
+  double letter_space, word_space, blur;
   CanvasColor fill, stroke, shadow;
   double alpha, line_width, miter, offset_x, offset_y, dash_offset;
   double *dash;
@@ -39,6 +41,11 @@ static void canvas_trace(void *data, void (*mark)(ZxValue)) {
   mark(c->context);
   mark(c->players);
   mark(c->offscreen);
+  for (CanvasState *s = c->state; s; s = s->previous) {
+    mark(s->lang);
+    mark(s->fill_paint);
+    mark(s->stroke_paint);
+  }
 }
 
 static void canvas_pop(Canvas *c) {
@@ -311,18 +318,61 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                                     : zx_void();
   }
   if (token_in("fillStyle strokeStyle shadowColor", name)) {
-    CanvasColor *color = !strcmp(name, "fillStyle")     ? &s->fill
-                         : !strcmp(name, "strokeStyle") ? &s->stroke
-                                                        : &s->shadow;
-    if (set) {
-      char *text = zx_to_utf8(r, input);
+    int fill = !strcmp(name, "fillStyle"), shadow = !strcmp(name, "shadowColor");
+    int server = !shadow && zx_userdata_data(input, &paint_class) != NULL;
+    char *text = set && !server ? zx_to_utf8(r, input) : NULL;
+    s = c->state;
+    CanvasColor *color = shadow ? &s->shadow : fill ? &s->fill : &s->stroke;
+    ZxValue *paint = shadow ? NULL : fill ? &s->fill_paint : &s->stroke_paint;
+    if (server) {
+      *paint = input;
+    }
+    if (text) {
       CanvasColor parsed;
       if (css_color(text, NULL, NULL, &parsed.rgb, &parsed.alpha)) {
         *color = parsed;
+        if (paint) {
+          *paint = zx_void();
+        }
       }
       free(text);
     }
-    return canvas_color_string(r, *color);
+    return paint && paint->type == ZX_USERDATA ? *paint
+                                               : canvas_color_string(r, *color);
+  }
+  if (!strcmp(name, "lang")) {
+    if (set) {
+      ZxValue language = zx_text(r, input);
+      c->state->lang = language;
+    }
+    return c->state->lang.type == ZX_STRING ? c->state->lang : zx_utf8(r, "inherit");
+  }
+  if (token_in("letterSpacing wordSpacing", name)) {
+    char *text = set ? zx_to_utf8(r, input) : NULL;
+    s = c->state;
+    double *slot = *name == 'l' ? &s->letter_space : &s->word_space;
+    if (text) {
+      double size = canvas_font(s->font, c->cr);
+      CssNumericContext context = {.em = size, .rem = 16, .lh = size * 1.125};
+      CssNumeric length;
+      if (css_numeric_read(text, &context, &length) && length.unit == CSS_NUM_PX &&
+          isfinite(length.value)) {
+        *slot = length.value;
+      }
+      free(text);
+    }
+    char value[64];
+    ascii_snprintf(value, sizeof value, "%.12gpx", *slot);
+    return zx_utf8(r, value);
+  }
+  if (!strcmp(name, "shadowBlur")) {
+    if (set) {
+      double value = webidl_number(r, input).number;
+      if (value >= 0 && isfinite(value)) {
+        c->state->blur = value;
+      }
+    }
+    return zx_number(c->state->blur);
   }
   if (!strcmp(name, "imageSmoothingEnabled")) {
     if (set) {
@@ -459,6 +509,7 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           "clearRect beginPath closePath rect roundRect moveTo lineTo arc arcTo "
           "ellipse "
           "quadraticCurveTo bezierCurveTo fill stroke clip isPointInPath "
+          "createPattern createLinearGradient createRadialGradient createConicGradient "
           "isPointInStroke drawFocusIfNeeded fillText strokeText measureText",
           name)) {
     return canvas_bound(r, surface, args[1]);
@@ -687,6 +738,11 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "addPath")) {
     canvas_add_path(r, cr, args, count);
     return zx_void();
+  }
+  if (token_in(
+          "createPattern createLinearGradient createRadialGradient createConicGradient",
+          name)) {
+    return canvas_create_paint(r, name, args, count);
   }
   if (!strcmp(name, "isContextLost")) {
     return zx_boolean(raster.status(cr) || raster.surface_status(c->surface));
@@ -958,9 +1014,13 @@ static ZxValue canvas_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static void canvas_globals(ZxRuntime *r, ZxValue fields) {
-  static const char *const interfaces[] = {
-      "CanvasRenderingContext2D", "OffscreenCanvasRenderingContext2D",
-      "ImageBitmapRenderingContext", "ImageBitmap", "TextMetrics"};
+  static const char *const interfaces[] = {"CanvasRenderingContext2D",
+                                           "OffscreenCanvasRenderingContext2D",
+                                           "ImageBitmapRenderingContext",
+                                           "ImageBitmap",
+                                           "TextMetrics",
+                                           "CanvasGradient",
+                                           "CanvasPattern"};
   for (size_t i = 0; i < sizeof interfaces / sizeof *interfaces; i++) {
     ZxValue type = zx_native_closure(r, illegal_constructor, NULL, 0);
     put(r, fields, interfaces[i], type);

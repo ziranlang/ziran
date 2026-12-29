@@ -12,6 +12,9 @@
   X(restore) X(get_scaled_font) X(get_matrix) X(set_matrix) X(transform) X(translate) X(scale) \
   X(rotate) X(identity_matrix) X(set_operator) X(set_source_rgba) \
   X(set_source_surface) X(get_source) X(pattern_set_filter) X(pattern_set_extend) X(paint) \
+  X(pattern_create_linear) X(pattern_create_radial) X(pattern_add_color_stop_rgba) \
+  X(pattern_destroy) X(set_source) X(clip_extents) X(mask_surface) \
+  X(get_line_cap) X(get_line_join) X(get_fill_rule) \
   X(paint_with_alpha) X(new_path) X(append_path) X(copy_path) X(path_destroy) \
   X(copy_path_flat) X(path_extents) X(stroke_extents) X(set_tolerance) \
   X(move_to) X(line_to) X(curve_to) X(has_current_point) X(get_current_point) X(close_path) \

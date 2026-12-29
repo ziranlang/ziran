@@ -1,0 +1,296 @@
+{
+  "suite": "health_units",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 66,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "HealthUnits0": {
+      "ids": [
+        "android/health/connect/datatypes/units/BloodGlucose#fromMillimolesPerLiter(D)Landroid/health/connect/datatypes/units/BloodGlucose;",
+        "android/health/connect/datatypes/units/BloodGlucose#getInMillimolesPerLiter()D",
+        "android/health/connect/datatypes/units/BloodGlucose#compareTo(Landroid/health/connect/datatypes/units/BloodGlucose;)I",
+        "android/health/connect/datatypes/units/BloodGlucose#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/BloodGlucose#hashCode()I",
+        "android/health/connect/datatypes/units/BloodGlucose#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Energy#fromCalories(D)Landroid/health/connect/datatypes/units/Energy;",
+        "android/health/connect/datatypes/units/Energy#getInCalories()D",
+        "android/health/connect/datatypes/units/Energy#compareTo(Landroid/health/connect/datatypes/units/Energy;)I",
+        "android/health/connect/datatypes/units/Energy#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Energy#hashCode()I",
+        "android/health/connect/datatypes/units/Energy#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Length#fromMeters(D)Landroid/health/connect/datatypes/units/Length;",
+        "android/health/connect/datatypes/units/Length#getInMeters()D",
+        "android/health/connect/datatypes/units/Length#compareTo(Landroid/health/connect/datatypes/units/Length;)I",
+        "android/health/connect/datatypes/units/Length#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Length#hashCode()I",
+        "android/health/connect/datatypes/units/Length#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Mass#fromGrams(D)Landroid/health/connect/datatypes/units/Mass;",
+        "android/health/connect/datatypes/units/Mass#getInGrams()D",
+        "android/health/connect/datatypes/units/Mass#compareTo(Landroid/health/connect/datatypes/units/Mass;)I",
+        "android/health/connect/datatypes/units/Mass#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Mass#hashCode()I",
+        "android/health/connect/datatypes/units/Mass#toString()Ljava/lang/String;"
+      ],
+      "output": "-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 mmol/L/0.1 mmol/L/-0.0 mmol/L/NaN mmol/L/Infinity mmol/L/1.0E7 mmol/L/2.5E-4 mmol/L\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 cal/0.1 cal/-0.0 cal/NaN cal/Infinity cal/1.0E7 cal/2.5E-4 cal\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 meters/0.1 meters/-0.0 meters/NaN meters/Infinity meters/1.0E7 meters/2.5E-4 meters\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 grams/0.1 grams/-0.0 grams/NaN grams/Infinity grams/1.0E7 grams/2.5E-4 grams\n"
+    },
+    "HealthUnits4": {
+      "ids": [
+        "android/health/connect/datatypes/units/Percentage#fromValue(D)Landroid/health/connect/datatypes/units/Percentage;",
+        "android/health/connect/datatypes/units/Percentage#getValue()D",
+        "android/health/connect/datatypes/units/Percentage#compareTo(Landroid/health/connect/datatypes/units/Percentage;)I",
+        "android/health/connect/datatypes/units/Percentage#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Percentage#hashCode()I",
+        "android/health/connect/datatypes/units/Percentage#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Power#fromWatts(D)Landroid/health/connect/datatypes/units/Power;",
+        "android/health/connect/datatypes/units/Power#getInWatts()D",
+        "android/health/connect/datatypes/units/Power#compareTo(Landroid/health/connect/datatypes/units/Power;)I",
+        "android/health/connect/datatypes/units/Power#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Power#hashCode()I",
+        "android/health/connect/datatypes/units/Power#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Pressure#fromMillimetersOfMercury(D)Landroid/health/connect/datatypes/units/Pressure;",
+        "android/health/connect/datatypes/units/Pressure#getInMillimetersOfMercury()D",
+        "android/health/connect/datatypes/units/Pressure#compareTo(Landroid/health/connect/datatypes/units/Pressure;)I",
+        "android/health/connect/datatypes/units/Pressure#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Pressure#hashCode()I",
+        "android/health/connect/datatypes/units/Pressure#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Velocity#fromMetersPerSecond(D)Landroid/health/connect/datatypes/units/Velocity;",
+        "android/health/connect/datatypes/units/Velocity#getInMetersPerSecond()D",
+        "android/health/connect/datatypes/units/Velocity#compareTo(Landroid/health/connect/datatypes/units/Velocity;)I",
+        "android/health/connect/datatypes/units/Velocity#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Velocity#hashCode()I",
+        "android/health/connect/datatypes/units/Velocity#toString()Ljava/lang/String;"
+      ],
+      "output": "-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25%/0.1%/-0.0%/NaN%/Infinity%/1.0E7%/2.5E-4%\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 watts/0.1 watts/-0.0 watts/NaN watts/Infinity watts/1.0E7 watts/2.5E-4 watts\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 mmHg/0.1 mmHg/-0.0 mmHg/NaN mmHg/Infinity mmHg/1.0E7 mmHg/2.5E-4 mmHg\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 meters/sec/0.1 meters/sec/-0.0 meters/sec/NaN meters/sec/Infinity meters/sec/1.0E7 meters/sec/2.5E-4 meters/sec\n"
+    },
+    "HealthUnits8": {
+      "ids": [
+        "android/health/connect/datatypes/units/Temperature#fromCelsius(D)Landroid/health/connect/datatypes/units/Temperature;",
+        "android/health/connect/datatypes/units/Temperature#getInCelsius()D",
+        "android/health/connect/datatypes/units/Temperature#compareTo(Landroid/health/connect/datatypes/units/Temperature;)I",
+        "android/health/connect/datatypes/units/Temperature#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Temperature#hashCode()I",
+        "android/health/connect/datatypes/units/Temperature#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/TemperatureDelta#fromCelsius(D)Landroid/health/connect/datatypes/units/TemperatureDelta;",
+        "android/health/connect/datatypes/units/TemperatureDelta#getInCelsius()D",
+        "android/health/connect/datatypes/units/TemperatureDelta#compareTo(Landroid/health/connect/datatypes/units/TemperatureDelta;)I",
+        "android/health/connect/datatypes/units/TemperatureDelta#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/TemperatureDelta#hashCode()I",
+        "android/health/connect/datatypes/units/TemperatureDelta#toString()Ljava/lang/String;",
+        "android/health/connect/datatypes/units/Volume#fromLiters(D)Landroid/health/connect/datatypes/units/Volume;",
+        "android/health/connect/datatypes/units/Volume#getInLiters()D",
+        "android/health/connect/datatypes/units/Volume#compareTo(Landroid/health/connect/datatypes/units/Volume;)I",
+        "android/health/connect/datatypes/units/Volume#equals(Ljava/lang/Object;)Z",
+        "android/health/connect/datatypes/units/Volume#hashCode()I",
+        "android/health/connect/datatypes/units/Volume#toString()Ljava/lang/String;"
+      ],
+      "output": "-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 celsius/0.1 celsius/-0.0 celsius/NaN celsius/Infinity celsius/1.0E7 celsius/2.5E-4 celsius\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 celsius/0.1 celsius/-0.0 celsius/NaN celsius/Infinity celsius/1.0E7 celsius/2.5E-4 celsius\n-12.25/0.1/42.0\n-0.0/NaN/Infinity\n-1/1/0/-1/1/0/-1\ntrue/false/false/false/true/true/false/false\n-1071087585/-1507852254/-2147483617/31/2146959391/2146435103\n-12.25 L/0.1 L/-0.0 L/NaN L/Infinity L/1.0E7 L/2.5E-4 L\n"
+    }
+  },
+  "frozen_imports_sha256": "e57dfc5677a64b0123cb2237f22d1bb690c668c0db905e0068feb15d73787b43",
+  "capture_sha256": "10cd95473af82e122f5f80956fabfc80255ffcef81bf9303cc4d7d6328c5db0b",
+  "artifacts": {
+    "compiler": "3cdfcee3db08e0751412d300c9c2a5485088f8244ca67b798c44e2d708a9e3d9",
+    "runner": "89d3e696c08c8976b042bba486e9ccd914febc81e781b2eee60c8716dc1654bb",
+    "worker": "378cdfced314b1894fdf376973352c75849e332989a69639cedd06597969b62c",
+    "native_runtime": "e07ed84093d4c859cd9115830d49899656b6a0d70f63c44518d3899f57b0ff13",
+    "native_headers": "edc78f6adab36c6ebede717bb1ecd4bb2f6d6ecc28a1bd7f029c6eb69119c02b",
+    "aosp/measure.ts": "9006b382a4e822a4c759af82f1a5ab49f664865706baee55b436d00c7e785603",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/health_units.py": "2f330d2be3a51ca4b8c89b1c5dbd2ec87966efeb7d2d47344b3946d54d232174",
+    "aosp/value_classes.py": "97f52612789eaf5e226f5e6bd742df8ace1f219942a7c1c76acbf5bbe24960ba",
+    "classes/HealthUnits0.class": "62845c4be4dddf4a646524d36b3c9e8a570d9df5402c6dd921bd8e672262d719",
+    "classes/HealthUnits4.class": "5d2008fe895ffd33848373c0f392bce11e0080d30b523ae29146d39d524f00fb",
+    "classes/HealthUnits8.class": "aa3be02706f799dc9fb4e53e95462709ba235d55d60798a63d883b4a649b1dd7",
+    "classes/android/health/connect/datatypes/units/BloodGlucose.class": "bde64a8fba9b426dad6a74b49239dfdc8bc229b2715f338b81a466fcd6e38056",
+    "classes/android/health/connect/datatypes/units/Energy.class": "f8fb6daf4c02c5e7814625f74826c530cb167a2b308735f895db7c9796eb5fda",
+    "classes/android/health/connect/datatypes/units/Length.class": "db7595b6892845c21bc2fb65989df10e8e7c46524ef37bb0e05ba7a560fd300e",
+    "classes/android/health/connect/datatypes/units/Mass.class": "4a9e07a8d267f84b8aff5c4603103540eb53d6d7a503f7fd5b14a1398389b0d9",
+    "classes/android/health/connect/datatypes/units/Percentage.class": "3acfbf84653f4afefb140958c3bdb097b199b2655c845d87e5239371f1e4c04c",
+    "classes/android/health/connect/datatypes/units/Power.class": "c68b041fec19c848e46f8deb26645df23f2e42cdbae2743dd48c2ebcb319cf05",
+    "classes/android/health/connect/datatypes/units/Pressure.class": "9eaa93b2b8693d6ca9c41866e1c0ea80600856df865cdfabe6a33ee119fc9329",
+    "classes/android/health/connect/datatypes/units/Temperature.class": "6a97a3e20af13ee8ae213bd34c9a5457db11c117eb84d55cc1b199cb8dcc4eef",
+    "classes/android/health/connect/datatypes/units/TemperatureDelta.class": "a5dca17e68aef4f6208a867a95587cdbf44e5a69074851efb518c44eeed13ea7",
+    "classes/android/health/connect/datatypes/units/Velocity.class": "5cbe5633dc3b5270bd120e17079c12dbafba80b0adf1fb34d15f9578c4e0e6cc",
+    "classes/android/health/connect/datatypes/units/Volume.class": "76a5030e7ef40647306dc748fefb8783c3d4ee36d97266f3872a8b03a6e84292",
+    "HealthUnits0.zx": "e7963b696e9b627770a31b4bd494766659b2833bef0eb429dd8eec8bd3ea362a",
+    "HealthUnits0.native": "d5ce8472e4b2ad99b4778a16c6fd20f0d705c55de28cdfeb7082b09d017d9e31",
+    "HealthUnits0.java": "d9eb9cd12af797e374893a03353ea6b81debba3b55e89b7360907563bf2356ac",
+    "HealthUnits4.zx": "cd6030baebbb5208d349f3dbc2e6639ead356f0bf9fd4289a0fa916d05699ec0",
+    "HealthUnits4.native": "711cd10e473fc14dc7f4f22c4273c6730e6e4767f5ca35530580e42df14c243e",
+    "HealthUnits4.java": "086eab006e747d9569748d1cc24d8013a4813cc7b2b1455d1a092be4fc70fcfc",
+    "HealthUnits8.zx": "26179923b8f057b21c5eddb298dbea964e9b17198be130cc21c05bb051a74978",
+    "HealthUnits8.native": "c6ccd9a57c636c5af2f2e68331546a2de976713f360fca70bb8fbe067e88978c",
+    "HealthUnits8.java": "030fe3c213c2f64febadfa4556ed3f886db2abfdd4956de23bf0853d5e79540b",
+    "reference": "8c98dff91a90b60aa8b3455bfa9d47efe7e10c2fa1209f903a1e7e57c90e5770"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "HealthUnits0": {
+      "zx": [
+        2791539,
+        3177159,
+        2532709,
+        3275979,
+        2600038,
+        2848078,
+        2630308,
+        4166453,
+        2934269
+      ],
+      "portable": [
+        71347563,
+        72481448,
+        69703148,
+        77886943,
+        76107207,
+        71622384,
+        75088496,
+        90677024,
+        73191910
+      ],
+      "native": [
+        3818592,
+        3610981,
+        3148280,
+        3981294,
+        4082083,
+        4284093,
+        3306711,
+        3942192,
+        3622971
+      ],
+      "reference": [
+        23321623,
+        24464977,
+        24361426,
+        29401692,
+        25341860,
+        23659124,
+        22878761,
+        28374269,
+        25063319
+      ]
+    },
+    "HealthUnits4": {
+      "zx": [
+        2528029,
+        4376283,
+        3134960,
+        5227946,
+        2804699,
+        2988620,
+        2378307,
+        2616948,
+        2393917
+      ],
+      "portable": [
+        77043271,
+        82714509,
+        78015823,
+        82783979,
+        71200212,
+        66897839,
+        65594616,
+        65431195,
+        65661686
+      ],
+      "native": [
+        3936922,
+        4797316,
+        3620631,
+        4669275,
+        4663795,
+        3338251,
+        3371801,
+        3552481,
+        4806285
+      ],
+      "reference": [
+        32125781,
+        30974166,
+        27813189,
+        32584853,
+        24619297,
+        22375049,
+        22804992,
+        22691131,
+        26512932
+      ]
+    },
+    "HealthUnits8": {
+      "zx": [
+        2985110,
+        3702013,
+        3168300,
+        3191140,
+        3009269,
+        2943329,
+        2977319,
+        3389871,
+        2533517
+      ],
+      "portable": [
+        70301450,
+        97001114,
+        72815018,
+        74200402,
+        75868269,
+        69623118,
+        78540697,
+        74947195,
+        72234146
+      ],
+      "native": [
+        3366921,
+        4126162,
+        3597811,
+        3915262,
+        3737161,
+        3725812,
+        3410281,
+        3578092,
+        4404594
+      ],
+      "reference": [
+        24533286,
+        26838374,
+        28383988,
+        26491083,
+        34610987,
+        34059746,
+        36244854,
+        36991504,
+        28165609
+      ]
+    }
+  },
+  "median_ns": {
+    "HealthUnits0": {
+      "zx": 2848078,
+      "portable": 73191910,
+      "native": 3818592,
+      "reference": 24464977
+    },
+    "HealthUnits4": {
+      "zx": 2804699,
+      "portable": 71200212,
+      "native": 3936922,
+      "reference": 26512932
+    },
+    "HealthUnits8": {
+      "zx": 3009269,
+      "portable": 74200402,
+      "native": 3725812,
+      "reference": 28383988
+    }
+  }
+}

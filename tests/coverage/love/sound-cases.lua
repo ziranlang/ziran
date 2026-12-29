@@ -27,6 +27,12 @@ local function source()
     return audio.newSource(stereo())
 end
 
+test("identity-Decoder", "Decoder", function()
+    local value = decoder()
+    assert(value:type() == "Decoder" and value:typeOf("Decoder") and value:typeOf("Object"))
+    assert(not value:typeOf("SoundData") and value:decode():typeOf("SoundData"))
+end)
+
 test("pcm-create", "love.sound.newSoundData", function()
     assert(stereo():getSize() == 1600)
     assert(not pcall(sound.newSoundData, 0))

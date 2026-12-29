@@ -44,6 +44,17 @@ local function texture()
     return image.newCompressedData(file(mipmaps(false)))
 end
 
+test("identity-CompressedImageData", "CompressedImageData", function()
+    local value = texture()
+    assert(value:type() == "CompressedImageData" and value:typeOf("CompressedImageData"))
+    assert(value:typeOf("Data") and not value:typeOf("ImageData"))
+end)
+test("domain-CompressedImageFormat", "CompressedImageFormat", function()
+    local bc3 = image.newCompressedData(file(ktx(0x83f3, 0x1908, 4, 4, {string.rep("\0", 16)})))
+    assert(bc3:getFormat() == "DXT5" and bc3:getSize() == 16)
+    assert(texture():getFormat() == "DXT1")
+end)
+
 test("ktx-probe", "love.image.isCompressed", function()
     assert(image.isCompressed(file(mipmaps(false))))
     assert(image.isCompressed(file(mipmaps(true))))

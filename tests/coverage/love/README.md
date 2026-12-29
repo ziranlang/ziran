@@ -2,9 +2,10 @@
 
 This suite measures the production LÖVE C implementation through compiled Lua,
 separately from Lua language coverage. The complete pinned 11.5 API inventory
-includes functions, callbacks, declared object methods and enum values across
-all modules. Unsupported APIs remain untested; variants and inherited methods
-are not counted again. Passing a case does not establish full API compatibility.
+includes modules, object types, functions, callbacks, declared methods, enum
+domains and enum values. Object checks construct instances and verify their
+identity and inheritance. Domain checks exercise values through consuming APIs.
+Variants and inherited methods are not counted again. Passing a case does not establish full API compatibility.
 
 The command first checks the other languages with `languages.ts`. TypeScript,
 JavaScript, Python, C and Java all import `modules/love/love.ts`, so every
@@ -111,8 +112,8 @@ The script pins the community API commit and records the archive SHA-256. Its
 keyboard glossary is reconciled with the official 11.5 runtime's string maps,
 also pinned and hashed: 191 KeyConstant and 241 Scancode names replace the
 incomplete 144/194 lists. This adds 103 missing names and records nine obsolete
-SDL 1 key names in `excluded`, with explicit reasons. The complete inventory
-therefore grows from 1,680 to 1,774 features. All non-keyboard entries remain.
+SDL 1 key names in `excluded`, with explicit reasons. The resulting 1,774 entries
+plus 19 modules, 56 object types and 58 enum domains total 1,907 features.
 
 Case registration uses JSON-compatible double-quoted string literals so the
 runner can discover exact IDs, including quote and backslash key names, before

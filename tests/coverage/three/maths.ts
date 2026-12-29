@@ -878,5 +878,66 @@ export function maths() {
       )
       .toArray()
   ];
+  const orders = ["XYZ", "YXZ", "ZXY", "ZYX", "YZX", "XZY"];
+  const eulerMatrices: any[] = [],
+    fromBasis: any[] = [],
+    fromRotation: any[] = [],
+    reordered: any[] = [];
+  for (let i = 0; i < orders.length; i++) {
+    const order: any = orders[i];
+    const input = new THREE.Euler(0.25, -0.375, 0.5, order);
+    const rotationMatrix = new THREE.Matrix4().makeTranslation(1, 2, 3);
+    const keptElements = rotationMatrix.elements;
+    eulerMatrices.push([
+      rotationMatrix.makeRotationFromEuler(input) === rotationMatrix,
+      rotationMatrix.elements === keptElements,
+      rotationMatrix.toArray()
+    ]);
+    const restored = new THREE.Euler();
+    fromBasis.push([
+      restored.setFromRotationMatrix(rotationMatrix, order) === restored,
+      restored.toArray()
+    ]);
+    const axisCycle = new THREE.Quaternion(0.5, 0.5, 0.5, 0.5);
+    fromRotation.push([
+      restored.setFromQuaternion(axisCycle) === restored,
+      signed([restored.x, restored.y, restored.z]),
+      restored.order
+    ]);
+    const next: any = orders[(i + 1) % orders.length];
+    reordered.push([input.reorder(next) === input, input.toArray()]);
+    // Force a singular middle angle in each order, with nonzero outer angles.
+    const lock = new THREE.Euler(0.25, -0.375, 0.5, order);
+    if (order[1] === "X") {
+      lock.x = Math.PI / 2;
+    } else if (order[1] === "Y") {
+      lock.y = -Math.PI / 2;
+    } else {
+      lock.z = Math.PI / 2;
+    }
+    fromBasis.push(
+      restored
+        .setFromRotationMatrix(rotationMatrix.makeRotationFromEuler(lock))
+        .toArray()
+    );
+  }
+  result["Matrix4.prototype.makeRotationFromEuler"] = eulerMatrices;
+  result["Euler.prototype.setFromRotationMatrix"] = fromBasis;
+  result["Euler.prototype.setFromQuaternion"] = fromRotation;
+  result["Euler.prototype.reorder"] = reordered;
+  result["MathUtils.setQuaternionFromProperEuler"] = [
+    "XYX",
+    "YZY",
+    "ZXZ",
+    "XZX",
+    "YXY",
+    "ZYZ"
+  ].map((order) => {
+    const dest = new THREE.Quaternion();
+    return [
+      math.setQuaternionFromProperEuler(dest, 0.25, -0.75, 0.5, order) === undefined,
+      dest.toArray()
+    ];
+  });
   return result;
 }

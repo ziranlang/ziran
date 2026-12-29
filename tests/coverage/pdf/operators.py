@@ -290,6 +290,39 @@ def compare(document, read, check):
            transfer('/TR2 /Default', '/Invert gs /T gs ' + marks)],
           [plain, inverse, plain, inverse, plain])
 
+    def masked_marks(kind, options='', group='8 0 R', content='/M gs 0 0 120 80 re f',
+                     cs='/CS /DeviceRGB', extra=()):
+        # Opaque black, 60% opaque white, then transparent.
+        layer = stream('/Type /XObject /Subtype /Form /BBox [0 0 120 80] '
+                       f'/Group << /S /Transparency {cs} >> '
+                       '/Resources << /ExtGState << /Fade << /ca .6 >> >> >>',
+                       '0 g 0 0 40 80 re f /Fade gs 1 g 40 0 40 80 re f')
+        masks = f'/ExtGState << /M << /SMask << /S /{kind} /G {group} {options} >> >> /Off << /SMask /None >> >>'
+        return sample(content, [(20, 20), (60, 20), (100, 20)], resources=masks, extra=[layer, *extra])
+
+    opaque = [black]*3
+    alpha = [black, '666666', white]
+    light = [white, '666666', white]
+    for kind, expected in [('Alpha', alpha), ('Luminosity', light)]:
+        prefix = 'SoftMask' + kind + '/'
+        variants(prefix + 'Type', ['/Type /Mask', '/Type /Other'],
+                 lambda opt: masked_marks(kind, opt), [expected, opaque])
+        variants(prefix + 'S', [kind, 'Unknown'], masked_marks, [expected, opaque])
+        variants(prefix + 'G', ['8 0 R', '7 0 R', '99 0 R'],
+                 lambda ref: masked_marks(kind, group=ref), [expected, opaque, opaque])
+        variants(prefix + 'BC', ['', '/BC [1 1 1]'], lambda opt: masked_marks(kind, opt),
+                 [expected, alpha if kind == 'Alpha' else [white, black, black]])
+        reverse = [white if kind == 'Alpha' else black, '999999', black]
+        table = stream('/FunctionType 0 /Domain [0 1] /Range [0 1] /Size [2] /BitsPerSample 8', '\xff\0')
+        variants(prefix + 'TR', ['/Identity', down, '9 0 R', solid('1 0 0')],
+                 lambda fn: masked_marks(kind, '/TR ' + fn, extra=[table]),
+                 [expected, reverse, reverse, opaque])
+    check('GraphicsStateParameter/SMask',
+          [masked_marks('Alpha', content='/M gs q /Off gs 80 0 40 80 re f Q 0 0 80 80 re f'),
+           masked_marks('Alpha', content='/M gs 1 0 0 1 40 0 cm 0 0 80 80 re f'),
+           masked_marks('Luminosity', cs=''), masked_marks('Alpha', cs='')],
+          [[black, '666666', black], light, opaque, alpha])
+
     # Type 0 samples form one continuous, big-endian bit stream. The
     # gradient probes interpolate at 0, 1/4, 3/4 and 1 of the table.
     def sampled(data=b'\0\xff', size=2, bits=8, domain='0 1', limits='0 1', options='',

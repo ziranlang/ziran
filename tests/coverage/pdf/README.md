@@ -395,3 +395,14 @@ warmup, median batch times fell from 7.2605 ms to 0.3825 ms (19.0×) with
 byte tables and fused RGB conversion. Including verification, the medians
 were 7.544 ms and 0.652 ms (11.6×). A separate color-key test checks raw
 sample masking and vector painting after the tables have been built.
+
+### Alpha and luminosity soft masks
+
+`python3 tests/coverage/pdf/test_soft_mask.py` checks all 40,960 pixels of
+ten 128 × 32 pages against independently calculated band colors. Poppler
+matched 40,256 pixels exactly. Its 704 differences were confined to the
+three rectangle edges, with a maximum difference of 19 levels. The tests
+cover alpha, luminosity, RGB primaries, backdrop, inverse and quadratic
+mask transfer, simultaneous color transfer, strokes, images and shadings.
+The suite also checks `None`, save/restore, transform changes after `gs`,
+invalid groups and functions, sampled transfer and ignored alpha backdrop.

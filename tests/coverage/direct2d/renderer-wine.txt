@@ -1,0 +1,16 @@
+IDWriteTextLayout_SetFontCollection 00000000
+IDWriteTextLayout_GetFontCollection 00000000 1
+IDWriteTextLayout_Draw 00000000 1 2
+IDWritePixelSnapping_IsPixelSnappingDisabled 1
+IDWritePixelSnapping_GetCurrentTransform 1
+IDWritePixelSnapping_GetPixelsPerDip 1
+IDWriteTextRenderer_DrawGlyphRun 1 2 5.00 29.00 40.00
+IDWriteTextRenderer_DrawUnderline 1 40.00
+IDWriteTextRenderer_DrawStrikethrough 1 40.00
+IDWriteTextLayout_GetOverhangMetrics 00000000 -2.00 -6.00 -82.00 -58.00
+IDWriteFactory_CreateEllipsisTrimmingSign 00000000 1
+IDWriteInlineObject_GetMetrics 00000000 1 0 0 0
+IDWriteInlineObject_GetBreakConditions 00000000 0 0
+IDWriteInlineObject_GetOverhangMetrics 00000000 1
+IDWriteInlineObject_Draw 00000000 1
+IDWriteTextRenderer_DrawInlineObject 00000000 1

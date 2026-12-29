@@ -1,6 +1,6 @@
 # ZX01 AOT and cleverWASM JIT
 
-The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [latest measurements](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below run the whole suite into a new working directory. Keep intermediate checkpoints out of the website.
+The [Linux comparison](https://ziran.run/benchmarks?compare=cleverwasm&platform=linux) reads the [latest measurements](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below run the whole suite into a new working directory. Keep intermediate checkpoints out of the website.
 
 Run from the Ziran root on x86-64 Linux with the Ziran build dependencies, Python 3.11+, npm, curl, clang-19, Bash, GNU coreutils and util-linux. Use an empty scratch directory on an executable volume. Building the verified Clever compiler output and packaging the larger guests can take several minutes. `JOBS` controls parallel builds and untimed validation. Timed runs are always serial.
 

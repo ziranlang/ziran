@@ -1,7 +1,7 @@
 # Shared modules
 
 **Adding or extending a module?** Start with [the contributor guide](compatibility.md).
-Search [shared C99 implementations and their consumers](https://ziran-lang.org/core)
+Search [shared C99 implementations and their consumers](https://ziran.run/core)
 before writing code. [catalog.json](catalog.json) records each package’s role.
 
 Each SDK module has its own Git history. This checkout pins the versions that

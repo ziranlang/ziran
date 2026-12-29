@@ -12,7 +12,7 @@ import os
 import sys
 import urllib.parse
 
-ORIGIN = os.environ.get('SITE_ORIGIN', 'https://ziran-lang.org')
+ORIGIN = os.environ.get('SITE_ORIGIN', 'https://ziran.run')
 
 
 class Page(html.parser.HTMLParser):

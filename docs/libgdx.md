@@ -36,4 +36,4 @@ again. The first flower now falls near the left edge.
 ./ziran run build/petal-catch.zx
 ```
 
-For other games, [check which libGDX APIs Ziran supports](https://ziran-lang.org/coverage/libgdx).
+For other games, [check which libGDX APIs Ziran supports](https://ziran.run/coverage/libgdx).

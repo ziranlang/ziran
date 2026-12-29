@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'spec/zx-spec/web'))
 from build import publish
 
-HEAD = '''<link rel="canonical" href="https://ziran-lang.org/zx">
+HEAD = '''<link rel="canonical" href="https://ziran.run/zx">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
   <script src="assets/header.js"></script><link rel="stylesheet" href="assets/header.css">
   <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="assets/syntax.css">

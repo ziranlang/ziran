@@ -3,7 +3,7 @@ export default {
     const url = new URL(request.url);
     if (url.hostname === "ziran.kryonlabs.com") {
       url.protocol = "https:";
-      url.hostname = "ziran-lang.org";
+      url.hostname = "ziran.run";
       return Response.redirect(url.toString(), 301);
     }
     // Read only the gallery catalog and WebP assets from its public master branch.

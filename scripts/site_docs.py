@@ -33,7 +33,7 @@ HEADER = '''<!doctype html>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
   <meta name="description" content="{description}">
-  <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js"></script><link rel="stylesheet" href="../assets/header.css"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
+  <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran.run/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js"></script><link rel="stylesheet" href="../assets/header.css"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
 <link rel="stylesheet" href="../assets/guides.css">
 {extra_styles}</head>
 <body><a class="skip-link" href="#main">Skip to content</a>{header}
@@ -142,7 +142,7 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
 
 
 POINTER = '''  <p>The ZX01 specification moved to
-  <a href="../zx.html">ziran-lang.org/zx</a>.</p>
+  <a href="../zx.html">ziran.run/zx</a>.</p>
 '''
 
 
@@ -156,8 +156,8 @@ def write_pointer() -> None:
     ) + POINTER + FOOTER
     # The pointer's canonical URL is the page it points at, and the meta
     # refresh sends browsers straight there.
-    page = page.replace('<link rel="canonical" href="https://ziran-lang.org/docs/zx">',
-                        '<link rel="canonical" href="https://ziran-lang.org/zx">'
+    page = page.replace('<link rel="canonical" href="https://ziran.run/docs/zx">',
+                        '<link rel="canonical" href="https://ziran.run/zx">'
                         '<meta http-equiv="refresh" content="0; url=../zx.html">')
     target = OUT / 'zx.html'
     target.write_text(page, encoding='utf-8')
@@ -185,9 +185,9 @@ def main() -> None:
     update_hub(pages)
     sitemap = ROOT / 'site' / 'sitemap.xml'
     text = sitemap.read_text(encoding='utf-8')
-    text = re.sub(r'  <url><loc>https://ziran-lang.org/docs/[^<]+</loc></url>\n', '', text)
+    text = re.sub(r'  <url><loc>https://ziran.run/docs/[^<]+</loc></url>\n', '', text)
     guides = ''.join(
-        f'  <url><loc>https://ziran-lang.org/docs/{name}</loc></url>\n'
+        f'  <url><loc>https://ziran.run/docs/{name}</loc></url>\n'
         for name, _, _ in pages
     )
     sitemap.write_text(text.replace('</urlset>', guides + '</urlset>'), encoding='utf-8')

@@ -1,6 +1,6 @@
 # Lua sources
 
-Ziran targets Lua 5.1 with selected LuaJIT extensions. The [coverage report](https://ziran-lang.org/coverage/lua) compares programs with Lua 5.1.5 and LuaJIT 2.1.1737090214 separately. Lua and TypeScript
+Ziran targets Lua 5.1 with selected LuaJIT extensions. The [coverage report](https://ziran.run/coverage/lua) compares programs with Lua 5.1.5 and LuaJIT 2.1.1737090214 separately. Lua and TypeScript
 modules share one runtime. Try the same image on the ZX runner and as a
 [native executable](architecture.md#native-compilation).
 
@@ -35,8 +35,8 @@ and the value it returns is the module's default export.
 
 To start a UI directly from Lua, put `--!view` on the first line of the entry
 file and return its root element. A plain Lua entry still runs as a script.
-See the Lua tab in the [CUI button](https://ziran-lang.org/cui/button) and
-[Material UI button](https://ziran-lang.org/mui/button) examples.
+See the Lua tab in the [CUI button](https://ziran.run/cui/button) and
+[Material UI button](https://ziran.run/mui/button) examples.
 
 For dynamically typed parameters or nested properties, `table.array(a, b, c)`
 builds a ZX array and preserves `nil` positions. `table.torecord(t)` copies

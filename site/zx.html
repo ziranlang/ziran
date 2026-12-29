@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="The ZX01 portable image: file layout, table references, execution model, instruction set and targets.">
-  <title>ZX01 specification · Ziran</title><link rel="canonical" href="https://ziran-lang.org/zx">
+  <title>ZX01 specification · Ziran</title><link rel="canonical" href="https://ziran.run/zx">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
   <script src="assets/header.js?v=454920813960"></script><link rel="stylesheet" href="assets/header.css?v=4228c33edbd0">
   <link rel="stylesheet" href="styles.css?v=797976bf60d7"><link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24">
@@ -1333,7 +1333,7 @@ The <a href="#appendix">completeness audit</a> states precisely which checks rem
 </tr>
 </tbody>
 </table></div>
-<p>The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/suites/zx01-production.json">measurement record</a> identifies every measured image by SHA-256 and records compiler and repository revisions. The <a href="assets/zx-spec/library.zx">library</a> is the checked reference vector. Hello and Guest are the compiled examples on the <a href="https://ziran-lang.org/zx">Ziran specification page</a>. File size measures the portable image; it does not include the host runtime or predict execution speed.</p>
+<p>The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/suites/zx01-production.json">measurement record</a> identifies every measured image by SHA-256 and records compiler and repository revisions. The <a href="assets/zx-spec/library.zx">library</a> is the checked reference vector. Hello and Guest are the compiled examples on the <a href="https://ziran.run/zx">Ziran specification page</a>. File size measures the portable image; it does not include the host runtime or predict execution speed.</p>
 <h4 id="compare/where-the-bytes-go">Where the bytes go<a aria-label="Link to Where the bytes go" href="#compare/where-the-bytes-go">#</a></h4>
 <p>The four apps contain 475,842 instructions. Each instruction starts with a two-byte header. Counts of three or more operands use an additional unsigned LEB128 field. All operands within an instruction share the smallest width that holds them: one, two or four bytes. Arithmetic inputs name distances from the latest value.</p>
 <div class="zx-scroll" tabindex="0"><table class="zx-breakdown">

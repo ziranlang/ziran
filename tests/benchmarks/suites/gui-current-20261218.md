@@ -7,7 +7,7 @@ run start: commit cb9597449 + the in-flight tree at build time; baseline
 pinned d78951a81. Numbers from `build/gui/report.json`, copied verbatim to
 `gui-current-20261218.json` in this folder; generated site data:
 `site/assets/gui-benchmarks.json`, rendered by `site/assets/benchmarks.js`
-on ziran-lang.org/benchmarks#gui-benchmarks.
+on ziran.run/benchmarks#gui-benchmarks.
 
 ## What was measured
 

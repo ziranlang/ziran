@@ -86,6 +86,89 @@ for (const type of [
   check(`remove(${obj})`, `a.remove("k")+"/"+a.remove("k")+"/"+${inspect}`);
   check(`equals(${obj})`, 'a.equals(b)+"/"+a.equals(a)', init + other);
   check("hashCode()", "a.hashCode()");
+  // Keep each observation tied to the overload declared by this owner.
+  // Insert through the parent after obtaining the view, then mutate the view.
+  const family = set ? "Set" : "Map";
+  const first = set ? "first()" : "firstKey()";
+  const last = set ? "last()" : "lastKey()";
+  const insert = (receiver: string, key: string) =>
+    set ? `${receiver}.add("${key}");` : `${receiver}.put("${key}","new");`;
+  const has = set ? "contains" : "containsKey";
+  for (const [method, signature, args, inside, outside] of [
+    ["head", obj, '"k"', "d", "z"],
+    ["head", `${obj},boolean`, '"k",true', "d", "z"],
+    ["tail", obj, '"k"', "p", "b"],
+    ["tail", `${obj},boolean`, '"k",false', "p", "b"],
+    ["sub", pair, '"b","z"', "d", "a"],
+    ["sub", `${obj},boolean,${obj},boolean`, '"b",false,"z",true', "d", "a"]
+  ]) {
+    const op = method + family;
+    const added = method === "tail" ? "t" : "h";
+    check(
+      `${op}(${signature})`,
+      `ends+"/"+rejected+"/"+a.${has}("${inside}")+"/"+a.${has}("${added}")+"/"+v.size()`,
+      init +
+        `var v=a.${op}(${args});` +
+        insert("a", inside) +
+        `var ends=v.${first}+"/"+v.${last}+"/"+v.size()+"/"+v.${has}("k");` +
+        `v.remove("${inside}");` +
+        insert("v", added) +
+        `boolean rejected=false;try{${insert("v", outside)}}catch(IllegalArgumentException e){rejected=true;}`
+    );
+  }
+  check(
+    `descending${family}()`,
+    `ends+"/"+a.${has}("k")+"/"+a.size()+"/"+v.${first}`,
+    init +
+      `var v=a.descending${family}();` +
+      insert("a", "d") +
+      `var w=v.sub${family}("z",false,"b",false);` +
+      `var ends=v.${first}+"/"+w.${first}+"/"+w.${last}+"/"+w.${set ? "higher" : "higherKey"}("k");w.clear();`
+  );
+  check(
+    "reversed()",
+    `head+"/"+v.size()+"/"+a.${has}("b")+"/"+v.${set ? "getLast()" : "lastEntry().getKey()"}`,
+    init +
+      "var v=a.reversed();" +
+      insert("a", "x") +
+      `var head=v.${set ? "getFirst()" : "firstEntry().getKey()"};v.remove("b");`
+  );
+  if (!set) {
+    for (const op of ["navigableKeySet", "descendingKeySet"]) {
+      check(
+        `${op}()`,
+        'v.first()+"/"+v.last()+"/"+v.higher("d")+"/"+a.containsKey("k")+"/"+v.size()',
+        init + `var v=a.${op}();a.put("d","four");v.remove("k");`
+      );
+    }
+  }
+  if (/^(Sorted|Tree|ConcurrentSkipList)/.test(name)) {
+    for (const op of set ? ["addFirst", "addLast"] : ["putFirst", "putLast"]) {
+      check(
+        `${op}(${set ? obj : pair})`,
+        `rejected+"/"+a.size()+"/"+a.${first}`,
+        init +
+          `boolean rejected=false;try{a.${op}(${set ? '"x"' : '"x","test"'});}catch(UnsupportedOperationException e){rejected=true;}`
+      );
+    }
+    const sorted = `java.util.Sorted${family}`;
+    check(
+      `${name}(${sorted})`,
+      `a.${first}+"/"+a.${last}+"/"+a.size()`,
+      `${sorted}${params} b=new java.util.Tree${family}${params}();` +
+        seed.replaceAll("a.", "b.") +
+        create("b") +
+        "b.clear();"
+    );
+  }
+  if (!concrete) {
+    check(
+      "clone()",
+      'independent+"/"+copy.equals(a)+"/"+a.size()',
+      init +
+        'var copy=a.clone();boolean independent=copy!=a&&copy.equals(a);a.remove("k");'
+    );
+  }
   if (set) {
     check(`add(${obj})`, 'a.add("k")+"/"+a.add("d")+"/"+a.size()');
     check(`contains(${obj})`, 'a.contains("k")+"/"+a.contains("d")');

@@ -1,0 +1,136 @@
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+import spans
+import text_utils as zx
+import value_classes as values
+
+
+EDGES = r'''import android.text.*;
+import android.text.Spanned;
+import android.text.Spannable;
+import android.text.SpanWatcher;
+import static android.text.Selection.*;
+public class SpanEdges implements SpanWatcher {
+    public void onSpanAdded(Spannable s, Object tag, int start, int end) {
+        System.out.println("added " + start + "/" + end);
+    }
+    public void onSpanChanged(Spannable s, Object tag, int a, int b, int x, int y) {
+        System.out.println("changed " + a + "/" + b + " to " + x + "/" + y);
+    }
+    public void onSpanRemoved(Spannable s, Object tag, int start, int end) {
+        System.out.println("removed " + start + "/" + end);
+    }
+    static void range(CharSequence s) {
+        System.out.println(getSelectionStart(s) + "/" + getSelectionEnd(s));
+    }
+    static void invalid(SpannableString s, int a, int b) {
+        try { s.setSpan("bad", a, b, Spanned.SPAN_PARAGRAPH); }
+        catch (RuntimeException e) { System.out.println(e.getMessage()); }
+    }
+    public static void main(String[] args) {
+        SpannableString s = new android.text.SpannableString("abc\n\nde");
+        System.out.println(s.charAt(1));
+        System.out.println(s.toString().length());
+        System.out.println(s.subSequence(1, 5).charAt(0));
+        System.out.println(SpannedString.valueOf(s).toString().length());
+        Spannable alias = s;
+        Spanned view = new SpannedString(s);
+        alias.setSpan("alias", 1, 2, 17);
+        System.out.println(alias.getSpanStart("alias") + "/" + view.getSpanStart("alias"));
+        System.out.println(alias.getSpans(0, 3, String.class).length);
+        alias.removeSpan("alias");
+        invalid(s, -1, 1);
+        invalid(s, 2, 1);
+        invalid(s, 0, 8);
+        invalid(s, 1, 7);
+        invalid(s, 0, 2);
+        s.setSpan("p", 0, 4, Spanned.SPAN_PARAGRAPH);
+        s.setSpan("q", 4, 7, Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        s.setSpan("r", 4, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        System.out.println(s.getSpans(4, 4, String.class).length);
+        System.out.println(s.getSpans(0, 4, String.class).length);
+        System.out.println(s.getSpans(4, 6, String.class).length);
+        SpannedString part = new SpannedString(s.subSequence(2, 5));
+        System.out.println(part.getSpanStart("p") + "/" + part.getSpanEnd("p") + "/" + part.getSpanEnd("q"));
+        s.removeSpan("absent");
+        s.setSpan("q", 1, 4, 34);
+        System.out.println(s.getSpanStart("q") + "/" + s.getSpans(0, 7, Object.class).length);
+        System.out.println(part.getSpanStart("q") + "/" + part.getSpanFlags("missing"));
+        System.out.println(getSelectionStart(null) + "/" + getSelectionEnd(null));
+        range(TextUtils.stringOrSpannedString(null));
+        try { selectAll(null); }
+        catch (NullPointerException e) { System.out.println("null selection"); }
+        try { new SpannedString(null); }
+        catch (NullPointerException e) { System.out.println("null snapshot"); }
+        System.out.println(extendToParagraphEnd(s));
+        range(s);
+        setSelection(s, 7, 4);
+        System.out.println(extendToParagraphStart(s));
+        range(s);
+        System.out.println(extendToParagraphStart(s));
+        range(s);
+        try { setSelection(s, 2, 10); }
+        catch (IndexOutOfBoundsException e) { range(s); }
+        s.setSpan(SELECTION_END, 3, 6, 17);
+        range(s);
+        range(s.subSequence(1, 5));
+        removeSelection(s);
+        SpanEdges observer = new SpanEdges();
+        s.setSpan(observer, 0, 7, 17);
+        System.out.println(s.getSpans(0, 7, SpanWatcher.class).length);
+        System.out.println(s.getSpans(0, 7, String.class).length);
+        s.setSpan("q", 1, 3, 17);
+        s.removeSpan("q");
+        setSelection(s, 3, 6);
+        setSelection(s, 3, 6);
+        extendSelection(s, 7);
+        removeSelection(s);
+        s.removeSpan(observer);
+        SpannableString empty = new SpannableString("");
+        System.out.println(extendToParagraphStart(empty));
+        range(empty);
+        selectAll(empty);
+        range(empty);
+        System.out.println(extendToParagraphEnd(empty));
+        try { empty.charAt(0); }
+        catch (StringIndexOutOfBoundsException e) { System.out.println("empty"); }
+        try { empty.subSequence(0, -1); }
+        catch (StringIndexOutOfBoundsException e) { System.out.println("negative"); }
+    }
+}'''
+
+
+class AndroidSpans(unittest.TestCase):
+    def test_android_reference(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            probe = spans.build(root)['probes']['SpanSelection']
+            self.assertEqual(len(probe['ids']), 43)
+            caller = root / 'SpanEdges.java'
+            caller.write_text(EDGES)
+            jar = values.platform_jar()
+            classes = root / 'classes'
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                            '-bootclasspath', jar, '-cp', jar, '-d', classes, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem],
+                                               text=True, timeout=20)
+            self.assertIn('changed 1/4 to 1/3\nremoved 1/3\n', expected)
+            for profile in ('android-37.0', 'android-37.0-source'):
+                for path, output in [(root / 'SpanSelection.java', probe['output']), (caller, expected)]:
+                    with self.subTest(profile=profile, caller=path.name):
+                        image = zx.compile_image(root, path, profile)
+                        self.assertEqual(zx.run_image(image).decode(), output)
+
+    def test_invalid_signatures(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'BadSpan.java'
+            for call in ['new SpannableString()', 'new SpannedString("a").removeSpan("x")',
+                         'new SpannableString("b").removeSpan("x", 512)', 'Selection.setSelection(null)']:
+                caller.write_text('import android.text.*; public class BadSpan { '
+                                  'public static void main(String[] args) { ' + call + '; }}')
+                with self.subTest(call=call), self.assertRaises(subprocess.CalledProcessError):
+                    zx.compile_image(root, caller)

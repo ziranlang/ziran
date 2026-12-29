@@ -71,7 +71,7 @@ def check_main(code, ids, allowed, name=None, base=None, rejects_remove=None):
         raise ValueError('Incorrect Android main references or observation count')
 
 
-def build(directory, generate, *, compile_sdk=False):
+def build(directory, generate, *, compile_sdk=False, inherited=None):
     jar = platform_jar()
     with ZipFile(ARCHIVE) as archive, ZipFile(jar) as platform:
         sources, probes = generate(archive, platform)
@@ -90,6 +90,19 @@ def build(directory, generate, *, compile_sdk=False):
     dependencies = ['-cp', jar] if compile_sdk else []
     subprocess.run([*javac, *dependencies, *sorted(reference.glob('*.java'))], check=True)
     real = set().union(*(members((classes / (owner + '.class')).read_bytes(), owner) for owner in owners))
+    # Public SDK methods can be inherited from a package-private source base.
+    # Restrict resolution to the declared, locally compiled direct superclass.
+    for owner, parent in (inherited or {}).items():
+        info = {}
+        sdk.parse_class((classes / (owner + '.class')).read_bytes(), owner + '.class', type_info=info)
+        if owner not in owners or parent not in sources or info['bases'][:1] != [parent]:
+            raise ValueError('Unexpected Android superclass')
+        _, actual, _, methods = sdk.parse_class((classes / (parent + '.class')).read_bytes(), parent + '.class')
+        if actual != parent:
+            raise ValueError('Unexpected Android implementation owner')
+        real.update(linkage.symbol(owner, name.decode(), desc.decode(), False)
+                    for flags, name, desc in methods if flags & sdk.ACC_PUBLIC and
+                    not flags & (sdk.ACC_SYNTHETIC | 0x0008 | 0x0400) and name != b'<init>')
     if not set(ids) <= real:
         raise ValueError('Missing pinned Android implementation')
     callers = []

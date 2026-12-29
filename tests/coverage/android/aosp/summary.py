@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'spans': '187b0c88cf2c4a0e17ce1a864a8f79b2cbeca5e1747f5c548626bc2830c59123',
     'splitter': '00248078c809d85de5635dafe0879bd737bcff145b54816457a4c3b85c6655c1',
     'text_boundaries': '47a99670217b8f3e4a7f85a0efdcebca66f76ef62f62de9c86da19e41db56a85',
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
@@ -83,6 +84,11 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'spans': {'android/text/' + name for name in (
+        'Selection', 'Selection$START', 'Selection$END', 'Selection$MEMORY', 'Selection$MemoryTextWatcher',
+        'SpannableString', 'SpannedString', 'SpannableStringInternal', 'Spanned', 'Spannable', 'Spannable$Factory',
+        'NoCopySpan', 'NoCopySpan$Concrete', 'SpanWatcher', 'TextWatcher', 'GetChars', 'TextUtils')} |
+        {'libcore/util/EmptyArray', 'com/android/internal/util/ArrayUtils', 'com/android/internal/util/GrowingArrayUtils'},
     'splitter': {'android/text/TextUtils', 'android/text/TextUtils$StringSplitter',
                  'android/text/TextUtils$SimpleStringSplitter'},
     'text_boundaries': {'android/text/SegmentFinder', 'android/text/Spanned', 'android/text/TextUtils'},
@@ -120,6 +126,10 @@ def check_source_fixtures(suite, probes, artifacts):
             raise ValueError('Unexpected Android TextUtils dependencies or caller')
     if suite in VALUE_CLASSES:
         classes.update(key for key in artifacts if key.startswith('classes/com/'))
+        if suite == 'spans':
+            classes.update(key for key in artifacts if key.startswith('classes/libcore/'))
+            if artifacts.get('aosp/SpanSelection.java') != artifacts.get('SpanSelection.java'):
+                raise ValueError('Unexpected Android span caller')
         if classes != {'classes/' + name + '.class' for name in VALUE_CLASSES[suite]}:
             raise ValueError('Unexpected Android value class dependencies')
     if suite == 'versions' and classes != {'classes/' + versions.OWNER + '.class'}:

@@ -21,7 +21,8 @@ const valueSuites = [
   "rfc822",
   "segments",
   "text_boundaries",
-  "splitter"
+  "splitter",
+  "spans"
 ];
 const suites = [
   "framework",
@@ -142,6 +143,9 @@ try {
   }
   if (valueSuites.includes(suite)) {
     inputs.push("aosp/value_classes.py");
+  }
+  if (suite === "spans") {
+    inputs.push("aosp/SpanSelection.java");
   }
   if (textCaller) {
     inputs.push(`aosp/${textCaller}.java`);

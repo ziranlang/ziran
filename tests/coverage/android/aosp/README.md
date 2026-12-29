@@ -100,6 +100,7 @@ node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage
 node tests/coverage/android/aosp/measure.ts segments tests/benchmarks/coverage/android-aosp-segments.json
 node tests/coverage/android/aosp/measure.ts text_boundaries tests/benchmarks/coverage/android-aosp-text_boundaries.json
 node tests/coverage/android/aosp/measure.ts splitter tests/benchmarks/coverage/android-aosp-splitter.json
+node tests/coverage/android/aosp/measure.ts spans tests/benchmarks/coverage/android-aosp-spans.json
 node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
@@ -525,3 +526,30 @@ For 128 scans per launch, median times including startup were 18.48 ms for
 Android source on the JVM, 2.51 ms for ZX, 61.56 ms for portable and 2.99 ms
 for native. All four produced identical output during warmup and nine timed
 rounds with rotating executor order.
+
+## Spanned strings and selection
+
+The [span caller](SpanSelection.java) covers the 16 public `SpannableString`
+members and 14 `SpannedString` members in the pinned SDK, 11 `Selection`
+members and two `TextUtils` conversions. It checks UTF-16 boundaries, point
+queries, priority order, clipped copies, snapshot independence, reversed
+selections and paragraph navigation. Layout-dependent movement is excluded.
+
+The reference runs Android 37 source on the host JVM. The SDK jar supplies
+compile-time signatures only. The reference keeps the shared span store and
+uses the selection and text methods that need no layout. It removes platform
+annotations and replaces two ART array allocation calls with Java reflection.
+The harness verifies the compiled superclass, SDK caller bytecode, runtime
+class origins and output. The [capture](../../../benchmarks/coverage/android-aosp-spans.json)
+records both caller hashes and the reference classes.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_spans.py`
+for both Android profiles. Additional cases cover invalid ranges, partial
+selection updates, watcher callbacks, empty text, interface aliases and
+invalid calls. They add no SDK IDs.
+
+The caller repeats 64 selection updates, paragraph moves and range queries
+per launch. All four executors agreed during warmup and nine timed rounds
+with rotating order. Median launch-to-exit times on the shared Linux host
+were 76.21 ms for Android source on the JVM, 15.64 ms for ZX, 301.19 ms for
+portable and 11.06 ms for native. These timings include process startup.

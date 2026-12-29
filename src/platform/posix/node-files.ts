@@ -1,4 +1,30 @@
 import * as fs from "node:fs";
+import { createRequire } from "node:module";
+import { getSystemErrorName } from "node:util";
+
+// The host ships these calls beside the worker. Node does not expose pipe2,
+// openat2 or synchronous waitpid in its filesystem and child process APIs.
+function descriptorOps() {
+  return createRequire(import.meta.url)("./descriptors.node");
+}
+
+export function nodeChildRequest(input: unknown) {
+  const r = input as {
+    child: string;
+    pid: number;
+    path: string;
+    args: string[];
+    env: string[];
+    cwd: string;
+  };
+  if (r.child === "start") {
+    return descriptorOps().start(r.path, r.args, r.env, r.cwd);
+  }
+  if (r.child === "wait") {
+    return descriptorOps().wait(r.pid);
+  }
+  throw Error("Unknown child operation");
+}
 
 // Use the process value service's {value} / {error} protocol on Node hosts.
 type Request = {
@@ -24,6 +50,20 @@ type Request = {
 function perform(r: Request): unknown {
   const p = r.path;
   switch (r.file) {
+    case "pipe":
+    case "beneath": {
+      const d = descriptorOps();
+      const [status, ...fds] = r.file === "pipe" ? d.pipe() : d.beneath(r.fd, p);
+      if (status) {
+        throw Object.assign(Error(r.file), {
+          code: getSystemErrorName(-status),
+          errno: -status,
+          syscall: r.file,
+          path: p
+        });
+      }
+      return r.file === "pipe" ? fds : fds[0];
+    }
     case "chdir":
       return process.chdir(p);
     case "realpath":

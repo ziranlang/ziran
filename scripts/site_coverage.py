@@ -580,7 +580,8 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "go-stdlib":
         paths.update(f"modules/process/{file}" for file in ("streams.c", "system.c", "facts.h", "arguments.h",
-            "file-host.h", "path-host.h", "command-host.c", "service.json"))
+            "file-host.h", "path-host.h", "command-host.c", "service.json", "descriptor-ops.h",
+            "child-host.h", "child-ops.h", "node-descriptors.c"))
         paths.update(f"modules/json/{file}" for file in ("reader.c", "reader.c.d.ts", "reader.d.ts",
             "reader.h", "tree.h", "strings.h", "scan.h", "bytes.h"))
         paths.update({"modules/text/rope.h", "modules/text/encoding.h"})
@@ -2339,6 +2340,9 @@ def validated_capture(suite):
         if "tests/coverage/web-engine.ts" in inputs and python_uses_input_engine(
                 suite["results"], measurement["capture"]["inputs"]):
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
+    if suite["name"] == "go-stdlib" and any(item["path"] == "modules/process/node-descriptors.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("descriptors.node")
     if suite["name"] == "go-stdlib" and any(item["path"] == "modules/process/system.c"
             for item in measurement.get("capture", {}).get("inputs", [])):
         expected_artifacts.add("zx-process.so")

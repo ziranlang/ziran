@@ -46,7 +46,7 @@ struct Node {
   int selection_cleared, option_dirty;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue attributes, attribute_map; /* their objects */
-  ZxValue current_script, nonce;
+  ZxValue current_script, nonce, command_target, popover_target;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
@@ -157,6 +157,8 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->handlers);
   mark(node->checked);
   mark(node->nonce);
+  mark(node->command_target);
+  mark(node->popover_target);
   mark(node->focus);
   mark(node->stream);
   mark(node->implementation);
@@ -1601,6 +1603,21 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         }
       }
     }
+  } else if ((!strcmp(name, "popoverTargetElement") &&
+              element_in(node, "input button")) ||
+             (!strcmp(name, "commandForElement") && element_in(node, "button"))) {
+    int clear = args[2].type == ZX_NULL || args[2].type == ZX_VOID;
+    Node *target = zx_userdata_data(args[2], &node_class);
+    if (!clear && (!target || target->html.type != HTML_ELEMENT)) {
+      dom_exception(r, "TypeError", "Expected an Element");
+    }
+    int command = !strcmp(name, "commandForElement");
+    write_attribute(r, node, command ? "commandfor" : "popovertarget", zx_utf8(r, ""),
+                    clear);
+    ZxValue *slot = command ? &node->command_target : &node->popover_target;
+    *slot = clear ? zx_void() : args[2];
+  } else if (!strcmp(name, "command") && element_in(node, "button")) {
+    write_attribute(r, node, "command", args[2], 0);
   } else if (node->html.type == HTML_ELEMENT && !strcmp(name, "nonce")) {
     node->nonce = zx_text(r, args[2]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {

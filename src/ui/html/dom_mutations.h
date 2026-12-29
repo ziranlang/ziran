@@ -237,6 +237,14 @@ static void mutation_attribute(ZxRuntime *r, Node *node, const char *name, ZxVal
   tree_version++;
   tree_root(node)->xpath_version++;
   if (space.type != ZX_STRING) {
+    if (!strcmp(name, "commandfor") ||
+        (folds_names(node) && !strcasecmp(name, "commandfor"))) {
+      node->command_target = zx_void();
+    }
+    if (!strcmp(name, "popovertarget") ||
+        (folds_names(node) && !strcasecmp(name, "popovertarget"))) {
+      node->popover_target = zx_void();
+    }
     // A content attribute mutation supersedes a prior nonce property write.
     if (!strcmp(name, "nonce") || (folds_names(node) && !strcasecmp(name, "nonce"))) {
       node->nonce = zx_void();

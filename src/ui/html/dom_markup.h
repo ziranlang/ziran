@@ -218,6 +218,7 @@ static void run_parser_scripts(ZxRuntime *r, Node *doc) {
     }
     ZxRoots roots = {r->roots, &n->self, 1};
     r->roots = &roots;
+    doc->load_phase = 1;
     doc->stream = zx_utf8(r, "");
     doc->writing_script = 1;
     script_connected(r, n);
@@ -235,6 +236,8 @@ static void run_parser_scripts(ZxRuntime *r, Node *doc) {
     r->roots = roots.parent;
   }
 }
+
+static void finish_stream_load(ZxRuntime *, Node *);
 
 /* Accumulate writes so character references and tokens can span calls. */
 static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
@@ -258,6 +261,7 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
       }
       doc->stream = zx_void();
       run_parser_scripts(r, doc);
+      finish_stream_load(r, doc);
       if (doc->print_pending) {
         doc->print_pending = 0;
         zx_call(r, zx_native_closure(r, print_window, &doc->self, 1), NULL, 0);
@@ -269,6 +273,7 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
     while (first(doc)) {
       detach(r, first(doc));
     }
+    doc->load_phase = 1;
     doc->stream = zx_utf8(r, "");
     if (!strcmp(method, "open")) {
       return doc->self;

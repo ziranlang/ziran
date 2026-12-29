@@ -678,18 +678,24 @@ static ZxValue event_target(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return target_object(r, "EventTarget");
 }
 
+static int watcher_active(ZxValue active) {
+  ZxValue data = active.heap->items[1];
+  return zx_truth(active.heap->items[0]) &&
+         (data.type != ZX_ARRAY || data.heap->items[SIGNAL_REASON].type == ZX_VOID);
+}
+
 static ZxValue watcher_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   (void)args;
   (void)count;
   ZxValue watcher = fn.heap->items[0], active = fn.heap->items[1];
   int action = (int)fn.heap->items[2].number;
-  if (!zx_truth(active.heap->items[0])) {
+  if (!watcher_active(active)) {
     return zx_void();
   }
   if (action == 0) {
     dispatch_event(r, watcher, new_event(r, "Event", "cancel"));
-    if (!zx_truth(active.heap->items[0])) {
+    if (!watcher_active(active)) {
       return zx_void();
     }
   }
@@ -703,10 +709,14 @@ static ZxValue watcher_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static ZxValue close_watcher(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)fn;
-  (void)args;
-  (void)count;
-  ZxValue watcher = target_object(r, "CloseWatcher"), initial = zx_boolean(1),
-          active = zx_array(r, &initial, 1);
+  ZxValue signal =
+      count && args[0].type == ZX_OBJECT ? field(r, args[0], "signal") : zx_void();
+  ZxValue data = signal_data(r, signal);
+  if (signal.type != ZX_VOID && data.type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "Expected an AbortSignal");
+  }
+  ZxValue initial[] = {zx_boolean(1), data};
+  ZxValue watcher = target_object(r, "CloseWatcher"), active = zx_array(r, initial, 2);
   const char *ops[] = {"requestClose", "close", "destroy"};
   for (int i = 0; i < 3; i++) {
     ZxValue items[] = {watcher, active, zx_number(i)};

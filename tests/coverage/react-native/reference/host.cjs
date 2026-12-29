@@ -110,7 +110,7 @@ for (const [name, value] of Object.entries(timers)) {
 console.warn = console.error = () => {};
 
 // Dispatch from the native side into React Native's actual Fabric event plugin.
-globalThis.sendControlEvent = (tag, id, type) => {
+globalThis.sendControlEvent = (tag, id, type, layout) => {
   const find = (node) => {
     if (node.props.nativeID === id) return node.family;
     for (const child of node.children) {
@@ -121,6 +121,12 @@ globalThis.sendControlEvent = (tag, id, type) => {
   };
   const target = find(fabric.roots.get(tag).node);
   if (!target) throw Error(`Missing mounted ${id}`);
+  if (type === "topLayout") {
+    // ActivityIndicator registers onLayout on the wrapper around the progress bar.
+    const owner = id === "event-ActivityIndicator" ? target.parent : target;
+    fabric.send(owner, type, { target: owner.tag, layout });
+    return;
+  }
   if (type.startsWith("topPointer")) {
     const move = type === "topPointerMove";
     const x = move ? 23 : 6,

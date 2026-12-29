@@ -135,7 +135,7 @@ measure(
         readerID(name, alias)
       )
     ),
-    ...events((component, action) => {
+    ...events(async (component, action) => {
       if (action === "Focus") {
         responses.length = 0;
       }
@@ -148,6 +148,25 @@ measure(
         return responses.slice();
       }
       eventLog.length = 0;
+      if (action === "Layout") {
+        for (const layout of [
+          { x: 7, y: 11, width: 96, height: 42 },
+          { x: 12, y: 9, width: 103, height: 48 }
+        ]) {
+          (globalThis as any).sendControlEvent(
+            1001 + controls.indexOf(component) * 10,
+            `event-${component}`,
+            "topLayout",
+            layout
+          );
+          // KeyboardAvoidingView updates its keyboard inset before notifying the app.
+          await new Promise<void>((done) => setImmediate(done));
+        }
+        if (eventLog.length !== 2) {
+          throw Error(`Missing upstream layout on ${component}`);
+        }
+        return eventLog.slice();
+      }
       const phases: string[] = (pointerPhases as any)[action] ?? [action];
       for (const phase of phases) {
         (globalThis as any).sendControlEvent(

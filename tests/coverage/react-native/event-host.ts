@@ -27,6 +27,7 @@ export function eventHost(native: any, create: any, render: any) {
   const responses: any[] = [];
   const registry = native.AppRegistry;
   let props: any;
+  let layoutOwner: any;
   return (component: string, action: string) => {
     const rootTag = 1001 + controls.indexOf(component) * 10;
     const id = `event-${component}`;
@@ -40,7 +41,9 @@ export function eventHost(native: any, create: any, render: any) {
         () => () => eventControl(native, create, component, log, responses)
       );
       registry.runApplication(id, { rootTag });
-      props = resolve(render(rootTag), id);
+      const mounted = render(rootTag).children[0]();
+      props = resolve(mounted, id);
+      layoutOwner = component === "ActivityIndicator" ? mounted.props : props;
     }
     if (!props) {
       throw Error(`Missing mounted ${id}`);
@@ -54,6 +57,13 @@ export function eventHost(native: any, create: any, render: any) {
       offsetX: 2,
       offsetY: 3
     };
+    if (action === "Layout") {
+      const place = { x: 7, y: 11, width: 96, height: 42 };
+      layoutOwner.onLayout(place);
+      layoutOwner.onLayout({ ...place });
+      layoutOwner.onLayout({ x: 12, y: 9, width: 103, height: 48 });
+      return log.slice();
+    }
     if (action.startsWith("Pointer")) {
       const move = action === "PointerMove";
       props[`on${action}`]?.({

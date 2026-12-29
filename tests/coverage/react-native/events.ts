@@ -49,6 +49,10 @@ export const eventControl = (
 ) => {
   const props: any = {
     ...responderProps(component, responses),
+    onLayout: (event: any) => {
+      const { x, y, width, height } = event.nativeEvent.layout;
+      log.push(["onLayout", x, y, width, height]);
+    },
     nativeID: `event-${component}`
   };
   for (const action of [...actions, "PointerOver", "PointerOut"]) {
@@ -111,6 +115,22 @@ export const eventControl = (
 };
 
 function eventCoverage(component: string, action: string) {
+  if (action === "Layout") {
+    const ids = [`${component}Props.onLayout`];
+    if (component === "View") {
+      ids.push(
+        "LayoutChangeEvent.nativeEvent",
+        "LayoutRectangle.x",
+        "LayoutRectangle.y",
+        "LayoutRectangle.width",
+        "LayoutRectangle.height"
+      );
+    }
+    if (component === "Image") {
+      ids.push("ImagePropsBase.onLayout");
+    }
+    return ids;
+  }
   if (action.startsWith("Pointer")) {
     const phases: string[] = (pointerPhases as any)[action];
     const ids = phases.flatMap((phase) => [
@@ -152,6 +172,7 @@ export const events = (send: (component: string, action: string) => any): Case[]
   controls.flatMap((component) =>
     [
       ...actions.slice(0, -1),
+      "Layout",
       ...(listeners(component).length ? ["Responder"] : []),
       "Click"
     ].map((action) => ({

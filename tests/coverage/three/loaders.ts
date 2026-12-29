@@ -377,6 +377,102 @@ export function loaders() {
   };
   // r180 accepts textures before animations. The declaration lists four arguments.
   const sceneParser: any = reader;
+  const resources = {
+    geometries: [
+      {
+        type: "BoxGeometry",
+        uuid: "box",
+        name: "crate",
+        width: 2,
+        height: 4,
+        depth: 3,
+        userData: { id: 9 }
+      },
+      {
+        type: "BufferGeometry",
+        uuid: "edge",
+        data: {
+          attributes: {
+            position: { type: "Float32Array", itemSize: 3, array: [0, 1, 2, 3, 4, 5] }
+          },
+          index: { type: "Uint16Array", array: [1, 0] },
+          groups: [{ start: 0, count: 2, materialIndex: 3 }]
+        }
+      }
+    ],
+    images: [
+      {
+        uuid: "pixels",
+        url: { type: "Uint8Array", width: 1, height: 1, data: [12, 259, -1, 128] }
+      },
+      { uuid: "blank", url: {} }
+    ],
+    textures: [
+      {
+        uuid: "ink",
+        image: "pixels",
+        name: "ink map",
+        wrap: [1000, 1002],
+        repeat: [2, 3],
+        offset: [0.5, 0.25],
+        rotation: 0.75,
+        channel: 1,
+        flipY: true
+      },
+      { uuid: "paper", image: "pixels" },
+      { uuid: "empty", image: "blank" }
+    ],
+    materials: [{ uuid: "paint", type: "MeshBasicMaterial", map: "ink" }],
+    object: {
+      type: "Group",
+      uuid: "root",
+      children: [
+        { type: "Mesh", uuid: "left", geometry: "box", material: "paint" },
+        { type: "Mesh", uuid: "right", geometry: "box", material: "paint" }
+      ]
+    }
+  };
+  const parts = sceneParser.parseGeometries(resources.geometries, {});
+  result["ObjectLoader.prototype.parseGeometries"] = [
+    parts.box.name,
+    parts.box.parameters.width,
+    parts.box.userData.id,
+    parts.edge.uuid,
+    parts.edge.getAttribute("position").getZ(1),
+    parts.edge.getIndex().getX(0),
+    parts.edge.groups[0].materialIndex
+  ];
+  const sources = sceneParser.parseImages(resources.images);
+  const pixel = sources.pixels.data;
+  result["ObjectLoader.prototype.parseImages"] = [
+    sources.pixels.isSource,
+    pixel.width,
+    pixel.height,
+    pixel.data[1],
+    pixel.data[2],
+    pixel.data !== resources.images[0].url.data,
+    sources.blank.data === null
+  ];
+  const maps = sceneParser.parseTextures(resources.textures, sources);
+  const pair = sceneParser.parse(resources).children;
+  result["ObjectLoader.prototype.parseTextures"] = [
+    maps.ink.isDataTexture,
+    maps.ink.name,
+    maps.ink.image === pixel,
+    maps.ink.source === maps.paper.source,
+    maps.ink.version,
+    maps.empty.version,
+    maps.ink.wrapS,
+    maps.ink.wrapT,
+    maps.ink.repeat.toArray(),
+    maps.ink.offset.toArray(),
+    maps.ink.rotation,
+    maps.ink.channel,
+    maps.ink.flipY,
+    pair[0].geometry === pair[1].geometry,
+    pair[0].material === pair[1].material,
+    pair[0].material.map.image.data[0]
+  ];
   const pivot = sceneParser.parseObject(node, {}, {}, {}, byName);
   result["ObjectLoader.prototype.parseObject"] = [
     pivot.uuid,

@@ -597,6 +597,12 @@ def python_library_sources():
     pending = [name for name in named if (modules / name / "zx-package.json").is_file()]
     if "python" not in pending:
         raise ValueError("The compiler sources name no Python library package")
+    yield from package_sources(pending)
+
+
+def package_sources(packages):
+    modules = ROOT / "modules"
+    pending = list(packages)
     seen = set()
     while pending:
         package = pending.pop()
@@ -732,6 +738,10 @@ def capture(name):
         # TypeScript also compiles the original sources of the JavaScript API fixtures.
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/javascript").glob("*.ts"))
     if name in {"typescript", "javascript"}:
+        # Both compilers load the ECMAScript library and its transitive C99
+        # imports when lowering user programs, after building the host tools.
+        paths.update(package_sources(["javascript"]))
+        directories.append("src/compiler/frontends/c99/include")
         paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})
         paths.update(f"modules/time/{file}" for file in ("native.json", "clock-host.c", "clock-host.h",
@@ -2455,6 +2465,15 @@ def validated_capture(suite):
             or len({item["path"] for item in capture["inputs"]}) != len(capture["inputs"])
             or not all(re.fullmatch("[a-f0-9]{64}", item["sha256"]) for item in capture["inputs"])):
         raise ValueError("Invalid frozen source inputs")
+    if suite["name"] in {"javascript", "typescript"}:
+        # Older captures predate the shared SDK import inventory. Once both
+        # kinds are captured, omitting the digest must not bypass the check.
+        paths = {item["path"] for item in capture["inputs"]}
+        required = {"modules/javascript/parents.c", "src/compiler/frontends/c99/include/math.h"}
+        if required <= paths or "frozen_imports_sha256" in measurement:
+            if not required <= paths:
+                raise ValueError("Missing ECMAScript SDK imports")
+            validation.verified_sdk_imports(suite, capture)
     return capture
 
 

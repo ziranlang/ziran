@@ -785,6 +785,12 @@ class CoverageEvidenceTest(unittest.TestCase):
                 self.assertFalse(evidence.native_source_matches(old, row | change))
 
     def test_typescript_archive_requires_pinned_dom_and_runtime_sources(self):
+        self.check_script_archive('typescript')
+
+    def test_javascript_archive_requires_pinned_dom_and_runtime_sources(self):
+        self.check_script_archive('javascript')
+
+    def check_script_archive(self, language):
         def snapshot(rev):
             paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/native-env',
                      'tools/runner/register.c', 'src/ui/html/dom.c', 'src/zx/execute.c']
@@ -795,17 +801,20 @@ class CoverageEvidenceTest(unittest.TestCase):
                     pin = site.git('rev-parse', rev + ':zx-runtime')
                     source = (site.git('-C', 'zx-runtime', 'show', pin + ':' + path) + '\n').encode()
                 rows.append(dict(path=path, tracked=True, modified=False, sha256=hashlib.sha256(source).hexdigest()))
-            return dict(suite='typescript', commit=rev, inputs=rows)
+            return dict(suite=language, commit=rev, inputs=rows)
 
         baseline = snapshot('ad564450fe68d74283503962243e603fc3be9b32')
         current = snapshot('cfe12ed38cac83b3bc6bcd0e0fd674a16ce3d997')
         artifacts = {name: 'a' * 64 for name in ('compiler', 'runner', 'worker', 'native_runtime', 'native_headers',
                      'reference', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')}
+        if language == 'javascript':
+            artifacts['engine262'] = 'b' * 64
+
         def verified():
             digest = hashlib.sha256(json.dumps(baseline, separators=(',', ':')).encode()).hexdigest()
             measurement = dict(capture=baseline, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
                                validated_before_and_after_freeze=True, artifacts=artifacts)
-            return evidence.archived_toolchain(dict(name='typescript', measurement=measurement), baseline, current)
+            return evidence.archived_toolchain(dict(name=language, measurement=measurement, results=[]), baseline, current)
 
         self.assertTrue(verified())
         for index in (-2, -1):
@@ -921,12 +930,54 @@ class CoverageEvidenceTest(unittest.TestCase):
                            validated_before_and_after_freeze=True, artifacts_stable=True,
                            artifacts={name: '0' * 64 for name in artifacts})
         suite = dict(name='javascript', measurement=measurement, results=[])
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            site.validated_capture(suite)
+        imports = [row for row in capture['inputs'] if row['path'].startswith(
+            ('modules/', 'src/compiler/frontends/c99/include/'))]
+        encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
+        measurement['frozen_imports_sha256'] = hashlib.sha256(encoded).hexdigest()
         self.assertEqual(site.validated_capture(suite), capture)
         for key in ('zx-html.so', 'zx-modules.so', 'library_worker'):
             value = measurement['artifacts'].pop(key)
             with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
                 site.validated_capture(suite)
             measurement['artifacts'][key] = value
+
+    def test_script_archive_checks_frozen_headers_against_published_revision(self):
+        revision = site.git('-C', 'src/compiler', 'rev-parse', 'origin/master')
+        path = 'frontends/c99/include/math.h'
+        source = (site.git('-C', 'src/compiler', 'show', revision + ':' + path) + '\n').encode()
+        header = dict(path='src/compiler/' + path, sha256=hashlib.sha256(source).hexdigest())
+        module = dict(path='modules/javascript/parents.c', sha256='c' * 64)
+        inputs = [module, header]
+        artifacts = ('compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers')
+        for language in ('typescript', 'javascript'):
+            capture = dict(suite=language, commit=site.git('rev-parse', 'HEAD'), inputs=inputs)
+            keys = list(artifacts)
+            if language == 'javascript':
+                keys.extend(['engine262', 'zx-html.so', 'web_worker', 'web_module', 'web_wasm'])
+            measurement = dict(capture=capture, validated_before_and_after_freeze=True, artifacts_stable=True,
+                               artifacts={name: '0' * 64 for name in keys})
+            suite = dict(name=language, measurement=measurement, results=[])
+            def sign():
+                for key, data in [('capture_sha256', capture), ('frozen_imports_sha256', inputs)]:
+                    measurement[key] = hashlib.sha256(json.dumps(data, separators=(',', ':')).encode()).hexdigest()
+            sign()
+            current = dict(capture, inputs=[module, dict(header, sha256='1' * 64)])
+            pins = {'compiler': revision}
+            self.assertEqual(evidence.historical_runtimes(suite, current, pins), {header['path']: header['sha256']})
+            with self.assertRaisesRegex(ValueError, 'runtime selection'):
+                evidence.historical_runtimes(suite, current, {'lua': revision})
+            with self.assertRaisesRegex(ValueError, 'inventory'):
+                evidence.historical_runtimes(suite, dict(current, inputs=[module]), pins)
+            measurement['frozen_imports_sha256'] = '0' * 64
+            with self.assertRaisesRegex(ValueError, 'import digest'):
+                evidence.historical_runtimes(suite, current, pins)
+            inputs[1] = dict(header, sha256='2' * 64)
+            sign()
+            with self.assertRaisesRegex(ValueError, 'revision mismatch'):
+                evidence.historical_runtimes(suite, current, pins)
+            inputs[1] = header
 
     def test_html_and_react_capture_shared_parser(self):
         for name in ('html', 'react', 'x-charts'):

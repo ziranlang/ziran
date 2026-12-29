@@ -1,4 +1,4 @@
-import type { Case } from "./case.ts";
+import { fails, type Case } from "./case.ts";
 
 // The second child is a Text containing the raw string "hi there". Compare
 // relatives by identity so detached or recreated parents cannot pass by tag.
@@ -33,7 +33,14 @@ const readings: Record<string, (node: any, parent: any) => any> = {
   parentNode: (node, parent) => node.parentNode === parent,
   previousElementSibling: (node) => node.previousElementSibling,
   previousSibling: (node) => node.previousSibling,
-  substringData: (node) => [node.substringData(3, 2), node.substringData(6, 10)],
+  substringData: (node) => [
+    node.substringData(3, 2),
+    node.substringData(6, 10),
+    node.substringData(1, -1),
+    node.substringData(8, 1),
+    fails(() => node.substringData(-1, 1)),
+    fails(() => node.substringData(9, 1))
+  ],
   textContent: (node) => node.textContent
 };
 

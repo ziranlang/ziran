@@ -1,6 +1,5 @@
-/* The native side of React Native's renderer: a shadow tree of boxes. Every box in
- * the cases is absolute with a fixed place, so positions add up without a layout
- * engine. reference/yoga.ts answers for layout itself. */
+/* The native side of React Native's renderer: a shadow tree of boxes. The fixtures use
+ * fixed absolute boxes and a single centered child in a column. reference/yoga.ts answers for layout itself. */
 const roots = new Map();
 let dispatch = null;
 const number = (value) => (typeof value === "number" ? value : 0);
@@ -30,11 +29,21 @@ const rect = (node) => {
   if (family.root) {
     return [0, 0, 400, 800];
   }
-  const [x, y] = rect(family.parent.node);
-  const [top, , , left] = border(family.parent.node.props);
+  const parent = family.parent.node;
+  const [x, y, width, height] = rect(parent);
+  const [top, right, bottom, left] = border(parent.props);
+  const single = parent.children.length === 1 && props.position !== "absolute";
+  const dx =
+    single && parent.props.alignItems === "center"
+      ? (width - left - right - number(props.width)) / 2
+      : 0;
+  const dy =
+    single && parent.props.justifyContent === "center"
+      ? (height - top - bottom - number(props.height)) / 2
+      : 0;
   return [
-    x + left + number(props.left),
-    y + top + number(props.top),
+    x + left + dx + number(props.left),
+    y + top + dy + number(props.top),
     number(props.width),
     number(props.height)
   ];

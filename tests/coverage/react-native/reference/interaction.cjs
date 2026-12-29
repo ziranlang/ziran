@@ -12,6 +12,10 @@ module.exports = (tag, id, resolvesTab) => {
   const slop = props.hitSlop;
   return {
     ...props,
+    importantForAccessibility:
+      props.importantForAccessibility == null
+        ? undefined
+        : props.importantForAccessibility === "no-hide-descendants",
     hitSlop: slop && [slop.top, slop.right, slop.bottom, slop.left],
     "aria-hidden": props.importantForAccessibility === "no-hide-descendants",
     tabIndex: resolvesTab

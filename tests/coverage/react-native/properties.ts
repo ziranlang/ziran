@@ -145,8 +145,7 @@ const unread: [string[], (property: string) => boolean][] = [
 const elsewhere: [string[], string[]][] = [
   // navigation-host.ts exercises all destinations in a window with a focus host.
   [navigators, directions.map((direction) => `nextFocus${direction}`)],
-  // Only Android has it.
-  [Object.keys(base), ["importantForAccessibility"]],
+  // Android ripple drawing needs a native window.
   [["Pressable"], ["android_ripple"]],
   // Android field styling is checked by modules/react/tests/underline.py.
   [["TextInput"], ["underlineColorAndroid"]],

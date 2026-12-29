@@ -14,15 +14,29 @@ const hidden = [
   "Text"
 ];
 export const interactionTag = (name: string, variant: number) =>
-  7001 + readers.indexOf(name) * 40 + variant * 10;
+  9001 + readers.indexOf(name) * 80 + variant * 10;
 export const interactionID = (name: string, variant: number) =>
   `interaction-${name}-${variant}`;
-export const variants = (name: string) =>
-  name === "Text" || name.startsWith("Touchable") ? [0, 1] : [0, 1, 2, 3];
+export const variants = (name: string) => [
+  0,
+  1,
+  ...(name === "Text" || name.startsWith("Touchable") ? [] : [2, 3]),
+  ...(name === "TextInput" ? [] : [4, 5]),
+  ...(name.startsWith("Touchable") ? [] : [6, 7])
+];
 
 export function interactionTree(R: any, create: any, name: string, variant: number) {
   const active = variant % 2 === 0;
   const props: any = { testID: interactionID(name, variant), accessible: active };
+  if (variant >= 4) {
+    props.accessible = false;
+    if (variant < 6) {
+      props.importantForAccessibility = active ? "auto" : "no-hide-descendants";
+    } else {
+      props.screenReaderFocusable = active;
+    }
+    return controlTree(R, create, name, props);
+  }
   if (name !== "Text") {
     if (variant < 2 || resolvesTab.includes(name)) {
       props.focusable = variant < 2 ? active : !active;
@@ -48,6 +62,13 @@ export function interactionTree(R: any, create: any, name: string, variant: numb
 export function interaction(read: (name: string, variant: number) => any): Case[] {
   return readers.flatMap((name) => {
     const keys = ["testID", "accessible"];
+    // Android TextInput derives this entirely from aria-hidden.
+    if (name !== "TextInput") {
+      keys.push("importantForAccessibility");
+    }
+    if (!name.startsWith("Touchable")) {
+      keys.push("screenReaderFocusable");
+    }
     if (name !== "Text") {
       keys.push("hitSlop", "focusable");
     }
@@ -57,7 +78,7 @@ export function interaction(read: (name: string, variant: number) => any): Case[
     if (hidden.includes(name) || name.startsWith("Touchable")) {
       keys.push("aria-hidden");
     }
-    if (variants(name).length === 4) {
+    if (variants(name).includes(2)) {
       keys.push("tabIndex");
     }
     const results: any[] = [];
@@ -67,7 +88,14 @@ export function interaction(read: (name: string, variant: number) => any): Case[
         if (key === "hitSlop") {
           covers.push("Insets.top", "Insets.right", "Insets.bottom", "Insets.left");
         }
-        if (key === "accessible" || key === "aria-hidden") {
+        if (
+          [
+            "accessible",
+            "aria-hidden",
+            "importantForAccessibility",
+            "screenReaderFocusable"
+          ].includes(key)
+        ) {
           covers.push("AccessibilityProps." + key);
         }
         if (key === "tabIndex" || key === "focusable") {
@@ -78,7 +106,14 @@ export function interaction(read: (name: string, variant: number) => any): Case[
         id: `${name}.${key} interaction`,
         covers,
         run: () => {
-          const pair = key === "tabIndex" ? [2, 3] : [0, 1];
+          const pair =
+            key === "screenReaderFocusable"
+              ? [6, 7]
+              : key === "importantForAccessibility"
+                ? [4, 5]
+                : key === "tabIndex"
+                  ? [2, 3]
+                  : [0, 1];
           const values = pair.map((i) => {
             if (!results[i]) {
               results[i] = read(name, i);

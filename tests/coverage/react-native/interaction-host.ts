@@ -19,6 +19,8 @@ export function interactionHost(R: any, create: any, render: any) {
       const classes = (props.className ?? "").split(" ");
       return {
         testID: props.id,
+        importantForAccessibility: props["aria-hidden"] === true,
+        screenReaderFocusable: props.accessible === true,
         accessible: props.accessible === true,
         "aria-hidden": props["aria-hidden"] === true,
         hitSlop: props.pressSlop,

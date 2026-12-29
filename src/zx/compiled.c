@@ -176,6 +176,16 @@ ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
     zx_error("cannot reserve the address space of program memory");
   }
 #endif
+  if (!memory->globals) {
+    const ZxProgram *p = &ctx->runtime->program;
+    memory->globals = malloc((p->module_count + 1) * sizeof *memory->globals);
+    if (!memory->globals) {
+      zx_error("out of memory");
+    }
+    for (uint32_t i = 0; i < p->module_count; i++) {
+      memory->globals[i] = p->modules[i].globals;
+    }
+  }
   return memory;
 }
 
@@ -190,13 +200,6 @@ void zx_ir_call_checked(Invocation *ctx, ZxValue *result, uint32_t id,
                         const ZxValue *arguments, uint32_t count) {
   ZxRuntime *r = ctx->runtime;
   *result = zx_call_values(r, zx_direct_closure(r, id), arguments, count);
-}
-
-/* Typed bodies anchor on the linear memory; recover the module globals table
- * through the runtime's own layout. Emitted IR carries no host offsets. */
-ZxValue *zx_ir_typed_globals(ZxMemory *memory, uint32_t module) {
-  ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
-  return r->program.modules[module].globals;
 }
 
 uint32_t zx_ir_memory(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b, uint32_t c) {

@@ -226,7 +226,7 @@ def main():
             fail(f"{len(anchored)} GEP(s) address the linear-memory anchor "
                  f"directly: {anchored[:3]}; %mem may only reach runtime helpers")
 
-        calls = re.findall(r"call ptr @zx_ir_typed_globals\(ptr %mem, i32 \d+\)", ir)
+        calls = re.findall(r"= getelementptr \{[^}]*\}, ptr %mem, i32 0, i32 6\n", ir)
         if not calls:
             fail("the typed module-slot path never engaged; the hygiene checks "
                  "above would be vacuous (module C lowered to dispatch only)")

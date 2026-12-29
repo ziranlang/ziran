@@ -33,7 +33,7 @@ def output(*cmd, **kw):
 
 
 def direct(work):
-    cc = os.environ.get('CC', 'cc')
+    cc = ROOT / 'tests/standalone-cc'
     output(cc, '-O2', '-std=c99', '-Wall', '-Wextra', '-Werror', '-Imodules', HERE / 'direct.c',
            'modules/zip/deflate.c', '-lm', '-o', work / 'direct')
     if output(work / 'direct').decode().strip() != hashlib.sha512(b'abc').hexdigest():

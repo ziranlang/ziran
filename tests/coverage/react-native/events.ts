@@ -16,18 +16,42 @@ export const controls = [
   "DrawerLayoutAndroid",
   "RefreshControl"
 ];
-export const actions = ["Focus", "Blur", "Click"];
+const contacts = ["TouchStart", "TouchMove", "TouchEnd", "TouchCancel"];
+const actions = ["Focus", "Blur", ...contacts, "Click"];
 export const eventControl = (
   native: any,
   create: any,
   component: string,
-  log: string[]
+  log: any[]
 ) => {
   const props: any = { nativeID: `event-${component}` };
   for (const action of actions) {
     for (const suffix of ["Capture", ""]) {
       const name = `on${action}${suffix}`;
-      props[name] = (event: any) =>
+      props[name] = (event: any) => {
+        if (contacts.includes(action)) {
+          const {
+            identifier,
+            pageX,
+            pageY,
+            locationX,
+            locationY,
+            touches,
+            changedTouches
+          } = event.nativeEvent;
+          const point = (p: any) => [p.identifier, p.pageX, p.pageY];
+          log.push([
+            name,
+            identifier,
+            pageX,
+            pageY,
+            locationX,
+            locationY,
+            touches.map(point),
+            changedTouches.map(point)
+          ]);
+          return;
+        }
         log.push(
           !event.nativeEvent
             ? "missing nativeEvent"
@@ -35,6 +59,7 @@ export const eventControl = (
               ? `${name} ${event.nativeEvent.pageX},${event.nativeEvent.pageY}`
               : name
         );
+      };
     }
   }
   if (component === "Image" || component === "ImageBackground") {
@@ -55,15 +80,41 @@ export const eventControl = (
   return create(native[component], props);
 };
 
+function eventCoverage(component: string, action: string) {
+  // Pressability replaces the bubbling click handler on these controls.
+  const handlers =
+    action === "Click" && ["Pressable", "TextInput"].includes(component)
+      ? ["onClickCapture"]
+      : [`on${action}Capture`, `on${action}`];
+  const covered = handlers.map((name) => `${component}Props.${name}`);
+  if (contacts.includes(action) && component === "View") {
+    covered.push(
+      "GestureResponderEvent.nativeEvent",
+      ...[
+        "identifier",
+        "pageX",
+        "pageY",
+        "locationX",
+        "locationY",
+        "touches",
+        "changedTouches"
+      ].map((name) => `NativeTouchEvent.${name}`)
+    );
+  }
+  return covered;
+}
+
 export const events = (send: (component: string, action: string) => any): Case[] =>
   controls.flatMap((component) =>
     actions.map((action) => ({
       id: `${component}.${action} dispatch`,
-      // Pressability replaces the bubbling click handler on these controls.
-      covers:
-        action === "Click" && ["Pressable", "TextInput"].includes(component)
-          ? [`${component}Props.onClickCapture`]
-          : [`${component}Props.on${action}Capture`, `${component}Props.on${action}`],
-      run: () => send(component, action)
+      covers: eventCoverage(component, action),
+      run: () => {
+        // Cancel a second contact after the first has been released.
+        if (action === "TouchCancel") {
+          send(component, "TouchStart");
+        }
+        return send(component, action);
+      }
     }))
   );

@@ -40,7 +40,7 @@ const trees: any = {};
   });
 });
 
-const eventLog: string[] = [];
+const eventLog: any[] = [];
 controls.forEach((component, index) => {
   renderElement({
     element: eventControl(native, createElement, component, eventLog),
@@ -66,6 +66,17 @@ measure(
         `event-${component}`,
         `top${action}`
       );
+      // A missing listener must never become a passing empty recording.
+      const names = eventLog.map((item) =>
+        Array.isArray(item) ? item[0] : item.split(" ")[0]
+      );
+      if (
+        !names.includes(`on${action}Capture`) ||
+        (!(action === "Click" && ["TextInput", "Pressable"].includes(component)) &&
+          !names.includes(`on${action}`))
+      ) {
+        throw Error(`Missing upstream callback on ${component}: ${action}`);
+      }
       return eventLog.slice();
     })
   ],

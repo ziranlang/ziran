@@ -121,5 +121,24 @@ globalThis.sendControlEvent = (tag, id, type) => {
   };
   const target = find(fabric.roots.get(tag).node);
   if (!target) throw Error(`Missing mounted ${id}`);
+  if (type.startsWith("topTouch")) {
+    const shift = type === "topTouchStart" ? 0 : 4;
+    const point = {
+      target: target.tag,
+      identifier: 0,
+      pageX: 6 + shift,
+      pageY: 9 + shift,
+      locationX: 2 + shift,
+      locationY: 3 + shift,
+      timestamp: performance.now()
+    };
+    const up = type === "topTouchEnd" || type === "topTouchCancel";
+    fabric.send(target, type, {
+      ...point,
+      changedTouches: [point],
+      touches: up ? [] : [point]
+    });
+    return;
+  }
   fabric.send(target, type, { target: target.tag, text: "input", pageX: 6, pageY: 9 });
 };

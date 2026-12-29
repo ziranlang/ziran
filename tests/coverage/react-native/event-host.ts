@@ -23,7 +23,7 @@ const resolve = (node: any, id: string): any => {
 };
 
 export function eventHost(native: any, create: any, render: any) {
-  const log: string[] = [];
+  const log: any[] = [];
   const registry = native.AppRegistry;
   let props: any;
   return (component: string, action: string) => {
@@ -49,6 +49,23 @@ export function eventHost(native: any, create: any, render: any) {
       offsetX: 2,
       offsetY: 3
     };
+    if (action.startsWith("Touch")) {
+      const phase = action.slice(5).toLowerCase();
+      const shift = phase === "start" ? 0 : 4;
+      const packet = {
+        ...event,
+        phase,
+        rank: 0,
+        clientX: 6 + shift,
+        clientY: 9 + shift,
+        offsetX: 2 + shift,
+        offsetY: 3 + shift
+      };
+      for (const capture of [true, false]) {
+        props.onTouch?.({ ...packet, capture });
+      }
+      return log.slice();
+    }
     if (action !== "Click") {
       props[`on${action}Capture`]?.(event);
     }

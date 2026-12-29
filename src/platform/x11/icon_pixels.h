@@ -19,7 +19,9 @@ static void publish_icon(Display *display, Window window, cairo_surface_t *sourc
     cairo_translate(cr, (n - width * scale) / 2, (n - height * scale) / 2);
     cairo_scale(cr, scale, scale);
     cairo_set_source_surface(cr, source, 0, 0);
-    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_BEST);
+    /* BEST takes ten times as long for a large icon, before the window shows,
+     * and is no closer to an exact reduction. */
+    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_GOOD);
     cairo_paint(cr);
     cairo_destroy(cr);
     cairo_surface_flush(surface);

@@ -505,6 +505,32 @@ int css_border_declaration(const char *p, const char *text, Style *out,
   return 1;
 }
 
+void css_border_radii(const Style *s, int w, int h, float radius[8]) {
+  /* Round only the final radius. A float scale turns a 99px radius on a
+   * 28px circle into 13.999999px and defeats integral canvas drawing. */
+  double factor = 1;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 2; j++) {
+      float r = (s->border_css.radius_set & (1u << i)) ? s->border_css.radius[2 * i + j]
+                                                       : s->radius;
+      if (s->border_css.percent & (1u << (2 * i + j))) {
+        r *= (j ? h : w) / 100.0f;
+      }
+      radius[2 * i + j] = r;
+    }
+  }
+  float sums[] = {radius[0] + radius[2], radius[6] + radius[4], radius[1] + radius[7],
+                  radius[3] + radius[5]};
+  for (int i = 0; i < 4; i++) {
+    if (sums[i] > 0) {
+      factor = fmin(factor, (double)(i < 2 ? w : h) / sums[i]);
+    }
+  }
+  for (int i = 0; i < 8; i++) {
+    radius[i] = (float)(radius[i] * factor);
+  }
+}
+
 void css_border_prepare(const Style *s, int w, int h, unsigned long current,
                         CssBorderPaint *out) {
   memset(out, 0, sizeof *out);
@@ -517,18 +543,8 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
       out->active = 1;
     }
   }
-  /* Round only the final radius. A float scale turns a 99px radius on a
-   * 28px circle into 13.999999px and defeats integral canvas drawing. */
-  double factor = 1;
+  css_border_radii(s, w, h, out->radius);
   for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 2; j++) {
-      float r = (s->border_css.radius_set & (1u << i)) ? s->border_css.radius[2 * i + j]
-                                                       : s->radius;
-      if (s->border_css.percent & (1u << (2 * i + j))) {
-        r *= (j ? h : w) / 100.0f;
-      }
-      out->radius[2 * i + j] = r;
-    }
     out->style[i] = effective_style(s, i);
     out->width[i] = css_border_width(s, i);
     unsigned long color = effective_color(s, i, current);
@@ -536,16 +552,6 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
     out->color[i] = style_argb(color);
   }
   css_background_prepare(s, w, h, out->width, &out->background);
-  float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],
-                  out->radius[1] + out->radius[7], out->radius[3] + out->radius[5]};
-  for (int i = 0; i < 4; i++) {
-    if (sums[i] > 0) {
-      factor = fmin(factor, (double)(i < 2 ? w : h) / sums[i]);
-    }
-  }
-  for (int i = 0; i < 8; i++) {
-    out->radius[i] = (float)(out->radius[i] * factor);
-  }
 }
 
 BoxShadows css_outer_shadows(const Style *s) {

@@ -21,6 +21,7 @@ extern const UiElement ui_elements[UI_TAG_LIMIT];
 AppClip ui_reference_box(const Node *, const Style *, int box);
 
 /* Paint and hit testing share the intersection in local coordinates. */
+AppClip ui_path_rect(const Node *, const Style *);
 int ui_node_clip_rect(const Node *, const Style *, AppClip *);
 
 int ui_node_tag(const Node *, const char *);

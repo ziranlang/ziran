@@ -266,3 +266,24 @@ Rectangles round local edges to whole pixels before transforms. Circle bounds
 round outward. These checks cover square box corners and fixed margins, leaving
 rounded box clips, resolved auto margins, mixed length-percentage calculations
 and SVG elements without CSS layout boxes outside the comparison.
+
+## Rounded clip corners
+
+The geometry probe adds 36 cases for [CSS corner shaping](https://www.w3.org/TR/css-backgrounds-3/#corner-shaping)
+and the `round` clause of `inset()`, `rect()` and `xywh()`. For each pixel center,
+the reference measures distance to the nearest point on the rectangle joining
+four independently specified arc centers. Hits use the radius threshold and
+pixels use a one-pixel coverage ramp. The tests include scaling, translation,
+inner radii reduced by padding and borders, a positive margin, and a positioned
+clip cutting through a rounded box without changing the centers.
+
+Build the geometry command above with the same updated driver on both revisions,
+then run `python3 tests/benchmarks/css/geometry.py "$TMPDIR/geometry-before" "$TMPDIR/geometry-after"`.
+Five alternating runs of the 288 matching controls took 345.453 and 343.259 ms
+median user CPU time, including scene construction, CPU rasterization, hit tests
+and reference checks. The 324-scene suite went from 33 failing scenes to zero
+across 24,883,200 pixels and as many hit tests.
+
+The native shape stores one integer radius or a full ellipse. Distinct corner
+radii, partial elliptical arcs, and intersections of multiple curved masks
+remain outside this implementation.

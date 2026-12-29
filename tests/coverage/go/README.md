@@ -14,7 +14,8 @@ alternative, diagnostic, numeric edge case or standard library API.
 
 ## Scope
 
-The single-file frontend supports a subset of `package main`. Run the examples
+The frontend accepts one or more explicit `package main` files. See the
+[multi-file example](../../../docs/cli.md#build-a-go-main-package). Run the examples
 under `src/compiler/frontends/go/tests/` with `./ziran run path/to/file.go`.
 Only the reference checks and inventory refresh require the Go toolchain.
 
@@ -25,5 +26,10 @@ a queued sender, buffered integer messages and a receive with a default case.
 It does not establish general scheduling, blocking or unbuffered rendezvous.
 Numbers use ZX numeric values. Large integers, floating division, arbitrary
 byte strings, slice sharing, map semantics, general interfaces and Go's
-complete static type checks are outside the verified behavior. Other Go
-packages and the full standard library are unsupported.
+complete static type checks are outside the verified behavior. Selected `strings`, `strconv` and `math` operations are available alongside
+`fmt.Println`. The compiler does not implement the full standard library.
+
+Run `python3 src/compiler/frontends/go/tests/check.py` for additional comparisons
+against Go, including multi-file packages in both input orders, alias scopes,
+initialization order, duplicate source files and invalid package declarations.
+These checks are separate from the grammar score.

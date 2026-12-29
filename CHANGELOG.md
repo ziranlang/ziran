@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Build several Go package files together and use selected strings, strconv and math functions in portable ZX images.
 
 ## [0.12.0] - 2026-12-28
 ### Highlights

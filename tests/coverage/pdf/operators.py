@@ -290,6 +290,34 @@ def compare(document, read, check):
            transfer('/TR2 /Default', '/Invert gs /T gs ' + marks)],
           [plain, inverse, plain, inverse, plain])
 
+    def transparency(attrs, outer='1', blend='Normal', content=None):
+        group = f'/Group << {attrs} >>' if attrs else ''
+        marks = ('/Fade gs 1 0 0 rg 0 0 80 80 re f 0 0 1 rg 40 0 80 80 re f' if content is None else content)
+        obj = stream('/Type /XObject /Subtype /Form /BBox [0 0 120 80] ' + group +
+                     f' /Resources << /ExtGState << /Fade << /ca .6 /BM /{blend} >> >> >>', marks)
+        return sample('0 1 0 rg 0 0 120 80 re f /A gs /F Do', [(20, 20), (60, 20), (100, 20)],
+                      resources=f'/ExtGState << /A << /ca {outer} >> >> /XObject << /F 8 0 R >>', extra=[obj])
+
+    isolated = '/S /Transparency /I true '
+    mixed = ['996600', '3d2999', '006699']
+    knocked = ['996600', '006699', '006699']
+    missing = ['00ff00']*3
+    variants('GroupAttributes/Type', ['/Type /Group', '/Type /Mask'],
+             lambda attr: transparency(isolated + attr), [mixed, missing])
+    variants('GroupAttributes/S', ['Transparency', 'Unknown'],
+             lambda name: transparency('/S /' + name), [mixed, missing])
+    variants('GroupAttributes/I', ['true', 'false'],
+             lambda flag: transparency('/S /Transparency /I ' + flag, blend='Multiply'),
+             [['996600', '3d293d', '006699'], ['006600', '002900', '006600']])
+    variants('GroupAttributes/K', ['false', 'true', '1'],
+             lambda flag: transparency(isolated + '/K ' + flag), [mixed, knocked, missing])
+    variants('GroupAttributes/CS', ['DeviceGray', 'DeviceRGB', 'Indexed'],
+             lambda cs: transparency(isolated + '/CS /' + cs, content='1 0 0 rg 0 0 120 80 re f'),
+             [['4d4d4d']*3, [red]*3, missing])
+    variants('XObjectFormType1/Group', ['', isolated, '/S /Transparency /I false'],
+             lambda group: transparency(group, outer='.6', content='1 0 0 rg 0 0 80 80 re f 0 0 1 rg 40 0 80 80 re f'),
+             [mixed, knocked, knocked])
+
     def masked_marks(kind, options='', group='8 0 R', content='/M gs 0 0 120 80 re f',
                      cs='/CS /DeviceRGB', extra=()):
         # Opaque black, 60% opaque white, then transparent.

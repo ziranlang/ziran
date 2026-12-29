@@ -418,3 +418,14 @@ luminosity (16.8×). Including verification the respective medians were
 fill's temporary surface to whole pixels and evaluates the transfer once per
 possible coverage byte. A transformed curve with an even-odd hole checks
 that bounding the surface preserves antialiasing and clipping.
+
+### Transparency form groups
+
+`python3 tests/coverage/pdf/test_groups.py` checks twelve 128 × 32 pages
+against premultiplied color arithmetic. Each page draws overlapping red and
+blue marks over green, varying isolation, knockout, Multiply and group opacity.
+All 49,152 pixels agreed with the formula within one channel level. Poppler
+Splash matched ordinary groups within two levels except at the two right
+edges (up to 19 levels). On this build all six knockout cases rendered like
+the corresponding ordinary group. The reader must match the independent
+knockout formula even where Splash retains an earlier sibling's color.

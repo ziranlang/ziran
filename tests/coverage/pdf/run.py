@@ -1,5 +1,6 @@
 """Measure the native PDF reader against independently authored PDF byte streams."""
 import argparse
+from base64 import a85encode
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -46,6 +47,43 @@ def document(content, attributes='', compressed=False, *, resources='', extra=()
         data.extend(b'%010d 00000 n \n' % pos)
     data.extend(b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objects) + 1, xref))
     return data
+
+
+def filtered_page(change=''):
+    """Build independent stream, object and cross-reference filter chains."""
+    pdf = bytearray(b'%PDF-1.7\n%\xf0\xe0\xd0\xc0\n')
+
+    def emit(number, family, fields, body, outer, encoded):
+        # Each inner Flate stream stores one horizontally differenced row.
+        # Recompute offsets after each dictionary edit, keeping bytes fixed.
+        delta = bytes((a-b) % 256 for a, b in zip(body, b'\0' + body))
+        data = encoded(zlib.compress(delta))
+        fields.update(Filter=f'[/{outer} /FlateDecode]', Length=len(data),
+                      DecodeParms=f'[null << /Predictor 2 /Columns {len(body)} >>]')
+        if change.startswith(family + '/'):
+            key = change.split('/')[1]
+            fields[key] = dict(Filter='[/FlateDecode /' + outer + ']', Length=len(data)-2,
+                               DecodeParms='[null null]', Type='/Wrong', First=0, N=2,
+                               Size=6, W='[1 4 2 0]', Index='[0 3 4 4]', Root='3 0 R')[key]
+        dictionary = ' '.join(f'/{k} {v}' for k, v in fields.items())
+        start = len(pdf)
+        pdf.extend(f'{number} 0 obj\n<< {dictionary} >>\nstream\n'.encode() + data + b'\nendstream\nendobj\n')
+        return start
+
+    paint = emit(4, 'Stream', {}, b'0 0 1 rg 0 0 30 30 re f', 'RunLengthDecode',
+                 lambda data: bytes([len(data)-1]) + data + b'\x80')
+    parts = [b'<< /Type /Catalog /Pages 2 0 R >> ',
+             b'<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 120 80] >> ',
+             b'<< /Type /Page /Parent 2 0 R /Resources << >> /Contents 4 0 R >>']
+    header = f'1 0 2 {len(parts[0])} 3 {len(parts[0])+len(parts[1])} '.encode()
+    tree = emit(5, 'ObjectStream', dict(Type='/ObjStm', N=3, First=len(header)),
+                header + b''.join(parts), 'ASCII85Decode', lambda data: a85encode(data, wrapcol=37) + b'~>')
+    entries = [(0, 0, 65535), (2, 5, 0), (2, 5, 1), (2, 5, 2), (1, paint, 0), (1, tree, 0), (1, len(pdf), 0)]
+    rows = b''.join(struct.pack('>BIH', *entry) for entry in entries)
+    base = emit(6, 'XRefStream', dict(Type='/XRef', Size=7, Index='[0 3 3 4]', W='[1 4 2]', Root='1 0 R'),
+                rows, 'ASCIIHexDecode', lambda data: data.hex(' ').encode() + b'>')
+    pdf.extend(f'startxref\n{base}\n%%EOF\n'.encode())
+    return bytes(pdf)
 
 
 def revisions(forward=False):
@@ -142,6 +180,22 @@ def measure(invoke):
     check('PageObject/MediaBox', second[1], (40, 60))
     check('PageObject/Rotate', read(document('', '/Rotate 90'))[1], (80, 120))
     check('PageObject/CropBox', read(document('', '/CropBox [10 5 50 65]'))[1], (40, 60))
+    def observed_page(data):
+        page = read(data)
+        return None if page is None else (page[0], page[1], page[4](10, 10), page[4](45, 10))
+
+    control = observed_page(filtered_page())
+    blank = observed_page(document('', contents='null'))
+    for family, fields in [('Stream', []), ('ObjectStream', ['Type', 'N', 'First']),
+                           ('XRefStream', ['Type', 'Size', 'Index', 'W', 'Root'])]:
+        for field in ['Length', 'Filter', 'DecodeParms', *fields]:
+            key = family + '/' + field
+            actual = [control, observed_page(filtered_page(key))]
+            expected = [(1, (120, 80), '0000ff', 'ffffff'), None]
+            if key == 'Stream/Length':
+                actual.append(blank)
+                expected.append((2, (120, 80), 'ffffff', 'ffffff'))
+            check(key, actual, expected)
     forward, cyclic = revisions(forward=True)
     front = read(forward)
     check('XRefStream/Prev', [front and front[4](10, 10), read(cyclic)], ['ff0000', None])

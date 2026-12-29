@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 538 page checks overlap 456 of the 3,964
-structural checks. The other 3,508 entries have evidence for typed object
+checks 4,046 distinct entries. The 557 page checks overlap 475 of the 3,964
+structural checks. The other 3,489 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -307,3 +307,11 @@ then reuse a phrase. Poppler `pdfimages` recovered all 2,052 source pixels for
 each setting. Checks also exercise the next-code case, invalid references,
 missing end markers, predictor geometry and a Form XObject with successive
 Flate and LZW filters. Changing either array order prevents the red mark.
+
+`filtered_page()` builds a PDF with three independent chains. RunLength
+wraps the drawing commands, ASCII85 wraps the compressed page tree and
+ASCIIHex wraps the cross-reference rows. Each carries an inner predicted
+Flate stream. Poppler at 72 dpi matched all 9,600 reference pixels. The
+checks alter one dictionary field at a time and rebuild byte offsets so
+unrelated object positions remain correct. Controls distinguish an empty
+page from a broken reference and test individual form and image lengths.

@@ -341,10 +341,31 @@ def compare(document, read, check):
                    for x, v in enumerate(levels + bytes([17, 38, 17, 38])))
 
     variants('FilterLZWDecode/EarlyChange', [0, 1], lzw_scan, [True, True])
-    variants('XObjectImage/Filter', [[256, 16, 32, 258, 257], [256, 16, 258, 32, 257],
-                                     [256, 16, 32, 258], [256, 16, 259, 257]],
-             lambda codes: strip('/DeviceGray', lzw_codes(codes).decode('latin1'), 8, '/Filter /LZWDecode'),
-             [['101010', '202020']*2, ['101010']*3 + ['202020'], [white]*4, [white]*4])
+    def encoded_strip(codec, data):
+        return strip('/DeviceGray', data.decode('latin1'), 8, '/Filter /' + codec + 'Decode')
+
+    coded = lzw_codes([256, 16, 32, 258, 257])
+    image_cases = [('LZW', coded), ('Flate', coded),
+                   ('LZW', lzw_codes([256, 16, 258, 32, 257])),
+                   ('LZW', lzw_codes([256, 16, 32, 258])), ('LZW', lzw_codes([256, 16, 259, 257])),
+                   ('ASCIIHex', b'10 20 30 4>'), ('ASCIIHex', b'1020304g>'),
+                   ('ASCII85', b'z~>'), ('ASCII85', b'!z~>'), ('ASCII85', b'uuuuu~>'),
+                   ('RunLength', bytes([254, 16, 0, 32, 128])), ('RunLength', bytes([253, 16]))]
+    repeated = ['101010']*3 + ['202020']
+    missing = [white]*4
+    variants('XObjectImage/Filter', image_cases, lambda pair: encoded_strip(*pair),
+             [['101010', '202020']*2, missing, repeated, missing, missing,
+              ['101010', '202020', '303030', '404040'], missing, [black]*4,
+              missing, missing, repeated, missing])
+
+    for key, dictionary, content, expected in [
+            ('XObjectImage/Length', image_dict + ' /Filter /ASCIIHexDecode', '3a>', '3a3a3a'),
+            ('XObjectFormType1/Length', form + ' /Filter /ASCIIHexDecode', b'0 g 0 0 20 20 re f'.hex() + '>', black)]:
+        full = stream(dictionary, content)
+        short = full.replace(f'/Length {len(content)}'.encode(), b'/Length 1')
+        variants(key, [full, short],
+                 lambda obj: sample('/Box Do' if key.startswith('XObjectForm') else draw,
+                                    [(10, 10)], resources=resources, extra=[obj]), [[expected], [white]])
 
     # The inner filter uses TIFF prediction on a single row of drawing
     # commands. Swapping either array must change the result.

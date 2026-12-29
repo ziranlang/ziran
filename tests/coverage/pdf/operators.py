@@ -218,6 +218,58 @@ def compare(document, read, check):
         transform = '/Matrix ' + transform if transform else ''
         return f'[/CalRGB << /WhitePoint {whitepoint} {transform} {options} >>]'
 
+    # A two-bit tint strip has exact input fractions 0, 1/3, 2/3, 1.
+    pink = [white, 'ffaaaa', 'ff5555', red]
+    quadratic = [white, 'ffe3e3', 'ff8e8e', red]
+    clipped = ['ffcccc', 'ffaaaa', 'ff5555', 'ff3333']
+
+    def ramp(kind=2, domain='0 1', limits='', power=1):
+        return (f'<< /FunctionType {kind} /Domain [{domain}] /N {power} '
+                f'/C0 [1 1 1] /C1 [1 0 0] {limits} >>')
+
+    def spot(fn=ramp(), name='/Rose', base='/DeviceRGB'):
+        return f'[/Separation {name} {base} {fn}]'
+
+    variants('SeparationColorSpace/0', ['Separation', 'Unknown'],
+             lambda family: strip(spot().replace('Separation', family)), [pink, blank])
+
+    def marks(name):
+        return sample('0 0 1 rg 0 0 40 40 re f /S cs 0 0 10 40 re f '
+                      '/S CS 1 SCN 4 w 15 0 m 15 40 l S q 0 g 20 0 10 40 re f Q '
+                      '1 scn 30 0 10 40 re f', points,
+                      resources=f'/ColorSpace << /S {spot(name=name)} >>')
+    variants('SeparationColorSpace/1', ['/Rose', '/None'], marks,
+             [[red, red, black, red], [blue, blue, black, blue]])
+    gray_fn = '<< /FunctionType 2 /Domain [0 1] /N 1 >>'
+    variants('SeparationColorSpace/2', ['/DeviceGray', calgray(), '/DeviceRGB'],
+             lambda base: strip(spot(gray_fn, base=base), gray_data, 8),
+             [[black, '404040', '808080', white], neutral, blank])
+    variants('SeparationColorSpace/3', [1, 2],
+             lambda n: strip(spot('9 0 R'), extra=[ramp(power=n).encode()]), [pink, quadratic])
+    variants('FunctionType2/FunctionType', [2, 7], lambda k: strip(spot(ramp(k))), [pink, blank])
+    variants('FunctionType2/Domain', ['0 1', '.2 .8', '.8 .2'],
+             lambda d: strip(spot(ramp(domain=d, power=2))),
+             [quadratic, ['fff5f5', 'ffe3e3', 'ff8e8e', 'ff5c5c'], blank])
+    variants('FunctionType2/Range', ['', '/Range [0 1 .2 .8 .2 .8]', '/Range [0 1]'],
+             lambda r: strip(spot(ramp(limits=r))), [pink, clipped, blank])
+
+    def calc(kind=4, domain='0 1', limits='0 1 0 1 0 1', filters='',
+             program='{1 exch 1 exch sub dup}'):
+        spec = f'/FunctionType {kind} /Domain [{domain}] /Range [{limits}] {filters}'
+        if filters:
+            program = zlib.compress(program.encode()).decode('latin1')
+        return strip(spot('9 0 R'), extra=[stream(spec, program)])
+
+    check('FunctionType4/FunctionType',
+          [calc(), calc(kind=2), calc(program='{dup dup mul dup}'), calc(program='{4 1 roll}'),
+           calc(program='{dup dup -1 mul 1 add 3 1 roll -1 mul 1 add 3 1 roll pop 1 3 1 roll}')],
+          [pink, blank, blank, blank, pink])
+    variants('FunctionType4/Domain', ['0 1', '.2 .8'], lambda d: calc(domain=d), [pink, clipped])
+    variants('FunctionType4/Range', ['0 1 0 1 0 1', '0 1 .2 .8 .2 .8', '0 1'],
+             lambda r: calc(limits=r), [pink, clipped, blank])
+    variants('FunctionType4/Filter', ['/Filter /FlateDecode', '/Filter /Unknown'],
+             lambda f: calc(filters=f), [pink, blank])
+
     def gray_strip(space):
         return strip(space, gray_data, 8)
 

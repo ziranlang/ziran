@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 494 page checks overlap 412 of the 3,964
-structural checks. The other 3,552 entries have evidence for typed object
+checks 4,046 distinct entries. The 505 page checks overlap 423 of the 3,964
+structural checks. The other 3,541 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -229,3 +229,19 @@ Each pair exceeded 10×. The per-image cache compares all three input bytes
 before reuse. It benefits repeated colors and excludes matte removal. These
 results do not predict speedups for photographs, indexed images or entire
 documents with unrelated content.
+
+### Separation tint functions
+
+The 11 additional page checks exercise all four Separation array positions,
+Type 2 and Type 4 dispatch, domain and range clipping and filtered calculator
+streams. Two-bit reference strips use exact thirds and fixed RGB expectations.
+
+Run `python3 tests/coverage/pdf/test_separation.py "$PASS" "$FAIL"` with
+`veraPDF test suite 6-2-4-4-t03-pass-a.pdf` and `veraPDF test suite 6-2-4-4-t03-fail-a.pdf`
+from `veraPDF/veraPDF-corpus` revision `377728596647e40edf16003d68d620773ce96ec5`
+under `PDF_A-2b/6.2 Graphics/6.2.4.4 Separation and DeviceN colour spaces`.
+The check pins both files by hash. A hand-transcribed grid checks every pixel
+of the 110 × 80 artwork on three pages, including the second document's
+inconsistent same-name transforms. The three right rolls put the last slope
+in the red channel. Cairo's 16-bit conversion gives `f16eb6` for 57% tint.
+Poppler at 72 dpi gives `f16eb5` and matches both full-tint colors exactly.

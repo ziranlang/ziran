@@ -1073,3 +1073,10 @@ Compiler 75e73d9 checks a bitmap before looking for matching expressions. A poss
 Compiler ed97223 sends ordinary tokens to the parser while scanning for directives, up to a possible macro, pragma, annotation or invalid preprocessing number. A pending invocation still spans an include return.
 
 `directive-scan-phases.json` contains 13 alternating profiles for 2,048 calls on CPU 9, with hot code disabled and profiling enabled. The `scalar` guest is the trial from `scalar-search.json`. The `prefix` guest reduced median preprocessing time from 31.19 to 27.59 ms and won ten pairs. The median paired reduction was 4.19 ms. Both guests wrote the same bytes as the native reference in every profile. Phase times exclude launch. A separate launch trial was rejected because the SDK headers changed during measurement.
+
+### Static tables and numeric entries
+
+Both files record nine alternating pairs from `paired.py --additional --case calls-2048 --rounds 9` on CPU 9 with `ZIRAN_HOT_CODE=0`. Times cover launch through exit. The independent reader checked each output and the executable had to print the expected result. The one-minute load was above 50 throughout the recorded endpoints. Other frontend changes also landed between builds. Compare the paired samples within each file, without attributing the timing differences to one edit.
+
+- `dense-tables.json` compares the earlier compiler with a build including c2f810c. Decoded `__c_init` instructions fell from 130,946 to 85,694 across the full compiler. The new build took 583.10 ms at the median versus 564.58 ms previously and won four of nine pairs. Both produced identical images.
+- `numeric-entries.json` compares the next pair with and without d4b52b9. Sharing a numeric entry for short single-argument integer functions reduced the output from 4,101 to 2,053 functions and from 338,744 to 287,544 bytes. The new build took 648.45 ms at the median versus 692.50 ms and won six of nine pairs. Median CPU times were 639.08 and 644.07 ms respectively.

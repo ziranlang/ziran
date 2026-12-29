@@ -228,9 +228,7 @@ export function verify() {
   const resolved = MarkdownView({
     source: readme,
     resolveUrl: (href, kind) =>
-      href.startsWith("./")
-        ? "https://ziran.run/repository/" + href.slice(2)
-        : href,
+      href.startsWith("./") ? "https://ziran.run/repository/" + href.slice(2) : href,
     onLink: (href) => {
       opened = href;
     }

@@ -129,8 +129,14 @@ export function providers() {
     regions.push(region);
   }
   result["WebGLRenderer.instance.readRenderTargetPixels"] = regions;
+  result["PMREMGenerator.prototype.fromEquirectangular"] = [
+    target.width,
+    target.height,
+    observed,
+    blurred > 0.125 && blurred < 0.5
+  ];
   target.dispose();
-  pmrem.dispose();
+  result["PMREMGenerator.prototype.dispose"] = pmrem.dispose() === undefined;
   // r180 sets this flag in the constructor, but @types/three omits it.
   result["WebGLRenderer.instance.isWebGLRenderer"] = (
     renderer as THREE.WebGLRenderer & { readonly isWebGLRenderer: boolean }
@@ -181,7 +187,185 @@ export function providers() {
     renderer.getDrawingBufferSize(size) === size,
     size.toArray()
   ];
-  renderer.dispose();
+  const key = "WebGLRenderer.instance.";
+  const state: any = renderer;
+  for (const field of [
+    "autoClear",
+    "autoClearColor",
+    "autoClearDepth",
+    "autoClearStencil",
+    "sortObjects",
+    "localClippingEnabled"
+  ]) {
+    const original = state[field];
+    state[field] = !original;
+    result[key + field] = [original, state[field]];
+    state[field] = original;
+  }
+  const debug = renderer.debug;
+  result[key + "debug"] = [debug.checkShaderErrors, debug.onShaderError === null];
+  result[key + "clippingPlanes"] = [
+    renderer.clippingPlanes.length,
+    renderer.clippingPlanes.push(new THREE.Plane()),
+    renderer.clippingPlanes[0].normal.toArray()
+  ];
+  renderer.clippingPlanes = [];
+  const originalSpace = renderer.outputColorSpace;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  result["WebGLRenderer.prototype.outputColorSpace"] = [
+    originalSpace,
+    renderer.outputColorSpace
+  ];
+  renderer.outputColorSpace = originalSpace;
+  for (const field of [
+    "toneMapping",
+    "toneMappingExposure",
+    "transmissionResolutionScale"
+  ]) {
+    const original = state[field];
+    state[field] = field === "toneMapping" ? THREE.ReinhardToneMapping : 0.625;
+    result[key + field] = [original, state[field]];
+    state[field] = original;
+  }
+  const gl = renderer.getContext();
+  result[key + "getContext"] = [
+    gl === renderer.getContext(),
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    gl.FLOAT
+  ];
+  const attrs = renderer.getContextAttributes()!;
+  result[key + "getContextAttributes"] = [
+    attrs.alpha,
+    attrs.depth,
+    attrs.stencil,
+    attrs.premultipliedAlpha,
+    attrs.preserveDrawingBuffer
+  ];
+  const rect = new THREE.Vector4();
+  const initial = renderer.getViewport(rect).toArray();
+  renderer.setViewport(2, 3, 9, 11);
+  const logical = renderer.getViewport(rect).toArray(),
+    physical = renderer.getCurrentViewport(rect).toArray();
+  renderer.setViewport(new THREE.Vector4(1, 4, 11, 8));
+  result[key + "setViewport"] = [logical, renderer.getViewport(rect).toArray()];
+  result[key + "getViewport"] = [
+    initial,
+    renderer.getViewport(rect) === rect,
+    rect.toArray()
+  ];
+  result[key + "getCurrentViewport"] = [
+    physical,
+    renderer.getCurrentViewport(rect) === rect,
+    rect.toArray()
+  ];
+  const scissor = renderer.getScissor(rect).toArray();
+  renderer.setScissor(3, 1, 7, 5);
+  const small = renderer.getScissor(rect).toArray();
+  renderer.setScissor(new THREE.Vector4(0, 2, 4, 3));
+  result[key + "getScissor"] = [
+    scissor,
+    renderer.getScissor(rect) === rect,
+    rect.toArray()
+  ];
+  result[key + "setScissor"] = [small, rect.toArray()];
+  const prior = renderer.getScissorTest();
+  renderer.setScissorTest(true);
+  result[key + "getScissorTest"] = [prior, renderer.getScissorTest()];
+  renderer.setScissorTest(false);
+  result[key + "setScissorTest"] = [
+    renderer.getScissorTest(),
+    renderer.getScissor(rect).toArray()
+  ];
+  const color = new THREE.Color();
+  const initialAlpha = renderer.getClearAlpha();
+  renderer.setClearColor(0xff00ff, 0.25);
+  result[key + "getClearColor"] = [
+    renderer.getClearColor(color) === color,
+    color.getHex()
+  ];
+  result[key + "getClearAlpha"] = [initialAlpha, renderer.getClearAlpha()];
+  renderer.setClearAlpha(0.75);
+  result[key + "setClearAlpha"] = [
+    renderer.getClearAlpha(),
+    renderer.getClearColor(color).getHex()
+  ];
+  renderer.setClearColor(new THREE.Color(0xff0000));
+  result[key + "setClearColor"] = [
+    renderer.getClearAlpha(),
+    renderer.getClearColor(color).getHex()
+  ];
+  const output = new THREE.WebGLRenderTarget(4, 2, { stencilBuffer: true });
+  const defaultTarget = renderer.getRenderTarget() === null;
+  renderer.setRenderTarget(output);
+  result[key + "getRenderTarget"] = [
+    defaultTarget,
+    renderer.getRenderTarget() === output
+  ];
+  const active = renderer.getCurrentViewport(rect).toArray();
+  const rgba = new THREE.Uint8BufferAttribute([0, 0, 0, 0], 4).array;
+  function pixel(x: number) {
+    renderer.readRenderTargetPixels(output, x, 0, 1, 1, rgba);
+    return [rgba[0], rgba[1], rgba[2], rgba[3]];
+  }
+  renderer.clear();
+  const before = pixel(0);
+  renderer.setClearColor(0x00ff00);
+  renderer.clear(false, true, true);
+  result[key + "clear"] = [before, pixel(0)];
+  renderer.setScissor(0, 0, 1, 1);
+  renderer.setScissorTest(true);
+  renderer.clearColor();
+  result[key + "clearColor"] = [pixel(0), pixel(3)];
+  renderer.setClearColor(0x0000ff);
+  renderer.clearDepth();
+  result[key + "clearDepth"] = [pixel(0), pixel(3)];
+  renderer.clearStencil();
+  result[key + "clearStencil"] = [pixel(0), pixel(3)];
+  renderer.setScissorTest(false);
+  renderer.setRenderTarget(null);
+  result[key + "setRenderTarget"] = [
+    active,
+    renderer.getCurrentViewport(rect).toArray(),
+    renderer.getRenderTarget() === null
+  ];
+  const cube = new THREE.WebGLCubeRenderTarget(8);
+  renderer.setRenderTarget(output);
+  cube.clear(renderer, true, true, true);
+  const faces: number[][] = [];
+  for (let i = 0; i < 6; i++) {
+    renderer.readRenderTargetPixels(cube, 0, 0, 1, 1, rgba, i);
+    faces.push([rgba[0], rgba[1], rgba[2], rgba[3]]);
+  }
+  const restored = renderer.getRenderTarget() === output;
+  renderer.setRenderTarget(cube, 2);
+  renderer.setClearColor(0xff0000);
+  renderer.clearColor();
+  renderer.setRenderTarget(output);
+  for (const face of [2, 3]) {
+    renderer.readRenderTargetPixels(cube, 0, 0, 1, 1, rgba, face);
+    faces.push([rgba[0], rgba[1], rgba[2], rgba[3]]);
+  }
+  renderer.setRenderTarget(output);
+  result["WebGLCubeRenderTarget.prototype.clear"] = [restored, faces];
+  renderer.setRenderTarget(cube, 3, 1);
+  result[key + "getActiveCubeFace"] = [
+    renderer.getActiveCubeFace(),
+    renderer.getRenderTarget() === cube
+  ];
+  result[key + "getActiveMipmapLevel"] = renderer.getActiveMipmapLevel();
+  renderer.resetState();
+  result[key + "resetState"] = [
+    renderer.getRenderTarget() === null,
+    renderer.getActiveCubeFace(),
+    renderer.getActiveMipmapLevel()
+  ];
+  output.dispose();
+  cube.dispose();
+  result[key + "dispose"] = [
+    renderer.dispose() === undefined,
+    renderer.domElement === canvas
+  ];
   const chunk = THREE.ShaderChunk;
   result.ShaderChunk = [
     chunk.begin_vertex.length,

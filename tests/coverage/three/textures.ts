@@ -2,6 +2,46 @@ import { THREE } from "./reference.ts";
 
 export function textures() {
   const result: any = {};
+  const ctor: any = THREE.Texture;
+  const defaults = new ctor();
+  result["Texture.DEFAULT_IMAGE"] = [
+    ctor.DEFAULT_IMAGE,
+    defaults.image === ctor.DEFAULT_IMAGE
+  ];
+  result["Texture.DEFAULT_MAPPING"] = [ctor.DEFAULT_MAPPING, defaults.mapping];
+  result["Texture.DEFAULT_ANISOTROPY"] = [ctor.DEFAULT_ANISOTROPY, defaults.anisotropy];
+  const meta: any = { textures: {}, images: {} };
+  defaults.name = "grid";
+  defaults.repeat.set(3, 2);
+  defaults.userData = { tile: 4 };
+  const jsonMap = defaults.toJSON(meta);
+  const reused = defaults.toJSON(meta) === jsonMap;
+  defaults.repeat.x = 7;
+  result["Texture.prototype.toJSON"] = [
+    reused,
+    meta.images[jsonMap.image].url,
+    jsonMap.uuid === defaults.uuid,
+    jsonMap.image === defaults.source.uuid,
+    jsonMap.metadata,
+    jsonMap.name,
+    jsonMap.repeat,
+    jsonMap.wrap,
+    jsonMap.userData,
+    jsonMap.minFilter,
+    defaults.toJSON().repeat
+  ];
+  const depthMap: any = new THREE.DepthTexture(4, 8);
+  const plain = depthMap.toJSON();
+  depthMap.compareFunction = THREE.LessCompare;
+  const compared = depthMap.toJSON();
+  result["DepthTexture.prototype.toJSON"] = [
+    plain.compareFunction === undefined,
+    compared.compareFunction,
+    compared.type,
+    compared.format,
+    compared.flipY,
+    compared.generateMipmaps
+  ];
   const pixels = [0, 0.25, 0.5, 1];
   const src = new THREE.Source({ data: pixels, width: 2, height: 2 });
   const serialized = src.toJSON().url;

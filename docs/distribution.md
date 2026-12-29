@@ -72,20 +72,26 @@ or verify a released APK or device installation.
 A web build without Emscripten downloads its engines from the package registry
 by the fingerprint that `tools/web/engines.json` records. Every change to an
 engine source makes that record stale, so master does not renew it; builds from
-master compile the engines with Emscripten until the next release. A release
-publishes them in this order, before `VERSION` changes:
+master compile the engines with Emscripten until the next release. A release is
+prepared on its own branch, `release/<version>`, which later pushes to master do
+not change. It publishes the engines in this order, before `VERSION` changes:
 
-1. Choose the final release commit and export it exactly, with all pinned
-   modules, to `$E`.
-2. Build and record the engines from that export:
+1. Run `work release ziran/ziran <version>`. It makes the branch and a working
+   copy with all pinned modules, `$E`.
+2. Build and record the engines from that copy:
    `ZIRAN_ROOT=$E EMCC_JOBS=2 nice -n 15 node --experimental-transform-types tools/web/engines.ts --write $E/build/engines`.
    Run it again with `--build` instead of `--write`; it must match.
-3. Commit the record, `tools/web/engines.json`, and push it.
+3. Commit the record, `tools/web/engines.json`, in the copy.
 4. Upload the four engines from that same run, the files under
    `$E/build/engines/api/packages/ziran/generic/web-engine/<fingerprint>/`,
    to the generic package `web-engine` with the fingerprint as its version.
 5. Build one web program from the release commit without Emscripten on `PATH`.
    It has to download the engines; a 404 means step 4 is incomplete.
-6. Only then change `VERSION`. The release stops if a source of the engines has
+6. Only then date the changelog section, run `./update_version.sh`, commit and
+   run `work push ziran-<version>`. The workflow tests and tags the newest commit
+   of the branch, so a fix only needs another push. When the tag exists,
+   `work land ziran-<version>` merges the branch into master.
+
+   The release stops if a source of the engines has
    changed since or an engine is not published, which
    `python3 scripts/check_web_engines.py` also tells before.

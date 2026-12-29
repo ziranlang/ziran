@@ -5,6 +5,7 @@ typedef struct {
   ZxValue object;
   ZxValue owner;
   GLint location;
+  int stale_log;
   int kind;
   GLuint id;
   GLenum target;

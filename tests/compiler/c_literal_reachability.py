@@ -65,6 +65,22 @@ def main():
         run(ROOT / "build/ziran-compile", "encode", library, "--sdk-from", ROOT, "-o", image)
         # Publishing the C module itself must keep its complete public API.
         assert DEAD.encode() in image.read_bytes()
+        # Span multiple relocation blocks with live strings, object keys and
+        # a method name while dropping the unused C exports from the pool.
+        words = [f"word{i}" for i in range(300)]
+        source = work / "many.ts"
+        source.write_text('import {answer} from "./library.c"; import {print} from "ziran"; '
+                          'export function main() { const values = ' + json.dumps(words) +
+                          '; const info = {head:"prefix", tail:"end"}; '
+                          'print(info.head + values.join("|") + info.tail); print(answer(0)); }')
+        image = work / "many.zx"
+        run(ROOT / "build/ziran-compile", "encode", source, "--sdk-from", ROOT, "-o", image)
+        run(ROOT / "spec/zx-spec/build/zx01-check", image)
+        assert DEAD.encode() not in image.read_bytes()
+        expected = ("prefix" + "|".join(words) + "end\n309\n").encode()
+        assert run(ROOT / "build/ziran-run", image) == expected
+        print("PASS linking 300 strings across relocation blocks", flush=True)
+
         for language, text in CONSUMERS.items():
             source = work / ("main." + language.split("-")[0])
             source.write_text(text + "\n")

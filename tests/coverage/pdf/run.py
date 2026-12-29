@@ -21,6 +21,7 @@ from test_layers import compare_layers
 from test_files import compare_files
 from test_labels import compare_labels
 from test_links import compare_links
+from test_outlines import compare_outlines
 from test_pages import compare_pages
 from test_widgets import compare_widgets
 from test_marked import compare_marked
@@ -154,7 +155,9 @@ def measure(invoke):
             page = '--widget-actions' if widgets == 'actions' else '--widgets'
         if boxes:
             page, edge = '--boxes', page
-        if links == 'events':
+        if links == 'outlines':
+            page, edge = '--outlines', page
+        elif links == 'events':
             page, edge = '--page-actions', page
         elif links:
             page = '--links'
@@ -257,6 +260,7 @@ def measure(invoke):
     compare_files(document, read, check)
     compare_labels(document, read, check)
     compare_links(document, read, check)
+    compare_outlines(document, read, check)
     compare_pages(document, read, check)
     compare_widgets(document, read, check)
     compare_marked(document, read, check)
@@ -270,8 +274,8 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_links.py', 'test_pages.py', 'test_widgets.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
-                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'widgets.h', 'files.h', 'labels.h', 'links.h', 'number_tree.h', 'marked.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
+    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_links.py', 'test_outlines.py', 'test_pages.py', 'test_widgets.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
+                          (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'outlines.h', 'widgets.h', 'files.h', 'labels.h', 'links.h', 'number_tree.h', 'marked.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name
             tracked = bool(git(folder, 'ls-files', '--', name))

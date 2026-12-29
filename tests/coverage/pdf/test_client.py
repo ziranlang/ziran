@@ -65,7 +65,10 @@ def main():
                       BUTTON_FONT.replace(b'16 0 R', b'28 0 R'), BUTTON_DESCRIPTOR])
         notes.append(b'<< /Type /Annot /Subtype /Screen /Rect [0 0 20 10] /A << /S /Named /N /FirstPage >> '
                      b'/AA << /PV << /S /GoTo /D [3 0 R /Fit] >> >> >>')
-        catalog = ('/AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.extend([b'<< /Type /Outlines /First 31 0 R /Last 31 0 R /Count 1 >>',
+                      b'<< /Title (Contents) /Parent 30 0 R /First 32 0 R /Last 32 0 R /Count -1 /F 3 /C [0 0.5 1] /SE 16 0 R >>',
+                      b'<< /Title (Next) /Parent 31 0 R /Dest [3 0 R /Fit] >>'])
+        catalog = ('/Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
@@ -146,6 +149,14 @@ def main():
                                   dict(entry, source='annotation', annotation=1, key=''),
                                   dict(entry, source='xobject', xobjectNumber=14, key='')], first['files']
         assert second['files'] == [entry, root_file], second['files']
+        assert first['outlinesComplete'] and second['outlinesComplete'] and first['outlines'] == second['outlines']
+        root, child = first['outlines']
+        assert root == dict(title='Contents', parent=-1, visible=True, expanded=False, color='#0080ff',
+                            italic=True, bold=True, structureNumber=16, structureGeneration=0, actions=[])
+        assert child['parent'] == 0 and not child['visible'] and child['title'] == 'Next'
+        action, = child['actions']
+        assert action['page'] == 1 and action['fit'] == 'Fit' and action['annotation'] == -1
+        assert 'trigger' not in action and 'highlight' not in action
         assert first['linksComplete'] and second['linksComplete'] and second['links'] == []
         target = dict(annotation=4, page=-1, fit='', args=[], uri='', base='', isMap=False, highlight='O',
                       parent=-1, command='', filename='', keyType='', keyHex='', newWindow=None, targetPath=[])

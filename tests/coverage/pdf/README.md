@@ -45,6 +45,19 @@ links went from 0.4015 to 0.3310 ms and 0.4035 to 0.3315 ms. Reading all 480
 Screen actions went from 0.4245 to 0.3630 ms. All 256 input bytes retained
 the previous delimiter classification.
 
+`python3 tests/coverage/pdf/test_outlines.py` checks the open and collapsed
+bookmark trees against pypdf and MuPDF. MuPDF also checks styles and both
+page rasters. The reader suite varies sibling and parent references, counts,
+structure elements, unsafe actions and traversal limits. It checks named
+destinations in both orders and after missing, duplicate and malformed keys.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare d615bd9` adds 480
+named links with the same expected destinations and raster as the descending
+index. The median fell from 0.8850 to 0.3535 ms with the name index and
+faster generation-zero reference parsing. Single links measured 0.1415 to
+0.1060 ms, descending links 0.3220 to 0.2920 ms, ascending links 0.3295 to
+0.2995 ms and Screen actions 0.3720 to 0.3255 ms.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

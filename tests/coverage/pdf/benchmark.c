@@ -39,9 +39,11 @@ static unsigned char reference[768 * 768 * 3];
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int ascending = !strcmp(mode, "ascending");
   int screens = !strcmp(mode, "screens");
-  int destinations = screens || ascending || !strcmp(mode, "destinations") ? 480
-                     : !strcmp(mode, "single")                             ? 1
-                                                                           : 0;
+  int destinations =
+      screens || ascending || !strcmp(mode, "named") || !strcmp(mode, "destinations")
+          ? 480
+      : !strcmp(mode, "single") ? 1
+                                : 0;
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");

@@ -129,10 +129,10 @@ static void files(const PdfPage *page) {
   puts("]}");
 }
 
-static void links(const PdfPage *page) {
-  printf("{\"complete\":%d,\"links\":[", page->links_complete);
-  for (size_t i = 0; i < page->link_count; i++) {
-    const PdfLink *link = page->links + i;
+static void action_list(const PdfLink *items, size_t count) {
+  putchar('[');
+  for (size_t i = 0; i < count; i++) {
+    const PdfLink *link = items + i;
     printf("%s{\"annotation\":%d,\"page\":%d,\"isMap\":%d,\"fit\":", i ? "," : "",
            link->annotation, link->page, link->is_map);
     quoted(link->fit);
@@ -193,8 +193,32 @@ static void links(const PdfPage *page) {
     }
     fputs("]}", stdout);
   }
+  putchar(']');
+}
+
+static void links(const PdfPage *page) {
+  printf("{\"complete\":%d,\"links\":", page->links_complete);
+  action_list(page->links, page->link_count);
+  puts("}");
+}
+
+#ifndef BEFORE_OUTLINES
+static void outlines(const PdfPage *page) {
+  printf("{\"complete\":%d,\"items\":[", page->outlines_complete);
+  for (size_t i = 0; i < page->outline_count; i++) {
+    const PdfOutline *item = page->outlines + i;
+    printf("%s{\"title\":", i ? "," : "");
+    quoted(item->title);
+    printf(",\"parent\":%d,\"visible\":%d,\"expanded\":%d,\"flags\":%d,\"color\":\"%"
+           "s\",\"structure\":[%d,%d],\"actions\":",
+           item->parent, item->visible, item->expanded, item->flags, item->color,
+           item->structure_number, item->structure_generation);
+    action_list(item->actions, item->action_count);
+    putchar('}');
+  }
   puts("]}");
 }
+#endif
 
 static void coordinates(const PdfCoordinates *c) {
   putchar('[');
@@ -314,7 +338,8 @@ static int run(const char *first, const char *second, unsigned char *input,
   int label = !strcmp(first, "--label");
   int boxes = !strcmp(first, "--boxes");
   int events = !strcmp(first, "--page-actions");
-  int ok = label || boxes || events
+  int bookmarks = !strcmp(first, "--outlines");
+  int ok = label || boxes || events || bookmarks
                ? pdf_read_page(input, length, atoi(second), 120, &page)
            : with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
                        : pdf_read_page(input, length, atoi(first), atoi(second), &page);
@@ -349,6 +374,10 @@ static int run(const char *first, const char *second, unsigned char *input,
     putchar('\n');
   } else if (!strcmp(first, "--widgets")) {
     widgets(&page);
+#ifndef BEFORE_OUTLINES
+  } else if (bookmarks) {
+    outlines(&page);
+#endif
 #ifndef BEFORE_PAGE_ACTIONS
   } else if (events) {
     PdfPage actions = {.links = page.page_actions,

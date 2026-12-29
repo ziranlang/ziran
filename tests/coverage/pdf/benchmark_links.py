@@ -19,12 +19,17 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         sources = ['reader.h', 'dictionary.h', 'links.h', 'annotations.h', 'reader.c']
         subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc',
                         ':(exclude)reader.h', ':(exclude)dictionary.h', ':(exclude)links.h',
-                        ':(exclude)annotations.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
+                        ':(exclude)annotations.h', ':(exclude)outlines.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
         header, dictionary, links, annotations, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
         if b'"widgets.h"' in annotations:
             widgets = subprocess.check_output([*args, 'show', revision+':widgets.h'])
             annotations = annotations.replace(b'#include "widgets.h"', widgets)
+        if b'"outlines.h"' in reader:
+            outlines = subprocess.check_output([*args, 'show', revision+':outlines.h'])
+            reader = reader.replace(b'#include "outlines.h"', outlines)
         timer_body = timer.read_bytes()
+        if b'PdfOutline' not in header:
+            timer_body = b'#define BEFORE_OUTLINES 1\n' + timer_body
         if b'PdfTarget' not in header:
             timer_body = b'#define BEFORE_EMBEDDED_TARGETS 1\n' + timer_body
         if b'page_actions_complete' not in header:
@@ -59,8 +64,8 @@ if __name__ == '__main__':
         build(current)
         if args.compare:
             build(baseline, args.compare)
-        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480)]:
-            pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens')
+        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480), ('named', 480)]:
+            pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens', named=mode == 'named')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:

@@ -72,6 +72,8 @@ with tempfile.TemporaryDirectory(prefix='steady-') as temp:
     # Builds at once make the file once, and each of them succeeds.
     assert finish(*(shared(folder) for _ in range(8))) == [(0, '')] * 8
     assert (made.read_text(), count()) == ('1\n', 1)
+    # The locale of a build does not matter.
+    assert finish(shared(folder, LC_ALL='C')) == [(0, '')] and count() == 1
     first = made.stat()
     # A changed input is built again, even while others wait for the old one.
     slow = shared(folder, MAKEFLAGS='B')

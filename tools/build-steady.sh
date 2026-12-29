@@ -50,8 +50,9 @@ command_key() {
   } | sha256sum
 }
 
+# The C locale, since others write the fraction of the time with a comma.
 identity() {
-  stat -c '%i %s %.9Y' "$1"
+  LC_ALL=C stat -c '%i %s %.9Y' "$1"
 }
 
 current() {

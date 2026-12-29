@@ -201,14 +201,18 @@ async function fetchEvidence(url) {
   return response.json();
 }
 
-async function loadRows(report) {
-  await Promise.all(
-    Object.entries(report.shards).map(async ([key, urls]) => {
-      const parts = await Promise.all(urls.map(fetchEvidence));
-      report[key] = parts.flat();
-    })
+async function loadRows(report, keys = Object.keys(report.shards)) {
+  const batches = await Promise.all(
+    keys.map((key) => Promise.all(report.shards[key].map(fetchEvidence)))
   );
-  delete report.shards;
+  // Leave the manifest intact if a request fails so a retry can reuse it.
+  keys.forEach((key, index) => {
+    report[key] = batches[index].flat();
+    delete report.shards[key];
+  });
+  if (!Object.keys(report.shards).length) {
+    delete report.shards;
+  }
   return report;
 }
 
@@ -220,10 +224,11 @@ async function featureExplorer(explorer) {
   let androidReport;
   if (snapshot.android_report) {
     const url = snapshot.android_report;
-    let pending;
+    let pending, download;
+    // The explorer needs only the inventory. Probes and captures belong to the export.
     androidReport = () =>
       (pending ??= fetchEvidence(url)
-        .then(loadRows)
+        .then((report) => loadRows(report, ["results"]))
         .catch((error) => {
           pending = undefined;
           throw error;
@@ -231,7 +236,12 @@ async function featureExplorer(explorer) {
     byId("android-download").addEventListener("click", async (event) => {
       event.preventDefault();
       try {
-        const report = await androidReport();
+        const report = await (download ??= androidReport()
+          .then(loadRows)
+          .catch((error) => {
+            download = undefined;
+            throw error;
+          }));
         const file = new Blob([JSON.stringify(report)], { type: "application/json" });
         const link = document.createElement("a");
         link.download = "android-coverage.json";
@@ -269,7 +279,6 @@ async function featureExplorer(explorer) {
           id: row.id,
           name: row.name,
           category: kinds[row.kind],
-          url: `https://developer.android.com/reference/${row.id.split("#")[0].replaceAll("$", ".")}`,
           status: row.status,
           cases: row.backends ? [row.id] : []
         })),
@@ -358,70 +367,73 @@ async function featureExplorer(explorer) {
     next.addEventListener("click", () => render(pager.start + pageSize));
   }
 
+  // A page turn reuses the filtered inventory and the distinct case IDs.
+  let query, selection, matches;
   function filter(event) {
     if (event) {
       shareFilters(name, keys, explorer.id);
     }
-    render(0);
-  }
-
-  function render(start) {
-    const query = byId(`${name}-query`).value.trim().toLowerCase();
+    query = byId(`${name}-query`).value.trim().toLowerCase();
     const category = byId(`${name}-category`).value;
     const state = byId(`${name}-state`).value;
+    const kind = kindFilter?.value ?? "all";
     const selectedGroup = groups.get(depth?.value);
     const [target, outcome] = byId(`${name}-outcome`).value.split(":");
     const changed = snapshot.measurements[name].comparison?.[depth?.value];
     const ids = Array.isArray(changed) ? new Set(changed) : null;
-    const filterCases = target !== "all" || ids;
-    const matches = new Set();
-    const fragment = document.createDocumentFragment();
-    let count = 0;
-
-    for (const feature of features) {
+    matches = target !== "all" || ids ? new Set() : null;
+    selection = features.filter((feature) => {
       if (
         (selectedGroup && !selectedGroup.has(feature.index)) ||
         (category !== "all" && category !== feature.category) ||
         (state !== "all" && state !== feature.status) ||
-        (kindFilter &&
-          kindFilter.value !== "all" &&
-          feature.kind !== kindFilter.value) ||
+        (kind !== "all" && kind !== feature.kind) ||
         !feature.search.includes(query)
       ) {
-        continue;
+        return false;
       }
+      if (!matches) {
+        return true;
+      }
+      let included = false;
+      for (const id of feature.cases) {
+        if (ids && !ids.has(id)) {
+          continue;
+        }
+        const result = cases.get(id);
+        if (
+          outcome
+            ? result.backends?.[target] === outcome
+            : target === "all" || result.status === target
+        ) {
+          matches.add(id);
+          included = true;
+        }
+      }
+      return included;
+    });
+    render(0);
+  }
 
-      const selectedCases = filterCases
-        ? feature.cases.filter((id) => {
-            if (ids && !ids.has(id)) {
-              return false;
-            }
-            const result = cases.get(id);
-            if (outcome) {
-              return result.backends?.[target] === outcome;
-            }
-            return target === "all" || result.status === target;
-          })
+  function render(start) {
+    const count = selection.length;
+    const fragment = document.createDocumentFragment();
+    for (const feature of selection.slice(start, start + pageSize)) {
+      const selectedCases = matches
+        ? feature.cases.filter((id) => matches.has(id))
         : feature.cases;
-      if (filterCases && !selectedCases.length) {
-        continue;
-      }
-      if (filterCases) {
-        selectedCases.forEach((id) => matches.add(id));
-      }
-      // Keep filtering the full inventory, but only lay out the visible page.
-      count++;
-      if (pager && (count <= start || count > start + pageSize)) {
-        continue;
-      }
       const row = document.createElement("tr");
       row.dataset.feature = feature.id;
       const definition = row.insertCell();
       const link = document.createElement("a");
-      link.href =
-        name === "cui" && !feature.id.startsWith("upstream/")
-          ? galleryPage(name, feature.id)
-          : feature.url;
+      if (name === "android") {
+        const type = feature.id.split("#")[0].replaceAll("$", ".");
+        link.href = `https://developer.android.com/reference/${type}`;
+      } else if (name === "cui" && !feature.id.startsWith("upstream/")) {
+        link.href = galleryPage(name, feature.id);
+      } else {
+        link.href = feature.url;
+      }
       link.textContent = feature.name;
       definition.append(link);
       const id = document.createElement("small");
@@ -453,8 +465,12 @@ async function featureExplorer(explorer) {
     }
 
     const table = byId(`${name}-table`);
+    // Reset the scroll position before replacing rows to avoid forcing a layout.
+    if (pager) {
+      table.closest(".coverage-list").scrollTop = 0;
+    }
     table.tBodies[0].replaceChildren(fragment);
-    total.textContent = `${filterCases ? matches.size.toLocaleString("en-US") + " cases · " : ""}${count} / ${features.length} ${name === "javascript" ? "Test262 files and API entries" : "features"}`;
+    total.textContent = `${matches ? matches.size.toLocaleString("en-US") + " cases · " : ""}${count} / ${features.length} ${name === "javascript" ? "Test262 files and API entries" : "features"}`;
     if (pager) {
       pager.start = start;
       pager.previous.hidden = pager.next.hidden = count <= pageSize;
@@ -463,7 +479,6 @@ async function featureExplorer(explorer) {
       if (count > pageSize) {
         total.textContent += ` · Showing ${start + 1}–${Math.min(start + pageSize, count)}`;
       }
-      table.closest(".coverage-list").scrollTop = 0;
     }
     byId(`${name}-empty`).hidden = count !== 0;
     initialized = true;

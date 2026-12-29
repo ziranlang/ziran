@@ -1,5 +1,19 @@
 # Coverage comparisons
 
+## Browsing coverage reports
+
+Run `node tests/benchmarks/coverage/explorer.mjs 10e69f0e0` from the SDK root.
+The comparison uses the same Android report and Chromium process for both
+scripts. It discards the first pair and times 20 alternating page turns with
+the Passed result filter at 390 × 844. Each turn checks all 100 IDs and the
+scroll position. The test also checks the full download against the original
+shards, resets the filters and exercises TypeScript evidence at 1280 × 800.
+
+On Omega with 99,518 Android entries, median time including layout fell from
+28.20 ms to 11.55 ms (2.44×). This excludes painting. The click handler took
+28.15 ms and 3.25 ms respectively. Browsing requested 12 of 15 shards, saving
+3,623,807 uncompressed bytes until the full report was requested.
+
 ## Compiling gallery previews
 
 Run `python3 -B tests/benchmarks/coverage/gallery.py` with `emcc` and `ccache`

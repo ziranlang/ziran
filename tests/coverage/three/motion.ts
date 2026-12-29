@@ -79,6 +79,62 @@ export function motion() {
     name.values[1],
     name.times.length
   ];
+  const util: any = THREE.AnimationUtils;
+  const sourceNumbers = [0.1, 1.5, 256.75];
+  const floatValues = util.convertArray(sourceNumbers, Float32Array);
+  const ordinary = util.convertArray(floatValues, Array);
+  const narrowed = util.convertArray(floatValues, Uint8Array);
+  result["AnimationUtils.convertArray"] = [
+    floatValues[0],
+    ordinary[2],
+    Array.isArray(ordinary),
+    narrowed[2],
+    util.convertArray(floatValues, Float32Array) === floatValues,
+    util.convertArray(null, Array) === null
+  ];
+  result["AnimationUtils.isTypedArray"] = [
+    util.isTypedArray(sourceNumbers),
+    util.isTypedArray(floatValues),
+    util.isTypedArray(narrowed),
+    util.isTypedArray(new DataView(new ArrayBuffer(8))),
+    util.isTypedArray({ BYTES_PER_ELEMENT: 4 }),
+    util.isTypedArray(null)
+  ];
+  const timed: any = new THREE.NumberKeyframeTrack(".x", floatValues, floatValues);
+  const independent = timed.clone();
+  timed.shift(1);
+  result["KeyframeTrack.prototype.TimeBufferType"] = [
+    timed.TimeBufferType === Float32Array,
+    timed.times === floatValues,
+    timed.times[0],
+    independent.times[0],
+    timed.times !== independent.times
+  ];
+  result["KeyframeTrack.prototype.ValueBufferType"] = [
+    timed.ValueBufferType === Float32Array,
+    timed.values === floatValues,
+    independent.values[0],
+    timed.values[0],
+    timed.values !== independent.values
+  ];
+  const flags = [true, false],
+    labels = ["north", "south"];
+  const flagTrack: any = new THREE.BooleanKeyframeTrack(".visible", [0, 1], flags);
+  const labelTrack: any = new THREE.StringKeyframeTrack(".name", [0, 1], labels);
+  flags[1] = true;
+  labels[0] = "east";
+  result["BooleanKeyframeTrack.prototype.ValueBufferType"] = [
+    flagTrack.ValueBufferType === Array,
+    flagTrack.values === flags,
+    flagTrack.values[1],
+    flagTrack.clone().values !== flags
+  ];
+  result["StringKeyframeTrack.prototype.ValueBufferType"] = [
+    labelTrack.ValueBufferType === Array,
+    labelTrack.values === labels,
+    labelTrack.values[0],
+    labelTrack.clone().values !== labels
+  ];
   const clip = new THREE.AnimationClip("walk", -1, [vector]);
   const second = clip.clone();
   second.tracks[0].scale(2);

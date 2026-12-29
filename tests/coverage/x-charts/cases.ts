@@ -364,10 +364,12 @@ function pointClick(
   props: string,
   points: [number, number][],
   expected: string[],
-  id = chart
+  id = chart,
+  pathCallback?: "onLineClick" | "onAreaClick"
 ): Probe {
   const pie = chart === "PieChart";
-  const callback = pie || chart === "ScatterChart" ? "onItemClick" : "onMarkClick";
+  const callback =
+    pathCallback ?? (pie || chart === "ScatterChart" ? "onItemClick" : "onMarkClick");
   const detail = pie
     ? `+":"+slice.id+":"+slice.dataIndex+":"+slice.value+":"+slice.formattedValue+":"+slice.color`
     : "";
@@ -948,6 +950,151 @@ export const cases: Probe[] = [
     ["square", `borderRadius={0} yAxis={[{min:2,max:8}]} series={[{data:[-2,1,5,10]}]}`]
   ].map(([id, props]) =>
     bars("BarChart.borderRadius", `rounded-${id}`, props, { read: visibleBars })
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"spans",data:[5,5,null,5,5],showMark:false}]}`,
+    [
+      [100, 137],
+      [272, 137],
+      [452, 137]
+    ],
+    ["line:spans:0", "line:spans:0", "line:spans:4"],
+    "path-gap",
+    "onLineClick"
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"ridge",data:[8,8,8],area:true},{id:"valley",data:[3,3,3],area:true}]}`,
+    [
+      [160, 200],
+      [390, 110]
+    ],
+    ["line:valley:0", "line:ridge:2"],
+    "path-layers",
+    "onAreaClick"
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"curve",data:[2,8,2],area:true}]}`,
+    [
+      [272, 130],
+      [415, 85],
+      [430, 220]
+    ],
+    ["line:curve:1", "line:curve:1", "line:curve:2"],
+    "path-curve",
+    "onAreaClick"
+  ),
+  lines(
+    "LineSeries.area",
+    "lines-area-breaks",
+    `series={[{area:true,data:[4,null,5,3,null,1]}]}`
+  ),
+  lines(
+    "LineSeries.area",
+    "lines-area-step-gaps",
+    `series={[{area:true,curve:"step",data:[4,2,null,5,1]}]}`
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"slope",curve:"linear",data:[2,8,2],showMark:false}]}`,
+    [
+      [272, 67],
+      [435, 80],
+      [172, 133]
+    ],
+    ["line:slope:1", "line:slope:1", "line:slope:1"],
+    "path-slope",
+    "onLineClick"
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"hills",curve:"linear",area:true,data:[2,8,2]}]}`,
+    [
+      [272, 135],
+      [435, 80],
+      [430, 230]
+    ],
+    ["line:hills:1", "line:hills:1", "line:hills:2"],
+    "path-hills",
+    "onAreaClick"
+  ),
+  pointClick(
+    "RadarChart",
+    `radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"outer",data:[9,9,9,9]},{id:"inner",data:[5,5,5,5]}]}`,
+    [
+      [250, 110],
+      [300, 186],
+      [220, 150]
+    ],
+    ["radar:inner:0", "radar:outer:1", "radar:inner:3"],
+    "path-overlap",
+    "onAreaClick"
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"trend",data:[5,5,5,5,5],showMark:false}]}`,
+    [
+      [80, 137],
+      [260, 137],
+      [438, 137],
+      [420, 205]
+    ],
+    ["line:trend:0", "line:trend:2", "line:trend:4", "line:trend:4"],
+    "path-line",
+    "onLineClick"
+  ),
+  pointClick(
+    "LineChart",
+    `xAxis={[{scaleType:"point",data:["a","b","c","d"],reverse:true}]} yAxis={[{min:0,max:10}]} series={[{id:8,area:true,data:[8,8,8,8]}]}`,
+    [
+      [90, 200],
+      [324, 165],
+      [460, 140],
+      [320, 35]
+    ],
+    ["line:8:3", "line:8:1", "line:8:0", "line:8:0"],
+    "path-reverse",
+    "onAreaClick"
+  ),
+  pointClick(
+    "LineChart",
+    `xAxis={[{scaleType:"linear",data:[0,1,9,10]}]} yAxis={[{min:0,max:10}]} series={[{id:"rate",area:true,data:[7,7,7,7]}]}`,
+    [
+      [170, 170],
+      [300, 190],
+      [475, 160]
+    ],
+    ["line:rate:1", "line:rate:2", "line:rate:3"],
+    "path-linear",
+    "onAreaClick"
+  ),
+  pointClick(
+    "RadarChart",
+    `radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"wind",data:[8,8,8,8],fillArea:true}]}`,
+    [
+      [250, 110],
+      [291, 150],
+      [250, 196],
+      [202, 150],
+      [310, 210]
+    ],
+    ["radar:wind:0", "radar:wind:1", "radar:wind:2", "radar:wind:3", "radar:wind:3"],
+    "path-radar",
+    "onAreaClick"
+  ),
+  pointClick(
+    "RadarChart",
+    `radar={{startAngle:90,max:10,metrics:["A","B","C","D"]}} series={[{id:4,data:[8,8,8,8]}]}`,
+    [
+      [295, 140],
+      [248, 188],
+      [248, 106]
+    ],
+    ["radar:4:0", "radar:4:1", "radar:4:3"],
+    "path-rotated",
+    "onAreaClick"
   ),
   pointClick(
     "LineChart",

@@ -165,3 +165,7 @@ At 32,768 entries the portable compiler improved by 8.84× and took 97.0 times a
 | 2,048 calls | 1,271.77 | 1,255.02 | 24.32 | 15.21 | 3.28 | 132.37 | 279.20 |
 
 The largest reduction was 7.7% on 512 calls. Metadata took 1.8% longer. The change alone does not explain the much larger cost of running the portable compiler.
+
+### Self-hosting verification for the lexer benchmark
+
+On 28 December 2026, `python3 -B src/compiler/tools/bootstrap.py` passed on Omega from the SDK root. The native compiler built stage one from 67 source files. Stage one built stage two, and stage two built stage three. All three images were 16,352,704 bytes with SHA-256 `7fb750b174dcc75424701d18e6b7329f3b0dbae0b65c211843c0437af829f4b6`, matching the guest in `lexer.json`. Each passed `zx01-check`. Stage three and the host also produced identical images for a separate floating-point smoke test, which ran successfully. The compiler checkout was at `edec34e` with local Java locale edits. The tracked bootstrap inputs stayed stable across all stages. This verifies the tested working tree. It does not establish speed parity with FTLC.

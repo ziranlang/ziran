@@ -250,6 +250,12 @@ export async function javascript(
       `JavaScript inputs changed ${phase} (${changed.join(", ") || "input order or multiplicity changed"}). Rerun measurement.`
     );
   }
+  // The compiler, Web engine and preprocessed native units are now frozen.
+  // Check checkout drift before spending time compiling those private units.
+  verifyInputs(
+    "javascript-inputs-after.json",
+    "while freezing compiler/runtime artifacts"
+  );
   const artifacts = {
     compiler,
     runner,
@@ -286,10 +292,6 @@ export async function javascript(
     )
   });
   const frozen = fingerprint();
-  verifyInputs(
-    "javascript-inputs-after.json",
-    "while freezing compiler/runtime artifacts"
-  );
   // Share only immutable inputs. Keep corpus order stable irrespective of the
   // order in which compilers and reference processes finish.
   const results: (Result & { feature: string })[] = new Array(corpus.cases.length);

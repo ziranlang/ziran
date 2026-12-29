@@ -211,6 +211,9 @@ for (const name of [
   );
 }
 for (const name of [
+  "DocumentOrShadowRoot",
+  "CustomElementRegistry",
+  "CustomElementConstructor",
   "TimeRanges",
   "ViewTransition",
   "FontFace",
@@ -225,9 +228,9 @@ for (const name of [
     interfaces.get(name)!.members.map((member) => member.getText())
   );
 }
-// lib.dom reopens both lists for their iterators. Retain the original
+// lib.dom reopens lists for their iterators. Retain the original
 // indexed members alongside the iterator declared in the second interface.
-function trackListMembers(name: string) {
+function listMembers(name: string) {
   return statements
     .filter(
       (node): node is ts.InterfaceDeclaration =>
@@ -245,7 +248,9 @@ function mediaMember(member: ts.TypeElement) {
     : member.getText();
 }
 
-record("TextTrackCueList", trackListMembers("TextTrackCueList").map(mediaMember));
+for (const name of ["StyleSheetList", "TextTrackCueList"]) {
+  record(name, listMembers(name).map(mediaMember));
+}
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [
@@ -260,10 +265,7 @@ for (const name of [
 ]) {
   const base = name === "CanvasCaptureMediaStreamTrack" ? "MediaStreamTrack" : name;
   const members = [...new Set([base, name])].flatMap((owner) =>
-    (owner === "TextTrackList"
-      ? trackListMembers(owner)
-      : interfaces.get(owner)!.members
-    )
+    (owner === "TextTrackList" ? listMembers(owner) : interfaces.get(owner)!.members)
       .filter((m) => !m.name?.getText().endsWith("EventListener"))
       .map(mediaMember)
   );

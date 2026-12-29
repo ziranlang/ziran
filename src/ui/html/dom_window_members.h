@@ -1655,7 +1655,8 @@ static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   size_t n = args[1].heap->length - 1;
   Node *target = zx_userdata_data(a[0], &node_class);
   if (!target ||
-      (target->html.type != HTML_ELEMENT && target->html.type != HTML_DOCUMENT)) {
+      (target->html.type != HTML_ELEMENT && target->html.type != HTML_DOCUMENT &&
+       target->shadow_host.type != ZX_USERDATA)) {
     wa_error(r);
   }
   Node *doc = unwrap(tree_document(target));
@@ -1679,7 +1680,8 @@ static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     r->roots = roots.parent;
     return self;
   }
-  int subtree = target == doc || (n && zx_truth(wa_get(r, a[1], "subtree")));
+  int subtree =
+      target->html.type != HTML_ELEMENT || (n && zx_truth(wa_get(r, a[1], "subtree")));
   page_open();
   wa_css_update(r, target);
   if (subtree) {
@@ -2785,4 +2787,6 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   om_method(r, element, "animate", wa_element, zx_boolean(1), 1);
   om_method(r, element, "getAnimations", wa_element, zx_boolean(0), 0);
   om_method(r, document, "getAnimations", wa_element, zx_boolean(0), 0);
+  om_method(r, node_prototype(r, doc, node_class_named("ShadowRoot")), "getAnimations",
+            wa_element, zx_boolean(0), 0);
 }

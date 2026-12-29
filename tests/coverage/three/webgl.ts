@@ -72,8 +72,69 @@ async function exercise(THREE: any) {
   const after = frame();
   material.color.setHex(0x00ff00);
   const changed = frame();
+  function texture(format: number) {
+    const handle = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, handle);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, format, 16, 16);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    return handle;
+  }
+  const fbo = gl.createFramebuffer(),
+    first = texture(gl.RGBA8);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    first,
+    0
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const external = new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false });
+  renderer.setRenderTargetFramebuffer(external, fbo);
+  renderer.setRenderTarget(external);
+  const bindings = [gl.getParameter(gl.FRAMEBUFFER_BINDING) === fbo];
+  material.color.setHex(0xffff00);
+  const framebuffer = frame();
+  renderer.setRenderTarget(null);
+  const color = texture(gl.RGBA8),
+    depth = texture(gl.DEPTH_COMPONENT24);
+  const target = new THREE.WebGLRenderTarget(16, 16);
+  target.depthTexture = new THREE.DepthTexture(16, 16);
+  renderer.setRenderTargetTextures(target, color, depth);
+  renderer.setRenderTarget(target);
+  function attachment(point: number) {
+    return gl.getFramebufferAttachmentParameter(
+      gl.FRAMEBUFFER,
+      point,
+      gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME
+    );
+  }
+  bindings.push(
+    attachment(gl.COLOR_ATTACHMENT0) === color,
+    attachment(gl.DEPTH_ATTACHMENT) === depth,
+    gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+  );
+  material.color.setHex(0xff00ff);
+  const textures = frame();
+  renderer.setRenderTarget(external);
+  const preserved = new Uint8Array(4);
+  gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, preserved);
+  renderer.setRenderTarget(null);
+  bindings.push(gl.getParameter(gl.FRAMEBUFFER_BINDING) === null);
   renderer.dispose();
-  return { loss, recovered, before, after, changed };
+  return {
+    loss,
+    recovered,
+    before,
+    after,
+    changed,
+    bindings,
+    framebuffer,
+    textures,
+    preserved: Array.from(preserved)
+  };
 }
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "three-webgl-"));
@@ -135,7 +196,10 @@ try {
     deepStrictEqual(actual.loss, [true, true, true, true]);
     deepStrictEqual(actual.recovered, [false, false]);
     deepStrictEqual(actual.before, actual.after);
-    for (const field of ["before", "after", "changed"]) {
+    deepStrictEqual(actual.bindings, [true, true, true, true, true]);
+    deepStrictEqual(actual.preserved, [255, 255, 0, 255]);
+    deepStrictEqual(actual.textures.slice(544, 548), [255, 0, 255, 255]);
+    for (const field of ["before", "after", "changed", "framebuffer", "textures"]) {
       strictEqual(actual[field].length, 1024);
       for (let i = 0; i < 1024; i++) {
         strictEqual(actual[field][i], expected[field][i], field + " component " + i);
@@ -145,7 +209,7 @@ try {
     deepStrictEqual(actual.changed.slice(544, 548), [0, 255, 0, 255]);
     deepStrictEqual(actual, expected);
     console.log(
-      "WebGL2 loss and restoration, invalidated buffer and 3072 exact RGBA components passed"
+      "WebGL2 loss and restoration, invalidated buffer and external framebuffer and textures, 5120 exact RGBA components passed"
     );
   } finally {
     await browser.close();

@@ -1,0 +1,177 @@
+{
+  "runtime": "2706e5d552426910257e69fd36d32158dd0b6c2a",
+  "compiler_change": "e674ff050ad9714ce82aab9fdc919a28e4cc6056",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Both portable compiler manifests differed only in src/compiler/codegen/zx01.c. Both compiler images were bootstrapped with the same native host. Timings are [elapsed_ms, cpu_ms] under heavy load.",
+  "compiler_images": {
+    "old": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+    "new": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8"
+  },
+  "inputs": {
+    "old": "29dca27500c1318b0206a93ee170a10743dfee134bac89526d779831494f538f",
+    "new": "f9fdf924a49351581becb90b17095c2a941fabd19bfb16509bf7f32175bbbc6f"
+  },
+  "focused_method": "Both compilers produced byte-identical images matching native Ziran. All passed the independent reader and matched Clang -std=c99 -O2 stdout. Generate branches.c using cleanup_branches.py. Four alternating pairs, then a separate instrumented run counting threaded dispatches by function. Flow counts cover clean_body, outlived_blocks, analyze, clean_alias, clean_pure, pure_operation, clean_silent, zx01_roles and zx_wire_intrinsic. Calls count direct calls to the last six.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "99c8eca0d4bcd0adad4f3a379d081b1a36a7edef38aab46fbcf8a05af8b246c7",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "ec286cb68a135f2238ef299eff60d941e20f5654e22494127bef5cfce5da8b9e",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "5a367f98db8521be5070c015717d8717e8c5deb56672522df8241c73044376b0",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "f572e663b4e25983236fd7a808014b0f556419b57a6460b026a0cc1b7f326fb9",
+      "output": "627471616\n"
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "d7094e202b4feedcf8b57206ba3ec5d4841745f9d7d492315ff5927bc896b977",
+      "output": "2531519158\n"
+    },
+    "branches": {
+      "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+      "image": "3b73c95fc6d4c0c4443e583523f61ff1ad3f602c7bde100d6ed7d1fd45f90fb5",
+      "output": "734320795\n",
+      "rows": [
+        {
+          "old": [
+            736.527,
+            671.699
+          ],
+          "new": [
+            667.1,
+            633.017
+          ]
+        },
+        {
+          "new": [
+            888.547,
+            653.054
+          ],
+          "old": [
+            737.531,
+            637.603
+          ]
+        },
+        {
+          "old": [
+            667.148,
+            572.612
+          ],
+          "new": [
+            575.294,
+            561.856
+          ]
+        },
+        {
+          "new": [
+            544.386,
+            533.325
+          ],
+          "old": [
+            909.447,
+            761.564
+          ]
+        }
+      ],
+      "profiles": {
+        "old": {
+          "total": 105150109,
+          "flow": 12705421,
+          "calls": 213462
+        },
+        "new": {
+          "total": 104404312,
+          "flow": 11949091,
+          "calls": 24852
+        }
+      },
+      "median_cpu_ms": {
+        "old": 654.651,
+        "new": 597.437
+      }
+    }
+  },
+  "full_build_method": "Portable compilers rebuilt all 67 current sources using the same runner. Listed runs passed independent validation, input stability and native Ziran byte equality checks. The baseline ran first in the complete pair. Only the trial passed input stability in the second listed run. Timings under heavy load cannot establish a speedup.",
+  "full_builds": [
+    {
+      "host": "03867131f40d2da7f77895e9365693ef643e5c311aa0499328a94b76f57a743e",
+      "files": 67,
+      "image": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+      "native": {
+        "ms": 10214.0672,
+        "cpu_ms": 9026.175,
+        "rss_kib": 1044816,
+        "files": 67,
+        "bytes": 16857416,
+        "sha256": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+        "host": "e5b7367f7da105573239b9f733fc3a5d9d7bb66fa7861a42b7a18c0dbba8b46d"
+      },
+      "baseline_image": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+      "trial_image": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+      "runner": "d01cdb167f90bd47e29843cf9ddddf0266c28ba37b3f5cb34c4097e840b11ad5",
+      "base": [
+        38421.75,
+        35136.959
+      ],
+      "trial": [
+        43011.317,
+        37533.02
+      ]
+    },
+    {
+      "host": "e5b7367f7da105573239b9f733fc3a5d9d7bb66fa7861a42b7a18c0dbba8b46d",
+      "files": 67,
+      "image": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+      "native": {
+        "ms": 8274.7939,
+        "cpu_ms": 7500.205,
+        "rss_kib": 1011196,
+        "files": 67,
+        "bytes": 16857416,
+        "sha256": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+        "host": "e5b7367f7da105573239b9f733fc3a5d9d7bb66fa7861a42b7a18c0dbba8b46d"
+      },
+      "baseline_image": "74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e",
+      "trial_image": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+      "runner": "d01cdb167f90bd47e29843cf9ddddf0266c28ba37b3f5cb34c4097e840b11ad5",
+      "trial": [
+        31378.207,
+        30977.33
+      ]
+    }
+  ],
+  "full_build_dispatches": {
+    "image": "82c1f1a92422b0c61326cf21c96fde2189f9dc809b2d6ae8effbc29c046f50d8",
+    "runner": "a09b8a43728f9e8982436e77aecdd7d6b9582f8c1d510fd87f12a52cc48e889e",
+    "counts": {
+      "trial": {
+        "total": 6886727363,
+        "direct_calls": 186126643,
+        "flow": 697803307,
+        "calls": 2164047
+      },
+      "base": {
+        "total": 6924500851,
+        "direct_calls": 195430395,
+        "flow": 735939033,
+        "calls": 11467799
+      }
+    }
+  },
+  "bootstrap_host": "58043568a557211f1e9c6100ff5bc547e85b8aef4e10b827685ed66ae3176c5b"
+}

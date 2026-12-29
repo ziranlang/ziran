@@ -1,0 +1,225 @@
+{
+  "before": {
+    "runner": "c3a2967015bf009280a95ced808900c938b825752fddd8ccf21aefb2f8376d41",
+    "8192": {
+      "rows": [
+        {
+          "ms": 2609.3679,
+          "cpu_ms": 2345.08,
+          "rss_kib": 162672
+        },
+        {
+          "ms": 1935.1642,
+          "cpu_ms": 1925.76,
+          "rss_kib": 160508
+        },
+        {
+          "ms": 1677.0771,
+          "cpu_ms": 1674.032,
+          "rss_kib": 160368
+        },
+        {
+          "ms": 1507.8495,
+          "cpu_ms": 1507.409,
+          "rss_kib": 160704
+        },
+        {
+          "ms": 1488.9344,
+          "cpu_ms": 1486.558,
+          "rss_kib": 161388
+        },
+        {
+          "ms": 1599.0753,
+          "cpu_ms": 1594.854,
+          "rss_kib": 160432
+        }
+      ],
+      "digest": "d7cb00657c26d2652fb0b1a67df6c8df427eb5089efdbcc726978f745302c92a"
+    },
+    "2048": {
+      "rows": [
+        {
+          "ms": 465.8365,
+          "cpu_ms": 465.479,
+          "rss_kib": 96076
+        },
+        {
+          "ms": 571.1736,
+          "cpu_ms": 566.542,
+          "rss_kib": 95956
+        },
+        {
+          "ms": 573.2762,
+          "cpu_ms": 570.873,
+          "rss_kib": 96048
+        },
+        {
+          "ms": 557.1899,
+          "cpu_ms": 556.653,
+          "rss_kib": 96196
+        },
+        {
+          "ms": 527.3969,
+          "cpu_ms": 525.439,
+          "rss_kib": 97136
+        },
+        {
+          "ms": 565.4757,
+          "cpu_ms": 564.933,
+          "rss_kib": 95988
+        }
+      ],
+      "digest": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2"
+    }
+  },
+  "candidate": {
+    "runner": "267487a4cfbc689be1792d49f953af2d767073d04ee4b085ad10f79ee1dae16e",
+    "8192": {
+      "rows": [
+        {
+          "ms": 2240.0415,
+          "cpu_ms": 1977.942,
+          "rss_kib": 162056
+        },
+        {
+          "ms": 2511.6328,
+          "cpu_ms": 2505.965,
+          "rss_kib": 167160
+        },
+        {
+          "ms": 1743.5678,
+          "cpu_ms": 1741.877,
+          "rss_kib": 165192
+        },
+        {
+          "ms": 1674.8496,
+          "cpu_ms": 1674.092,
+          "rss_kib": 163368
+        },
+        {
+          "ms": 1741.5055,
+          "cpu_ms": 1741.331,
+          "rss_kib": 162632
+        },
+        {
+          "ms": 1711.8566,
+          "cpu_ms": 1709.562,
+          "rss_kib": 160460
+        }
+      ],
+      "digest": "d7cb00657c26d2652fb0b1a67df6c8df427eb5089efdbcc726978f745302c92a"
+    },
+    "2048": {
+      "rows": [
+        {
+          "ms": 612.1656,
+          "cpu_ms": 609.218,
+          "rss_kib": 96296
+        },
+        {
+          "ms": 592.9575,
+          "cpu_ms": 591.283,
+          "rss_kib": 97044
+        },
+        {
+          "ms": 614.8867,
+          "cpu_ms": 612.93,
+          "rss_kib": 96092
+        },
+        {
+          "ms": 645.0388,
+          "cpu_ms": 643.759,
+          "rss_kib": 96324
+        },
+        {
+          "ms": 710.114,
+          "cpu_ms": 709.943,
+          "rss_kib": 96084
+        },
+        {
+          "ms": 642.131,
+          "cpu_ms": 641.515,
+          "rss_kib": 96328
+        }
+      ],
+      "digest": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2"
+    }
+  },
+  "fused": {
+    "runner": "fb7291b9a9482d3d36feae807c40c91a0b5075a439d0fbe0ddfe0b25f3f99150",
+    "8192": {
+      "rows": [
+        {
+          "ms": 1532.5063,
+          "cpu_ms": 1503.663,
+          "rss_kib": 161616
+        },
+        {
+          "ms": 1419.8568,
+          "cpu_ms": 1403.83,
+          "rss_kib": 163436
+        },
+        {
+          "ms": 1692.1112,
+          "cpu_ms": 1690.148,
+          "rss_kib": 160488
+        },
+        {
+          "ms": 1585.3657,
+          "cpu_ms": 1582.985,
+          "rss_kib": 166744
+        },
+        {
+          "ms": 1542.5996,
+          "cpu_ms": 1539.64,
+          "rss_kib": 187916
+        },
+        {
+          "ms": 1257.2948,
+          "cpu_ms": 1256.901,
+          "rss_kib": 187652
+        }
+      ],
+      "digest": "d7cb00657c26d2652fb0b1a67df6c8df427eb5089efdbcc726978f745302c92a"
+    },
+    "2048": {
+      "rows": [
+        {
+          "ms": 572.4535,
+          "cpu_ms": 569.482,
+          "rss_kib": 112912
+        },
+        {
+          "ms": 582.8445,
+          "cpu_ms": 577.034,
+          "rss_kib": 96160
+        },
+        {
+          "ms": 475.1158,
+          "cpu_ms": 471.727,
+          "rss_kib": 96252
+        },
+        {
+          "ms": 543.0288,
+          "cpu_ms": 534.949,
+          "rss_kib": 96372
+        },
+        {
+          "ms": 532.2411,
+          "cpu_ms": 528.08,
+          "rss_kib": 96080
+        },
+        {
+          "ms": 486.7486,
+          "cpu_ms": 485.506,
+          "rss_kib": 96216
+        }
+      ],
+      "digest": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2"
+    }
+  },
+  "method": [
+    "Linux x86-64 Omega CPU 24 shared load, ZIRAN_HOT_CODE=0. Six fresh processes per call_chain size. Wall and CPU time in milliseconds. Each guest used self-build-67.json first.sha256. Fresh native reference, independent reader, exact image comparison, execution and stdout checked outside timing.",
+    "Sequential runs, variable contention. before is bbfb4d9, candidate adds move fusion and an experimental x86 cmov, fused is 6f6076f without that cmov. No causal speedup inferred."
+  ]
+}

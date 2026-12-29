@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "status": "experimental",
+  "scope": "CPU replay diagnostic on Omega, temporary native-emitter variant",
+  "measured_date": "2026-12-21",
+  "capture": {
+    "desktop_run": "01049fbc0d9da68b3c602908f503fc701a62",
+    "exit_code": 0,
+    "output_bytes": 2458,
+    "output_sha256": "ea46046e1e602294b976f1ef06e778625db05770de3c13f0ca80dae695495358",
+    "arithmetic_check_desktop_run": "5f41773a0175fcb2728c5e7f0fd13e913da0",
+    "retention": "Structured samples transcribed from the managed result. Temporary images and executables were discarded."
+  },
+  "environment": {
+    "host": "Omega",
+    "logical_cpu": 4,
+    "love_version": "11.5",
+    "rendered": false,
+    "android": false
+  },
+  "replay": {
+    "boards": 176,
+    "actions": 25792,
+    "linked_functions": 914,
+    "instructions": 141787,
+    "board_digest": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a",
+    "correctness": "The successful managed command reports checking all 18 board digests and executable identities. Individual board output is not retained here."
+  },
+  "provenance": {
+    "capture_hashes": {
+      "stock_executable": "16a91816062537fc098c9e883293bd402e8927ebbac4fc8063304d60901fb109",
+      "stock_headless_main_lua": "00ad4c630ff3f7c3caff9fa7bf34ebade2f6bcac672afdc2a07a4a5bfe04d28a",
+      "compiler_executable": "92bc710178f6d3b7a28a292ee1a4a93cbc1bf5f6b31b2f5215dcc99cc21dd257",
+      "zx_image": "b73f993de11e02ec38521026c14b77456edda5dd0b16ea51f71800e0450fb532",
+      "control_llvm": "a614c922f7183d6e45b2eaa40eec55f5801f67ed0c2d0a4d90c5fd6eae985802",
+      "candidate_executable": "d032f2a03946664351bd20c5596f3dfef7cf8ca24711083a739df42fded48d02",
+      "control_executable": "beec7cfe5986aaf09c4b53d596c4909852e07a2751dab23e9bede1a57bb534b2"
+    },
+    "worker_reported_hashes": {
+      "temporary_emitter_stdin": "77e4f2f108052d93df76eaed1e0f3d741ec34eb5da3bcae196876e2af7c42441",
+      "input_llvm_c": "5bbed598160bbd021499210a01717d3b76613c69a15c79f4f25b1a4c3199cbaa",
+      "compiled_c": "f9cb40c68c39fc297b2009860ffcc982d60853453a023f9e24c1f04ed3fa3d41"
+    },
+    "input_hash_reference": "site/assets/shovey-replay-linux.json",
+    "input_hash_reference_sha256": "1a79db61c62f93000c1be530284154eda887a500aad02dd1862b70e569bbfe9a",
+    "input_hashes_reported_by_worker": {
+      "engine_lua": "c10b77a4c22bcf4c5169cce741f4632831ec71d0f02249e31998ea3c78f09265",
+      "rules_lua": "6fe47b9ae70684e0163bcc1636f27bc0b60259e947f47959730561a78efcb9e6",
+      "levels_lua": "967d6e2309c87b5d8ad67be909eeefbb55dd2a51db0d5569b700bdbae60819db",
+      "json_lua": "425096bca30c0647caa97ead8b30e4c070014aaf0601898e8983515a8f30d9ae",
+      "level_replay_lua": "c30e89387534940402b926e26b2dd0354f95bde516ff6f9ea611c9681c3699ce",
+      "approved_json": "d8637a1ea178e60ef537f99f503d3baf78473c7ddb3c9a49cc2e8f5a99fc61d8",
+      "actions_lua": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+      "keysite_lua": "efb399f29858b7472118b1ee6dd94aaaeff882a5ecd42d7ef3ffba30303a9254",
+      "stock_conf_lua": "64ed525438b9be8ebcfeff0e7e80358f4f4a94f99ccc979238a52c1860ab0a3d"
+    },
+    "lua_module_revision": "2da2d865",
+    "worker_report": "shovey-replay-provenance-1830",
+    "control": "Managed command reports ordinary control LLVM byte-identical to driver output for this image.",
+    "source_state": "Input llvm.c includes uncommitted bounded-functions work; the modified emitter ran from stdin.",
+    "emitter_patch_retained": true,
+    "emitter_patch": {
+      "path": "tests/benchmarks/lua/guarded-read-emitter.patch",
+      "sha256": "0ab563daaca2b2be48456d49b9d8407d2ffb3bd4900356543a2c07841064f598",
+      "size_bytes": 19093,
+      "input_llvm_c_sha256": "5bbed598160bbd021499210a01717d3b76613c69a15c79f4f25b1a4c3199cbaa",
+      "worker_reported_output_llvm_c_sha256": "1955911579fab9e97ed3ec8f2fe84bc9dbaba1f356c91093163c8e33b733368a",
+      "worker_reported_read_paths_h_sha256": "c6fd407c1949e66e036bae9ae307ae5fbaa1dd87600793a9fdb6fcf5fda2f313",
+      "apply_check_desktop_run": "56418799a40013713cc4c24091d4c3281817"
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "order": [
+        "love",
+        "control",
+        "candidate"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 8.862,
+          "setup": 11.248,
+          "actions": 38.253,
+          "save": 9.397,
+          "total": 67.76
+        },
+        "control": {
+          "decode": 391.354,
+          "setup": 795.075,
+          "actions": 5787.681,
+          "save": 911.163,
+          "total": 7885.273
+        },
+        "candidate": {
+          "decode": 374.539,
+          "setup": 581.29,
+          "actions": 3652.332,
+          "save": 786.119,
+          "total": 5394.28
+        }
+      }
+    },
+    {
+      "round": 2,
+      "order": [
+        "love",
+        "candidate",
+        "control"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 7.534,
+          "setup": 8.536,
+          "actions": 30.117,
+          "save": 8.595,
+          "total": 54.782
+        },
+        "control": {
+          "decode": 396.022,
+          "setup": 815.905,
+          "actions": 5640.36,
+          "save": 935.496,
+          "total": 7787.783
+        },
+        "candidate": {
+          "decode": 365.254,
+          "setup": 582.367,
+          "actions": 3713.441,
+          "save": 799.966,
+          "total": 5461.028
+        }
+      }
+    },
+    {
+      "round": 3,
+      "order": [
+        "control",
+        "love",
+        "candidate"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 7.514,
+          "setup": 9.917,
+          "actions": 32.349,
+          "save": 9.071,
+          "total": 58.851
+        },
+        "control": {
+          "decode": 396.435,
+          "setup": 814.414,
+          "actions": 5550.489,
+          "save": 941.721,
+          "total": 7703.059
+        },
+        "candidate": {
+          "decode": 362.127,
+          "setup": 604.417,
+          "actions": 3691.198,
+          "save": 803.679,
+          "total": 5461.421
+        }
+      }
+    },
+    {
+      "round": 4,
+      "order": [
+        "control",
+        "candidate",
+        "love"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 9.342,
+          "setup": 12.97,
+          "actions": 39.124,
+          "save": 9.294,
+          "total": 70.73
+        },
+        "control": {
+          "decode": 406.357,
+          "setup": 795.634,
+          "actions": 5412.217,
+          "save": 913.769,
+          "total": 7527.977
+        },
+        "candidate": {
+          "decode": 376.004,
+          "setup": 604.217,
+          "actions": 3785.984,
+          "save": 807.476,
+          "total": 5573.681
+        }
+      }
+    },
+    {
+      "round": 5,
+      "order": [
+        "candidate",
+        "love",
+        "control"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 8.233,
+          "setup": 11.778,
+          "actions": 35.922,
+          "save": 9.477,
+          "total": 65.41
+        },
+        "control": {
+          "decode": 406.32,
+          "setup": 830.214,
+          "actions": 5782.723,
+          "save": 980.205,
+          "total": 7999.462
+        },
+        "candidate": {
+          "decode": 403.384,
+          "setup": 636.882,
+          "actions": 4028.494,
+          "save": 858.542,
+          "total": 5927.302
+        }
+      }
+    },
+    {
+      "round": 6,
+      "order": [
+        "candidate",
+        "control",
+        "love"
+      ],
+      "cpu_ms": {
+        "love": {
+          "decode": 7.749,
+          "setup": 10.34,
+          "actions": 33.834,
+          "save": 9.658,
+          "total": 61.581
+        },
+        "control": {
+          "decode": 404.607,
+          "setup": 822.604,
+          "actions": 5717.242,
+          "save": 947.513,
+          "total": 7891.966
+        },
+        "candidate": {
+          "decode": 372.278,
+          "setup": 599.066,
+          "actions": 3792.675,
+          "save": 814.178,
+          "total": 5578.197
+        }
+      }
+    }
+  ],
+  "summary": {
+    "decode": {
+      "median_cpu_ms": {
+        "control": 400.521,
+        "candidate": 373.4085,
+        "love": 7.991
+      },
+      "median_paired_reduction_percent": 7.619402837072609,
+      "candidate_wins": 6,
+      "candidate_to_love_ratio": 46.728632211237645
+    },
+    "setup": {
+      "median_cpu_ms": {
+        "control": 815.1595,
+        "candidate": 601.6415,
+        "love": 10.794
+      },
+      "median_paired_reduction_percent": 26.336850645320105,
+      "candidate_wins": 6,
+      "candidate_to_love_ratio": 55.73851213637205
+    },
+    "actions": {
+      "median_cpu_ms": {
+        "control": 5678.8009999999995,
+        "candidate": 3749.7124999999996,
+        "love": 34.878
+      },
+      "median_paired_reduction_percent": 33.58014725698598,
+      "candidate_wins": 6,
+      "candidate_to_love_ratio": 107.50938987327254
+    },
+    "save": {
+      "median_cpu_ms": {
+        "control": 938.6085,
+        "candidate": 805.5775,
+        "love": 9.345500000000001
+      },
+      "median_paired_reduction_percent": 13.897831165376845,
+      "candidate_wins": 6,
+      "candidate_to_love_ratio": 86.1995077844952
+    },
+    "total": {
+      "median_cpu_ms": {
+        "control": 7836.528,
+        "candidate": 5517.5509999999995,
+        "love": 63.4955
+      },
+      "median_paired_reduction_percent": 29.209325724350187,
+      "candidate_wins": 6,
+      "candidate_to_love_ratio": 86.89672496476128
+    }
+  },
+  "limitations": [
+    "This is an experimental replay with uncommitted compiler work, not a released SDK result.",
+    "The input manifest reference and source fingerprints are worker-reported. Root independently read the successful managed output and recomputed timing arithmetic.",
+    "Full language conformance, changing layouts, sparse keys, mutation and collection must be verified before landing.",
+    "No startup, graphics, audio, file I/O, rendered wall time, memory or Android performance is measured.",
+    "Omega timings cannot be combined with earlier Alpha timings.",
+    "The experimental emitter patch is retained and passed a read-only apply check. An accepted immutable source snapshot and full conformance checks are still required."
+  ]
+}

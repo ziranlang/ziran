@@ -1,0 +1,278 @@
+{
+  "scope": "Local Omega CPU replay of Shovey game logic. Storage uses guarded reads and terminal writes. Unbox also handles matching binary64 and boolean tags directly. Both use the same ZX image. Rendering and Alpha scoring are separate.",
+  "decision": "Retain direct unboxing for compiler verification. It reduced median paired time by 7.65 percent and won each of six rounds. Both optimizations are experimental.",
+  "desktop_run": {
+    "id": "64d90ce5d68a16deac34c9006f05dcfe8d1a",
+    "finished_at": 1797883098,
+    "output_hash": "4088959ae2564282191bda8bf32bf4c06ed8a7ea66843f0ab668824aab030692",
+    "output_chars": 4172
+  },
+  "instrumentation": "Process CPU milliseconds on logical CPU 4. Same inputs and board states in all 18 runs. Each emitter control matched the production driver IR byte for byte. Diagnostic builds only.",
+  "sha256": {
+    "actions_lua": "b5d54464a3869bf0fcaf6fe3bbf39b8fac7c70a08d32262fa8def479ab78d498",
+    "keysite_lua": "efb399f29858b7472118b1ee6dd94aaaeff882a5ecd42d7ef3ffba30303a9254",
+    "stock_conf_lua": "64ed525438b9be8ebcfeff0e7e80358f4f4a94f99ccc979238a52c1860ab0a3d",
+    "stock_archive": "e0c175dcce3325ca8f7402608aae1724569ff8b2301970c8e5186df5d5b05861",
+    "approved_json": "d8637a1ea178e60ef537f99f503d3baf78473c7ddb3c9a49cc2e8f5a99fc61d8",
+    "engine_lua": "c10b77a4c22bcf4c5169cce741f4632831ec71d0f02249e31998ea3c78f09265",
+    "rules_lua": "6fe47b9ae70684e0163bcc1636f27bc0b60259e947f47959730561a78efcb9e6",
+    "levels_lua": "967d6e2309c87b5d8ad67be909eeefbb55dd2a51db0d5569b700bdbae60819db",
+    "json_lua": "425096bca30c0647caa97ead8b30e4c070014aaf0601898e8983515a8f30d9ae",
+    "level_replay_lua": "c30e89387534940402b926e26b2dd0354f95bde516ff6f9ea611c9681c3699ce",
+    "stock_love_deb": "2d652875bbfaf3950b6954bb7349bf69230cbac5958305ff5769ef81a1d3756c",
+    "stock_modplug_deb": "7a5fc9da729e52b3062cbbbd1ad5d2174e6a4f0d88572d28b145bbe4641fa442",
+    "stock_luajit_deb": "ff202bebd520b2cca0d1f507d10dc7ed7cdb771b2c6f92de59f7a36ab630433f",
+    "stock_main_lua": "16a91816062537fc098c9e883293bd402e8927ebbac4fc8063304d60901fb109",
+    "love_binary": "00ad4c630ff3f7c3caff9fa7bf34ebade2f6bcac672afdc2a07a4a5bfe04d28a",
+    "build/libzx.a": "3b6fde8c95361d78d530bec9829d9966a6e942de3f1fdadf4306954b40990a19",
+    "build/ziran-compile": "e518616eb54c0e8b533363ea3b4f38a2dce45de1985cf991f3c271a182b46b11",
+    "build/ziran-run": "801eae8d6e56f0ef52b4c2769383465013d5a1503730a5b313d8a8ed75ad5d6b",
+    "build/zx-modules.so": "859307a7f787ed94c81eefaa0f85615fe9d7388842cd776f8481c52e0aa8be6e",
+    "modules/lua/lua.c": "b2c1fa4937e9535d237805a4cef4e432a6d63205512b763f82ff8f7e88f6f3a9",
+    "modules/lua/storage.h": "b77a5f5e2535bc3f0b407311b532a5436527c1035a96566e1a0104c78bcc7a38",
+    "src/compiler/codegen/native/llvm.c": "74e7f88e961cf3fdcc9aa0f3932dffaa17f547fd74f4efe4369989055904c9e5",
+    "src/compiler/codegen/native/unit_names.h": "57a419e218ee93d5a910a4691327ee624afa86a236ab9e3e643d837a833565e5",
+    "src/zx/compiled.c": "f9cb40c68c39fc297b2009860ffcc982d60853453a023f9e24c1f04ed3fa3d41",
+    "src/zx/guarded.h": "9408a55b454561450b32afd4f44f8b0fda2126403814caf2a012c4f66baf7718",
+    "src/zx/instructions.def": "0dd4be6ab851088403caf9d3d22542f65c65e16afb501af7c32a81599377140d",
+    "src/zx/runtime.h": "15dd25d56bdf03a2264708b9d2396e8aadf446f4738d1d8188de85f590657f15",
+    "lua_overlay": "27cb9414dda8a2af8d461bbbe4bd2ae36832c2f888f6674bb1a62ca48277518e",
+    "replay_image": "477e3184a75278f5875a68f075c87d7c9407886a06eca665c85c1dee135e5799",
+    "emitter_source": "0bf20ed96561ecaee47ce62fb351c19ec8627ba70ebcdede35ddafd9fa8d2957",
+    "storage_header": "35afaa9231ab63d9b383f05fe52c56c1cf6ba77ce9c70a2a0e89adb04b77b294",
+    "driver_control_ir": "e48719a50a865f0119856c09d5e0bbbed7120a9a43581c6562e56c8e93ac52a1",
+    "storage_executable": "55c693fb3d327239706041e0cd01489e482231aeafd018c25da11c956a0acafd",
+    "unbox_executable": "534ed942f53bef8575e3759628ef611845d92e26806593cc7b616ef8bb78b20c"
+  },
+  "board_rows_sha256": "1674c46aa3e001604793afad79ffdfe2c41945b07429e57a1174e53c132d405a",
+  "boards": 176,
+  "actions": 25792,
+  "checker": {
+    "scope": "wire-framing-descriptors-ssa-capabilities-memory-signatures-intrinsics",
+    "semantic_complete": false,
+    "revision": 2,
+    "modules": 15,
+    "functions": 914,
+    "instructions": 141770,
+    "instruction": 39896,
+    "padding": 51,
+    "load": 41022,
+    "store": 45346,
+    "memory": 40661
+  },
+  "stock": [
+    "11.5 (Mysterious Mysteries)",
+    "LuaJIT 2.1.1737090214"
+  ],
+  "columns": [
+    "round",
+    "participant",
+    "decode",
+    "setup",
+    "actions",
+    "save",
+    "total"
+  ],
+  "samples": [
+    [
+      1,
+      "love",
+      7.803,
+      9.677,
+      33.968,
+      8.949,
+      60.397
+    ],
+    [
+      1,
+      "storage",
+      360.817,
+      615.084,
+      3567.883,
+      802.421,
+      5346.205
+    ],
+    [
+      1,
+      "unbox",
+      333.236,
+      516.509,
+      3006.915,
+      685.256,
+      4541.916
+    ],
+    [
+      2,
+      "love",
+      7.781,
+      8.339,
+      31.073,
+      8.144,
+      55.337
+    ],
+    [
+      2,
+      "unbox",
+      340.187,
+      523.097,
+      3088.004,
+      688.888,
+      4640.176
+    ],
+    [
+      2,
+      "storage",
+      343.638,
+      593.076,
+      3342.5,
+      770.215,
+      5049.429
+    ],
+    [
+      3,
+      "storage",
+      397.053,
+      568.501,
+      3230.042,
+      740.609,
+      4936.205
+    ],
+    [
+      3,
+      "love",
+      7.69,
+      9.405,
+      31.687,
+      7.629,
+      56.411
+    ],
+    [
+      3,
+      "unbox",
+      356.132,
+      519.894,
+      3061.264,
+      682.187,
+      4619.477
+    ],
+    [
+      4,
+      "storage",
+      351.534,
+      579.321,
+      3305.83,
+      754.848,
+      4991.533
+    ],
+    [
+      4,
+      "unbox",
+      341.045,
+      509.048,
+      3019.18,
+      680.845,
+      4550.118
+    ],
+    [
+      4,
+      "love",
+      7.937,
+      11.01,
+      34.37,
+      8.692,
+      62.009
+    ],
+    [
+      5,
+      "unbox",
+      333.194,
+      525.339,
+      3114.65,
+      701.359,
+      4674.542
+    ],
+    [
+      5,
+      "love",
+      7.749,
+      9.941,
+      35.548,
+      8.56,
+      61.798
+    ],
+    [
+      5,
+      "storage",
+      342.581,
+      589.67,
+      3336.14,
+      769.083,
+      5037.474
+    ],
+    [
+      6,
+      "unbox",
+      376.813,
+      522.097,
+      3164.434,
+      691.286,
+      4754.63
+    ],
+    [
+      6,
+      "storage",
+      372.764,
+      587.953,
+      3364.119,
+      766.268,
+      5091.104
+    ],
+    [
+      6,
+      "love",
+      7.883,
+      9.632,
+      32.703,
+      9.071,
+      59.289
+    ]
+  ],
+  "medians_ms": {
+    "love": [
+      7.792,
+      9.654,
+      33.336,
+      8.626,
+      59.843
+    ],
+    "storage": [
+      356.175,
+      588.812,
+      3339.32,
+      767.676,
+      5043.452
+    ],
+    "unbox": [
+      340.616,
+      520.995,
+      3074.634,
+      687.072,
+      4629.826
+    ]
+  },
+  "paired_median_reduction_percent": [
+    2.86,
+    11.5,
+    7.13,
+    9.79,
+    7.65
+  ],
+  "runtime_commit": "5146468be6f5eea67bc56cb18eefe30098968d0b",
+  "paired_wins": [
+    5,
+    6,
+    6,
+    6,
+    6
+  ]
+}

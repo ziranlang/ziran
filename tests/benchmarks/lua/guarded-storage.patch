@@ -1,0 +1,639 @@
+--- a/src/compiler/codegen/native/llvm.c
++++ b/src/compiler/codegen/native/llvm.c
+@@ -57,7 +57,7 @@
+   const CompilerNativeBinding *hints;
+   uint32_t hint_count;
+   const unsigned char *selected, *typed;
+-  unsigned char *scalar, *number_result;
++  unsigned char *scalar, *number_result, *reads;
+ } NativeCalls;
+ 
+ typedef struct {
+@@ -72,6 +72,7 @@
+   uint32_t line_offset;
+   uint32_t *operand_ops, operand_count, words;
+   int direct_frames;
++  int read_only;
+ } Emitter;
+ 
+ static void address(FILE *out, uint32_t pc, const char *name, uint32_t reg) {
+@@ -92,6 +93,13 @@
+ }
+ 
+ static void operation(Emitter *e, const ZxInstruction *op) {
++  if (e->read_only) {
++    /* Dynamic arithmetic and storage helpers can allocate or call user code.
++     * Exit before them. Leave a fresh unreachable block for the common
++     * emitter's continuation, which the optimizer removes. */
++    fprintf(e->out, "  br label %%reject\nunused%u:\n", (uint32_t)(op - e->f->code));
++    return;
++  }
+   if (e->byte_store) {
+     /* Arithmetic guard exits may coerce through user code or detach a view. */
+     fputs("  store ptr null, ptr %borrow\n", e->out);
+@@ -935,21 +943,26 @@
+           "  br i1 %%content%u, label %%text%u, label %%tagged%u\n"
+           "text%u:\n",
+           pc, pc, pc, pc, pc, pc, pc, pc, pc);
+-  if (dead) {
+-    if (e->line) {
+-      emit_line_call(e);
+-    }
+-    operation(e, builtin);
+-  }
+-  operation(e, call);
+-  fprintf(out,
+-          "  %%tp%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+-          "  %%tv%u = load double, ptr %%tp%u\n"
+-          "  %%teq%u = fptoui double %%tv%u to i32\n"
+-          "  br label %%done%u\ntagged%u:\n"
+-          "  br label %%done%u\ndone%u:\n"
+-          "  %%res%u = phi i32 [ %%same%u, %%tagged%u ], [ %%teq%u, %%text%u ]\n",
+-          pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc);
++  if (e->read_only) {
++    fprintf(out, "  br label %%reject\ntagged%u:\n  %%res%u = add i32 %%same%u, 0\n",
++            pc, pc, pc);
++  } else {
++    if (dead) {
++      if (e->line) {
++        emit_line_call(e);
++      }
++      operation(e, builtin);
++    }
++    operation(e, call);
++    fprintf(out,
++            "  %%tp%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
++            "  %%tv%u = load double, ptr %%tp%u\n"
++            "  %%teq%u = fptoui double %%tv%u to i32\n"
++            "  br label %%done%u\ntagged%u:\n"
++            "  br label %%done%u\ndone%u:\n"
++            "  %%res%u = phi i32 [ %%same%u, %%tagged%u ], [ %%teq%u, %%text%u ]\n",
++            pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc);
++  }
+   fprintf(out,
+           "  %%n%u = uitofp i32 %%res%u to double\n"
+           "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+@@ -1548,6 +1561,20 @@
+   }
+   if (f.known && (f.tag == ZX_VOID || f.tag == ZX_NULL)) {
+     fprintf(out, "  %%cond%u = or i1 false, false\n", i);
++    return;
++  }
++  if (e->read_only) {
++    /* The full truth helper reads the managed activation's registers. */
++    address(out, i, "a", reg);
++    fprintf(out, "  %%tag%u = load i32, ptr %%a%u\n"
++                 "  %%num%u = icmp eq i32 %%tag%u, %u\n"
++                 "  %%bool%u = icmp eq i32 %%tag%u, %u\n"
++                 "  %%ok%u = or i1 %%num%u, %%bool%u\n"
++                 "  br i1 %%ok%u, label %%test%u, label %%reject\ntest%u:\n"
++                 "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n"
++                 "  %%x%u = load double, ptr %%p%u\n"
++                 "  %%cond%u = fcmp one double %%x%u, 0.0\n",
++            i, i, i, i, ZX_NUMBER, i, i, ZX_BOOLEAN, i, i, i, i, i, i, i, i, i, i, i, i);
+     return;
+   }
+   address(out, i, "a", reg);
+@@ -2298,6 +2325,29 @@
+   return calls;
+ }
+ 
++static void literal(Emitter *e, const ZxInstruction *op, uint32_t i) {
++  FILE *out = e->out;
++  const uint32_t *a = op->args;
++  unsigned tag = op->op == ZX_OP_NUMBER    ? ZX_NUMBER
++                 : op->op == ZX_OP_BOOLEAN ? ZX_BOOLEAN
++                 : op->op == ZX_OP_NULL    ? ZX_NULL
++                                           : ZX_VOID;
++  uint64_t bits = tag == ZX_NUMBER            ? ((uint64_t)a[2] << 32) | a[1]
++                  : tag == ZX_BOOLEAN && a[1] ? UINT64_C(0x3ff0000000000000)
++                                              : 0;
++  address(out, i, "d", a[0]);
++  fprintf(out, "  store %%Value {i32 %u, double 0x%016" PRIX64 "}, ptr %%d%u\n",
++          tag, bits, i);
++  if (tag == ZX_NUMBER) {
++    e->facts[a[0]] = fact_number_const(bits);
++  } else {
++    e->facts[a[0]] = (RegFact){.known = 1, .tag = (unsigned char)tag};
++  }
++
++}
++
++#include "read_paths.h"
++
+ /* A direct edge or a proven module-slot call runs its capture-free target
+  * through the frame fast path when the target carries a general-shape body:
+  * scalar targets keep their unboxed path and typed bodies their own calling
+@@ -3588,24 +3638,9 @@
+     case ZX_OP_NUMBER:
+     case ZX_OP_BOOLEAN:
+     case ZX_OP_NULL:
+-    case ZX_OP_UNDEFINED: {
+-      unsigned tag = op->op == ZX_OP_NUMBER    ? ZX_NUMBER
+-                     : op->op == ZX_OP_BOOLEAN ? ZX_BOOLEAN
+-                     : op->op == ZX_OP_NULL    ? ZX_NULL
+-                                               : ZX_VOID;
+-      uint64_t bits = tag == ZX_NUMBER            ? ((uint64_t)a[2] << 32) | a[1]
+-                      : tag == ZX_BOOLEAN && a[1] ? UINT64_C(0x3ff0000000000000)
+-                                                  : 0;
+-      address(out, i, "d", a[0]);
+-      fprintf(out, "  store %%Value {i32 %u, double 0x%016" PRIX64 "}, ptr %%d%u\n",
+-              tag, bits, i);
+-      if (tag == ZX_NUMBER) {
+-        facts[a[0]] = fact_number_const(bits);
+-      } else {
+-        facts[a[0]] = (RegFact){.known = 1, .tag = (unsigned char)tag};
+-      }
+-      break;
+-    }
++    case ZX_OP_UNDEFINED:
++      literal(&e, op, i);
++      break;
+     case ZX_OP_UNARY:
+       if (!a[1]) {
+         test_value(&e, op, i);
+@@ -3799,6 +3834,13 @@
+                     "  call void @zx_value_copy(ptr %%c%u_%u_b, ptr %%c%u_%u_r)\n",
+                     i, j, a[j + 2], i, j, j, i, j, i, j);
+           }
++          int read = calls->reads && calls->reads[t] && n >= callee->arity;
++          if (read) {
++            fprintf(e.out,
++                    "  %%c%u_hit = call i1 @read_zx_%u(ptr %%ctx, ptr %%dbuf, ptr %%cres)\n"
++                    "  br i1 %%c%u_hit, label %%c%u_copy, label %%c%u_enter\nc%u_enter:\n",
++                    i, t, i, i, i, i);
++          }
+           fprintf(e.out,
+                   "  call void @zx_ir_direct_enter_value(ptr %%ctx, ptr %%dctxa, "
+                   "ptr %%callee%u, ptr %%dbuf, i32 %u, i32 %u, ptr %%drp, "
+@@ -3813,9 +3855,13 @@
+                   "%%c%u_slot\n"
+                   "  call void @zx_value_copy(ptr %%cres, ptr %%c%u_res)\n"
+                   "  call void @zx_ir_direct_leave(ptr %%dctxa, ptr %%cres)\n"
+-                  "  %%c%u_dst = getelementptr %%Value, ptr %%regs, i32 %u\n"
+-                  "  call void @zx_value_copy(ptr %%c%u_dst, ptr %%cres)\n",
+-                  i, i, i, t, i, i, n, i, i, i, i, i, a[0], i);
++                  , i, i, i, t, i, i, n, i, i, i, i);
++          if (read) {
++            fprintf(e.out, "  br label %%c%u_copy\nc%u_copy:\n", i, i);
++          }
++          fprintf(e.out, "  %%c%u_dst = getelementptr %%Value, ptr %%regs, i32 %u\n"
++                         "  call void @zx_value_copy(ptr %%c%u_dst, ptr %%cres)\n",
++                  i, a[0], i);
+           fprintf(e.out, "  br label %%c%u_done\nc%u_done:\n", i, i);
+           clear_fact(&e, a[0]);
+           break;
+@@ -4113,6 +4159,18 @@
+     }
+   }
+   int uses_dense_slot = 0;
++  calls.reads = calloc(p->function_count ? p->function_count : 1, 1);
++  if (!calls.reads) {
++    zx_error("out of memory");
++  }
++  for (uint32_t i = 0; i < p->function_count; i++) {
++    ReadPlan plan;
++    if (direct_body_target(&calls, i) && plan_reads(p, p->functions + i, &plan)) {
++      calls.reads[i] = 1;
++      uses_dense_slot = 1;
++      emit_reads(out, p->functions + i, i, &plan);
++    }
++  }
+   for (int level = heat ? 1 : 0; level >= (heat ? -1 : 0); --level) {
+     for (uint32_t i = 0; i < p->function_count; i++) {
+       if (typed[i] && (!heat || heat[i] == level)) {
+@@ -4141,6 +4199,7 @@
+     free(calls.bindings[i]);
+   }
+   free(calls.bindings);
++  free(calls.reads);
+   free(calls.scalar);
+   free(calls.number_result);
+   free(typed);
+--- /dev/null
++++ b/src/compiler/codegen/native/read_paths.h
+@@ -0,0 +1,352 @@
++/* A bounded, acyclic prefix of a verified body may read ordinary storage and
++ * return without materializing a managed activation. Keep only paths that can
++ * reach a return through private register operations and checked reads. A
++ * branch into any other instruction must stop before the first effect. */
++enum { READ_LIMIT = 384, READ_REGISTERS = 96, CAN_RETURN = 1, CAN_READ = 2 };
++
++typedef struct {
++  unsigned char viable[READ_LIMIT + 1];
++  unsigned char width[READ_LIMIT];
++  unsigned char entry[READ_LIMIT];
++  uint32_t end;
++} ReadPlan;
++
++/* Only a fully consumed builtin can disappear. No call may observe a different
++ * callee, including on a jump directly into the argument move or call. */
++static unsigned read_builtin(const ZxFunction *f, uint32_t pc, uint32_t end) {
++  const ZxInstruction *op = f->code + pc;
++  uint32_t reg = op->args[0], kind = op->args[1];
++  int same = kind == ZX_BUILTIN_SAME_VALUE;
++  if (pc + 1 >= end || (!same && kind != ZX_BUILTIN_VALUE_TYPE &&
++                       kind != ZX_BUILTIN_IS_BYTES && kind != ZX_BUILTIN_LENGTH_OF)) {
++    return 0;
++  }
++  unsigned at = 1;
++  if (!same && op[1].op == ZX_OP_MOVE && op[1].args[0] != reg &&
++      op[1].args[1] != reg && pc + 2 < end) {
++    at = 2;
++  }
++  const ZxInstruction *call = op + at;
++  if (call->op != ZX_OP_CALL || call->count != (same ? 4u : 3u) ||
++      call->args[1] != reg || call->args[2] == reg || (same && call->args[3] == reg) ||
++      (at == 2 && call->args[2] != op[1].args[0]) ||
++      (call->args[0] != reg && !register_dead_after(f, pc + at + 1, reg))) {
++    return 0;
++  }
++  return at + 1;
++}
++
++static unsigned read_width(const ZxProgram *p, const ZxFunction *f, uint32_t pc,
++                           uint32_t end) {
++  const ZxInstruction *op = f->code + pc;
++  const uint32_t *a = op->args;
++  switch (op->op) {
++  case ZX_OP_LINE:
++  case ZX_OP_NUMBER:
++  case ZX_OP_BOOLEAN:
++  case ZX_OP_NULL:
++  case ZX_OP_UNDEFINED:
++  case ZX_OP_MOVE:
++  case ZX_OP_GET:
++    return 1;
++  case ZX_OP_CLEAR:
++    return a[0] <= f->registers && a[1] <= f->registers - a[0];
++  case ZX_OP_TYPED_SELECT:
++  case ZX_OP_TYPED_CONVERT:
++  case ZX_OP_I32:
++  case ZX_OP_BINARY:
++  case ZX_OP_JUMP:
++  case ZX_OP_BRANCH:
++  case ZX_OP_RETURN:
++    return 1;
++  case ZX_OP_SET: {
++    /* A store is allowed only at the last effect, immediately before the
++     * return. No late guard, callback, allocation or second store can fail. */
++    uint32_t j = pc + 1;
++    while (j < end && j - pc < 5 &&
++           (f->code[j].op == ZX_OP_LINE || f->code[j].op == ZX_OP_CLEAR)) {
++      ++j;
++    }
++    if (j >= end || f->code[j].op != ZX_OP_RETURN) {
++      return 0;
++    }
++    uint32_t result = f->code[j].args[0];
++    for (uint32_t k = pc + 1; k < j; ++k) {
++      const uint32_t *clear = f->code[k].args;
++      if (f->code[k].op == ZX_OP_CLEAR &&
++          (clear[0] > f->registers || clear[1] > f->registers - clear[0] ||
++           (result >= clear[0] && result - clear[0] < clear[1]))) {
++        return 0;
++      }
++    }
++    return j - pc + 1;
++  }
++  case ZX_OP_ARGUMENT:
++    return a[1] < f->arity;
++  case ZX_OP_GLOBAL_GET:
++    return a[1] < p->module_count && a[2] < p->modules[a[1]].slots;
++  case ZX_OP_UNARY:
++    return a[1] <= 3;
++  case ZX_OP_TYPED_UNBOX:
++    return a[1] == ZX01_F64 || a[1] == ZX01_BOOL;
++  case ZX_OP_BUILTIN:
++    return read_builtin(f, pc, end);
++  default:
++    return 0;
++  }
++}
++
++static unsigned read_edge(const ReadPlan *plan, uint32_t pc, uint32_t to) {
++  return to > pc && to < plan->end ? plan->viable[to] : 0;
++}
++
++static int plan_reads(const ZxProgram *p, const ZxFunction *f, ReadPlan *plan) {
++  if (!f->decoded || !f->code || !f->length || !f->arity || f->arity > 6 ||
++      f->captures || f->result != 255 || f->registers > READ_REGISTERS ||
++      !zx_untyped_signature(f)) {
++    return 0;
++  }
++  memset(plan, 0, sizeof *plan);
++  plan->end = f->length < READ_LIMIT ? f->length : READ_LIMIT;
++  for (uint32_t i = plan->end; i--;) {
++    const ZxInstruction *op = f->code + i;
++    unsigned width = read_width(p, f, i, plan->end);
++    if (!width) {
++      continue;
++    }
++    plan->width[i] = width;
++    unsigned viable = plan->viable[i + width];
++    if (op->op == ZX_OP_RETURN || op->op == ZX_OP_SET) {
++      viable = CAN_RETURN;
++    } else if (op->op == ZX_OP_JUMP) {
++      viable = read_edge(plan, i, op->args[0]);
++    } else if (op->op == ZX_OP_BRANCH) {
++      viable |= read_edge(plan, i, op->args[1]);
++    } else if (op->op == ZX_OP_GET && viable) {
++      viable |= CAN_READ;
++    }
++    plan->viable[i] = viable;
++  }
++  if (!(plan->viable[0] & CAN_READ)) {
++    return 0;
++  }
++  /* Mark actual block entries. A CALL reached without the matching BUILTIN
++   * has width zero and cannot become an entry. */
++  plan->entry[0] = 1;
++  for (uint32_t i = 0; i < plan->end; ++i) {
++    if (!plan->entry[i]) {
++      continue;
++    }
++    for (;;) {
++      const ZxInstruction *op = f->code + i;
++      if (op->op == ZX_OP_BRANCH || op->op == ZX_OP_JUMP) {
++        uint32_t to = op->args[op->op == ZX_OP_BRANCH];
++        if (read_edge(plan, i, to)) {
++          plan->entry[to] = 1;
++        }
++        if (op->op == ZX_OP_BRANCH && plan->viable[i + 1]) {
++          plan->entry[i + 1] = 1;
++        }
++        break;
++      }
++      if (op->op == ZX_OP_RETURN || op->op == ZX_OP_SET || plan->entry[i + plan->width[i]]) {
++        break;
++      }
++      i += plan->width[i];
++    }
++  }
++  return 1;
++}
++
++static void read_slot(Emitter *e, uint32_t i, const uint32_t *a) {
++  FILE *out = e->out;
++  address(out, i, "base", a[1]);
++  address(out, i, "key", a[2]);
++  address(out, i, "d", a[0]);
++  fprintf(out,
++          "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u, i1 false)\n"
++          "  %%ok%u = icmp ne ptr %%slot%u, null\n"
++          "  br i1 %%ok%u, label %%hit%u, label %%reject\nhit%u:\n"
++          "  call void @zx_value_copy(ptr %%d%u, ptr %%slot%u)\n",
++          i, i, i, i, i, i, i, i, i, i);
++  clear_fact(e, a[0]);
++}
++
++static void read_global(Emitter *e, uint32_t i, const uint32_t *a) {
++  FILE *out = e->out;
++  address(out, i, "d", a[0]);
++  fprintf(out,
++          "  %%mem%u = call ptr @zx_ir_typed_memory(ptr %%ctx)\n"
++          "  %%globals%u = call ptr @zx_ir_typed_globals(ptr %%mem%u, i32 %u)\n"
++          "  %%g%u = getelementptr %%Value, ptr %%globals%u, i32 %u\n"
++          "  call void @zx_value_copy(ptr %%d%u, ptr %%g%u)\n",
++          i, i, i, a[1], i, i, a[2], i, i);
++  clear_fact(e, a[0]);
++}
++
++static void read_unbox(Emitter *e, uint32_t i, const uint32_t *a) {
++  unsigned tag = a[1] == ZX01_F64 ? ZX_NUMBER : ZX_BOOLEAN;
++  address(e->out, i, "src", a[2]);
++  fprintf(e->out,
++          "  %%tag%u = load i32, ptr %%src%u\n"
++          "  %%ok%u = icmp eq i32 %%tag%u, %u\n"
++          "  br i1 %%ok%u, label %%unbox%u, label %%reject\nunbox%u:\n",
++          i, i, i, i, tag, i, i, i);
++  copy_register(e->out, i, a[0], a[2]);
++  e->facts[a[0]] = (RegFact){.known = 1, .tag = tag};
++}
++
++static void read_instruction(Emitter *e, uint32_t i, unsigned width) {
++  const ZxInstruction *op = e->f->code + i;
++  const uint32_t *a = op->args;
++  FILE *out = e->out;
++  switch (op->op) {
++  case ZX_OP_LINE:
++    break;
++  case ZX_OP_NUMBER:
++  case ZX_OP_BOOLEAN:
++  case ZX_OP_NULL:
++  case ZX_OP_UNDEFINED:
++    literal(e, op, i);
++    break;
++  case ZX_OP_ARGUMENT:
++    address(out, i, "d", a[0]);
++    fprintf(out, "  %%a%u = getelementptr %%Value, ptr %%args, i32 %u\n"
++                 "  call void @zx_value_copy(ptr %%d%u, ptr %%a%u)\n",
++            i, a[1], i, i);
++    clear_fact(e, a[0]);
++    break;
++  case ZX_OP_MOVE:
++    copy_register(out, i, a[0], a[1]);
++    e->facts[a[0]] = get_fact(e, a[1]);
++    break;
++  case ZX_OP_GET:
++    read_slot(e, i, a);
++    break;
++  case ZX_OP_GLOBAL_GET:
++    read_global(e, i, a);
++    break;
++  case ZX_OP_BUILTIN: {
++    const ZxInstruction *call = op + width - 1;
++    if (a[1] == ZX_BUILTIN_SAME_VALUE) {
++      same_value_call(e, op, call, i, 1);
++    } else if (a[1] == ZX_BUILTIN_LENGTH_OF) {
++      emit_storage_read(e, op, call, i, 1);
++    } else {
++      tag_query_call(e, op, call, i, 1);
++    }
++    break;
++  }
++  case ZX_OP_TYPED_UNBOX:
++    read_unbox(e, i, a);
++    break;
++  case ZX_OP_CLEAR:
++    if (a[1]) {
++      address(out, i, "d", a[0]);
++      fprintf(out, "  store [%u x %%Value] zeroinitializer, ptr %%d%u\n", a[1], i);
++      for (uint32_t j = 0; j < a[1]; j++) {
++        e->facts[a[0] + j] = (RegFact){.known = 1, .tag = ZX_VOID};
++      }
++    }
++    break;
++  case ZX_OP_TYPED_SELECT:
++    typed_select_op(e, op, i);
++    break;
++  case ZX_OP_TYPED_CONVERT:
++    typed_convert_op(e, op, i);
++    break;
++  case ZX_OP_I32:
++    i32_op(e, op, i);
++    break;
++  case ZX_OP_BINARY:
++    binary(e, op, i);
++    break;
++  case ZX_OP_UNARY:
++    if (a[1]) {
++      unary_number(e, op, i);
++    } else {
++      test_value(e, op, i);
++    }
++    break;
++  default:
++    zx_error("unhandled native read");
++  }
++}
++
++static void read_destination(FILE *out, const ReadPlan *plan, uint32_t i, uint32_t to) {
++  if (read_edge(plan, i, to)) {
++    fprintf(out, "label %%L%u", to);
++  } else {
++    fputs("label %reject", out);
++  }
++}
++
++/* The temporary values do not escape, and there is no allocation, callback,
++ * or safepoint between the caller's poll and admission. Count only successful
++ * admissions. Every other edge reaches the original checked call exactly once. */
++static void emit_reads(FILE *out, const ZxFunction *f, uint32_t id, const ReadPlan *plan) {
++  RegFact facts[READ_REGISTERS];
++  Emitter e = {.out = out, .f = f, .id = id, .facts = facts, .read_only = 1};
++  fprintf(out, "define internal i1 @read_zx_%u(ptr %%ctx, ptr %%args, ptr %%out) {\n"
++               "entry:\n  %%regs = alloca [%u x %%Value], align 16\n"
++               "  store [%u x %%Value] zeroinitializer, ptr %%regs\n"
++               "  br label %%L0\nreject:\n  ret i1 false\n",
++          id, f->registers, f->registers);
++  for (uint32_t i = 0; i < plan->end; ++i) {
++    if (!plan->entry[i]) {
++      continue;
++    }
++    invalidate_all(&e);
++    fprintf(out, "L%u:\n", i);
++    for (;;) {
++      const ZxInstruction *op = f->code + i;
++      const uint32_t *a = op->args;
++      if (op->op == ZX_OP_RETURN || op->op == ZX_OP_SET) {
++        int store = op->op == ZX_OP_SET;
++        if (store) {
++          address(out, i, "base", a[0]);
++          address(out, i, "key", a[1]);
++          address(out, i, "item", a[2]);
++          fprintf(out,
++                  "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u, i1 false)\n"
++                  "  %%ok%u = icmp ne ptr %%slot%u, null\n"
++                  "  br i1 %%ok%u, label %%hit%u, label %%reject\nhit%u:\n",
++                  i, i, i, i, i, i, i, i);
++        }
++        address(out, i, "rv", op[plan->width[i] - 1].args[0]);
++        fprintf(out, "  %%admit%u = call i32 @zx_ir_scalar_leaf(ptr %%ctx, i32 %u)\n"
++                     "  %%take%u = icmp ne i32 %%admit%u, 0\n"
++                     "  br i1 %%take%u, label %%commit%u, label %%reject\ncommit%u:\n"
++                     ,i, id, i, i, i, i, i);
++        if (store) {
++          fprintf(out, "  call void @zx_value_copy(ptr %%slot%u, ptr %%item%u)\n", i, i);
++        }
++        fprintf(out, "  call void @zx_value_copy(ptr %%out, ptr %%rv%u)\n"
++                     "  ret i1 true\n",
++                i);
++        break;
++      }
++      if (op->op == ZX_OP_BRANCH) {
++        predicate(&e, i, a[0]);
++        fprintf(out, "  br i1 %%cond%u, ", i);
++        read_destination(out, plan, i, i + 1);
++        fputs(", ", out);
++        read_destination(out, plan, i, a[1]);
++        fputc('\n', out);
++        break;
++      }
++      if (op->op == ZX_OP_JUMP) {
++        fprintf(out, "  br label %%L%u\n", a[0]);
++        break;
++      }
++      unsigned width = plan->width[i];
++      read_instruction(&e, i, width);
++      if (plan->entry[i + width]) {
++        fprintf(out, "  br label %%L%u\n", i + width);
++        break;
++      }
++      i += width;
++    }
++  }
++  fputs("}\n", out);
++}
+--- a/modules/lua/lua.c
++++ b/modules/lua/lua.c
+@@ -621,13 +621,24 @@
+   zx_value keys = lua_slot(object, 2);
+   zx_value hint = lua_slot(hints, at);
+   unsigned capacity = (unsigned)zxv_length(keys);
+-  unsigned slot = is_kind(hint, T_NUMBER) ? (unsigned)zxv_as_number(hint) : capacity;
++  unsigned slot = (int)zxv_value_type(hint) == T_NUMBER ? (unsigned)zxv_as_number(hint) : capacity;
+   if (slot >= capacity || !zxv_same(lua_slot(keys, slot), key)) {
+-    slot = lua_hash_slot(keys, key, lua_key_hash(key));
+-    if (slot >= capacity || lua_absent(lua_slot(keys, slot))) {
+-      return index_entry(object, key, name);
+-    }
+-    lua_store(hints, at, zxv_number((double)slot));
++    /* Different layouts can put the same field at different offsets. Keep
++     * both offsets stable on a hit. Neither one is a cached table or value. */
++    zx_value other = lua_slot(hints, at + LITERAL_SLOTS);
++    slot = (int)zxv_value_type(other) == T_NUMBER ? (unsigned)zxv_as_number(other) : capacity;
++    if (slot >= capacity || !zxv_same(lua_slot(keys, slot), key)) {
++      slot = lua_hash_slot(keys, key, lua_key_hash(key));
++      if (slot >= capacity || lua_absent(lua_slot(keys, slot))) {
++        return index_entry(object, key, name);
++      }
++      if ((int)zxv_value_type(hint) == T_NUMBER && (int)zxv_value_type(other) != T_NUMBER) {
++        lua_store(hints, at + LITERAL_SLOTS, zxv_number((double)slot));
++      } else {
++        lua_store(hints, at + LITERAL_SLOTS, hint);
++        lua_store(hints, at, zxv_number((double)slot));
++      }
++    }
+   }
+   zx_value value = lua_slot(lua_slot(object, 3), slot);
+   if (is_nothing(value)) {
+@@ -802,17 +813,21 @@
+   for (int loop = 0; loop < 100; loop++) {
+     zx_value handler;
+     if (lua_is_table(object)) {
+-      zx_value metatable = lua_slot(object, 4);
+-      if (is_nothing(metatable)) {
+-        if (is_kind(key, T_NUMBER)) {
+-          double index = zxv_as_number(key);
+-          zx_value dense = lua_slot(object, 1);
+-          if (lua_dense_contains(dense, index)) {
+-            lua_store(dense, (unsigned)index - 1,
+-                      lua_absent(value) ? undefined() : value);
++      /* A present dense entry always accepts a raw assignment. Only a hole
++       * can delegate the write through __newindex. */
++      if ((int)zxv_value_type(key) == T_NUMBER) {
++        double index = zxv_as_number(key);
++        zx_value dense = lua_slot(object, 1);
++        if (lua_dense_contains(dense, index)) {
++          unsigned slot = (unsigned)index - 1;
++          if (!lua_absent(lua_slot(dense, slot)) || is_nothing(lua_slot(object, 4))) {
++            lua_store(dense, slot, lua_absent(value) ? undefined() : value);
+             return undefined();
+           }
+         }
++      }
++      zx_value metatable = lua_slot(object, 4);
++      if (is_nothing(metatable)) {
+         plain_store(object, key, value);
+         return undefined();
+       }
+@@ -1695,7 +1710,7 @@
+   field_hints = zxv_array();
+   lua_store(field_hints, FIELD_HINTS * FIELD_WIDTH - 1, undefined());
+   literal_slots = zxv_array();
+-  lua_store(literal_slots, LITERAL_SLOTS - 1, undefined());
++  lua_store(literal_slots, 2 * LITERAL_SLOTS - 1, undefined());
+   zxv_export("foreign_table", zxv_callback(foreign_table));
+   zxv_export("foreign_get", zxv_callback(foreign_get));
+   zxv_export("foreign_has", zxv_callback(foreign_has));

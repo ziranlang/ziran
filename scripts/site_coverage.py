@@ -198,12 +198,14 @@ GROUPS = {
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
     'databases': ('Databases', tuple(site_databases.TAGS)),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
-    'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
-                  'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'x-charts', 'html', 'css')),
+    'ui': ('UI', tuple(json.loads((ROOT / 'tests/coverage/ui.json').read_text()))),
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'go-stdlib', 'kotlin', 'lua', 'pascalscript')),
     'assembly': ('Assembly', tuple(site_assembly.MODES)),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
+ui_cards = GROUPS['ui'][1]
+if len(set(ui_cards)) != len(ui_cards) or set(ui_cards) != validation.UI_REPORTS | {'react-dom'}:
+    raise ValueError('UI categories and measured reports disagree')
 REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
            for name in ((group,) if group == 'compression' else names) if name in SUITES}
 if REPORTS.keys() != SUITES.keys():
@@ -857,12 +859,12 @@ def capture(name):
                         "src/platform/web", "tools/web", "modules/bytes",
                         "modules/math", "modules/ui", "modules/gdx", "modules/host"]
     elif name == "love":
-        # This standalone runner links the non-UI ZX runtime and LÖVE's own
-        # graphics providers; CSS/layout and the C99 frontend are not its inputs.
-        paths.difference_update({"tests/coverage/run.ts", "tests/coverage/README.md"})
+        paths.discard("tests/coverage/README.md")
+        paths.update({"tests/coverage/raylib/drop.c", "tools/private-display",
+                      "tools/compiler-cache.py", "tools/native-env"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/zx", "src/compiler", "src/platform/web", "tools/web",
-                        "modules/love", "modules/math", "modules/audio",
+                        "modules/love", "modules/math", "modules/audio", "modules/lua", "modules/json",
                         "modules/files", "modules/host", "modules/raster",
                         "modules/bytes", "modules/zip", "modules/crypto", "src/ui/html"]
     elif name == "javascript":

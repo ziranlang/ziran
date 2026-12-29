@@ -119,6 +119,7 @@ class CoverageCatalog(unittest.TestCase):
                      'modules/sqlite/statement_provider.h', 'modules/sqlite/build-linux.py',
                      'modules/sqlite/session_provider.h', 'modules/sqlite/vtab.h',
                      'modules/duckdb/callback_provider.h', 'modules/duckdb/build-linux.py',
+                     'modules/libpq/engine.c', 'modules/libpq/tests/server.py',
                      'modules/mysql/mysql_charset.h'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])

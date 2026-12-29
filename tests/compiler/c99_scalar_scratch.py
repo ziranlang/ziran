@@ -15,6 +15,44 @@ def source():
         statements.append(f'  x = rotate(x) ^ {i}u;;')
         value = (((value << 1) | (value >> 31)) ^ i) & 0xffffffff
     return '''
+unsigned flip(unsigned x) { return ~x; }
+unsigned increment(unsigned x) { return x + 1u; }
+int negative(int x) { return -x; }
+int plus(int x) { return x + 1; }
+unsigned high(unsigned x) { return x | 0x80000000u; }
+int sign(int x) { return x < 0; }
+double fraction(double x) { return x + 0.75; }
+unsigned pair(unsigned x) {
+  x = flip(x);
+  x = increment(x);
+  return x;
+}
+int signed_pair(int x) {
+  x = negative(x);
+  x = plus(x);
+  return x;
+}
+int mixed(unsigned x) {
+  x = high(x);
+  x = sign((int)x);
+  return x;
+}
+unsigned preserve(unsigned x) { return ~x; }
+unsigned check(unsigned x) { return x ^ 3u; }
+int both(unsigned x) {
+  unsigned y;
+  x = preserve(x);
+  y = check(x);
+  return x == 0xfffffffeu && y == 0xfffffffdu;
+}
+unsigned before(unsigned x) { return x + 7u; }
+unsigned after(unsigned x) { return x + 5u; }
+unsigned branch(unsigned x) {
+  if (x) x = before(x);
+  x = after(x);
+  return x;
+}
+double truncated(double x) { return (double)(int)fraction(x); }
 unsigned rotate(unsigned x) { return (x << 1) | (x >> 31); }
 volatile unsigned start = 0x80000000u;
 unsigned run(unsigned x) {
@@ -29,6 +67,9 @@ int main(void) {
     else x = rotate(x);
     x ^= 7;
   }
+  if (pair(1u) != 0xffffffffu || signed_pair(7) != -6 || !mixed(1u)) return 2;
+  if (!both(1u) || branch(0) != 5 || branch(1) != 13) return 4;
+  if (truncated(1.5) != 2.0 || truncated(-2.5) != -1.0) return 3;
   return x != 11u || run(start) != ''' + str(value) + '''u;
 }
 '''
@@ -47,7 +88,12 @@ def main():
         body = max(bodies, key=len)
         assert body.count('call') == 96, body.count('call')
         assert 0 < body.count('scope.exit') < 10, body.count('scope.exit')
-        print('PASS scalar temporary reuse, periodic scope exits and indirect calls in a loop')
+        for name in ('pair', 'signed_pair'):
+            rows = [[op['op'] for block in fn['blocks'] for op in block['instructions']]
+                    for fn in graph['graph']['functions'] if fn['name'] == name]
+            chain = next(row for row in rows if row.count('call') == 2)
+            assert chain.count('convert') == 2, (name, chain)
+        print('PASS bounded scalar reuse, indirect calls and signed and unsigned conversions')
 
 
 if __name__ == '__main__':

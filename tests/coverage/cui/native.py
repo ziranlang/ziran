@@ -49,7 +49,8 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
 
     units = [here / name for name in ('behavior.c', 'tools.c', 'panels.c', 'planning.c',
              'timeline.c', 'structures.c', 'monitoring.c', 'photograph.c', 'diagrammer.c', 'workspaces.c',
-             'formfields.c', 'appearance.c', 'filesystem.c', 'navigation.c', 'prompts_ui.c', 'drag_input.c', 'editing.c', 'interaction.c', 'layout.c',
+             'formfields.c', 'appearance.c', 'filesystem.c', 'navigation.c', 'prompts_ui.c', 'drag_input.c',
+             'multimedia.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
              'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c', 'typography.c')]
     probe_count = len(units)

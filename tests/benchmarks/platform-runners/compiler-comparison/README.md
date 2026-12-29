@@ -279,3 +279,21 @@ Compiler `334c1b5` sorts normalized case values once, partitions groups larger t
 | 512 labels | 420.0 | 203.0 | 2.6 | 6.3 | 1.5 | 43.5 | 23.6 |
 
 The switch fixture permutes labels using an odd stride and checks each hit and a neighboring miss. The largest switch took 51.7% less time. The 2,048-call median changed by only 0.4% and remained 71.6 times the FTLC result. `switch-heap.json` reports 6,231,756 interpreted calls in both builds, with 25,936 more accounted bytes in the new guest. Ziran emits ZX while the C toolchains emit Linux executables.
+
+## Scaled indexing and C stack frames
+
+On the 2,048-call build, temporary dispatcher counters found 9,914,532 constant multiplies followed by word additions, 9,934,961 adjacent constant pairs and 6,030,170 general typed memory operations. The counters ran without execution profiling, because that profile deliberately selects the ordinary interpreter. They were removed before timing. Runtime `5c20946` handles scaled offsets in one step, groups consecutive constants and handles stack entry and exit directly.
+
+`scale-before.json` and `scale.json` use the previous seven-round `--additional --all-hosts` procedure with guest `e56b921c…` on CPU 9 and no automatic native compilation. Both the host and runner changed between runs. The portable median on 2,048 calls rose from 1,022.8 to 1,225.4 ms while FTLC rose from 13.9 to 33.4 ms. These separate runs under variable load cannot isolate the change.
+
+`scale-paired.json` uses one temporary runner, host and guest. A temporary switch at plan construction disabled scaled arithmetic fusion and the stack handlers for the prior path. Both paths grouped constants. After one warm-up per path, ten pairs per source alternated which path ran first. Each process produced fresh output and all images passed independent reading, digest comparison and execution. The probe contains `int main(void){return 0;}` followed by a newline. All temporary controls were removed before rebuilding the production runner.
+
+| Median ms | Prior path | Current path |
+| --- | ---: | ---: |
+| Probe | 188.65 | 171.61 |
+| Hello | 457.80 | 511.56 |
+| Metadata | 368.23 | 353.25 |
+| 512 calls | 396.32 | 452.96 |
+| 2,048 calls | 983.02 | 922.65 |
+
+The paired 2,048-call median fell 6.1%. Hello and the 512-call program regressed. These mixed results do not establish a general speedup.

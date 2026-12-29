@@ -1270,3 +1270,9 @@ Widget implementations. The 1.14.2 JVM comparison reuses bitmap_cases' glyphs,
 kerning and texture. Measure single lines, multiple lines, wrapping, ellipsis,
 background insets and font-scale restoration. Check Batch positions, color
 bits and vertex counts as well as Table's four text overloads.
+
+TextButton, ImageTextButton and CheckBox reuse Button, Label, Image and Table.
+Compare their child actors, cell constraints, replacement labels, preferred
+sizes and style changes against 1.14.2. CheckBox does not retain the Skin.
+ButtonGroup's name lookup uses the first matching TextButton, including
+CheckBox and excluding ImageTextButton even when its caption matches.

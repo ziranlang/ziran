@@ -8,6 +8,66 @@ enum { W = 640, H = 360 };
 
 static BYTE pixels[H][W][4];
 
+/* A second workload paints overlapping opaque UI rectangles. Compare the
+ * final WIC surface against the last covering rectangle at each pixel. */
+static void fills(ID2D1RenderTarget *t, IWICBitmap *bitmap) {
+  D2D1_COLOR_F colors[2] = {{1, 0, 0, 1}, {0, 1, 0, 1}};
+  ID2D1SolidColorBrush *brushes[2];
+  for (int i = 0; i < 2; i++) {
+    if (FAILED(ID2D1RenderTarget_CreateSolidColorBrush(t, &colors[i], NULL,
+                                                       &brushes[i]))) {
+      abort();
+    }
+  }
+  D2D1_RECT_F boxes[96];
+  for (int i = 0; i < 96; i++) {
+    int x = i * 113 % W - 40, y = i * 43 % H - 25;
+    boxes[i] = (D2D1_RECT_F){x, y, x + 160, y + 80};
+  }
+  D2D1_RECT_F clip = {7, 11, W - 10, H - 13};
+  for (int trial = 0; trial < 6; trial++) {
+    ID2D1RenderTarget_BeginDraw(t);
+    ID2D1RenderTarget_Clear(t, NULL);
+    ID2D1RenderTarget_PushAxisAlignedClip(t, &clip, D2D1_ANTIALIAS_MODE_ALIASED);
+    clock_t start = clock();
+    for (int i = 0; i < 96; i++) {
+      ID2D1RenderTarget_FillRectangle(t, &boxes[i], (ID2D1Brush *)brushes[i % 2]);
+    }
+    double ms = (clock() - start) * 1000.0 / CLOCKS_PER_SEC;
+    ID2D1RenderTarget_PopAxisAlignedClip(t);
+    if (FAILED(ID2D1RenderTarget_EndDraw(t, NULL, NULL)) ||
+        FAILED(IWICBitmap_CopyPixels(bitmap, NULL, 4 * W, sizeof pixels,
+                                     (BYTE *)pixels))) {
+      abort();
+    }
+    for (int y = 0; y < H; y++) {
+      for (int x = 0; x < W; x++) {
+        int hit = -1;
+        if (x >= clip.left && x < clip.right && y >= clip.top && y < clip.bottom) {
+          for (int i = 95; i >= 0; i--) {
+            D2D1_RECT_F r = boxes[i];
+            if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) {
+              hit = i % 2;
+              break;
+            }
+          }
+        }
+        BYTE *p = pixels[y][x];
+        if (p[0] || p[1] != 255 * (hit == 1) || p[2] != 255 * (hit == 0) ||
+            p[3] != 255 * (hit >= 0)) {
+          abort();
+        }
+      }
+    }
+    if (trial) {
+      printf("2 %.3f\n", ms);
+    }
+  }
+  for (int i = 0; i < 2; i++) {
+    ID2D1SolidColorBrush_Release(brushes[i]);
+  }
+}
+
 static void verify(D2D1_RECT_F clip) {
   for (int y = 0; y < H; y++) {
     for (int x = 0; x < W; x++) {
@@ -72,6 +132,7 @@ int main(void) {
       }
     }
   }
+  fills(t, bitmap);
   ID2D1RenderTarget_Release(t);
   IWICBitmap_Release(bitmap);
   IWICImagingFactory_Release(wic);

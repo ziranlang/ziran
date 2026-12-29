@@ -1956,3 +1956,28 @@ test("origin private files use actual writable handles and cleanup", () => {
     /getDirectory\(\).*getFileHandle.*createWritable.*seek\(.*close\(\).*text\(\).*finally.*removeEntry/s
   );
 });
+
+test("secure cache queries use actual responses with varying request headers", () => {
+  const [p] = checkBrowserSelection(["CacheQueryOptions.ignoreVary"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /caches.*new window.Request.*c.put.*Vary.*c.match.*ignoreVary:true.*finally.*store.delete/s
+  );
+});
+test("prefixed file system readers enumerate a created entry before cleanup", () => {
+  const [p] = checkBrowserSelection(["FileSystemDirectoryReader.readEntries"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /webkitRequestFileSystem.*getFile.*createReader.*readEntries.*await read.*await read.*removeRecursively/s
+  );
+});
+test("cookie events report trusted changes from writes and deletions", () => {
+  const [p] = checkBrowserSelection(["CookieStoreEventMap.change"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /addEventListener.*await s.set.*await next.*await s.delete.*await pending.*added.isTrusted,removed.isTrusted/s
+  );
+});

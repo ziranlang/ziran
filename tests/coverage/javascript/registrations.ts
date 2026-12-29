@@ -108,6 +108,10 @@ import { indexedRecords } from "./indexed-records.ts";
 import { indexedTransactions } from "./indexed-transactions.ts";
 import { privateFiles } from "./private-files.ts";
 
+import { cacheStorage } from "./cache-storage.ts";
+import { legacyFiles } from "./legacy-files.ts";
+import { cookieStore } from "./cookie-store.ts";
+
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
 export function registerLibrary(probes: Probes) {
@@ -231,4 +235,7 @@ export function registerLibrary(probes: Probes) {
   indexedRecords(secure);
   indexedTransactions(secure);
   privateFiles(secure);
+  cacheStorage(secure);
+  legacyFiles(secure);
+  cookieStore(secure);
 }

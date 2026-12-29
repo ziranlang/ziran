@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 from string import Template
 import subprocess
+from time import perf_counter
 
 from site_header import site_header
 
@@ -22,8 +23,10 @@ CUI_REFERENCE = 'https://yappologistic.github.io/CUI/#/'
 def compile_preview(library, entry, *, group=None):
     stem = f'{library}-gallery'
     output = ASSETS / f'{group or library}-runtime'
+    started = perf_counter()
     subprocess.run(['./ziran', 'build', entry, '--target', 'web', '-o', ROOT / 'build' / stem],
                    cwd=ROOT, check=True)
+    print(f'Built {stem} in {perf_counter() - started:.2f}s', flush=True)
     output.mkdir(exist_ok=True)
 
     # Version each dependency before hashing its importer, including the

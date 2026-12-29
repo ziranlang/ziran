@@ -89,6 +89,8 @@ fail:
 
 typedef struct {
   int alpha, antialias, depth, stencil, preserve, premultiplied;
+  int desynchronized, fail_caveat, xr;
+  const char *power;
 } WebGLOptions;
 
 typedef struct {

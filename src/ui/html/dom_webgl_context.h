@@ -81,9 +81,25 @@ static ZxValue webgl_context(ZxRuntime *r, Canvas *c, ZxValue surface, int mode,
   o.alpha = webgl_flag(r, dict, "alpha", 1);
   o.antialias = webgl_flag(r, dict, "antialias", 1);
   o.depth = webgl_flag(r, dict, "depth", 1);
+  o.desynchronized = webgl_flag(r, dict, "desynchronized", 0);
+  o.fail_caveat = webgl_flag(r, dict, "failIfMajorPerformanceCaveat", 0);
+  o.power = "default";
+  ZxValue power = webidl_object(dict) ? field(r, dict, "powerPreference") : zx_void();
+  if (power.type != ZX_VOID) {
+    char preference[64];
+    member_name(zx_text(r, power), preference);
+    if (!strcmp(preference, "low-power")) {
+      o.power = "low-power";
+    } else if (!strcmp(preference, "high-performance")) {
+      o.power = "high-performance";
+    } else if (strcmp(preference, "default")) {
+      dom_exception(r, "TypeError", "Invalid WebGL power preference");
+    }
+  }
   o.premultiplied = webgl_flag(r, dict, "premultipliedAlpha", 1);
   o.preserve = webgl_flag(r, dict, "preserveDrawingBuffer", 0);
   o.stencil = webgl_flag(r, dict, "stencil", 0);
+  o.xr = webgl_flag(r, dict, "xrCompatible", 0);
   int second = mode == CANVAS_WEBGL2;
   const char *name = second ? "WebGL2RenderingContext" : "WebGLRenderingContext";
   Node *doc = zx_userdata_data(c->document, &node_class);
@@ -132,13 +148,13 @@ static ZxValue webgl_attributes(ZxRuntime *r, WebGLOptions o) {
   put(r, a, "alpha", zx_boolean(o.alpha));
   put(r, a, "antialias", zx_boolean(o.antialias));
   put(r, a, "depth", zx_boolean(o.depth));
-  put(r, a, "desynchronized", zx_boolean(0));
-  put(r, a, "failIfMajorPerformanceCaveat", zx_boolean(0));
-  put(r, a, "powerPreference", zx_utf8(r, "default"));
+  put(r, a, "desynchronized", zx_boolean(o.desynchronized));
+  put(r, a, "failIfMajorPerformanceCaveat", zx_boolean(o.fail_caveat));
+  put(r, a, "powerPreference", zx_utf8(r, o.power));
   put(r, a, "premultipliedAlpha", zx_boolean(o.premultiplied));
   put(r, a, "preserveDrawingBuffer", zx_boolean(o.preserve));
   put(r, a, "stencil", zx_boolean(o.stencil));
-  put(r, a, "xrCompatible", zx_boolean(0));
+  put(r, a, "xrCompatible", zx_boolean(o.xr));
   r->roots = roots.parent;
   return a;
 }
@@ -147,6 +163,14 @@ static ZxValue webgl_attributes(ZxRuntime *r, WebGLOptions o) {
  * skipped destination bytes intact. The packing alignment is four bytes. */
 static void webgl_pixels(WebGLDevice *d, const GLint *a, unsigned char *out,
                          size_t size) {
+  if (d->second) {
+    GLint pack = 0;
+    dom_gl.GetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack);
+    if (pack) {
+      webgl_error(d, GL_INVALID_OPERATION);
+      return;
+    }
+  }
   int64_t x = a[0], y = a[1], w = a[2], h = a[3];
   if (w < 0 || h < 0) {
     webgl_error(d, GL_INVALID_VALUE);
@@ -759,6 +783,17 @@ static void webgl_snapshot(ZxRuntime *r, Canvas *c) {
   if (!webgl_bind(d, &old)) {
     dom_exception(r, "InvalidStateError", "Lost WebGL context");
   }
+  /* A canvas snapshot always reads the default framebuffer into host memory. */
+  GLint framebuffer = 0, draw = 0, pack = 0;
+  GLenum target = d->second ? GL_READ_FRAMEBUFFER : GL_FRAMEBUFFER;
+  dom_gl.GetIntegerv(d->second ? GL_READ_FRAMEBUFFER_BINDING : GL_FRAMEBUFFER_BINDING,
+                     &framebuffer);
+  dom_gl.GetIntegerv(GL_FRAMEBUFFER_BINDING, &draw);
+  dom_gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+  if (d->second) {
+    dom_gl.GetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack);
+    dom_gl.BindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+  }
   raster.surface_flush(c->surface);
   unsigned char *data = raster.image_surface_get_data(c->surface);
   int stride = raster.image_surface_get_stride(c->surface);
@@ -768,6 +803,11 @@ static void webgl_snapshot(ZxRuntime *r, Canvas *c) {
                       row);
   }
   GLenum error = dom_gl.GetError();
+  if (d->second) {
+    dom_gl.BindBuffer(GL_PIXEL_PACK_BUFFER, pack);
+    dom_gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+  }
+  dom_gl.BindFramebuffer(target, framebuffer);
   webgl_unbind(d, old);
   if (error) {
     dom_exception(r, "InvalidStateError", "Could not read WebGL pixels");

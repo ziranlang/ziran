@@ -42,6 +42,7 @@ import { swing } from "./swing.ts";
 import { temporal } from "./temporal.ts";
 import { trees } from "./trees.ts";
 import { vectors } from "./vectors.ts";
+import { domCss } from "./domCss.ts";
 import { xmlDom } from "./xmlDom.ts";
 import { accessibility } from "./accessibility.ts";
 import { swingText } from "./swingText.ts";
@@ -567,6 +568,7 @@ methods.push(
   ...bigNumbers,
   ...awt,
   ...xmlDom,
+  ...domCss,
   ...listData,
   ...containers,
   ...atomics,

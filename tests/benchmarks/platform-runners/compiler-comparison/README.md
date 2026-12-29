@@ -479,3 +479,11 @@ The portable compiler improved on metadata and slowed on the other three inputs.
 A separate launch trace showed repeated automatic cleanup reaching the 25 ms scan budget in a large development cache. Compiler 9117dea checks for active readers once for up to 16 files in one directory. Each candidate is revalidated under the lease. Enumeration still releases the lease and the scan never checkpoints pending unlinks. Explicit maintenance and the automatic scanner use the same removal path.
 
 `retention.py` compares two builds of `tests/cache_retention.c` with `cc -std=c99 -O2`, before and after the change. It alternates order over eight pairs on CPU 9 and checks the final size each time. A complete trim of 36 old 8 KiB objects down to two took a median **215.71 ms before and 33.00 ms after**. See `retention.json`. This measures explicit maintenance. The end-to-end compiler tests use small isolated caches, so this result cannot be subtracted from their times.
+
+## Reading initialized globals across C files
+
+Runtime eec948d recognizes a zero-argument getter that returns the current global when it is nonzero. A missing value still runs the initializer. The interpreter keeps its call safepoint and takes the normal path on a sampling turn. No address survives between calls.
+
+`guard-pairs.json` records alternating pairs from one experimental runner with recognition switched off and on at plan construction. Build `guard-main.c` and `guard-data.c` together and run their ZX image to check three million cross-file updates. All seven pairs improved, with medians of 138.28 and 84.81 ms. The same switch on the self-hosted compiler building the 2,048-call input saved a median 5.66 ms per pair, with five of twelve pairs slower. This small, noisy difference does not establish an overall speedup.
+
+`guarded-globals.json` repeats `paired.py --additional --all-hosts --rounds 7` with the portable compiler from `grouped-keys.json`, automatic native compilation disabled and the experimental switch removed. All four output digests matched the earlier run. At 2,048 calls the portable compiler took 777.52 ms versus 23.52 ms for native Ziran and 18.72 ms for FTLC. The separate previous portable run took 730.87 ms. Host load and driver binaries vary between runs. The two Ziran paths emit ZX images while the other tools produce Linux executables.

@@ -12,7 +12,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
-UI_SUITES = {'css', 'html', 'react'}
+UI_SUITES = {'css', 'html', 'react', 'x-charts'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
 
@@ -214,16 +214,15 @@ def validate_ui_result(name, row):
     targets = row.get('backends')
     if status not in {'pass', 'fail'}:
         raise ValueError(f"{name}: unsupported outcome for {row['id']}")
-    if name == 'react':
-        # A compile failure has no execution result. Otherwise each probe
-        # compares one native or browser execution with its reference.
+    if name in {'react', 'x-charts'}:
+        # Chart geometry is compared in Chromium. React also runs native probes.
         if status == 'fail' and targets == {'compile': 'fail'}:
             return
-        valid = targets in ({'compile': 'pass', 'native': status},
-                            {'compile': 'pass', 'browser': status})
+        valid = (targets == {'compile': 'pass', 'browser': status} or
+                 (name == 'react' and targets == {'compile': 'pass', 'native': status}))
         if status == 'pass' and (not isinstance(row.get('actual'), list)
                                  or row['actual'] != row.get('expected')):
-            raise ValueError(f"react: inconsistent reference comparison for {row['id']}")
+            raise ValueError(f"{name}: inconsistent reference comparison for {row['id']}")
     else:
         valid = targets == {'native': status}
     if not valid:

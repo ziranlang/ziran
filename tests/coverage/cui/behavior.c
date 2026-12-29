@@ -229,6 +229,7 @@ void panels(void);
 void planning(void);
 void timeline(void);
 void structures(void);
+void monitoring(void);
 
 int main(void) {
   tools();
@@ -236,6 +237,7 @@ int main(void) {
   planning();
   timeline();
   structures();
+  monitoring();
   drawing();
   renderer();
   voice();

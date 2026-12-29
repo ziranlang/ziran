@@ -1,0 +1,176 @@
+{
+  "method": "Omega Linux x86-64, CPU 20. Same 67 sources and portable compiler on both interpreters within each pair. ZIRAN_HOT_CODE=0. Time and process providers warmed. Times are [elapsed_ms, cpu_ms]. Input hashes checked before and after. Both outputs matched native Ziran byte for byte and passed the independent reader. Six separate programs matched Clang -std=c99 -O2 on both runners.",
+  "baseline": "a4cf04d026374282b6a302857011ddb61ca4b7be",
+  "trial": "b7baed7b8b41f589d0fd11f52d271dc4ce1b54c8",
+  "mean_ms": {
+    "base": 42862.717,
+    "trial": 41073.226
+  },
+  "self_build": [
+    {
+      "host": "a0e997d45a6dbfdf42fc7a794ac7b51c62159b7236c007c7a1215a05d3403298",
+      "runner": "2df2e1cfaccfddfa0f41b6f55a2320635821254a80f1a2b0656b021e26bcc6ab",
+      "files": 67,
+      "image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "bytes": 16866308,
+      "baseline_image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "trial_runner": "a35aa1ddbd88fd71b70c08175cf11ba37a37ca1a08228d973e973f46ba676e95",
+      "native": {
+        "ms": 8909.6857,
+        "cpu_ms": 8429.498,
+        "rss_kib": 1019380,
+        "files": 67,
+        "bytes": 16866308,
+        "sha256": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+        "host": "a0e997d45a6dbfdf42fc7a794ac7b51c62159b7236c007c7a1215a05d3403298"
+      },
+      "trial_image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "base": [
+        45633.988,
+        40078.993
+      ],
+      "trial": [
+        44080.798,
+        38589.817
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    },
+    {
+      "host": "b05b91c571b55016fc61fd1293d895d58adddb0ed250884f35d35f7e2e697e5b",
+      "runner": "2df2e1cfaccfddfa0f41b6f55a2320635821254a80f1a2b0656b021e26bcc6ab",
+      "files": 67,
+      "image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "bytes": 16866308,
+      "baseline_image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "trial_runner": "a35aa1ddbd88fd71b70c08175cf11ba37a37ca1a08228d973e973f46ba676e95",
+      "native": {
+        "ms": 5737.6349,
+        "cpu_ms": 5068.205,
+        "rss_kib": 968636,
+        "files": 67,
+        "bytes": 16866308,
+        "sha256": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+        "host": "b05b91c571b55016fc61fd1293d895d58adddb0ed250884f35d35f7e2e697e5b"
+      },
+      "trial_image": "eba0c51a5b0fd05a0b0137c904268be7758ea8f97fe0449186ce0d5428f35a6b",
+      "trial": [
+        38065.654,
+        36181.748
+      ],
+      "base": [
+        40091.446,
+        37393.726
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
+    }
+  ],
+  "cases": {
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "024346cf9fe18977bfc4fad391871788c3f720aee862086e61203b5140dd55b9",
+      "output": "2531519158\n",
+      "rows": [
+        {
+          "stepbase": [
+            462.733,
+            372.373
+          ],
+          "stepclosure": [
+            372.927,
+            358.975
+          ]
+        },
+        {
+          "stepclosure": [
+            364.112,
+            360.965
+          ],
+          "stepbase": [
+            433.993,
+            371.0
+          ]
+        },
+        {
+          "stepbase": [
+            403.337,
+            363.791
+          ],
+          "stepclosure": [
+            386.489,
+            365.162
+          ]
+        },
+        {
+          "stepclosure": [
+            393.735,
+            371.586
+          ],
+          "stepbase": [
+            433.597,
+            388.349
+          ]
+        },
+        {
+          "stepbase": [
+            386.402,
+            363.16
+          ],
+          "stepclosure": [
+            536.856,
+            374.445
+          ]
+        },
+        {
+          "stepclosure": [
+            473.18,
+            371.454
+          ],
+          "stepbase": [
+            358.679,
+            356.723
+          ]
+        }
+      ],
+      "median_ms": {
+        "stepbase": 418.467,
+        "stepclosure": 390.11199999999997
+      }
+    },
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "4eed715c3c59bb9f21b56821b41cb8d2ae6ef07575dc304c9dc8c3aab22ea683",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "60e71f6e967df4ea34a01fce1682864bd637e960c962724aefd7a6e235a7fcd2",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "e46bcb3921e37081e347f0666ac30638b0ec3642543d55dc60f2a058b5a3e2cf",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "5f7e19b5f89b40c93145d619500afb8577175f8f9c624689617ca5aa74a4a563",
+      "output": "627471616\n"
+    }
+  },
+  "mean_cpu_ms": {
+    "base": 38736.36,
+    "trial": 37385.783
+  },
+  "note": "Shared machine under substantial load. Small differences may reflect contention. Each pair uses one fixed image. Compiler sources may change between pairs."
+}

@@ -1,0 +1,653 @@
+{
+  "suite": "boot_dispatch",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 107,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "modules": [
+    "java.base"
+  ],
+  "probes": {
+    "BootCallbacks0": {
+      "ids": [
+        "java/lang/reflect/AnnotatedElement#getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;",
+        "java/lang/reflect/AnnotatedElement#getAnnotations()[Ljava/lang/annotation/Annotation;",
+        "java/lang/reflect/AnnotatedElement#getDeclaredAnnotations()[Ljava/lang/annotation/Annotation;"
+      ],
+      "output": "true\ntrue\ntrue\n"
+    },
+    "BootCallbacks1": {
+      "ids": [
+        "java/nio/file/Path#compareTo(Ljava/nio/file/Path;)I",
+        "java/nio/file/Path#endsWith(Ljava/lang/String;)Z",
+        "java/nio/file/Path#endsWith(Ljava/nio/file/Path;)Z",
+        "java/nio/file/Path#equals(Ljava/lang/Object;)Z",
+        "java/nio/file/Path#getFileName()Ljava/nio/file/Path;",
+        "java/nio/file/Path#getFileSystem()Ljava/nio/file/FileSystem;",
+        "java/nio/file/Path#getName(I)Ljava/nio/file/Path;",
+        "java/nio/file/Path#getNameCount()I",
+        "java/nio/file/Path#getParent()Ljava/nio/file/Path;",
+        "java/nio/file/Path#getRoot()Ljava/nio/file/Path;",
+        "java/nio/file/Path#hashCode()I",
+        "java/nio/file/Path#isAbsolute()Z",
+        "java/nio/file/Path#iterator()Ljava/util/Iterator;",
+        "java/nio/file/Path#normalize()Ljava/nio/file/Path;",
+        "java/nio/file/Path#register(Ljava/nio/file/WatchService;[Ljava/nio/file/WatchEvent$Kind;)Ljava/nio/file/WatchKey;",
+        "java/nio/file/Path#register(Ljava/nio/file/WatchService;[Ljava/nio/file/WatchEvent$Kind;[Ljava/nio/file/WatchEvent$Modifier;)Ljava/nio/file/WatchKey;",
+        "java/nio/file/Path#relativize(Ljava/nio/file/Path;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#resolve(Ljava/lang/String;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#resolve(Ljava/nio/file/Path;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#resolveSibling(Ljava/lang/String;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#resolveSibling(Ljava/nio/file/Path;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#startsWith(Ljava/lang/String;)Z",
+        "java/nio/file/Path#startsWith(Ljava/nio/file/Path;)Z",
+        "java/nio/file/Path#subpath(II)Ljava/nio/file/Path;",
+        "java/nio/file/Path#toAbsolutePath()Ljava/nio/file/Path;",
+        "java/nio/file/Path#toFile()Ljava/io/File;",
+        "java/nio/file/Path#toRealPath([Ljava/nio/file/LinkOption;)Ljava/nio/file/Path;",
+        "java/nio/file/Path#toString()Ljava/lang/String;",
+        "java/nio/file/Path#toUri()Ljava/net/URI;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "BootCallbacks2": {
+      "ids": [
+        "java/util/Collection#add(Ljava/lang/Object;)Z",
+        "java/util/Collection#addAll(Ljava/util/Collection;)Z",
+        "java/util/Collection#clear()V",
+        "java/util/Collection#contains(Ljava/lang/Object;)Z",
+        "java/util/Collection#containsAll(Ljava/util/Collection;)Z",
+        "java/util/Collection#equals(Ljava/lang/Object;)Z",
+        "java/util/Collection#hashCode()I",
+        "java/util/Collection#isEmpty()Z",
+        "java/util/Collection#iterator()Ljava/util/Iterator;",
+        "java/util/Collection#remove(Ljava/lang/Object;)Z",
+        "java/util/Collection#removeAll(Ljava/util/Collection;)Z",
+        "java/util/Collection#retainAll(Ljava/util/Collection;)Z",
+        "java/util/Collection#size()I",
+        "java/util/Collection#toArray()[Ljava/lang/Object;",
+        "java/util/Collection#toArray([Ljava/lang/Object;)[Ljava/lang/Object;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "BootCallbacks3": {
+      "ids": [
+        "java/util/Iterator#hasNext()Z",
+        "java/util/Iterator#next()Ljava/lang/Object;"
+      ],
+      "output": "true\ntrue\n"
+    },
+    "BootCallbacks4": {
+      "ids": [
+        "java/util/List#add(Ljava/lang/Object;)Z",
+        "java/util/List#add(ILjava/lang/Object;)V",
+        "java/util/List#addAll(ILjava/util/Collection;)Z",
+        "java/util/List#addAll(Ljava/util/Collection;)Z",
+        "java/util/List#clear()V",
+        "java/util/List#contains(Ljava/lang/Object;)Z",
+        "java/util/List#containsAll(Ljava/util/Collection;)Z",
+        "java/util/List#equals(Ljava/lang/Object;)Z",
+        "java/util/List#get(I)Ljava/lang/Object;",
+        "java/util/List#hashCode()I",
+        "java/util/List#indexOf(Ljava/lang/Object;)I",
+        "java/util/List#isEmpty()Z",
+        "java/util/List#iterator()Ljava/util/Iterator;",
+        "java/util/List#lastIndexOf(Ljava/lang/Object;)I",
+        "java/util/List#listIterator()Ljava/util/ListIterator;",
+        "java/util/List#listIterator(I)Ljava/util/ListIterator;",
+        "java/util/List#remove(I)Ljava/lang/Object;",
+        "java/util/List#remove(Ljava/lang/Object;)Z",
+        "java/util/List#removeAll(Ljava/util/Collection;)Z",
+        "java/util/List#retainAll(Ljava/util/Collection;)Z",
+        "java/util/List#set(ILjava/lang/Object;)Ljava/lang/Object;",
+        "java/util/List#size()I",
+        "java/util/List#subList(II)Ljava/util/List;",
+        "java/util/List#toArray()[Ljava/lang/Object;",
+        "java/util/List#toArray([Ljava/lang/Object;)[Ljava/lang/Object;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "BootCallbacks5": {
+      "ids": [
+        "java/util/Map#clear()V",
+        "java/util/Map#containsKey(Ljava/lang/Object;)Z",
+        "java/util/Map#containsValue(Ljava/lang/Object;)Z",
+        "java/util/Map#entrySet()Ljava/util/Set;",
+        "java/util/Map#equals(Ljava/lang/Object;)Z",
+        "java/util/Map#get(Ljava/lang/Object;)Ljava/lang/Object;",
+        "java/util/Map#hashCode()I",
+        "java/util/Map#isEmpty()Z",
+        "java/util/Map#keySet()Ljava/util/Set;",
+        "java/util/Map#put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+        "java/util/Map#putAll(Ljava/util/Map;)V",
+        "java/util/Map#remove(Ljava/lang/Object;)Ljava/lang/Object;",
+        "java/util/Map#size()I",
+        "java/util/Map#values()Ljava/util/Collection;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "BootCallbacks6": {
+      "ids": [
+        "java/util/Set#add(Ljava/lang/Object;)Z",
+        "java/util/Set#addAll(Ljava/util/Collection;)Z",
+        "java/util/Set#clear()V",
+        "java/util/Set#contains(Ljava/lang/Object;)Z",
+        "java/util/Set#containsAll(Ljava/util/Collection;)Z",
+        "java/util/Set#equals(Ljava/lang/Object;)Z",
+        "java/util/Set#hashCode()I",
+        "java/util/Set#isEmpty()Z",
+        "java/util/Set#iterator()Ljava/util/Iterator;",
+        "java/util/Set#remove(Ljava/lang/Object;)Z",
+        "java/util/Set#removeAll(Ljava/util/Collection;)Z",
+        "java/util/Set#retainAll(Ljava/util/Collection;)Z",
+        "java/util/Set#size()I",
+        "java/util/Set#toArray()[Ljava/lang/Object;",
+        "java/util/Set#toArray([Ljava/lang/Object;)[Ljava/lang/Object;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "BootCallbacks7": {
+      "ids": [
+        "java/util/Spliterator#characteristics()I",
+        "java/util/Spliterator#estimateSize()J",
+        "java/util/Spliterator#tryAdvance(Ljava/util/function/Consumer;)Z",
+        "java/util/Spliterator#trySplit()Ljava/util/Spliterator;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\n"
+    }
+  },
+  "frozen_imports_sha256": "12047efc48bf81726942c6b3ca8c5c7e9bf98ce58b36dad5f85d6f137ce07ce1",
+  "capture_sha256": "cef10bf322fb0ef71e25c1826a58dd77e596c3d73d571a59cf50d3963d6c782b",
+  "artifacts": {
+    "compiler": "d9d2a091893cb1de28c9bea07508106d28daff64ce9305d82048d8a479bf9925",
+    "runner": "a373a043a1847eaa04ed20c14a5da41abfd57ada5466846a9050313765ddb5c1",
+    "worker": "4e3cb2c56309aea1e03a2a530514ce39e391224d8404d6aeca53145d9696aeae",
+    "native_runtime": "b31395f23975a818c5a3491c405e8c2bba3dc2fd3c18aa7fc8366972697fa281",
+    "native_headers": "3110d14d78065f976a14ec37d6e7b7d6f5a19d539e5fd2699630d03a267fd742",
+    "aosp/measure.ts": "183b4c39af654b960d2eb7334aac4dc75c495b579e40c034d8a6fcbed712e385",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/boot_dispatch.py": "f38a25995966f1783b1d507474ad3d0986d67bb53d78e83238a1d6d0e29c9dc2",
+    "callbacks/dispatch_reference.py": "ffeeff2cb23f64c948af0f45047a03fc5c4d611e0aa7664118338402d81fa999",
+    "callbacks/generate.py": "43e8dceb0db24efdffdfa6aeb77de88e5ff33657f7278cc0494b54e013ed1a60",
+    "java-types/java_types.py": "4aab679f2e3d440e0f5a25533ddddfc91993f93fada058cc993b48048c006716",
+    "java-types/bootstrap.py": "24ba1b95cdb325e8c0208f8e283c6dc5f1452278dc408797255ee650ca9f980d",
+    "java-types/functions.py": "e8af18903afce151da39a028cb7a39faade82473df0035fb4f399e632378fe70",
+    "classes/BootCallbacks0.class": "980b4e2865ee9819f78ef99b6d4ac04897e2b6a2da64e659f2e26efc4ec2145a",
+    "classes/BootCallbacks1.class": "247c32ad4efae54f8704eda6236e0949c4aa15e073b389cf338fe90a46a54cb7",
+    "classes/BootCallbacks2.class": "01c112113e565e9856fed40efbd6ca358d1ca12fbb0461c727c6b3adbcae93d4",
+    "classes/BootCallbacks3.class": "a6e34f8c5dc7a61980d8e97ef41c44bb8d6550de454b26fb735db2dce57116f8",
+    "classes/BootCallbacks4.class": "6623cca785f2cc9ff3de24e33efe91a3c294b26d30f9d36df7cf1a59e83cb943",
+    "classes/BootCallbacks5.class": "47f67b30526f1c5678564bd90a9ffa7270fa1a0d1732027e28952854f568f3ce",
+    "classes/BootCallbacks6.class": "7180dabf9633ca67f7d187fa52a50d4b275e87cc44bbbce8a9481d31278e2d5f",
+    "classes/BootCallbacks7.class": "a8f5438f42ebf8c61af0dad2a803ddb403c1a01229473ecce0ff33b14792764c",
+    "patch/java/lang/reflect/AnnotatedElement.class": "0793ae45b6dbd3f8eac1141b2b7679d2cbe9e71c9885ff617f0657ade369bf89",
+    "patch/java/nio/file/Path$1.class": "d1f4f8e062a5e49724528042d28b38fa3811c9a808c136cceee50920e952370a",
+    "patch/java/nio/file/Path.class": "537fa2490029f09a2ed9c9be2a3f5d4eb941ba282225057fc357357df303bfa9",
+    "patch/java/util/Collection.class": "a14c077e09585c49dc3af77368a5d622d4058718d827fd8aeaa4eb0eb5e573d1",
+    "patch/java/util/Iterator.class": "fb7267adf2c0524b73f12be678eb26ba27cae0f36834fef57794ce792b0c3192",
+    "patch/java/util/List.class": "0b33563648961082f5bd71ecb12f5957d1421aed22c95015c12966a41bca488d",
+    "patch/java/util/Map$Entry.class": "0f77509f191d54dd1aba3e0d8ae8256ba76fbd86601b75aab4ec62fa7770bcef",
+    "patch/java/util/Map.class": "89a1e7b793b5e29ade38cfaceaefe2b7a3a481db8197749d24cee61568a775d6",
+    "patch/java/util/Set.class": "4419ce9e2995c3c8ada67b23edf9018bda6f5cbf30b31c6409e36a22e87299fc",
+    "patch/java/util/Spliterator$OfDouble.class": "ae4c8521fcdeb5fd1a56adbab04d896dd75a4b3570ee6d05835b6d1bae14a1dd",
+    "patch/java/util/Spliterator$OfInt.class": "1e69a45a2190886d0d293ba009626cb57d48c06af39735450b8ae886524477f3",
+    "patch/java/util/Spliterator$OfLong.class": "2b601a66bd473c6d515db34f85012cec4fa4c2e76a67c6edca42903d79f7add1",
+    "patch/java/util/Spliterator$OfPrimitive.class": "c501e7c1b29d6fcbe8ea11bff7f1c77177ee508ea3630b39ed211d2ad74164a0",
+    "patch/java/util/Spliterator.class": "fc58f7a53406256f8b08b1bcf16c1b12c43886431e39303366a105f62049cbfb",
+    "patch/libcore/reflect/AnnotatedElements.class": "09d77ca05b2ca6157e7d0a6fd7443787128559e0aa3e4ee36763127f21e887e6",
+    "BootCallbacks0.zx": "3326bb8af6ec04d7281421f967ad37127752e47690a0390aa1489d9d2d2cd475",
+    "BootCallbacks0.native": "7b111705ea32de2ea672efd8ea79f8ccc703458799e79bd9fb752372c5d04c4a",
+    "BootCallbacks0.java": "6e52c2fb6cab051dd670075566cc8640dc1de5abe6864a04834e12d526627538",
+    "BootCallbacks1.zx": "b2544b8d0254ba5a51e9a592614fd965f6bc0fe9083efa38fd7f76c29d6bc5ef",
+    "BootCallbacks1.native": "8e2d527548fe53161a40197557c43a7677acc4f1458d3a693d2a41d40d49a55b",
+    "BootCallbacks1.java": "9f9bba67b984c1927d1f4c688b2933f23d9cf2be97b0edb54846595ae5632b0e",
+    "BootCallbacks2.zx": "21a9f3bc11cfeb7c6e8c0b7160770c5c7c30941f4104214e9e0c8780f3111941",
+    "BootCallbacks2.native": "8e8337c8c881f3b8d7c414a4ec7833962f60a2c50c1d761ef6a7727df3864031",
+    "BootCallbacks2.java": "041eddfd41f83e05017dcc2fa5917d4cdac05e2d10d429f08146dc39b760d168",
+    "BootCallbacks3.zx": "aca2f00afd604dfd05a54c5839060d3d4b366ab53109fe641ca90ea783d80064",
+    "BootCallbacks3.native": "3d3687c3ac92155741ac11621bbba2b75ab8987b105ed17bdf2304c5721fefb0",
+    "BootCallbacks3.java": "bd8a0b9e95b8587656a92e5f52f555f7cee3c632c883941f49efd6f5b39cf20e",
+    "BootCallbacks4.zx": "53c310a7074bfb0962793fe09ef4b3cc85fe6e717d360b4982cf0296ab7cc738",
+    "BootCallbacks4.native": "0ad17759f5a5d86cbacbcf3693544c56e2890609f888cdd1059a3968977d34f5",
+    "BootCallbacks4.java": "0604069d73453b12c90bf0118370e72b06d2e3cc58c5542a6b0382e556c6f145",
+    "BootCallbacks5.zx": "76f1a4287a6627aa9b89473dbaa1b627a42b7d60af77c27d0d532d35405e9911",
+    "BootCallbacks5.native": "f46c37289b3b03d09c743269aa4096d95abd3817dc5febe1d42900a394a0cadd",
+    "BootCallbacks5.java": "5e9d2cc8755ed66e55d669df65bfa2cddcafc0a2e7f0ee28f5510d16d1106574",
+    "BootCallbacks6.zx": "d7a207d2a68e476e0b77f7c6a97a4aa1bccd02b648bcbc1b2a83f21cbc94b084",
+    "BootCallbacks6.native": "62c56af0ba8de75ea37ebe6d29bde44dcbe1254091685b6d6d468e9a7bb42db4",
+    "BootCallbacks6.java": "81b6af61eee203e8d8e4783b998d6ab753a41123b2311c3a3d821f4d77dbe658",
+    "BootCallbacks7.zx": "d11ed45ca8c829c4009bce19b200702cb8f68d2714909e8f70cbe91beddce81b",
+    "BootCallbacks7.native": "8e8492e979858615f0c86b89999212a5d0c28577d3c061ce8766d4e763212b64",
+    "BootCallbacks7.java": "94b0278e8edfd136380e39e4e1e570b8144badd4f69fccbcdf0922398dcdb3db",
+    "reference": "7c6c01f98d4f9d11b300320d8be37e4041f663598578ebed2e23c941ecf428ba"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "BootCallbacks0": {
+      "zx": [
+        3396898,
+        3260278,
+        2929748,
+        4428581,
+        2991887,
+        3162898,
+        5820714,
+        4030120,
+        3076118
+      ],
+      "portable": [
+        70353213,
+        81939094,
+        107321679,
+        94934707,
+        85586633,
+        92847672,
+        100900453,
+        83705908,
+        89965174
+      ],
+      "native": [
+        4455132,
+        4852322,
+        4736512,
+        6280806,
+        3566429,
+        7335379,
+        2719017,
+        3971630,
+        6491167
+      ],
+      "reference": [
+        142593529,
+        98919827,
+        86421654,
+        90312914,
+        71199125,
+        98299975,
+        79543396,
+        93704464,
+        94738136
+      ]
+    },
+    "BootCallbacks1": {
+      "zx": [
+        4236041,
+        6136795,
+        4041210,
+        3507749,
+        3311929,
+        4338461,
+        5009743,
+        6069056,
+        3858680
+      ],
+      "portable": [
+        125920167,
+        109397624,
+        114763548,
+        108290902,
+        136210045,
+        131091691,
+        122306887,
+        107483989,
+        95429898
+      ],
+      "native": [
+        7064359,
+        6740588,
+        7041499,
+        5982525,
+        9874915,
+        5801145,
+        4893723,
+        6946568,
+        4972083
+      ],
+      "reference": [
+        84305999,
+        94657446,
+        89990585,
+        86566084,
+        95527158,
+        85040341,
+        86777866,
+        92903382,
+        74740275
+      ]
+    },
+    "BootCallbacks2": {
+      "zx": [
+        3197318,
+        5058812,
+        4803472,
+        5483354,
+        3431949,
+        7618191,
+        5062423,
+        5578416,
+        5919665
+      ],
+      "portable": [
+        69630421,
+        94121355,
+        119161281,
+        86859855,
+        75900347,
+        101431843,
+        97124023,
+        99662379,
+        76493099
+      ],
+      "native": [
+        6091106,
+        5336573,
+        5103183,
+        6078047,
+        5429754,
+        6334447,
+        6849527,
+        5769405,
+        5187883
+      ],
+      "reference": [
+        78855365,
+        91476058,
+        107891931,
+        106994288,
+        81459791,
+        94483985,
+        110321997,
+        87945597,
+        71696116
+      ]
+    },
+    "BootCallbacks3": {
+      "zx": [
+        2812207,
+        4673322,
+        5865546,
+        4094621,
+        2859997,
+        3069608,
+        9618954,
+        2933018,
+        3001599
+      ],
+      "portable": [
+        68557009,
+        67805176,
+        71425165,
+        89838183,
+        91408098,
+        81978975,
+        71512527,
+        78200923,
+        93798603
+      ],
+      "native": [
+        10023695,
+        4936474,
+        6324356,
+        5336714,
+        4648472,
+        4891612,
+        3783679,
+        4945533,
+        6724507
+      ],
+      "reference": [
+        72426478,
+        76882600,
+        80592249,
+        74560514,
+        83176586,
+        79692087,
+        70325734,
+        78481273,
+        82005273
+      ]
+    },
+    "BootCallbacks4": {
+      "zx": [
+        2712437,
+        4937873,
+        6402177,
+        4054042,
+        4067340,
+        4386061,
+        6292036,
+        8063481,
+        3368218
+      ],
+      "portable": [
+        83533596,
+        94368306,
+        109397004,
+        107425968,
+        117272315,
+        111134128,
+        126005338,
+        137307637,
+        123658181
+      ],
+      "native": [
+        4970174,
+        6029356,
+        6289446,
+        6318218,
+        6954087,
+        5758496,
+        6423657,
+        6628388,
+        7179949
+      ],
+      "reference": [
+        98296225,
+        114697268,
+        116642953,
+        85491582,
+        96782703,
+        66865743,
+        77140180,
+        97106193,
+        101265243
+      ]
+    },
+    "BootCallbacks5": {
+      "zx": [
+        3702140,
+        17608077,
+        6109317,
+        4778593,
+        2837647,
+        46633730,
+        5390013,
+        4752302,
+        3697659
+      ],
+      "portable": [
+        103798949,
+        101996424,
+        93032021,
+        115586960,
+        114400577,
+        91260738,
+        109565635,
+        68110318,
+        70765835
+      ],
+      "native": [
+        8029372,
+        7852711,
+        7410349,
+        4956933,
+        5590455,
+        5504714,
+        6059447,
+        7380889,
+        10240166
+      ],
+      "reference": [
+        112295652,
+        99146257,
+        124360443,
+        101356664,
+        83863718,
+        213885877,
+        89379153,
+        92138929,
+        78887595
+      ]
+    },
+    "BootCallbacks6": {
+      "zx": [
+        7014819,
+        8901154,
+        3969660,
+        3804790,
+        3443349,
+        4997853,
+        3662409,
+        4334370,
+        4910092
+      ],
+      "portable": [
+        75877527,
+        76561929,
+        63367605,
+        64767960,
+        84180389,
+        83421067,
+        119925602,
+        87907549,
+        100796223
+      ],
+      "native": [
+        5941675,
+        6797848,
+        6220356,
+        4500331,
+        4960782,
+        5506364,
+        6499256,
+        11028490,
+        5870925
+      ],
+      "reference": [
+        165363390,
+        84711680,
+        87172166,
+        72504908,
+        71681178,
+        103076228,
+        105323115,
+        70798974,
+        78833955
+      ]
+    },
+    "BootCallbacks7": {
+      "zx": [
+        4546492,
+        3280668,
+        3811520,
+        3590849,
+        2369246,
+        3301049,
+        2724737,
+        4574932,
+        3557029
+      ],
+      "portable": [
+        120847794,
+        82671155,
+        71167735,
+        70691804,
+        63719846,
+        128347783,
+        57689311,
+        72355899,
+        62608283
+      ],
+      "native": [
+        4832583,
+        3323279,
+        3182929,
+        4798213,
+        3179278,
+        3780811,
+        2569287,
+        3198798,
+        4111451
+      ],
+      "reference": [
+        85788863,
+        77591852,
+        87256017,
+        115573331,
+        98639207,
+        91427457,
+        76659159,
+        85786243,
+        97135802
+      ]
+    }
+  },
+  "median_ns": {
+    "BootCallbacks0": {
+      "zx": 3260278,
+      "portable": 89965174,
+      "native": 4736512,
+      "reference": 93704464
+    },
+    "BootCallbacks1": {
+      "zx": 4236041,
+      "portable": 114763548,
+      "native": 6740588,
+      "reference": 86777866
+    },
+    "BootCallbacks2": {
+      "zx": 5062423,
+      "portable": 94121355,
+      "native": 5769405,
+      "reference": 91476058
+    },
+    "BootCallbacks3": {
+      "zx": 3069608,
+      "portable": 78200923,
+      "native": 4945533,
+      "reference": 78481273
+    },
+    "BootCallbacks4": {
+      "zx": 4386061,
+      "portable": 111134128,
+      "native": 6318218,
+      "reference": 97106193
+    },
+    "BootCallbacks5": {
+      "zx": 4778593,
+      "portable": 101996424,
+      "native": 7380889,
+      "reference": 99146257
+    },
+    "BootCallbacks6": {
+      "zx": 4334370,
+      "portable": 83421067,
+      "native": 5941675,
+      "reference": 84711680
+    },
+    "BootCallbacks7": {
+      "zx": 3557029,
+      "portable": 71167735,
+      "native": 3323279,
+      "reference": 87256017
+    }
+  }
+}

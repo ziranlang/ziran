@@ -1,6 +1,6 @@
 {
   "differential": "174848 register histories, all read and write patterns for one through eight blocks, with and without named registers. Compared the two C classification loops under UBSan.",
-  "method": "Omega Linux x86-64, CPU 20. Both portable compilers build the same current 67 sources on one runner, hot code disabled, process and time providers warmed. Times in [elapsed_ms, cpu_ms]. Input digests checked within each pair. All outputs passed the independent reader and matched the native bootstrap SHA-256.",
+  "method": "Omega Linux x86-64, CPU 20. Both portable compilers build the same current 67 sources on one runner, hot code disabled, process and time providers warmed. Times in [elapsed_ms, cpu_ms]. Input digests checked within each pair. The source tree changed between pairs. Both compiler images stayed fixed. The image field identifies the native reference output for each pair, trial_image defaults to image. All outputs passed the independent reader and matched the native bootstrap SHA-256.",
   "base_compiler": "c16b436b1bedd6f7f6228b56241d4b92b8c078cb",
   "trial_compiler": "af26c976f0e3b19a1b17fd17f7c0f66f8023550a",
   "runtime": "ffc39fdc34a23dcfc682b17b7a05a27aeccfc685",
@@ -33,6 +33,37 @@
       "order": [
         "trial",
         "base"
+      ]
+    },
+    {
+      "host": "eeda44111162238e8dabea4e5ef35b8e719cdbcdad900748d72147b9ab38c872",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "0a6beff234478f98f3df2968d3d55732b1333d46592929facd886a37c185432e",
+      "bytes": 16973932,
+      "baseline_image": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+      "trial_runner": null,
+      "native": {
+        "ms": 1926.6993,
+        "cpu_ms": 1917.335,
+        "rss_kib": 1076748,
+        "files": 67,
+        "bytes": 16973932,
+        "sha256": "0a6beff234478f98f3df2968d3d55732b1333d46592929facd886a37c185432e",
+        "host": "eeda44111162238e8dabea4e5ef35b8e719cdbcdad900748d72147b9ab38c872"
+      },
+      "trial_image": "0afbdabf8c99cb3d82d0b50ce1c2683935689b8d9aea24f693bec72449558d05",
+      "base": [
+        22435.938,
+        22433.264
+      ],
+      "trial": [
+        21767.96,
+        21767.734
+      ],
+      "order": [
+        "base",
+        "trial"
       ]
     }
   ],

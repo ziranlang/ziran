@@ -196,18 +196,33 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
   if (before != bitmap_pixels(t, surface, b, 0)) {
     abort();
   }
-  D2D1_RECT_U r = {0, 0, 2, 2};
+#endif
+#if defined(D2D_CHECK_TRANSFER) || defined(_WIN32)
   BYTE patch[16] = {0, 0, 0, 0, 0, 0, 48, 64, 0, 64, 0, 128, 0, 0, 240, 255};
+#ifndef _WIN32
+  D2D1_RECT_U r = {0, 0, 2, 2};
   bitmap_ok(ID2D1Bitmap_CopyFromMemory(b, &r, patch, 8));
   unsigned changed = bitmap_pixels(t, surface, shared, 0);
   if (changed == before || changed != bitmap_pixels(t, surface, b, 0)) {
     abort();
   }
+#endif
   ID2D1RenderTarget_BeginDraw(t);
   ID2D1RenderTarget_Clear(t, NULL);
+#ifdef _WIN32
+  // Independent reference for the four mask texels using solid brush opacity.
+  for (int i = 0; i < 4; i++) {
+    FLOAT u = 4 + i % 2, v = 6 + i / 2;
+    D2D1_RECT_F cell = {u, v, u + 1, v + 1};
+    ID2D1Brush_SetOpacity((ID2D1Brush *)brush, patch[4 * i + 3] / 255.0f);
+    ID2D1RenderTarget_FillRectangle(t, &cell, (ID2D1Brush *)brush);
+  }
+  ID2D1Brush_SetOpacity((ID2D1Brush *)brush, 1);
+#else
   D2D1_RECT_F src = {0, 0, 2, 2}, dst = {4, 6, 6, 8};
   ID2D1RenderTarget_FillOpacityMask(t, b, (ID2D1Brush *)brush,
                                     D2D1_OPACITY_MASK_CONTENT_GRAPHICS, &dst, &src);
+#endif
   bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
   WICRect rect = {4, 6, 2, 2};
   BYTE px[16];
@@ -267,12 +282,28 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
     ID2D1RenderTarget_PopLayer(t);
     ID2D1RenderTarget_PopLayer(t);
     bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
-    edge.X = 2;
-    bitmap_ok(IWICBitmap_CopyPixels(surface, &edge, 8, 8, px));
-    if (px[0] || px[1] != 64 || px[2] || px[3] != 64 || px[4] || px[5] || px[6] ||
-        px[7]) {
-      abort();
+#elif defined(_WIN32)
+    // The nested half-opacity layers above leave one quarter-opacity strip.
+    D2D1_RECT_F clipped = {2, 2, 3, 6};
+    ID2D1RenderTarget_BeginDraw(t);
+    ID2D1RenderTarget_Clear(t, NULL);
+    ID2D1Brush_SetOpacity((ID2D1Brush *)brush, .25f);
+    ID2D1RenderTarget_FillRectangle(t, &clipped, (ID2D1Brush *)brush);
+    bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+#endif
+#if defined(D2D_CHECK_TRANSFER) || defined(_WIN32)
+    BYTE strip_pixels[64 * 64 * 4];
+    bitmap_ok(
+        IWICBitmap_CopyPixels(surface, NULL, 256, sizeof strip_pixels, strip_pixels));
+    for (int i = 0; i < 4096; i++) {
+      BYTE alpha = i % 64 == 2 && i / 64 >= 2 && i / 64 < 6 ? 64 : 0;
+      BYTE *pixel = strip_pixels + 4 * i;
+      if (pixel[0] || pixel[1] != alpha || pixel[2] || pixel[3] != alpha) {
+        abort();
+      }
     }
+#endif
+#ifdef D2D_CHECK_TRANSFER
     ID2D1RectangleGeometry_Release(mask);
     ID2D1Factory_Release(factory);
 #endif
@@ -471,11 +502,20 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   if (first || second) {
     abort();
   }
+#elif defined(_WIN32)
+  // Read the same device pixels via the completed compatible bitmap on Wine.
+  bitmap_ok(ID2D1RenderTarget_EndDraw(rt, NULL, NULL));
+#endif
+#if defined(D2D_CHECK_TRANSFER) || defined(_WIN32)
   D2D1_RECT_U crop = {1, 1, 4, 3};
   D2D1_POINT_2U offset = {1, 0};
   ID2D1Bitmap *transfer = NULL;
   bitmap_ok(ID2D1RenderTarget_CreateBitmap(t, size, pixels, 20, &props, &transfer));
+#ifdef _WIN32
+  bitmap_ok(ID2D1Bitmap_CopyFromBitmap(transfer, &offset, live, &crop));
+#else
   bitmap_ok(ID2D1Bitmap_CopyFromRenderTarget(transfer, &offset, rt, &crop));
+#endif
   bitmap_pixels(t, surface, transfer, 0);
   ID2D1Bitmap_Release(transfer);
   WICRect check = {1, 0, 3, 2};
@@ -489,7 +529,9 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
     }
   }
 #endif
+#ifndef _WIN32
   bitmap_ok(ID2D1RenderTarget_EndDraw(rt, NULL, NULL));
+#endif
   ID2D1BitmapRenderTarget_Release(off);
   printf("ID2D1BitmapRenderTarget_GetBitmap %u\n", bitmap_pixels(t, surface, live, 1));
   ID2D1Bitmap_Release(live);

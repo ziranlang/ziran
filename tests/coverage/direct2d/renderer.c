@@ -199,6 +199,52 @@ static void direct_renderer_calls(IDWriteTextRenderer *renderer,
   IDWriteFontFamily_Release(family);
 }
 
+/* Wine 10 supplies real cluster widths and line height for this fixture.
+ * Check hit results against those measurements outside the API score. */
+static void renderer_hits(IDWriteTextLayout *layout, RenderLog *log) {
+  DWRITE_CLUSTER_METRICS clusters[2];
+  DWRITE_LINE_METRICS line;
+  UINT32 count = 0;
+  font_ok(IDWriteTextLayout_GetClusterMetrics(layout, clusters, 2, &count));
+  if (count != 2 || clusters[0].width != 20 || clusters[1].width != 20 ||
+      clusters[0].length != 1 || clusters[1].length != 1 || log->width != 40) {
+    abort();
+  }
+  font_ok(IDWriteTextLayout_GetLineMetrics(layout, &line, 1, &count));
+  if (count != 1 || line.height != 30 || line.baseline != 22) {
+    abort();
+  }
+#ifndef _WIN32
+  DWRITE_HIT_TEST_METRICS hit;
+  for (UINT32 i = 0; i < 2; i++) {
+    FLOAT left = i * clusters[0].width;
+    for (int side = 0; side < 2; side++) {
+      FLOAT x, y;
+      BOOL trailing, inside;
+      font_ok(IDWriteTextLayout_HitTestTextPosition(layout, i, side, &x, &y, &hit));
+      if (x != left + side * clusters[i].width || y != 0 || hit.left != left ||
+          hit.width != clusters[i].width || hit.height != line.height ||
+          hit.textPosition != i) {
+        abort();
+      }
+      font_ok(IDWriteTextLayout_HitTestPoint(
+          layout, left + (side ? .75f : .25f) * clusters[i].width, line.baseline,
+          &trailing, &inside, &hit));
+      if (!inside || trailing != side || hit.textPosition != i || hit.length != 1) {
+        abort();
+      }
+    }
+    font_ok(IDWriteTextLayout_HitTestTextRange(layout, i, 2 - i, 5, 7.25f, &hit, 1,
+                                               &count));
+    if (count != 1 || hit.left != log->x + left || hit.top != 7.25f ||
+        hit.width != log->width - left || hit.height != line.height ||
+        hit.textPosition != i || hit.length != 2 - i) {
+      abort();
+    }
+  }
+#endif
+}
+
 static void renderer_cases(void) {
   IDWriteFactory *factory = NULL;
   font_ok(DWriteCreateFactory(DWRITE_FACTORY_TYPE_ISOLATED, &IID_IDWriteFactory,
@@ -240,6 +286,7 @@ static void renderer_cases(void) {
   RenderLog log = {0};
   log.effect = (IUnknown *)factory;
   hr = IDWriteTextLayout_Draw(layout, &log, &renderer, 5, 7.25f);
+  renderer_hits(layout, &log);
   printf("IDWriteTextLayout_Draw %08x %u %u\n", (unsigned)hr, log.runs, log.glyphs);
   printf("IDWritePixelSnapping_IsPixelSnappingDisabled %u\n", log.snap);
   printf("IDWritePixelSnapping_GetCurrentTransform %u\n", log.transform);

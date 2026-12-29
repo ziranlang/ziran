@@ -234,3 +234,9 @@ cc -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc "$b/binding-reader.c" src/zx/load.
 ZIRAN_APPS_ROOT="$d/reader-apps" taskset -c 9 "$d/reader" "$d/compiler.zx"
 ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/bindings.json" --runner-bindings --startup-only --rounds 31
 ```
+
+## ZX block arguments and image checks
+
+`blocks.json` compares the earlier batched parser with a compiler that includes `84bc4a3` and `4861bd6` plus intervening frontend edits. The encoder retains an ordered list of possible block arguments and the image reader calls a diagnostic helper only after a condition fails. Both readers rejected 161 malformed vectors. The binding test matched 196 ordered visits across 5,814 functions.
+
+`paired.py --additional --all-hosts --rounds 5` used CPU 9 with automatic native compilation disabled. All four ZX outputs matched across the two guests and native compiler. The same host and runner hashes appear in `blocks-heap.json`. On 2,048 calls the portable compiler made 477,789 fewer interpreted calls (6.9%) and accounted for 57,614 more heap bytes. The median fell from 1,050.0 to 1,043.7 ms compared with 19.5 ms for FTLC. Metadata improved, while Hello and 512 calls regressed. These results show no consistent elapsed-time gain. Each process produced new output. Ziran emits ZX and the C toolchains emit Linux executables.

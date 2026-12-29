@@ -536,6 +536,38 @@ static int run(const char *first, const char *second, unsigned char *input,
           printf("null");
         }
       }
+#ifndef BEFORE_PROFILE_REFERENCE
+      printf(",\"profileReference\":");
+      const PdfProfileReference *ref = o->reference;
+      if (!ref) {
+        printf("null");
+      } else {
+        const char *names[] = {"name", "colorSpace", "versionHex", "checksumHex"};
+        const char *values[] = {ref->name, ref->space, ref->version_hex,
+                                ref->checksum_hex};
+        printf("{");
+        for (int k = 0; k < 4; k++) {
+          printf("%s\"%s\":", k ? "," : "", names[k]);
+          if (values[k]) {
+            quoted(values[k]);
+          } else {
+            printf("null");
+          }
+        }
+        const PdfStrings *lists[] = {&ref->colorants, &ref->urls};
+        for (int k = 0; k < 2; k++) {
+          printf(",\"%s\":[", k ? "urls" : "colorants");
+          for (size_t j = 0; j < lists[k]->count; j++) {
+            if (j) {
+              putchar(',');
+            }
+            quoted(lists[k]->items[j]);
+          }
+          printf("]");
+        }
+        printf("}");
+      }
+#endif
       printf(",\"profile\":");
       PdfOutputProfile *p = &o->profile;
       if (!p->number) {

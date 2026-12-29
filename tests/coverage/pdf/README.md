@@ -147,6 +147,18 @@ checks use pypdf, Pillow with Little CMS, and MuPDF to compare profile attribute
 stream bytes and full-page pixels for raw and compressed gray and sRGB profiles.
 The coverage driver builds a deterministic gray profile without Pillow.
 
+For external profile references, pypdf independently supplies the name, color
+space, binary version and checksum, colorant order and URL order. MuPDF checks
+all 9,600 page pixels. Malformed lists and stale references have separate
+analytical expectations.
+
+`python3 tests/coverage/pdf/benchmark_links.py --profiles --compare f79becb`
+checks all 14,400 pixels in both readers and the reference fields in the new
+reader. The older reader marked external references incomplete. Across six
+alternating pairs, median page time rose from 3.4 to 3.9 µs for external
+references. Raw and compressed profiles stayed at 3.4 and 4.0 µs respectively.
+Single-link time went from 112 to 102.8 µs and 480 links from 309.7 to 303.4 µs.
+
 `python3 tests/coverage/pdf/benchmark_links.py --profiles --compare 8b5c4b2`
 checks all pixels in both versions and the newly exposed profile in the current
 reader. In two runs of six alternating pairs each, raw profile inspection added

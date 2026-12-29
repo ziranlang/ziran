@@ -427,6 +427,56 @@ def output_document(document, fields=INTENT, attrs='/N 1', raw=None, page='[8 0 
                     b'<< /S /GTS_PDFA1 /OutputConditionIdentifier (Archive) >>', b'<FEFF004F00F1>'])
 
 
+REFERENCE = ('/ProfileName <FEFF0050007200FC00660065006E> /ProfileCS (CMYK) /ICCVersion <04300000> '
+             '/CheckSum <00FF112233445566778899AABBCCDDEE> /ColorantTable [/Cyan /Magenta /Yellow /Black] '
+             '/URLs [10 0 R 11 0 R]')
+PROFILE_URLS = ['https://www.color.org/profiles/', 'https://www.color.org/registry/']
+
+
+def referenced_profile(document, fields=REFERENCE, ref='9 0 R', content=MARK, media='0 0 120 80'):
+    return document(content, attributes='/OutputIntents [8 0 R]', catalog='/Version /2.0', media=media,
+                    extra=[f'<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Press) /DestOutputProfileRef {ref} >>'.encode(),
+                           f'<< {fields} >>'.encode(),
+                           *[f'<< /Type /Filespec /FS /URL /F ({url}) >>'.encode() for url in PROFILE_URLS],
+                           b'/Spot#20Orange', b'(RGB )'])
+
+
+def compare_profile_references(document, read, check):
+    def inspect(fields=REFERENCE, ref='9 0 R'):
+        meta, pixel = read(referenced_profile(document, fields, ref), boxes=True)
+        assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        intent, = meta['outputIntents']
+        assert intent['identifier'] == 'Press' and intent['profile'] is None
+        return meta['outputIntentsComplete'], intent['profileReference']
+
+    def field(key, name, tokens):
+        cases = [inspect('/'+key+' '+token) for token in tokens]
+        return [(ok, ref[name]) for ok, ref in cases]
+
+    check('OutputIntents/DestOutputProfileRef', [(ok, ref is not None) for ok, ref in
+          [inspect(ref=v) for v in ('9 0 R', 'null', '9 1 R', '[]', '<< /ProfileName (Inline) >>')]],
+          [(1, True), (1, False), (0, False), (0, False), (1, True)])
+    check('DestOutputProfileRef/ProfileName', [inspect()[1]['name'], field('ProfileName', 'name', ['(Sheet)', '/Wrong'])],
+          ['Prüfen', [(1, 'Sheet'), (0, None)]])
+    check('DestOutputProfileRef/ProfileCS', field('ProfileCS', 'colorSpace', ['13 0 R', '(CMYK)', '<410042>', '13 1 R']),
+          [(1, 'RGB '), (1, 'CMYK'), (0, None), (0, None)])
+    check('DestOutputProfileRef/ICCVersion', field('ICCVersion', 'versionHex', ['<04300000>', '<02100000>', '4.3']),
+          [(1, '04300000'), (1, '02100000'), (0, None)])
+    check('DestOutputProfileRef/CheckSum', field('CheckSum', 'checksumHex', ['<00FF112233445566778899AABBCCDDEE>', '<0001>', '/Bad']),
+          [(1, '00ff112233445566778899aabbccddee'), (0, None), (0, None)])
+    check('DestOutputProfileRef/ColorantTable', field('ColorantTable', 'colorants', ['[/Black /Cyan]', '[/Cyan /Black]', '/Bad']),
+          [(1, ['Black', 'Cyan']), (1, ['Cyan', 'Black']), (0, [])])
+    check('ArrayOfNamesGeneral/*', field('ColorantTable', 'colorants', ['[/Cyan 12 0 R]', '[/A (B) /C]', '[/A 12 1 R /C]']),
+          [(1, ['Cyan', 'Spot Orange']), (0, []), (0, [])])
+    check('DestOutputProfileRef/URLs', field('URLs', 'urls', ['[11 0 R 10 0 R]', '[]', 'null']),
+          [(1, PROFILE_URLS[::-1]), (0, []), (1, [])])
+    bad = ['10 1 R', '(path)', '<< /FS /Unix /F (file) >>', '<< /Type /Wrong /FS /URL /F (bad) >>',
+           '<< /FS /URL /F <410042> >>', '<< /FS /URL >>']
+    check('ArrayOfURLs/*', field('URLs', 'urls', ['[10 0 R '+v+' 11 0 R]' for v in bad]), [(0, PROFILE_URLS)]*len(bad))
+    assert field('URLs', 'urls', ['['+'10 0 R '*257+']']) == [(0, [])]
+    assert inspect('/ColorantTable [/Cyan 12 1 R] /URLs [10 0 R]')[1]['urls'] == PROFILE_URLS[:1]
+
+
 def compare_output(document, read, check):
     import zlib
     def result(index=0, **opts):
@@ -500,6 +550,7 @@ def compare_pages(document, read, check):
     compare_viewports(document, read, check)
     compare_geo(document, read, check)
     compare_output(document, read, check)
+    compare_profile_references(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -603,6 +654,7 @@ def compare_references(geo_only=False, output_only=False):
                 seen.add(key)
             if output_only:
                 compare_output(document, read, check)
+                compare_profile_references(document, read, check)
             else:
                 compare_viewports(document, read, check)
                 compare_geo(document, read, check)
@@ -611,6 +663,20 @@ def compare_references(geo_only=False, output_only=False):
         if not geo_only:
             import zlib
             from PIL import ImageCms
+            data = referenced_profile(document)
+            _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+            meta = json.loads(note)
+            assert meta['outputIntentsComplete']
+            actual = meta['outputIntents'][0]['profileReference']
+            declared = PdfReader(BytesIO(data)).pages[0]['/OutputIntents'][0].get_object()['/DestOutputProfileRef']
+            assert actual['name'] == declared['/ProfileName'] and actual['colorSpace'] == declared['/ProfileCS']
+            assert actual['versionHex'] == declared['/ICCVersion'].original_bytes.hex()
+            assert actual['checksumHex'] == declared['/CheckSum'].original_bytes.hex()
+            assert actual['colorants'] == [v[1:] for v in declared['/ColorantTable']]
+            assert actual['urls'] == [v.get_object()['/F'] for v in declared['/URLs']]
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                assert pixels == pdf[0].get_pixmap().samples
+            print('pypdf matched external profile fields, binary values and ordered URLs. MuPDF matched all pixels.')
             srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
             for raw, channels in [(gray_profile(), 1), (srgb, 3)]:
                 for compressed in (False, True):

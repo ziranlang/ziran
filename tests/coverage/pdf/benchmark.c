@@ -37,6 +37,7 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int external = !strcmp(mode, "external-profile");
   int profiles = !strcmp(mode, "profile") || !strcmp(mode, "compressed-profile");
   int maps = !strcmp(mode, "map") ? 1 : !strcmp(mode, "atlas") ? 16 : 0;
   int columns = !strcmp(mode, "portfolio") ? 64 : !strcmp(mode, "narrow") ? 4 : 0;
@@ -71,7 +72,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      destinations || columns || maps || profiles ? 120
+      destinations || columns || maps || profiles || external ? 120
       : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
@@ -96,6 +97,36 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
       return 1;
     }
 #ifndef BEFORE_OUTPUT_INTENTS
+    if (external) {
+      if (!page.page_output_intents || page.output_intent_count != 1 ||
+          strcmp(page.output_intents[0].identifier, "Press") ||
+          page.output_intents[0].profile.number) {
+        return 1;
+      }
+#ifndef BEFORE_PROFILE_REFERENCE
+      const PdfProfileReference *ref = page.output_intents[0].reference;
+      if (!page.output_intents_complete || !ref || !ref->name ||
+          strcmp(ref->name, "Prüfen") || !ref->space || strcmp(ref->space, "CMYK") ||
+          !ref->version_hex || strcmp(ref->version_hex, "04300000") ||
+          !ref->checksum_hex ||
+          strcmp(ref->checksum_hex, "00ff112233445566778899aabbccddee") ||
+          ref->colorants.count != 4 || ref->urls.count != 2 ||
+          strcmp(ref->urls.items[0], "https://www.color.org/profiles/") ||
+          strcmp(ref->urls.items[1], "https://www.color.org/registry/")) {
+        return 1;
+      }
+      const char *inks[] = {"Cyan", "Magenta", "Yellow", "Black"};
+      for (int k = 0; k < 4; k++) {
+        if (strcmp(ref->colorants.items[k], inks[k])) {
+          return 1;
+        }
+      }
+#else
+      if (page.output_intents_complete) {
+        return 1;
+      }
+#endif
+    }
     if (profiles) {
       if (!page.output_intents_complete || !page.page_output_intents ||
           page.output_intent_count != 1) {
@@ -270,7 +301,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
-        if (destinations || columns || maps || profiles) {
+        if (destinations || columns || maps || profiles || external) {
           expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {

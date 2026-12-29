@@ -18,6 +18,11 @@ features = {}
 results = []
 
 
+# These debug switches write diagnostics to stdout and have no SQL result.
+TRACE = {'parser_trace': 'parser:', 'vdbe_addoptrace': 'Init', 'vdbe_debug': 'VDBE Trace',
+         'vdbe_listing': 'VDBE Program Listing', 'vdbe_trace': 'VDBE Trace'}
+
+
 def feature(group, name, page, case=None, method='sql'):
     slug = re.sub('[^a-z0-9]+', '-', (group + '-' + name).lower()).strip('-')
     assert slug not in features, slug
@@ -32,10 +37,16 @@ def feature(group, name, page, case=None, method='sql'):
     with tempfile.TemporaryDirectory(dir=work) as root:
         proc = subprocess.run([binary, root, method, setup, query, column, expected],
                               env={**os.environ, 'XDG_DATA_HOME': root},
-                              capture_output=True, text=True, timeout=10)
+                              cwd=root, capture_output=True, text=True, timeout=10)
     item['status'] = 'fail' if proc.returncode else 'pass'
+    if group == 'Pragmas' and name in TRACE:
+        detail += f' and stdout contains {TRACE[name]!r}'
+        if TRACE[name] not in proc.stdout:
+            item['status'] = 'fail'
+            detail += ' | missing debug output'
     if proc.returncode:
         detail += ' | ' + (proc.stderr.strip() or f'exit {proc.returncode}')[:300]
+    if item['status'] == 'fail':
         print(slug, detail)
     case_id = 'linux-' + slug
     item['cases'].append(case_id)
@@ -89,6 +100,7 @@ def inventory():
         else:
             link = page
         feature(group, name, link, case)
+    assert len(features) == len(results), 'Missing behavioral probe'
     audit_catalog()
 
 
@@ -117,8 +129,11 @@ if __name__ == '__main__':
                         MODULE / 'posix.c', MODULE / 'file.c', 'src/zx/context.c', 'build/libzx.a',
                         '-L' + str(SQLITE / 'lib'), '-Wl,-rpath,' + str(SQLITE / 'lib'),
                         '-lsqlite3', '-lm', '-ldl', '-lpthread', '-o', binary], cwd=ROOT, check=True)
+        subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-shared', '-fPIC',
+                        '-I' + str(SQLITE / 'include'), HERE / 'extension.c',
+                        '-o', Path(work) / 'coverage.so'], check=True)
         inventory()
-    paths = [HERE / name for name in ('probe.c', 'run.py', 'cases.txt')]
+    paths = [HERE / name for name in ('probe.c', 'extension.c', 'run.py', 'cases.txt')]
     paths += [MODULE / name for name in ('sqlite.ts', 'database.c', 'database.h', 'file.c', 'posix.c', 'native.json')]
     paths += [ROOT / 'src/zx/context.c', ROOT / 'src/zx/runtime.h']
     report = dict(title='SQLite', reference='SQLite ' + VERSION,

@@ -39,7 +39,10 @@ static void check(const char *query, const char *key, const char *expected,
     fprintf(stderr, "%s\n", zx_to_utf8(r, rows));
     exit(1);
   }
-  assert(zx_get(r, rows, text("length")).number >= 1);
+  if (zx_get(r, rows, text("length")).number < 1) {
+    fprintf(stderr, "no result row for %s\n", query);
+    exit(1);
+  }
   ZxValue row = zx_get(r, rows, zx_number(0));
   char *value = zx_to_utf8(r, zx_get(r, row, text(key)));
   if (strcmp(value, expected)) {
@@ -47,6 +50,14 @@ static void check(const char *query, const char *key, const char *expected,
     exit(1);
   }
   free(value);
+}
+
+static int cache_bytes(void) {
+  SqliteDatabase *database = ready_database(r, &db, 1, "cache probe");
+  int bytes, highwater;
+  assert(sqlite3_db_status(database->connection, SQLITE_DBSTATUS_CACHE_USED, &bytes,
+                           &highwater, 0) == SQLITE_OK);
+  return bytes;
 }
 
 int main(int argc, char **argv) {
@@ -75,7 +86,19 @@ int main(int argc, char **argv) {
       if (*argv[3]) {
         execute(argv[3]);
       }
-      check(argv[4], argv[5], argv[6], NULL);
+      if (!strcmp(argv[5], "cache") && !strcmp(argv[6], "decreases")) {
+        int before = cache_bytes();
+        execute(argv[4]);
+        int after = cache_bytes();
+        if (after >= before) {
+          fprintf(stderr, "page cache did not shrink (%d to %d bytes)\n", before,
+                  after);
+          return 1;
+        }
+        check("SELECT length(x) AS n FROM t", "n", "524288", NULL);
+      } else {
+        check(argv[4], argv[5], argv[6], NULL);
+      }
     } else if (!strcmp(test, "autocommit")) {
       assert(method("autocommit").number);
       execute("BEGIN");

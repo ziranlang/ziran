@@ -20,7 +20,7 @@ length | length('é')=1
 like | like('A%','abc')=1
 likelihood | likelihood(42,0.2)=42
 likely | likely(9)=9
-load_extension
+load_extension | SELECT load_extension('../coverage.so') | coverage_answer()=42
 lower | lower('ABC')='abc'
 ltrim | ltrim(' a ')='a '
 max | max(7,3,1)=7
@@ -263,7 +263,7 @@ checkpoint_fullfsync | PRAGMA checkpoint_fullfsync=ON | @checkpoint_fullfsync 1 
 collation_list | EXISTS(SELECT 1 FROM pragma_collation_list WHERE name='NOCASE')
 compile_options | EXISTS(SELECT 1 FROM pragma_compile_options WHERE compile_options='ENABLE_MATH_FUNCTIONS')
 count_changes | PRAGMA count_changes=ON; CREATE TABLE t(x) | (SELECT count_changes FROM pragma_count_changes)=1
-data_store_directory
+data_store_directory | PRAGMA data_store_directory='.' | @data_store_directory . PRAGMA data_store_directory
 data_version | (SELECT data_version FROM pragma_data_version)>0
 database_list | @name main PRAGMA database_list
 default_cache_size | PRAGMA default_cache_size=41 | @cache_size 41 PRAGMA default_cache_size
@@ -277,7 +277,7 @@ freelist_count | CREATE TABLE t(x); DROP TABLE t | (SELECT freelist_count FROM p
 full_column_names | PRAGMA full_column_names=ON; PRAGMA short_column_names=OFF; CREATE TABLE t(x); INSERT INTO t VALUES(4) | @t.x 4 SELECT x FROM t
 fullfsync | PRAGMA fullfsync=ON | @fullfsync 1 PRAGMA fullfsync
 function_list | EXISTS(SELECT 1 FROM pragma_function_list WHERE name='abs' AND narg=1)
-hard_heap_limit
+hard_heap_limit | PRAGMA hard_heap_limit='33554432' | @hard_heap_limit 33554432 PRAGMA hard_heap_limit
 ignore_check_constraints | PRAGMA ignore_check_constraints=ON; CREATE TABLE t(x CHECK(x>0)); INSERT INTO t VALUES(-1) | (SELECT x FROM t)=-1
 incremental_vacuum | PRAGMA auto_vacuum=INCREMENTAL; CREATE TABLE t(x); DROP TABLE t; PRAGMA incremental_vacuum | @freelist_count 0 PRAGMA freelist_count
 index_info | CREATE TABLE t(x); CREATE INDEX i ON t(x) | @name x PRAGMA index_info(i)
@@ -287,15 +287,15 @@ integrity_check | CREATE TABLE t(x) | @integrity_check ok PRAGMA integrity_check
 journal_mode | @journal_mode wal PRAGMA journal_mode=WAL
 journal_size_limit | @journal_size_limit 65536 PRAGMA journal_size_limit=65536
 legacy_alter_table | PRAGMA legacy_alter_table=ON | @legacy_alter_table 1 PRAGMA legacy_alter_table
-legacy_file_format
+legacy_file_format | PRAGMA legacy_file_format='1' | @legacy_file_format 1 PRAGMA legacy_file_format
 locking_mode | @locking_mode exclusive PRAGMA locking_mode=EXCLUSIVE
 max_page_count | @max_page_count 100 PRAGMA max_page_count=100
 mmap_size | @mmap_size 65536 PRAGMA mmap_size=65536
 module_list | EXISTS(SELECT 1 FROM pragma_module_list WHERE name='json_each')
-optimize
+optimize | CREATE TABLE t(x); CREATE INDEX i ON t(x); INSERT INTO t VALUES(1),(2),(2); PRAGMA optimize=0x10002 | (SELECT stat FROM sqlite_stat1 WHERE idx='i')='3 2'
 page_count | CREATE TABLE t(x) | (SELECT page_count FROM pragma_page_count)>=2
 page_size | PRAGMA page_size=8192; CREATE TABLE t(x) | @page_size 8192 PRAGMA page_size
-parser_trace
+parser_trace | PRAGMA parser_trace=ON | @ok 42 SELECT 6*7 AS ok
 pragma_list | EXISTS(SELECT 1 FROM pragma_pragma_list WHERE name='page_size')
 query_only | PRAGMA query_only=ON | @query_only 1 PRAGMA query_only
 quick_check | CREATE TABLE t(x) | @quick_check ok PRAGMA quick_check
@@ -305,22 +305,22 @@ reverse_unordered_selects | PRAGMA reverse_unordered_selects=ON; CREATE TABLE t(
 schema_version | CREATE TABLE t(x) | @schema_version 1 PRAGMA schema_version
 secure_delete | PRAGMA secure_delete=ON | @secure_delete 1 PRAGMA secure_delete
 short_column_names | PRAGMA short_column_names=ON; CREATE TABLE t(x); INSERT INTO t VALUES(5) | @x 5 SELECT t.x FROM t
-shrink_memory
-soft_heap_limit
-stats
+shrink_memory | CREATE TABLE t(x); INSERT INTO t VALUES(zeroblob(524288)) | @cache decreases PRAGMA shrink_memory
+soft_heap_limit | PRAGMA soft_heap_limit='16777216' | @soft_heap_limit 16777216 PRAGMA soft_heap_limit
+stats | CREATE TABLE t(x) | @tbl t PRAGMA stats
 synchronous | PRAGMA synchronous=FULL | @synchronous 2 PRAGMA synchronous
 table_info | CREATE TABLE t(x) | @name x PRAGMA table_info(t)
 table_list | CREATE TABLE t(x,y) | (SELECT ncol FROM pragma_table_list WHERE name='t')=2
 table_xinfo | CREATE TABLE t(x,y AS (x+1)) | (SELECT hidden FROM pragma_table_xinfo('t') WHERE name='y')=2
 temp_store | PRAGMA temp_store=MEMORY | @temp_store 2 PRAGMA temp_store
-temp_store_directory
+temp_store_directory | PRAGMA temp_store_directory='.' | @temp_store_directory . PRAGMA temp_store_directory
 threads | PRAGMA threads=1 | @threads 1 PRAGMA threads
 trusted_schema | PRAGMA trusted_schema=OFF | @trusted_schema 0 PRAGMA trusted_schema
 user_version | PRAGMA user_version=123 | @user_version 123 PRAGMA user_version
-vdbe_addoptrace
-vdbe_debug
-vdbe_listing
-vdbe_trace
+vdbe_addoptrace | PRAGMA vdbe_addoptrace=ON | @ok 42 SELECT 6*7 AS ok
+vdbe_debug | PRAGMA vdbe_debug=ON | @ok 42 SELECT 6*7 AS ok
+vdbe_listing | PRAGMA vdbe_listing=ON | @ok 42 SELECT 6*7 AS ok
+vdbe_trace | PRAGMA vdbe_trace=ON | @ok 42 SELECT 6*7 AS ok
 wal_autocheckpoint | @wal_autocheckpoint 50 PRAGMA wal_autocheckpoint=50
 wal_checkpoint | PRAGMA journal_mode=WAL; CREATE TABLE t(x) | @busy 0 PRAGMA wal_checkpoint(TRUNCATE)
 writable_schema | PRAGMA writable_schema=OFF | @writable_schema 0 PRAGMA writable_schema

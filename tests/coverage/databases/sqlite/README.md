@@ -19,5 +19,12 @@ lists check for omissions independently of the behavioral results.
 
 A pass covers the displayed example on Linux. An unavailable optional feature
 fails its attempted case. For example, CREATE VIRTUAL TABLE and MATCH use FTS5,
-so their failures can reflect a missing module. Rows without a case remain
-untested. Input hashes use paths relative to the SDK repository root.
+so their failures can reflect a missing module. The runner requires a probe for
+every entry. Input hashes use paths relative to the SDK repository root.
+
+Each process runs in its own database directory. The runner builds `extension.c`
+in the parent temporary directory and attempts to load it through SQL with the
+adapter's normal permissions. A denied load counts as a failure. Debug pragmas
+must emit their expected diagnostics, since SQLite silently ignores unknown
+pragmas. `shrink_memory` must reduce the connection's measured page cache and
+preserve the stored blob length. `optimize` must produce index statistics.

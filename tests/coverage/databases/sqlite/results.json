@@ -3,7 +3,7 @@
   "reference": "SQLite 3.50.4",
   "url": "https://sqlite.org/releaselog/3_50_4.html",
   "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-  "utc": "2026-12-29T11:17:23Z",
+  "utc": "2026-12-29T11:26:45Z",
   "features": [
     {
       "id": "ziran-api-int64",
@@ -300,8 +300,10 @@
       "name": "load_extension",
       "category": "Core functions",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-core-functions-load-extension"
+      ]
     },
     {
       "id": "core-functions-lower",
@@ -2528,8 +2530,10 @@
       "name": "data_store_directory",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-data-store-directory"
+      ]
     },
     {
       "id": "pragmas-data-version",
@@ -2666,8 +2670,10 @@
       "name": "hard_heap_limit",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "linux-pragmas-hard-heap-limit"
+      ]
     },
     {
       "id": "pragmas-ignore-check-constraints",
@@ -2764,8 +2770,10 @@
       "name": "legacy_file_format",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-legacy-file-format"
+      ]
     },
     {
       "id": "pragmas-locking-mode",
@@ -2812,8 +2820,10 @@
       "name": "optimize",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "linux-pragmas-optimize"
+      ]
     },
     {
       "id": "pragmas-page-count",
@@ -2840,8 +2850,10 @@
       "name": "parser_trace",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-parser-trace"
+      ]
     },
     {
       "id": "pragmas-pragma-list",
@@ -2938,24 +2950,30 @@
       "name": "shrink_memory",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "linux-pragmas-shrink-memory"
+      ]
     },
     {
       "id": "pragmas-soft-heap-limit",
       "name": "soft_heap_limit",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "linux-pragmas-soft-heap-limit"
+      ]
     },
     {
       "id": "pragmas-stats",
       "name": "stats",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-stats"
+      ]
     },
     {
       "id": "pragmas-synchronous",
@@ -3012,8 +3030,10 @@
       "name": "temp_store_directory",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "pass",
+      "cases": [
+        "linux-pragmas-temp-store-directory"
+      ]
     },
     {
       "id": "pragmas-threads",
@@ -3050,32 +3070,40 @@
       "name": "vdbe_addoptrace",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-vdbe-addoptrace"
+      ]
     },
     {
       "id": "pragmas-vdbe-debug",
       "name": "vdbe_debug",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-vdbe-debug"
+      ]
     },
     {
       "id": "pragmas-vdbe-listing",
       "name": "vdbe_listing",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-vdbe-listing"
+      ]
     },
     {
       "id": "pragmas-vdbe-trace",
       "name": "vdbe_trace",
       "category": "Pragmas",
       "url": "https://sqlite.org/pragma.html",
-      "status": "untested",
-      "cases": []
+      "status": "fail",
+      "cases": [
+        "linux-pragmas-vdbe-trace"
+      ]
     },
     {
       "id": "pragmas-wal-autocheckpoint",
@@ -3443,6 +3471,11 @@
       "id": "linux-core-functions-likely",
       "status": "pass",
       "detail": "SELECT (likely(9)=9) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-core-functions-load-extension",
+      "status": "fail",
+      "detail": "SELECT load_extension('../coverage.so'); SELECT (coverage_answer()=42) AS ok → ok = 1 | sqlite.exec: not authorized"
     },
     {
       "id": "linux-core-functions-lower",
@@ -4555,6 +4588,11 @@
       "detail": "PRAGMA count_changes=ON; CREATE TABLE t(x); SELECT ((SELECT count_changes FROM pragma_count_changes)=1) AS ok → ok = 1"
     },
     {
+      "id": "linux-pragmas-data-store-directory",
+      "status": "fail",
+      "detail": "PRAGMA data_store_directory='.'; PRAGMA data_store_directory → data_store_directory = . | no result row for PRAGMA data_store_directory"
+    },
+    {
       "id": "linux-pragmas-data-version",
       "status": "pass",
       "detail": "SELECT ((SELECT data_version FROM pragma_data_version)>0) AS ok → ok = 1"
@@ -4620,6 +4658,11 @@
       "detail": "SELECT (EXISTS(SELECT 1 FROM pragma_function_list WHERE name='abs' AND narg=1)) AS ok → ok = 1"
     },
     {
+      "id": "linux-pragmas-hard-heap-limit",
+      "status": "pass",
+      "detail": "PRAGMA hard_heap_limit='33554432'; PRAGMA hard_heap_limit → hard_heap_limit = 33554432"
+    },
+    {
       "id": "linux-pragmas-ignore-check-constraints",
       "status": "pass",
       "detail": "PRAGMA ignore_check_constraints=ON; CREATE TABLE t(x CHECK(x>0)); INSERT INTO t VALUES(-1); SELECT ((SELECT x FROM t)=-1) AS ok → ok = 1"
@@ -4665,6 +4708,11 @@
       "detail": "PRAGMA legacy_alter_table=ON; PRAGMA legacy_alter_table → legacy_alter_table = 1"
     },
     {
+      "id": "linux-pragmas-legacy-file-format",
+      "status": "fail",
+      "detail": "PRAGMA legacy_file_format='1'; PRAGMA legacy_file_format → legacy_file_format = 1 | no result row for PRAGMA legacy_file_format"
+    },
+    {
       "id": "linux-pragmas-locking-mode",
       "status": "pass",
       "detail": "PRAGMA locking_mode=EXCLUSIVE → locking_mode = exclusive"
@@ -4685,6 +4733,11 @@
       "detail": "SELECT (EXISTS(SELECT 1 FROM pragma_module_list WHERE name='json_each')) AS ok → ok = 1"
     },
     {
+      "id": "linux-pragmas-optimize",
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); CREATE INDEX i ON t(x); INSERT INTO t VALUES(1),(2),(2); PRAGMA optimize=0x10002; SELECT ((SELECT stat FROM sqlite_stat1 WHERE idx='i')='3 2') AS ok → ok = 1"
+    },
+    {
       "id": "linux-pragmas-page-count",
       "status": "pass",
       "detail": "CREATE TABLE t(x); SELECT ((SELECT page_count FROM pragma_page_count)>=2) AS ok → ok = 1"
@@ -4693,6 +4746,11 @@
       "id": "linux-pragmas-page-size",
       "status": "pass",
       "detail": "PRAGMA page_size=8192; CREATE TABLE t(x); PRAGMA page_size → page_size = 8192"
+    },
+    {
+      "id": "linux-pragmas-parser-trace",
+      "status": "fail",
+      "detail": "PRAGMA parser_trace=ON; SELECT 6*7 AS ok → ok = 42 and stdout contains 'parser:' | missing debug output"
     },
     {
       "id": "linux-pragmas-pragma-list",
@@ -4740,6 +4798,21 @@
       "detail": "PRAGMA short_column_names=ON; CREATE TABLE t(x); INSERT INTO t VALUES(5); SELECT t.x FROM t → x = 5"
     },
     {
+      "id": "linux-pragmas-shrink-memory",
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(zeroblob(524288)); PRAGMA shrink_memory → cache = decreases"
+    },
+    {
+      "id": "linux-pragmas-soft-heap-limit",
+      "status": "pass",
+      "detail": "PRAGMA soft_heap_limit='16777216'; PRAGMA soft_heap_limit → soft_heap_limit = 16777216"
+    },
+    {
+      "id": "linux-pragmas-stats",
+      "status": "fail",
+      "detail": "CREATE TABLE t(x); PRAGMA stats → tbl = t | no result row for PRAGMA stats"
+    },
+    {
       "id": "linux-pragmas-synchronous",
       "status": "pass",
       "detail": "PRAGMA synchronous=FULL; PRAGMA synchronous → synchronous = 2"
@@ -4765,6 +4838,11 @@
       "detail": "PRAGMA temp_store=MEMORY; PRAGMA temp_store → temp_store = 2"
     },
     {
+      "id": "linux-pragmas-temp-store-directory",
+      "status": "pass",
+      "detail": "PRAGMA temp_store_directory='.'; PRAGMA temp_store_directory → temp_store_directory = ."
+    },
+    {
       "id": "linux-pragmas-threads",
       "status": "pass",
       "detail": "PRAGMA threads=1; PRAGMA threads → threads = 1"
@@ -4778,6 +4856,26 @@
       "id": "linux-pragmas-user-version",
       "status": "pass",
       "detail": "PRAGMA user_version=123; PRAGMA user_version → user_version = 123"
+    },
+    {
+      "id": "linux-pragmas-vdbe-addoptrace",
+      "status": "fail",
+      "detail": "PRAGMA vdbe_addoptrace=ON; SELECT 6*7 AS ok → ok = 42 and stdout contains 'Init' | missing debug output"
+    },
+    {
+      "id": "linux-pragmas-vdbe-debug",
+      "status": "fail",
+      "detail": "PRAGMA vdbe_debug=ON; SELECT 6*7 AS ok → ok = 42 and stdout contains 'VDBE Trace' | missing debug output"
+    },
+    {
+      "id": "linux-pragmas-vdbe-listing",
+      "status": "fail",
+      "detail": "PRAGMA vdbe_listing=ON; SELECT 6*7 AS ok → ok = 42 and stdout contains 'VDBE Program Listing' | missing debug output"
+    },
+    {
+      "id": "linux-pragmas-vdbe-trace",
+      "status": "fail",
+      "detail": "PRAGMA vdbe_trace=ON; SELECT 6*7 AS ok → ok = 42 and stdout contains 'VDBE Trace' | missing debug output"
     },
     {
       "id": "linux-pragmas-wal-autocheckpoint",
@@ -4891,9 +4989,10 @@
     }
   ],
   "inputs": {
-    "tests/coverage/databases/sqlite/probe.c": "6309c99becf0b599c3a6617af8d5c79d08cbd5c1d7cde8e6c0b07519575398a9",
-    "tests/coverage/databases/sqlite/run.py": "4d775726fe439a91a9e89af13b45f9ed25a468cdddf9725bbe0ab66ca7976658",
-    "tests/coverage/databases/sqlite/cases.txt": "53f7afc2763deccc54f8bf2cb4b4789e95d8e6fa7d9a719273ab9543b8b65459",
+    "tests/coverage/databases/sqlite/probe.c": "23159c4731f68d38fe5d28c10d33454c2c29315a80f8333ebdaff020298a5ea6",
+    "tests/coverage/databases/sqlite/extension.c": "daddd7c11945d619295886d70088a214f804849f6412ddb59dee871875191172",
+    "tests/coverage/databases/sqlite/run.py": "4a7fb05d2d6f65d44d7a0800329e4a77d7e1e0b1a87e984b2ccd58b824d2690f",
+    "tests/coverage/databases/sqlite/cases.txt": "7a9db24b0603381b21949ddc23836e9b424c621569256236e05cb5a1c6ffbef9",
     "modules/sqlite/sqlite.ts": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
     "modules/sqlite/database.c": "2331cdd22c600f79c9ad6f0d3df02b0c02ad916db8eb93c6d5d37222757bb0f8",
     "modules/sqlite/database.h": "89b8fd2efea66595cfb6ce923408661cad51bc2d97afa7beeb54950f9bce4766",

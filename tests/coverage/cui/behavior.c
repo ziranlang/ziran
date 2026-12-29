@@ -232,6 +232,7 @@ void structures(void);
 void monitoring(void);
 void photograph(void);
 void diagrammer(void);
+void workspaces(void);
 
 int main(void) {
   tools();
@@ -242,6 +243,7 @@ int main(void) {
   monitoring();
   photograph();
   diagrammer();
+  workspaces();
   drawing();
   renderer();
   voice();

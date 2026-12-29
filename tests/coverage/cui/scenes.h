@@ -46,11 +46,14 @@ static void check(int pass, const char *name) {
 
 #define SHOW(member, ...) COMPARE(member, 0, __VA_ARGS__)
 #define COMPARE(member, click_y, ...) AT(member, 120, click_y, __VA_ARGS__)
-#define AT(member, click_x, click_y, ...)                                              \
+#define AT(member, x, y, ...) FRAMES(member, x, y, ((y) ? 3 : 2), __VA_ARGS__)
+#define HOVER(member, x, y, ...)                                                       \
+  FRAMES(member, 0, 0, 55, cui_input_mouse_move(ui, x, y); __VA_ARGS__)
+#define FRAMES(member, click_x, click_y, frames, ...)                                  \
   do {                                                                                 \
     for (int pass = 0; pass < 3; pass++) {                                             \
       bool alt = pass == 1;                                                            \
-      for (int frame = 0; frame < (click_y ? 3 : 2); frame++) {                        \
+      for (int frame = 0; frame < frames; frame++) {                                   \
         if (click_y) {                                                                 \
           cui_input_mouse_move(ui, click_x, click_y);                                  \
           if (frame)                                                                   \

@@ -77,6 +77,57 @@ static void composition(const Graph *g, uint64_t totals[7]) {
   assert(p == g->words + g->size);
 }
 
+/* Exhaust all five-instruction control-flow shapes with no falloff. Use
+ * repeated set union as an independent oracle for reachability and splits. */
+static void check_leaders(void) {
+  enum { N = 5, choices = 2 * N + 4 };
+  ZxInstruction code[N];
+  ZxFunction f = {.code = code, .length = N};
+  uint32_t args[N][2];
+  for (unsigned shape = 0; shape < (N + 2) * choices * choices * choices * choices;
+       shape++) {
+    unsigned edges[N], splits = 0, digits = shape;
+    for (unsigned i = 0; i < N; i++) {
+      unsigned kind = digits % choices;
+      digits /= choices;
+      unsigned target = kind % N;
+      args[i][0] = args[i][1] = target;
+      unsigned op = kind < N       ? ZX_OP_JUMP
+                    : kind == N     ? ZX_OP_RETURN
+                    : kind == N + 1 ? ZX_OP_THROW
+                    : kind == N + 2 ? ZX_OP_MOVE
+                    : kind == N + 3 ? ZX_OP_CLEAR
+                                    : ZX_OP_BRANCH;
+      code[i] = (ZxInstruction){.op = op, .args = args[i]};
+      edges[i] = op == ZX_OP_JUMP || op == ZX_OP_BRANCH ? 1u << target : 0;
+      if (op == ZX_OP_MOVE || op == ZX_OP_CLEAR || op == ZX_OP_BRANCH) {
+        edges[i] |= 1u << (i + 1);
+      }
+      if (op != ZX_OP_MOVE) {
+        splits |= 1u << i;
+      }
+    }
+    unsigned reached = 1, leaders = 1;
+    for (unsigned round = 0; round < N; round++) {
+      for (unsigned i = 0; i < N; i++) {
+        if (reached & (1u << i)) {
+          reached |= edges[i];
+          if (splits & (1u << i)) {
+            leaders |= edges[i];
+          }
+        }
+      }
+    }
+    uint32_t marks[N] = {0}, count = mark_blocks(&f, marks), expected = 0;
+    for (unsigned i = 0; i < N; i++) {
+      unsigned bit = 1u << i;
+      expected += !!(leaders & bit);
+      assert(marks[i] == (leaders & bit ? 1u : reached & bit ? NONE : 0u));
+    }
+    assert(count == expected);
+  }
+}
+
 int main(int argc, char **argv) {
   if (argc == 2 && !strcmp(argv[1], "--measure")) {
     uint64_t totals[2][7] = {{0}};
@@ -98,6 +149,7 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
+  check_leaders();
   /* Dead chains disappear; positional parameters retain their ABI. */
   const uint32_t dead[] = {1,
                            1,

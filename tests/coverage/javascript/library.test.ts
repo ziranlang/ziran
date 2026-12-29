@@ -2060,3 +2060,20 @@ test("WebGPU uncaptured error events preserve the validation error object", () =
     /GPUValidationError.*GPUUncapturedErrorEvent.*event.error===error.*event.error.message/s
   );
 });
+
+test("media devices query browser constraints and reject empty capture requests", () => {
+  const [field] = checkBrowserSelection([
+    "MediaTrackSupportedConstraints.autoGainControl"
+  ]);
+  assert.match(
+    field.source,
+    /mediaDevices.*getSupportedConstraints.*supported.autoGainControl/s
+  );
+  const [display] = checkBrowserSelection(["MediaDevices.getDisplayMedia"]);
+  assert.match(
+    display.source,
+    /const request=devices.getDisplayMedia\(\{video:false\}\).*catch/s
+  );
+  const [user] = checkBrowserSelection(["MediaDevices.getUserMedia"]);
+  assert.match(user.source, /const request=devices.getUserMedia\(\{\}\).*catch/s);
+});

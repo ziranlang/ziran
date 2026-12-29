@@ -658,6 +658,23 @@ static Bundle *bundle_open(void) {
   return b;
 }
 
+/* The compiler stores ziran.toml's [app] renderer in the image as "cpu" or "gpu". */
+static int image_renderer(const ZxProgram *p) {
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    const ZxResource *resource = &p->resources[i];
+    if (!strcmp(resource->mime, "application/vnd.ziran.renderer") &&
+        resource->length == 3) {
+      if (!memcmp(resource->bytes, "cpu", 3)) {
+        return PlatformRendererCpu;
+      }
+      if (!memcmp(resource->bytes, "gpu", 3)) {
+        return PlatformRendererGpu;
+      }
+    }
+  }
+  return 0;
+}
+
 void zx_ui_open(ZxRuntime *r) {
 #if defined(__ANDROID__) && ZIRAN_ANDROID_FRAME_TIMING
   zx_ui.frame_timing = 1;
@@ -711,7 +728,9 @@ void zx_ui_open(ZxRuntime *r) {
   double tree_start = zx_ui_prepared ? zx_frame_clock() : 0;
   zx_ui_tree_refresh();
   zx_ui.visible_rebuild_ms = tree_start ? zx_frame_clock() - tree_start : 0;
-  platform_window_options(&zx_ui.window_options);
+  PlatformWindowOptions options = zx_ui.window_options;
+  options.renderer = image_renderer(&r->program);
+  platform_window_options(&options);
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }

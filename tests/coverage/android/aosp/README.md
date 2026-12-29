@@ -746,6 +746,45 @@ command with an additional `RESULT.json` argument. For the four-executor
 check, pass `health_units` and a separate output file to `measure.ts` as
 described above.
 
+### Epoch arithmetic and numeric conversions
+
+The next Java frontend stores UTC days, seconds of day and nanoseconds for
+programs that only construct epoch instants. It converts to Gregorian fields
+when printing dates. Health Connect uses just the comparison and hash helpers
+unless the caller also needs boxed numbers. Direct integer casts of validated
+readings skip saturation. Unrestricted units, altitudes and arithmetic results
+keep it. Division and remainder still check variable and zero divisors.
+
+The [third paired run](../../../benchmarks/coverage/android-health-scalar-pair.json)
+uses the same Java inputs and Android reference outputs. The baseline includes
+Java collection changes through `b8c083d`. The measured build includes the
+Health Connect changes in `b5a0515` and Java exception changes through `4a9ab62`.
+Image sizes use 256 iterations. Subtracting the zero-iteration frame count
+isolates calls per iteration. Times include startup and output in milliseconds.
+
+| Caller | Image bytes | Frames per iteration | 256 iterations | 1,024 iterations | Faster pairs at 1,024 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RateSamples | 105,800 → 61,016 | 5 → 2 | 86.91 → 75.28 | 217.76 → 183.39 | 10/12 |
+| UnitSamples | 112,084 → 67,644 | 13 → 6 | 217.59 → 173.60 | 233.21 → 185.34 | 12/12 |
+| SleepStages | 61,112 → 45,904 | 4 → 2 | 72.37 → 71.21 | 106.16 → 109.19 | 6/12 |
+| ExerciseLaps | 108,564 → 66,796 | 10 → 9 | 86.87 → 69.37 | 135.84 → 123.83 | 11/12 |
+| ExerciseSegments | 112,428 → 70,544 | 13 → 10 | 102.00 → 93.93 | 150.26 → 131.67 | 12/12 |
+| ExerciseRouteLocations | 110,948 → 67,096 | 10 → 8 | 107.41 → 99.71 | 139.93 → 133.68 | 9/12 |
+
+At 256 iterations, 55 of 72 pairs finished sooner and all six process medians
+fell. At 1,024 iterations, 60 of 72 finished sooner. SleepStages split 6–6
+and its median rose 2.9%. The reduction in call counts held at both bounds.
+Launch times varied with host load. Compare only within a matched pair of builds.
+
+The [four-executor check](../../../benchmarks/coverage/android-health-scalar.json)
+matched all 200 SDK members. A shared rebuild changed the compiler binary
+between that check and timing. The portable worker, six Java callers at 256
+iterations and their reference outputs matched across both runs. A third build
+[reproduced all 18 timed images](../../../benchmarks/coverage/android-health-scalar-rebuild.json)
+byte for byte with the same tracked Java sources. To verify a rebuild, run the
+baseline command above with the final compiler in a fresh directory and
+compare its `before.json` image hashes with `after.images` in the paired run.
+
 ## Integer graphics geometry
 
 The [geometry batches](../../../benchmarks/coverage/android-aosp-graphics_geometry.json)

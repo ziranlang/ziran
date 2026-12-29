@@ -296,6 +296,11 @@ public class ExerciseEdges {
         ExerciseRoute.Location nested = new ExerciseRoute.Location.Builder(a, 0, -180)
             .setAltitude(new Builder(a, b).setLength(Length.fromMeters(mark(7))).build().getLength()).build();
         System.out.println(nested.getAltitude().getInMeters());
+        ExerciseRoute.Location far = new ExerciseRoute.Location.Builder(a, -89.9, 179.75)
+            .setAltitude(Length.fromMeters(1e20)).build();
+        System.out.println((int) far.getLatitude());
+        System.out.println((byte) far.getLongitude());
+        System.out.println((int) far.getAltitude().getInMeters());
     }
 }''')
             jar = values.platform_jar()
@@ -372,6 +377,12 @@ public class SampleEdges {
         Power watts = Power.fromWatts(100000);
         PowerRecord.PowerRecordSample p = new PowerRecord.PowerRecordSample(watts, a);
         System.out.println(p.getPower() == watts);
+        System.out.println((int) nan.getRate());
+        System.out.println((int) neg.getRate());
+        System.out.println((short) p.getPower().getInWatts());
+        System.out.println((int) (p.getPower().getInWatts() * 100000.0));
+        System.out.println((int) Power.fromWatts(-1e20).getInWatts());
+        System.out.println((int) new SkinTemperatureRecord.Delta(TemperatureDelta.fromCelsius(-29.9), a).getDelta().getInCelsius());
         System.out.println(p.equals(new PowerRecord.PowerRecordSample(Power.fromWatts(0), a)));
         System.out.println(p.equals(h));
         Velocity speed = Velocity.fromMetersPerSecond(1000000);
@@ -454,6 +465,9 @@ public class EpochInstants {
         System.out.println(a.hashCode());
         System.out.println(a.plusNanos(1).minusMillis(1).isBefore(a));
         System.out.println(a.compareTo(a.minusSeconds(1)));
+        System.out.println(a.compareTo(a.plusNanos(17)));
+        System.out.println(a.plusMillis(86400001).minusNanos(1000001).toString());
+        System.out.println(a.minusNanos(1).plusSeconds(1).isAfter(a));
         System.out.println(a.equals(Instant.ofEpochSecond(a.getEpochSecond(), a.getNano())));
     }
     public static void main(String[] args) {
@@ -462,6 +476,9 @@ public class EpochInstants {
         check(Instant.ofEpochSecond(951782400, -1000000001L));
         check(Instant.ofEpochSecond(-2208988800L, 1999999999));
         check(Instant.ofEpochMilli(2147483648000L));
+        check(Instant.ofEpochSecond(951782400, 123456000));
+        check(Instant.ofEpochSecond(-62167219201L, 999999999));
+        check(Instant.ofEpochSecond(253402300800L));
         // extra
     }
 }'''
@@ -478,6 +495,33 @@ public class EpochInstants {
                         image = zx.compile_image(root, caller, profile)
                         self.assertEqual(zx.run_image(image), expected)
                         self.assertEqual(b'$TimeEnum' in image.read_bytes(), bool(extra))
+
+    def test_divisor_checks(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'Divisors.java'
+            caller.write_text('''public class Divisors {
+    static int calls;
+    static int divisor() { calls++; return 0; }
+    public static void main(String[] args) {
+        int value = -257;
+        System.out.println(value % 8);
+        System.out.println(value / 60);
+        System.out.println(value % 0x10);
+        System.out.println(value / 010);
+        try { System.out.println(value / divisor()); }
+        catch (ArithmeticException e) { System.out.println(calls); }
+        try { System.out.println(value % (1 - calls)); }
+        catch (ArithmeticException e) { System.out.println("remainder"); }
+        try { System.out.println(value / 0); }
+        catch (ArithmeticException e) { System.out.println("division"); }
+    }
+}''')
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-d', root, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', root, caller.stem], timeout=20)
+            for profile in ('android-37.0-source', 'jdk-21'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)), expected)
 
     def test_instant_order(self):
         # The interval constructor uses Instant.compareTo. Check its exact result
@@ -541,29 +585,62 @@ public class InstantOrder {
         pair = json.loads((folder / 'android-health-compact-pair.json').read_text())
         self.check_health_pair(folder, cost, first, compact, pair, previous)
 
-    def check_health_pair(self, folder, cost, original, optimized, pair, previous=None):
+    def test_scalar_health_pairs(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        cost = json.loads((folder / 'android-goal-cost.json').read_text())
+        compact = json.loads((folder / 'android-health-compact.json').read_text())
+        previous = json.loads((folder / 'android-health-compact-pair.json').read_text())['after']
+        scalar = json.loads((folder / 'android-health-scalar.json').read_text())
+        pair = json.loads((folder / 'android-health-scalar-pair.json').read_text())
+        self.check_health_pair(folder, cost, compact, scalar, pair, previous, scalar_run=True)
+
+    def check_health_pair(self, folder, cost, original, optimized, pair, previous=None, scalar_run=False):
         before, after = pair['before'], pair['after']
         self.assertEqual(original['probes'], optimized['probes'])
         ids = {key for probe in original['probes'].values() for key in probe['ids']}
         self.assertEqual(summary.check(optimized, ids, 'health_units'), ids)
         self.assertEqual(optimized['artifacts']['worker'], pair['worker'])
-        self.assertEqual(optimized['artifacts']['compiler'], after['inputs']['build/ziran-compile'])
+        if scalar_run:
+            # Concurrent builds separated the independent four-executor run,
+            # paired timing, and byte-for-byte reproduction of the timed images.
+            rebuilt = json.loads((folder / 'android-health-scalar-rebuild.json').read_text())
+            inputs = dict(after['inputs'])
+            self.assertEqual(optimized['artifacts']['compiler'],
+                             '6693477c00314625027579f50c67b9180957c5b6a9dabcdf540a6a95574a520d')
+            self.assertEqual(inputs['build/ziran-compile'],
+                             'e1cdfb43786c12e8a709491c76705d8dad0e1e816a1bdc560be875347574a8b4')
+            inputs['build/ziran-compile'] = '9cf3f9c3d6851173b60210e32f6a05ccd600ac93adbb81f2e32a10774b3af5ee'
+            self.assertEqual(rebuilt['inputs'], inputs)
+            self.assertEqual(rebuilt['images'], {
+                key: {field: row[field] for field in ('caller', 'output', 'image', 'bytes')}
+                for key, row in after['images'].items()
+            })
+        else:
+            self.assertEqual(optimized['artifacts']['compiler'], after['inputs']['build/ziran-compile'])
         script = folder / 'android_health_pair.py'
-        # The earlier capture predates size reporting. Its harness is pinned
-        # to e22b4f4, while the compact capture must match the current script.
-        script_hash = (values.sdk.sha256_of(script) if previous else
-                       '05c391c6b4c7f400fb1dc405aa141cbad94ee9656b8e87a89302002782d8eb1e')
+        # Pin historical harnesses before size reporting and before allowing
+        # the shared numeric helpers to change between builds.
+        if scalar_run:
+            script_hash = values.sdk.sha256_of(script)
+        elif previous:
+            script_hash = 'b1d8af42db24b5be60215a0b2fe2e77062a3f4b9e68905b7d2be5d2dacda3ca0'
+        else:
+            script_hash = '05c391c6b4c7f400fb1dc405aa141cbad94ee9656b8e87a89302002782d8eb1e'
         self.assertEqual(before['inputs'][str(script.relative_to(values.ROOT))], script_hash)
         for path in (folder / 'android-goal-cost.json', Path(units.__file__)):
             self.assertEqual(before['inputs'][str(path.relative_to(values.ROOT))], values.sdk.sha256_of(path))
         self.assertEqual(before['inputs'].keys(), after['inputs'].keys())
         changed = {k for k, v in before['inputs'].items() if after['inputs'][k] != v}
         headers = ['calendar.h', 'health_exercises.h', 'health_samples.h', 'parser.c' if previous else 'health_units.h']
+        if scalar_run:
+            headers.extend(['wrappers.h', 'health_goals.h', 'health_units.h'])
         self.assertEqual(changed, {'build/ziran-compile'} | {'src/compiler/frontends/java/' + name for name in headers})
         if previous:
-            # The compiler was rebuilt between the two captures. The relevant
-            # Java files, caller inputs and reference outputs must still agree.
+            # The new baseline includes intervening Java collection work.
+            # Pin that parser separately and require identical Health inputs.
             for key, digest in previous['inputs'].items():
+                if scalar_run and key == 'src/compiler/frontends/java/parser.c':
+                    digest = 'e04e99d4c7921179891be3e299824e7f4fa2152a0232ebcc76fecc68882d0d36'
                 if key not in ('build/ziran-compile', str(script.relative_to(values.ROOT))):
                     self.assertEqual(before['inputs'][key], digest)
 
@@ -585,7 +662,7 @@ public class InstantOrder {
                         baseline = name + '-0'
                         extra = new['frames'] - after['images'][baseline]['frames']
                         prior = old['frames'] - before['images'][baseline]['frames']
-                        if name.startswith('Exercise') and control['iterations']:
+                        if (scalar_run or name.startswith('Exercise')) and control['iterations']:
                             self.assertLess(extra, prior)
                         else:
                             self.assertEqual(extra, prior)

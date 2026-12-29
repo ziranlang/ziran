@@ -62,7 +62,8 @@ def compare(baseline, root):
         raise ValueError('Different input or image sets')
     changed = {key for key, value in before['inputs'].items() if after['inputs'][key] != value}
     allowed = {'src/compiler/frontends/java/' + name for name in (
-        'parser.c', 'calendar.h', 'health_exercises.h', 'health_samples.h', 'health_units.h')}
+        'parser.c', 'calendar.h', 'health_exercises.h', 'health_samples.h', 'health_units.h',
+        'health_goals.h', 'wrappers.h')}
     if 'build/ziran-compile' not in changed or changed - allowed - {'build/ziran-compile'}:
         raise ValueError(f'Unexpected compiler inputs: {changed}')
     worker, counter, entry = (root / filename for filename in ('portable.mjs', 'counter.mjs', 'count.js'))

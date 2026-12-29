@@ -1,0 +1,137 @@
+{
+  "inputs": {
+    "tests/benchmarks/coverage/android_goal_cost.py": "991fe10148d7b07e3509ec0a6ecfde5ceb1d36e29959c78f34ab3c8310cf90a0",
+    "tests/benchmarks/coverage/android-aosp-health_units.json": "c51e417078890ef7b1cc8ba1caea5c638107ac0d3749585dea0ab4c5d77b048e",
+    "tests/benchmarks/coverage/android_text_offsets.py": "04e4b4170099caabf1f364873bc5e6f78dd55f41a68006e2c7aff39e42542e08",
+    "build/ziran-compile": "9cf3f9c3d6851173b60210e32f6a05ccd600ac93adbb81f2e32a10774b3af5ee",
+    "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b",
+    "tests/benchmarks/coverage/android_portable_cost.py": "120698c36f1726d12b138a26615f7865988a6023ef615b22bb4a7ca410bafd3f",
+    "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+    "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+    "tests/coverage/android/aosp/health_units.py": "34a467af28b9d4d820aa3633483e253ab3855b09f942648e4de98ac35ae08d2c",
+    "src/compiler/frontends/java/parser.c": "b69c45d6e7a69ac266b6bc864dc2bc13ea25f4a70d68f8658cb3add11e4d51ac",
+    "src/compiler/frontends/java/android_sdk.h": "23b424557f2b259986029bcf04b62a4c72afd0188d4669d9c4b106107d010d9d",
+    "src/compiler/frontends/java/health_exercises.h": "1a7a3121b4bd8cd4db588b4c409035db7786f156ea76a586f8055bcf5f11a280",
+    "src/compiler/frontends/java/health_samples.h": "ca43361c80202f6a663f0877764923c4b95d5c1719e8a8e0f80321851a15ede3",
+    "src/compiler/frontends/java/health_goals.h": "2974c210b6c2416872de35a32ad430a67ab617aa92c706e46b0c59123c55d562",
+    "src/compiler/frontends/java/health_units.h": "188c8917aa901080519e2ddcb1a10930ce9f1f2784bbf716cb6381bf7113931f",
+    "src/compiler/frontends/java/amounts.h": "b0c4fc0c2b12c97797886108c5d8f36c7a1b52eeb0e29b84a3c22464d8f3ac3c",
+    "src/compiler/frontends/java/builders.h": "f8e1366fc9dd0899f6937fb12228da4a682d716592c15845a08e2d15369eefb0",
+    "src/compiler/frontends/java/calendar.c": "cf97eea53aa213f2deb7e41da37893084f28986ac64aa60a35efaf0ddf472c06",
+    "src/compiler/frontends/java/calendar.h": "18e604a02ddf7aff0657357a3e3c5f9805b0984250336b7de3096ff1e160f1ff",
+    "src/compiler/frontends/java/wrappers.h": "d5b4d6702ec4c4e55e0a4ff7327e146ace951a93f6fa7ef3cdacf04e6d669ca1",
+    "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c",
+    "tests/benchmarks/coverage/android-goal-cost.json": "a3f6ae06edea812bd39b8af6241260082b350f30c343c5a7f1253c1a6cfa2111",
+    "tests/benchmarks/coverage/android_health_pair.py": "65c2249ef8e90c0c4dd6234e0b245a6e423ac6bf9f527b6cda2ea8d90201f00a"
+  },
+  "images": {
+    "RateSamples-0": {
+      "caller": "d9fcb6e3542bd178dcd8ae4bc45cd4bf4b6bf100fc2831c109015ab2f865953f",
+      "output": "4fe4edd6342acd89c5ae91cfc0be76b0f237361589c4711a806c8ba63288f52d",
+      "image": "6f913291062f5af4aa7cbd96f5b6e5245f860b21b1b90da090dba9640df88b41",
+      "bytes": 61008
+    },
+    "RateSamples-256": {
+      "caller": "e9cf0eca8d7a37e4bd56b902af7b4b13faedab4e06b6a22e167003a98ea55bf4",
+      "output": "94b14005b306032edf4e67511e848c21da6c114a76204f9f5bb1b391ad0634d4",
+      "image": "e67f30c18fb35bde1329766e7425ddcf5595c6effeebb000fe65b71b9bff0d0c",
+      "bytes": 61016
+    },
+    "RateSamples-1024": {
+      "caller": "64c5f527eefdeac48d2ac55619f8104734aca09d0263e6cc96ace126a110de66",
+      "output": "8aa8ff101695142756c6222a147d00de53bc45eab1c236867d4e551805f6e755",
+      "image": "1fe99dff02e7f679f5850fe2a849619d1242b67db5e19c081758696c3af8b591",
+      "bytes": 61016
+    },
+    "UnitSamples-0": {
+      "caller": "acbcfc3940dc1146e40073deb14cf6792e86ddb63e741f02e0c931a94b058558",
+      "output": "3db731196d56bf51e0d4118dbf2b6ecfbbf4413557d4d89a9c9ea99d42bd0b26",
+      "image": "caeb4dbbb82e27ff32f0a953a2c781ebdb30254e392c3ed3b9fc936737fedb24",
+      "bytes": 67636
+    },
+    "UnitSamples-256": {
+      "caller": "1190611d6c8c44d814cce56019d312dc1eec4894b6e7f524963bda995677ce6b",
+      "output": "9759c9efc18d0d879acce500b795d01d1f4d63e15e90c15a05fa41b58c3093e7",
+      "image": "7a29354c25209a1230d29636e1675722b46bf530431b01b0a723a0927d46846e",
+      "bytes": 67644
+    },
+    "UnitSamples-1024": {
+      "caller": "4d48d65c9ad541a55209f479760e9d9e0b3d52deea406e7593a4965bced07e3b",
+      "output": "68fb6474e4c927d62214cbeec85ae25c0fbe7febbedda12eba8434d6385bd1e3",
+      "image": "3ab91d398cf87efea2ccaac7735d1a97b10e741312244a305158f04a29db3b53",
+      "bytes": 67644
+    },
+    "SleepStages-0": {
+      "caller": "00f7bfd761b201c28cd36f9f5bff52248575e73ee338f23228358180264ef66b",
+      "output": "25fc0fa2d0a3f4ea9f831ec33baa5991a8a711c3ca074bb66bebb1e5751ed923",
+      "image": "891bb35b2238b08ed221a1b3f636fd691398a2a0dfbc8a6e6cdbf673753905df",
+      "bytes": 45896
+    },
+    "SleepStages-256": {
+      "caller": "7b3426a86956b0e5477ea259008cc82cf0703c2d05b9c8326a71223d978556af",
+      "output": "a572c117cd535078d7675f9e400df9ee632e5bc517b83a2dcf069278bc12f0ea",
+      "image": "ec331e24172f2fdbb019e7f7b4f962a49a069758473e30bd328bf5109e7f2b32",
+      "bytes": 45904
+    },
+    "SleepStages-1024": {
+      "caller": "ec0bbe11b49169c28078c926d8d2ee0a8fc3e98648ceee781a383924f60324d0",
+      "output": "41f60ceac8ad1aca6a7b6b29adcb6d2272f8dcecebbd09d593b2b442c768e16a",
+      "image": "c6956e9b72214cd400b19a800d5563bb46793119155cc5c9d3381900b13e9ea9",
+      "bytes": 45904
+    },
+    "ExerciseLaps-0": {
+      "caller": "9e30dc7fc18e38739a242bbbc1a622ce6b818d94a9b5fd08a91416269b2fce88",
+      "output": "ee9a78bde7d1919e85b8b16b327e8e199d1c00eb2d8b4e401f2e8ade77a0b1e5",
+      "image": "68d37d6c8cecd19d1db804b4bbbe463565895f76950fa25d08b73253e40c2e3e",
+      "bytes": 66788
+    },
+    "ExerciseLaps-256": {
+      "caller": "d0388e1f25133db46129178fceb9de734df4633d9f171c46e215556fe4946f1e",
+      "output": "5dc1a86e74b675de7e978ea3a6ab8d76e721896eeb4e854e24f7139478459c12",
+      "image": "d44fcdbded0a2f70a98af5ffcbe9fe3e78de60d9b7e6ad2ff4be95d837c543b3",
+      "bytes": 66796
+    },
+    "ExerciseLaps-1024": {
+      "caller": "c533756477c16ad3151080f9da4c3b95e8a791570f52f4cae045cb5e3254b4b2",
+      "output": "9bfc3c144a35c8f5ad70f2082ef5469557afb72e0ad4591850bdf9e31c014825",
+      "image": "c308ab994fb6762f1b3e1029682ec29b52faabb41938570252b249b99bdf6b38",
+      "bytes": 66796
+    },
+    "ExerciseSegments-0": {
+      "caller": "659305e727994996b210807a3ed67aa77c7b3a3585662e435b8ac5cd2a1029ae",
+      "output": "a3be80c072580f9f804583006ce34ff09391592a4431eb83ca9d844e9124dabc",
+      "image": "b4e45ec76f93e829bb0a169ed6932d61c18644bd96d918b7c48bb3dbdaf4384f",
+      "bytes": 70536
+    },
+    "ExerciseSegments-256": {
+      "caller": "b26baff9605861f7a3c32e6ea3ea1d3ae2b8bc72c60b36e1002449dece41c7d2",
+      "output": "86203db1d3e2c24b11ddf8a8131d89994575933b9d824b3736d1096cbf012887",
+      "image": "d21f647ca0dabfb2e6df9caadffda5329e9cd28e66545ad32142b778404c332f",
+      "bytes": 70544
+    },
+    "ExerciseSegments-1024": {
+      "caller": "50605086fc6c336eb1035ccce6da7f7370490411e70ea63030cb51d94e071b2c",
+      "output": "9e594e65053e1681fecbf95b03dcec80f3defbed334b6230c2b33dc91c56e35c",
+      "image": "f03bede01fba976aec269240855576b38492a8fe8b26a6ed342f17d34189b626",
+      "bytes": 70544
+    },
+    "ExerciseRouteLocations-0": {
+      "caller": "e6c8522c9a34e1cff3b75dd94109382a5c9e68ba4ed86641a084fe59cab1dbaf",
+      "output": "db4e1b51cc330ac07210756bbac793bc93d30166a0e5fb3e63890e7bbfb50f3c",
+      "image": "f3b3fdbe7675a67e0d29f2f9ed70776b5b69ed50c7aaa13cb51b52e0716ff2b6",
+      "bytes": 67088
+    },
+    "ExerciseRouteLocations-256": {
+      "caller": "12d5bf7afb1b545bd84515e8cbc8bfb20a8fcc6c5a97cb3b7218ee276463ff7d",
+      "output": "ce7fe972c42203c74ffb9d3bb3802e0c61b6abe75dd74f4672f86b982a5f3b58",
+      "image": "fbfa7baa38601d98d98be5bfbfdf96e1da0095febb38ec76efbc83483ace1d22",
+      "bytes": 67096
+    },
+    "ExerciseRouteLocations-1024": {
+      "caller": "3ab7f524d3a58920ed8d83fd7ad6e9e954a6facea7794f9a1e4d76f69a05542e",
+      "output": "a98a4f6052c29d1641ca910d8d85b6277c31d3baa112d0b8faa212efbf79ecbe",
+      "image": "272c65716d4c87c403be5828ed30a1d50853a271c9cc9d850ac19a699140fa87",
+      "bytes": 67096
+    }
+  }
+}

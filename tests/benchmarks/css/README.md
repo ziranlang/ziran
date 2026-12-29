@@ -128,3 +128,25 @@ provide the expected flex fields for `legacy-box-*` and `legacy-display-*` in
 on 34 cases. All 131 earlier alias and eight clamp controls passed. This checks
 computed layout inputs and support queries. It does not emulate the 2009 layout
 algorithm, implement baseline alignment or verify rendered line breaks.
+
+## Prefixed property lookup
+
+Build `old` against 0663dbb98 and `new` with suffix-length indexing. Each row
+performs 400,000 name lookups. The five alternating CPU medians below include
+only lookup work. The comparison checks all 16 resulting strings across runs.
+Legacy box mappings retain the prefix until their values have been resolved.
+
+```sh
+bench=tests/benchmarks/css
+cc -O2 -Wall -Wextra -Werror -std=gnu11 -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/names.c" src/ui/css/declarations.c -o "$TMPDIR/names-$tag"
+python3 "$bench/compare.py" "$TMPDIR/names-old" "$TMPDIR/names-new"
+```
+
+| Names | Before ms | After ms | Ratio |
+| --- | ---: | ---: | ---: |
+| Legacy box | 25.753 | 2.270 | 11.3× |
+| Geometry | 20.980 | 2.495 | 8.4× |
+| Motion | 3.504 | 2.548 | 1.4× |
+| Standard | 0.413 | 0.426 | 0.97× |
+
+These measurements exclude stylesheet parsing, selector matching and layout.

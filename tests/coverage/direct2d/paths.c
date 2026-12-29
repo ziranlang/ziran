@@ -96,12 +96,171 @@ static void paths_portable(ID2D1Factory *f, ID2D1PathGeometry *p, ID2D1RenderTar
   ID2D1SolidColorBrush_Release(brush);
 }
 #endif
+/* To verify the table independently, compile the MinGW standalone program
+ * with -DPATH_REGION_REFERENCE and link -lgdi32. Wine returns E_NOTIMPL for
+ * CompareWithGeometry, CombineWithGeometry and Outline, so these GDI
+ * comparisons remain unscored and produce no method observations.
+ * Unit-cell areas and exposed edges are exact for these axis-aligned inputs. */
+#if !defined(_WIN32) || defined(PATH_REGION_REFERENCE)
+static void paths_boundaries(ID2D1Factory *f) {
+  /* Recorded with CreateRectRgn, CombineRgn and PtInRegion. Each row is
+   * relation followed by area and perimeter for union, intersection, XOR,
+   * and exclusion. Equality satisfies both containment directions. */
+  const int expected[][9] = {
+      {4, 184, 58, 56, 30, 128, 88, 64, 44}, {3, 120, 44, 16, 16, 104, 60, 104, 60},
+      {1, 190, 58, 0, 0, 190, 58, 120, 44},  {1, 140, 62, 0, 0, 140, 62, 120, 44},
+      {1, 132, 58, 0, 0, 132, 58, 120, 44},  {3, 120, 44, 120, 44, 0, 0, 0, 0},
+      {2, 288, 68, 120, 44, 168, 112, 0, 0}};
+  const int boxes[][4] = {{8, 7, 20, 17},   {6, 5, 10, 9},  {16, 4, 23, 14},
+                          {16, 14, 21, 18}, {19, 6, 23, 9}, {4, 4, 16, 14},
+                          {2, 1, 20, 17}};
+#ifdef _WIN32
+  (void)f;
+  const int operations[] = {RGN_OR, RGN_AND, RGN_XOR, RGN_DIFF};
+  HRGN left = CreateRectRgn(4, 4, 16, 14);
+#else
+  D2D1_RECT_F box = {4, 4, 16, 14};
+  ID2D1RectangleGeometry *rect = NULL;
+  paths_check(ID2D1Factory_CreateRectangleGeometry(f, &box, &rect));
+  ID2D1Geometry *left = (ID2D1Geometry *)rect;
+#endif
+  for (int i = 0; i < 7; i++) {
+    const int *b = boxes[i];
+#ifdef _WIN32
+    HRGN right = CreateRectRgn(b[0], b[1], b[2], b[3]),
+         result = CreateRectRgn(0, 0, 0, 0);
+    if (!left || !right || !result) {
+      abort();
+    }
+    int relation;
+    int kind = CombineRgn(result, left, right, RGN_AND);
+    if (kind == ERROR) {
+      abort();
+    }
+    if (kind == NULLREGION) {
+      relation = D2D1_GEOMETRY_RELATION_DISJOINT;
+    } else if (EqualRgn(result, right)) {
+      relation = D2D1_GEOMETRY_RELATION_CONTAINS;
+    } else if (EqualRgn(result, left)) {
+      relation = D2D1_GEOMETRY_RELATION_IS_CONTAINED;
+    } else {
+      relation = D2D1_GEOMETRY_RELATION_OVERLAP;
+    }
+#else
+    /* Only the second operand receives the translation. */
+    D2D1_MATRIX_3X2_F shift = {1, 0, 0, 1, 3, -2};
+    D2D1_RECT_F source = {b[0] - 3, b[1] + 2, b[2] - 3, b[3] + 2};
+    ID2D1RectangleGeometry *other = NULL;
+    paths_check(ID2D1Factory_CreateRectangleGeometry(f, &source, &other));
+    ID2D1Geometry *right = (ID2D1Geometry *)other;
+    D2D1_GEOMETRY_RELATION relation;
+    paths_check(
+        ID2D1Geometry_CompareWithGeometry(left, right, &shift, .01f, &relation));
+#endif
+    if ((int)relation != expected[i][0]) {
+      abort();
+    }
+    for (int op = 0; op < 4; op++) {
+#ifdef _WIN32
+      if (CombineRgn(result, left, right, operations[op]) == ERROR) {
+        abort();
+      }
+      int area = 0, length = 0;
+      for (int y = 0; y < 20; y++) {
+        for (int x = 0; x < 25; x++) {
+          if (PtInRegion(result, x, y)) {
+            area++;
+            length += !PtInRegion(result, x - 1, y) + !PtInRegion(result, x + 1, y) +
+                      !PtInRegion(result, x, y - 1) + !PtInRegion(result, x, y + 1);
+          }
+        }
+      }
+      if (area != expected[i][1 + 2 * op] || length != expected[i][2 + 2 * op]) {
+        abort();
+      }
+#else
+      FLOAT area = 0, length = 0;
+      ID2D1PathGeometry *combined = NULL;
+      for (int pass = 0; pass < 2; pass++) {
+        ID2D1PathGeometry *dest = NULL;
+        ID2D1GeometrySink *out = NULL;
+        paths_check(ID2D1Factory_CreatePathGeometry(f, &dest));
+        paths_check(ID2D1PathGeometry_Open(dest, &out));
+        ID2D1SimplifiedGeometrySink *sink = (ID2D1SimplifiedGeometrySink *)out;
+        if (!pass) {
+          paths_check(ID2D1Geometry_CombineWithGeometry(
+              left, right, (D2D1_COMBINE_MODE)op, &shift, .01f, sink));
+        } else {
+          paths_check(
+              ID2D1Geometry_Outline((ID2D1Geometry *)combined, NULL, .01f, sink));
+        }
+        paths_check(ID2D1GeometrySink_Close(out));
+        ID2D1GeometrySink_Release(out);
+        paths_check(ID2D1PathGeometry_ComputeArea(dest, NULL, .01f, &area));
+        paths_check(ID2D1PathGeometry_ComputeLength(dest, NULL, .01f, &length));
+        if (area != expected[i][1 + 2 * op] || length != expected[i][2 + 2 * op]) {
+          abort();
+        }
+        if (pass) {
+          ID2D1PathGeometry_Release(dest);
+        } else {
+          combined = dest;
+        }
+      }
+      ID2D1PathGeometry_Release(combined);
+#endif
+    }
+#ifdef _WIN32
+    DeleteObject(result);
+    DeleteObject(right);
+#else
+    ID2D1RectangleGeometry_Release(other);
+#endif
+  }
+#ifdef _WIN32
+  DeleteObject(left);
+#else
+  ID2D1RectangleGeometry_Release(rect);
+  /* The diagonals of a bow tie meet between input vertices. Outlining the
+   * two touching triangles must not add a horizontal edge at the crossing. */
+  ID2D1PathGeometry *bow = NULL, *outline = NULL;
+  ID2D1GeometrySink *writer = NULL;
+  paths_check(ID2D1Factory_CreatePathGeometry(f, &bow));
+  paths_check(ID2D1PathGeometry_Open(bow, &writer));
+  D2D1_POINT_2F first = {2, 2}, points[] = {{10, 10}, {2, 10}, {10, 2}};
+  ID2D1GeometrySink_BeginFigure(writer, first, D2D1_FIGURE_BEGIN_FILLED);
+  ID2D1GeometrySink_AddLines(writer, points, 3);
+  ID2D1GeometrySink_EndFigure(writer, D2D1_FIGURE_END_CLOSED);
+  paths_check(ID2D1GeometrySink_Close(writer));
+  ID2D1GeometrySink_Release(writer);
+  paths_check(ID2D1Factory_CreatePathGeometry(f, &outline));
+  paths_check(ID2D1PathGeometry_Open(outline, &writer));
+  paths_check(ID2D1Geometry_Outline((ID2D1Geometry *)bow, NULL, .01f,
+                                    (ID2D1SimplifiedGeometrySink *)writer));
+  paths_check(ID2D1GeometrySink_Close(writer));
+  ID2D1GeometrySink_Release(writer);
+  UINT32 figures = 0;
+  FLOAT area = 0, length = 0;
+  paths_check(ID2D1PathGeometry_GetFigureCount(outline, &figures));
+  paths_check(ID2D1PathGeometry_ComputeArea(outline, NULL, .01f, &area));
+  paths_check(ID2D1PathGeometry_ComputeLength(outline, NULL, .01f, &length));
+  if (figures != 2 || area != 32 || length < 38.6273f || length > 38.6275f) {
+    abort();
+  }
+  ID2D1PathGeometry_Release(outline);
+  ID2D1PathGeometry_Release(bow);
+#endif
+}
+#endif
 static void paths_cases(void) {
   ID2D1Factory *f = NULL;
   ID2D1PathGeometry *p = NULL, *copy = NULL;
   ID2D1GeometrySink *s = NULL, *out = NULL;
   paths_check(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
                                 NULL, (void **)&f));
+#if !defined(_WIN32) || defined(PATH_REGION_REFERENCE)
+  paths_boundaries(f);
+#endif
   HRESULT hr = ID2D1Factory_CreatePathGeometry(f, &p);
   paths_check(hr);
   printf("ID2D1Factory_CreatePathGeometry %d %d\n", (int)hr, p != NULL);

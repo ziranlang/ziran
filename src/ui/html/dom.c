@@ -46,7 +46,7 @@ struct Node {
   int selection_cleared, option_dirty;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue attributes, attribute_map; /* their objects */
-  ZxValue current_script, nonce, command_target, popover_target;
+  ZxValue current_script, nonce, command_target, popover_target, files;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
@@ -157,6 +157,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->dataset);
   mark(node->handlers);
   mark(node->checked);
+  mark(node->files);
   mark(node->nonce);
   mark(node->command_target);
   mark(node->popover_target);
@@ -738,6 +739,13 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_url.h"
 #include "dom_events.h"
 #include "dom_overlays.h"
+
+static void queue_select_event(ZxRuntime *r, Node *node) {
+  ZxValue event = new_event(r, "Event", "select");
+  set_part(r, event, "bubbles", zx_boolean(1));
+  queue_event(r, node->self, event);
+}
+
 #include "dom_raster.h"
 #include "dom_style.h"
 #include "dom_layout.h"
@@ -867,7 +875,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
   if (!strcmp(method, "getSVGDocument")) {
-    ZxValue window = frame_window(r, node);
+    ZxValue window = element_in(node, "iframe") ? frame_window(r, node) : node->content;
     Node *doc = window.type == ZX_USERDATA ? unwrap(node->content) : NULL;
     return doc && !doc->isolated && doc->mime && !strcmp(doc->mime, "image/svg+xml")
                ? doc->self
@@ -1356,7 +1364,32 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (element_in(node, "track") && !strcmp(name, "track")) {
       return element_track(r, node);
     }
-    if (element_in(node, "iframe") && !strcmp(name, "getSVGDocument")) {
+    if (element_in(node, "form") && !strcmp(name, "encoding")) {
+      return zx_utf8(r, html_reflected_property(html, "enctype").text);
+    }
+    if (element_in(node, "input") && !strcmp(name, "files")) {
+      if (strcmp(input_type(node), "file")) {
+        return zx_null();
+      }
+      if (node->files.type == ZX_VOID) {
+        ZxValue fields = active_document(r)->window.heap->items[0].heap->items[1];
+        ZxValue captures[] = {zx_array(r, NULL, 0), fields, own_fields(r)};
+        ZxValue access = zx_native_closure(r, transfer_access, captures, 3);
+        node->files = zx_userdata(r, &file_list_class, NULL, access);
+        link_parent(r, node->files, class_prototype(r, fields, "FileList"));
+      }
+      return node->files;
+    }
+    if (element_in(node, "object") && token_in("contentDocument contentWindow", name)) {
+      Node *doc = zx_userdata_data(node->content, &node_class);
+      if (!doc || doc->html.type != HTML_DOCUMENT) {
+        return zx_null();
+      }
+      return !strcmp(name, "contentWindow") ? doc->window
+             : doc->isolated                ? zx_null()
+                                            : doc->self;
+    }
+    if (element_in(node, "iframe object embed") && !strcmp(name, "getSVGDocument")) {
       return method(r, node, key);
     }
     if (element_in(node, "iframe frame") &&
@@ -1590,6 +1623,19 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (svg_tag(node, "image feImage script") && !strcmp(name, "crossOrigin")) {
     write_attribute(r, node, "crossorigin", args[2],
                     args[2].type == ZX_NULL || args[2].type == ZX_VOID);
+  } else if (element_in(node, "form") && !strcmp(name, "encoding")) {
+    write_attribute(r, node, "enctype", args[2], 0);
+  } else if (element_in(node, "input") && !strcmp(name, "files")) {
+    if (args[2].type != ZX_NULL && args[2].type != ZX_VOID) {
+      if (args[2].type != ZX_USERDATA ||
+          args[2].heap->userdata_class != &file_list_class) {
+        dom_exception(r, "TypeError", "Expected a FileList");
+      }
+      if (!strcmp(input_type(node), "file")) {
+        node->files = args[2];
+        node->value = zx_void();
+      }
+    }
   } else if (element_in(node, "table") && token_in("caption tHead tFoot", name)) {
     set_table_part(r, node, name, args[2]);
   } else if (element_in(node, "a area") && token_in("username password", name)) {

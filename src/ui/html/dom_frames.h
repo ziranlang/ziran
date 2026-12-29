@@ -99,11 +99,17 @@ static void frame_removed(ZxRuntime *r, Node *node) {
     return;
   }
   Node *child = unwrap(node->content);
-  child->closed = 1;
+  int visible = !child->closed && !zx_truth(host_state(r).heap->items[HOST_HIDDEN]);
   ZxValue window = child->window;
   node->content = zx_void();
   if (!child->isolated) {
     dispatch_event(r, window, new_event(r, "PageTransitionEvent", "pagehide"));
+  }
+  child->closed = 1;
+  if (visible && !child->isolated) {
+    ZxValue event = new_event(r, "Event", "visibilitychange");
+    set_part(r, event, "bubbles", zx_boolean(1));
+    dispatch_event(r, child->self, event);
   }
 }
 

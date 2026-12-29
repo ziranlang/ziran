@@ -3,6 +3,9 @@
  * exact wrapper before a recycled driver name can be observed. */
 typedef struct {
   ZxValue object;
+  ZxValue owner;
+  unsigned generation;
+  GLint location;
   int kind;
   GLuint id;
   GLenum target;
@@ -11,6 +14,7 @@ typedef struct {
 
 static void webgl_mark_object(void *data, void (*mark)(ZxValue)) {
   mark(((WebGLObject *)data)->object);
+  mark(((WebGLObject *)data)->owner);
 }
 
 static const ZxClass webgl_handle = {"WebGL resource", free, webgl_mark_object};

@@ -33,7 +33,17 @@
   X(DeleteProgram) X(IsProgram) X(FenceSync) X(IsSync) X(DeleteSync) \
   X(GetSynciv) X(ClientWaitSync) X(WaitSync) X(BufferData) X(BufferSubData) \
   X(GetBufferParameteriv) X(MapBufferRange) X(UnmapBuffer) \
-  X(CopyBufferSubData) X(BindBufferBase) X(BindBufferRange) X(GetInteger64i_v)
+  X(CopyBufferSubData) X(BindBufferBase) X(BindBufferRange) X(GetInteger64i_v) \
+  X(AttachShader) X(BeginTransformFeedback) X(BindAttribLocation) \
+  X(CompileShader) X(DetachShader) X(EndTransformFeedback) X(GetActiveAttrib) \
+  X(GetActiveUniform) X(GetActiveUniformBlockName) X(GetActiveUniformBlockiv) \
+  X(GetActiveUniformsiv) X(GetAttachedShaders) X(GetAttribLocation) \
+  X(GetFragDataLocation) X(GetProgramInfoLog) X(GetProgramiv) \
+  X(GetShaderInfoLog) X(GetShaderSource) X(GetShaderiv) \
+  X(GetTransformFeedbackVarying) X(GetUniformBlockIndex) X(GetUniformIndices) \
+  X(GetUniformLocation) X(LinkProgram) X(PauseTransformFeedback) \
+  X(ResumeTransformFeedback) X(ShaderSource) X(TransformFeedbackVaryings) \
+  X(UniformBlockBinding) X(UseProgram) X(ValidateProgram)
 // clang-format on
 
 static struct {

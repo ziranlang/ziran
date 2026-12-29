@@ -56,7 +56,7 @@ function sharedSource(operation: (typeof operations)[number]) {
     "utf8"
   );
   const start = text.indexOf(
-    `export ${operation === asyncLoads ? "async " : ""}function ${operation.name}(`
+    `export ${operation === asyncLoads || operation === providers ? "async " : ""}function ${operation.name}(`
   );
   if (start < 0) {
     throw Error(`Cannot find ${operation.name} probe`);
@@ -68,7 +68,7 @@ const probe = `import {print} from "ziran";
 import * as THREE from "./build/three.zx";
 ${operations.map(sharedSource).join("\n")}
 export async function main() {
- ${operations.map((operation) => `print(JSON.stringify(${operation === asyncLoads ? "await " : ""}${operation.name}()));`).join("\n ")}
+ ${operations.map((operation) => `print(JSON.stringify(${operation === asyncLoads || operation === providers ? "await " : ""}${operation.name}()));`).join("\n ")}
 ${baseSource}
 }`;
 

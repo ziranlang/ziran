@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export function providers() {
+export async function providers() {
   const result: any = {};
   // Source.getSize in r180 uses the browser VideoFrame constructor even for
   // plain data images. Exercise it in the same offline browser as the renderer.
@@ -360,6 +360,68 @@ export function providers() {
     renderer.getActiveCubeFace(),
     renderer.getActiveMipmapLevel()
   ];
+  const manager = renderer.xr;
+  const leftRay = manager.getController(0);
+  result[key + "xr"] = [
+    manager.enabled,
+    manager.isPresenting,
+    manager.cameraAutoUpdate,
+    leftRay === manager.getController(0),
+    leftRay !== manager.getController(1),
+    leftRay.visible,
+    manager.getControllerGrip(0).matrixAutoUpdate,
+    manager.getHand(0).visible
+  ];
+  const dest = new THREE.WebGLRenderTarget(4, 2);
+  renderer.initRenderTarget(dest);
+  const row: any = new Uint8Array(16);
+  row.fill(99);
+  renderer.readRenderTargetPixels(dest, 0, 0, 4, 1, row);
+  result[key + "initRenderTarget"] = [
+    row.slice().join(","),
+    renderer.getRenderTarget() === null
+  ];
+  const texels = new Uint8Array([
+    1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255
+  ]);
+  const upload = new THREE.DataTexture(texels, 2, 2);
+  let uploads = 0;
+  upload.onUpdate = () => {
+    uploads++;
+  };
+  upload.needsUpdate = true;
+  renderer.initTexture(upload);
+  renderer.initTexture(upload);
+  texels[0] = 42;
+  renderer.copyTextureToTexture(upload, dest.texture, null, new THREE.Vector2(1, 0));
+  renderer.readRenderTargetPixels(dest, 0, 0, 4, 1, row);
+  result[key + "initTexture"] = [uploads, row[4], texels[0]];
+  const firstRow = row.slice().join(",");
+  renderer.readRenderTargetPixels(dest, 0, 1, 4, 1, row);
+  result[key + "copyTextureToTexture"] = [firstRow, row.slice().join(",")];
+  const grab = new THREE.FramebufferTexture(2, 1);
+  renderer.setRenderTarget(dest);
+  renderer.copyFramebufferToTexture(grab, new THREE.Vector2(1, 1));
+  renderer.setRenderTarget(null);
+  renderer.copyTextureToTexture(grab, dest.texture, null, new THREE.Vector2(0, 0));
+  renderer.readRenderTargetPixels(dest, 0, 0, 4, 1, row);
+  result[key + "copyFramebufferToTexture"] = row.slice().join(",");
+  row.fill(98);
+  const read = await renderer.readRenderTargetPixelsAsync(dest, 1, 0, 2, 2, row);
+  let rejected = false;
+  try {
+    await renderer.readRenderTargetPixelsAsync(dest, 3, 0, 2, 2, row);
+  } catch {
+    rejected = true;
+  }
+  result[key + "readRenderTargetPixelsAsync"] = [
+    read === row,
+    row.slice().join(","),
+    rejected
+  ];
+  dest.dispose();
+  grab.dispose();
+  upload.dispose();
   output.dispose();
   cube.dispose();
   result[key + "dispose"] = [

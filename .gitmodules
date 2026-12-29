@@ -19,6 +19,10 @@
 	path = modules/argon2id
 	url = https://git.waozi.xyz/ziran/argon2id.git
 	branch = master
+[submodule "modules/asm"]
+	path = modules/asm
+	url = https://git.waozi.xyz/ziran/asm.git
+	branch = master
 [submodule "modules/bytes"]
 	path = modules/bytes
 	url = https://git.waozi.xyz/ziran/bytes.git

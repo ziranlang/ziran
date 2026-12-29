@@ -21,6 +21,7 @@ Habits, and UI components use the optional UI host.
 | --- | --- |
 | `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
 | `argon2id/` | Optional asynchronous password derivation with native/Android OpenSSL and browser providers |
+| `asm/` | GNU AT&T and Intel x86-64 source to relocatable ELF64 objects, with macros, labels and unwind information |
 | `assets/` | Optional app files opened by path at run time, as resources usable like imported files |
 | `audio/` | Optional sound playback: imported Opus and WAV files as mixed voices, PulseAudio output on Linux |
 | `avif/` | Optional AVIF image decoding for Linux image hosts, linked only into programs with AVIF resources |

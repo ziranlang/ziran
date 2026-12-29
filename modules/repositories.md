@@ -30,6 +30,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | --- | --- |
 | `modules/app` | [ziran/app](https://git.waozi.xyz/ziran/app) |
 | `modules/argon2id` | [ziran/argon2id](https://git.waozi.xyz/ziran/argon2id) |
+| `modules/asm` | [ziran/asm](https://git.waozi.xyz/ziran/asm) |
 | `modules/assets` | [ziran/assets](https://git.waozi.xyz/ziran/assets) |
 | `modules/audio` | [ziran/audio](https://git.waozi.xyz/ziran/audio) |
 | `modules/avif` | [ziran/avif](https://git.waozi.xyz/ziran/avif) |

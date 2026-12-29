@@ -65,7 +65,7 @@ builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 523 checks cover 500
+must pass for a function to earn credit. The current 536 checks cover 507
 distinct functions. The grammar score stays independent.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example
@@ -80,3 +80,10 @@ scalar values and basic verbs. JSON cases cover scalar values, maps, slices,
 streaming and boolean option queries. Struct tags and the wider JSON v2 API
 are outside these examples. They do not establish arbitrary byte-string
 round trips, all Unicode case mappings, all format flags or complete packages.
+
+The Linux filesystem cases create private temporary trees. The portable
+worker builds a Node-API provider for pipe2, openat2, posix_spawn and waitpid
+from the same C headers as the native host. This requires Node development
+headers and Linux openat2 support. The child tests use the default file list,
+explicit working directories and status checks. They do not cover descriptor
+remapping. CopyFS is exercised with DirFS as the source.

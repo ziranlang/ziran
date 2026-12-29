@@ -696,6 +696,20 @@ export function freeze(
         ...(windowService ? { window_provider: windowProvider } : {})
       }
     : {};
+  if (suite === "go-stdlib") {
+    const addon = path.join(dir, "descriptors.node");
+    run(process.env.CC ?? "cc", [
+      "-std=gnu11",
+      "-O2",
+      "-fPIC",
+      "-shared",
+      "-I/usr/include/node",
+      "modules/process/node-descriptors.c",
+      "-o",
+      addon
+    ]);
+    extraPaths["descriptors.node"] = addon;
+  }
   const fingerprint = () => ({
     compiler: digest(compiler),
     runner: digest(runner),

@@ -128,3 +128,61 @@ reflect(
 reflect("Time", ["dateTime"]);
 reflect("Track", ["label", "srclang"], ["default"]);
 reflect("Video", [], ["playsInline"]);
+
+// Compatibility properties still exposed by the HTML DOM, including table
+// properties whose spelling differs from their historical attribute names.
+const alignment = ["align", "ch=char", "chOff=charoff", "vAlign"];
+reflect("Table", [
+  "align",
+  "bgColor",
+  "border",
+  "cellPadding",
+  "cellSpacing",
+  "frame",
+  "rules",
+  "summary",
+  "width"
+]);
+reflect("TableCaption", ["align"], [], "caption");
+reflect(
+  "TableCell",
+  [...alignment, "axis", "bgColor", "height", "width"],
+  ["noWrap"],
+  "td"
+);
+reflect("TableCol", [...alignment, "width"], [], "col");
+reflect("TableRow", [...alignment, "bgColor"], [], "tr");
+reflect("TableSection", alignment, [], "tbody");
+reflect("Body", ["aLink", "bgColor", "link", "text", "vLink"]);
+reflect("BR", ["clear"]);
+reflect("Directory", [], ["compact"], "dir");
+reflect("Div", ["align"]);
+reflect("DList", [], ["compact"], "dl");
+reflect("Embed", ["align"]);
+reflect("Font", ["color", "face", "size"]);
+const frameLayout = ["frameBorder", "marginHeight", "marginWidth", "scrolling"];
+reflect("Frame", [...frameLayout, "name"], ["noResize"]);
+reflect("FrameSet", ["cols", "rows"]);
+reflect("Heading", ["align"], [], "h2");
+reflect("HR", ["align", "color", "size", "width"], ["noShade"]);
+reflect("Html", ["version"]);
+reflect("IFrame", [...frameLayout, "align"]);
+reflect("Image", ["align", "border"], [], "img");
+reflect("Input", ["align"]);
+reflect("Legend", ["align"]);
+reflect("LI", ["type"]);
+reflect(
+  "Marquee",
+  ["behavior", "bgColor", "direction", "height", "width"],
+  ["trueSpeed"]
+);
+reflect("Menu", [], ["compact"]);
+reflect(
+  "Object",
+  ["align", "archive", "border", "code", "codeType", "standby"],
+  ["declare"]
+);
+reflect("OList", [], ["compact"], "ol");
+reflect("Paragraph", ["align"], [], "p");
+reflect("Param", ["name", "type", "value", "valueType"]);
+reflect("UList", ["type"], ["compact"], "ul");

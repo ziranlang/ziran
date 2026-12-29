@@ -190,6 +190,8 @@ static void coverage(cui_ctx *ui) {
 static void traces(cui_ctx *ui);
 static void endpoints(cui_ctx *ui);
 
+static void profiler(cui_ctx *ui);
+
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
@@ -198,6 +200,7 @@ void panels(void) {
   coverage(engine.ui);
   traces(engine.ui);
   endpoints(engine.ui);
+  profiler(engine.ui);
   zx_cui_engine_close(&engine);
 }
 
@@ -302,4 +305,124 @@ static void endpoints(cui_ctx *ui) {
   puts("endpoint-details cui_api_explorer cui_api_explorer_ex cui_api_explorer_opts "
        "cui_api_endpoint cui_api_param cui_api_explorer_result "
        "cui_api_explorer_result.selected");
+}
+
+static void profiler(cui_ctx *ui) {
+  assert(cui_path_has_extension("dir/a.PnG", "*.jpg; *.png"));
+  assert(!cui_path_has_extension("dir.png/name", "png"));
+  assert(!cui_path_has_extension("dir.png\\name", "png"));
+  assert(!cui_path_has_extension("name.pngx", ".png"));
+  char task[] = "- [ ] Ready";
+  cui_markdown_result toggle = {.task_offset = 3, .task_checked = true};
+  assert(cui_markdown_apply_task(task, &toggle) && !strcmp(task, "- [x] Ready"));
+  toggle.task_checked = false;
+  assert(cui_markdown_apply_task(task, &toggle) && task[3] == ' ');
+  toggle.task_offset = 4;
+  assert(!cui_markdown_apply_task(task, &toggle));
+  puts("task-edit cui_markdown_apply_task cui_markdown_result "
+       "cui_markdown_result.task_offset cui_markdown_result.task_checked "
+       "cui_path_has_extension");
+  cui_flame_span flame[] = {
+      {"late", 5, 7, 1, 2}, {"root", 0, 8, 0, 1}, {"early", 1, 3, 1, 3}};
+  cui_flame_sort(flame, 3);
+  assert(!strcmp(flame[0].name, "root") && !strcmp(flame[1].name, "early") &&
+         !strcmp(flame[2].name, "late"));
+  cui_trace_span spans[] = {{"worker", 0, 8, 1, 0, 2},
+                            {"late", 5, 7, 0, 1, 3},
+                            {"root", 0, 8, 0, 0, 1},
+                            {"early", 1, 3, 0, 1, 4}};
+  cui_trace_sort(spans, 4);
+  assert(!strcmp(spans[0].name, "root") && !strcmp(spans[1].name, "early") &&
+         !strcmp(spans[2].name, "late") && !strcmp(spans[3].name, "worker"));
+  cui_trace_track tracks[] = {{"Main", false}, {"Worker", false}};
+  cui_trace_view trace = {.start = 0, .end = 8};
+  cui_flame_view view = {.start = 0, .end = 8};
+  int selected = -1;
+  for (int f = 0; f < 4; f++) {
+    begin(15000);
+    tracks[0].collapsed = f == 3;
+    cui_flame_graph(ui, "flame", flame, 3, &view, &selected, .height = 145,
+                    .row_height = 26);
+    cui_trace_view(ui, "trace", tracks, 2, spans, 4, &trace, &selected, .height = 205,
+                   .row_height = 24);
+    if (f) {
+      cui_id id = cui_make_id(ui, "flame");
+      cui_rect root = cui_flame_span_rect(ui, id, &flame[0]);
+      cui_rect child = cui_flame_span_rect(ui, id, &flame[1]);
+      assert(root.w > 600 && root.h == 25 && child.y == root.y + 26 &&
+             child.w == root.w / 4 && child.x == root.x + root.w / 8);
+      id = cui_make_id(ui, "trace");
+      root = cui_trace_span_rect(ui, id, &spans[0]);
+      child = cui_trace_span_rect(ui, id, &spans[2]);
+      cui_rect worker = cui_trace_span_rect(ui, id, &spans[3]);
+      assert(root.w > 400 && root.h == 23 && worker.y == root.y + (f == 3 ? 24 : 48));
+      if (f == 3) {
+        assert(!child.w);
+      } else {
+        assert(child.y == root.y + 24 && child.w == root.w / 4 &&
+               child.x == root.x + root.w * 5 / 8);
+      }
+    }
+    finish();
+  }
+  puts("profile-layout cui_flame_sort cui_flame_graph cui_flame_graph_ex "
+       "cui_flame_span_rect cui_flame_span cui_flame_span.start cui_flame_span.end "
+       "cui_flame_span.depth cui_flame_opts cui_flame_opts.row_height cui_trace_sort "
+       "cui_trace_view cui_trace_view_ex cui_trace_span_rect cui_trace_track "
+       "cui_trace_track.collapsed cui_trace_span cui_trace_span.track "
+       "cui_trace_span.depth cui_trace_span.start cui_trace_span.end cui_trace_opts "
+       "cui_trace_opts.row_height");
+  const cui_color colors[] = {CUI_RGB(0xff3020), CUI_RGB(0x2070ff), CUI_RGB(0x20ff40)};
+#define FLAME(option, v)                                                               \
+  SHOW(cui_flame_opts.option, cui_flame_opts o = {.colors = colors, .color_count = 3}; \
+       if (alt) o.option = v;                                                          \
+       cui_flame_graph_ex(ui, "prof", flame, 3, &view, &selected, &o))
+  FLAME(width, CUI_PX(500));
+  FLAME(height, 150);
+  FLAME(colors, NULL);
+  FLAME(color_count, 1);
+  SHOW(cui_flame_span.name, flame[1].name = alt ? "read" : "early";
+       cui_flame_graph(ui, "prof", flame, 3, &view, &selected));
+  SHOW(cui_flame_span.color_key, flame[1].color_key = alt ? 1 : 3; cui_flame_graph(
+           ui, "prof", flame, 3, &view, &selected, .colors = colors, .color_count = 3));
+  tracks[0].collapsed = false;
+  cui_trace_marker marker = {"Pause", 4, CUI_TONE_DANGER};
+  cui_trace_link link = {1, 3, CUI_TONE_INFO, 2, false};
+#define TRACE_OPTION(field, v)                                                         \
+  SHOW(cui_trace_opts.field, cui_trace_opts o = {.markers = &marker,                   \
+                                                 .marker_count = 1,                    \
+                                                 .links = &link,                       \
+                                                 .link_count = 1,                      \
+                                                 .colors = colors,                     \
+                                                 .color_count = 3};                    \
+       if (alt) o.field = v;                                                           \
+       cui_trace_view_ex(ui, "prof", tracks, 2, spans, 4, &trace, &selected, &o))
+  TRACE_OPTION(width, CUI_PX(540));
+  TRACE_OPTION(height, 200);
+  TRACE_OPTION(colors, NULL);
+  TRACE_OPTION(color_count, 1);
+  TRACE_OPTION(marker_count, 0);
+  TRACE_OPTION(markers, NULL);
+  TRACE_OPTION(links, NULL);
+  TRACE_OPTION(link_count, 0);
+#define TRACE_CHANGE(member, expr)                                                     \
+  SHOW(member, expr;                                                                   \
+       cui_trace_view(ui, "prof", tracks, 2, spans, 4, &trace, &selected,              \
+                      .markers = &marker, .marker_count = 1, .links = &link,           \
+                      .link_count = 1, .colors = colors, .color_count = 3))
+  TRACE_CHANGE(cui_trace_span.name, spans[1].name = alt ? "parse" : "early");
+  TRACE_CHANGE(cui_trace_span.color_key, spans[1].color_key = alt ? 2 : 4);
+  TRACE_CHANGE(cui_trace_track.name, tracks[1].name = alt ? "Disk" : "Worker");
+  TRACE_CHANGE(cui_trace_marker.time, marker.time = alt ? 3 : 4);
+  TRACE_CHANGE(cui_trace_marker.tone,
+               marker.tone = alt ? CUI_TONE_INFO : CUI_TONE_DANGER);
+  TRACE_CHANGE(cui_trace_link.from, link.from = alt ? 2 : 1);
+  TRACE_CHANGE(cui_trace_link.to, link.to = alt ? 2 : 3);
+  TRACE_CHANGE(cui_trace_link.width, link.width = alt ? 5 : 2);
+  TRACE_CHANGE(cui_trace_link.tone, link.tone = alt ? CUI_TONE_DANGER : CUI_TONE_INFO);
+  TRACE_CHANGE(cui_trace_link.dashed, link.dashed = alt);
+  TRACE_CHANGE(cui_trace_view.mark_end, trace.mark_end = alt ? 5 : 0);
+  trace.mark_end = 5;
+  TRACE_CHANGE(cui_trace_view.mark_start, trace.mark_start = alt ? 2 : 0);
+  puts("trace-decoration cui_trace_marker cui_trace_link");
 }

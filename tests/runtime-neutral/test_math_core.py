@@ -175,8 +175,8 @@ def main():
         command = shlex.split(os.environ.get("CC", "cc"))
         subprocess.run(command + ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "modules/math"), str(source), str(ROOT / "modules/math/numeric.c"), "-lm", "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-        # Exercise both precisions, including singular axis-angle conversions.
-        for test in ("quaternion", "rotation3"):
+        # Compile the scalar kernels independently of all value adapters.
+        for test in ("quaternion", "rotation3", "special"):
             target = directory / test
             subprocess.run(command + [
                 "-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror",

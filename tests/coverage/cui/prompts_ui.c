@@ -19,7 +19,7 @@ static cui_ctx *fresh(void) {
       bool alt = pass == 1;                                                            \
       for (int f = 0; f < frames; f++) {                                               \
         cui_input_mouse_move(ui, x, y);                                                \
-        if ((x) > 0 && (f == 1 || f == 2))                                             \
+        if ((x) > 0 && (frames) < 50 && (f == 1 || f == 2))                            \
           cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 1);                          \
         begin(1);                                                                      \
         __VA_ARGS__;                                                                   \
@@ -211,7 +211,106 @@ static void messages(void) {
        "cui_toast_action_clicked");
 }
 
+static void select_actions(void) {
+  cui_selection_action a = {CUI_ICON_PLUS, "Add", CUI_TONE_DANGER};
+#define BULK(field, value)                                                             \
+  POP(cui_selection_action.field, 0, 310, 4, cui_button(ui, "Preview");                \
+      cui_selection_action choice = a; if (alt) choice.field = value;                  \
+      cui_selection_bar(ui, "bulk", 1, &choice, 1))
+  BULK(icon, CUI_ICON_TRASH_2);
+  BULK(label, "Delete records");
+  BULK(tone, 0);
+  POP(cui_selection_bar_opts.count_format, 0, 310, 4, cui_button(ui, "Preview");
+      cui_selection_bar(ui, "bulk", 2, &a, 1,
+                        .count_format = alt ? "Picked %d" : NULL));
+  POP(cui_selection_bar_opts.anchor, 0, 310, 4, cui_button(ui, "First");
+      cui_id id = cui_last_id(ui); cui_button(ui, "Second");
+      cui_selection_bar(ui, "bulk", 1, &a, 1, .anchor = alt ? id : 0));
+  for (int keep = 0; keep < 2; keep++) {
+    cui_ctx *ui = fresh();
+    bool flags[] = {true, true, true};
+    for (int f = 0; f < 4; f++) {
+      if (f == 3) {
+        cui_input_key(ui, CUI_KEY_ESCAPE, true, 0);
+      }
+      begin(1);
+      cui_button(ui, "Preview");
+      int result = cui_selection_bar(ui, "bulk", 0, &a, 1, .selected = flags,
+                                     .item_count = 2, .no_escape = keep);
+      finish();
+      bool cleared = f == 3 && !keep;
+      assert(result == (cleared ? CUI_SELECTION_CLEARED : CUI_SELECTION_NONE));
+      assert(flags[0] == !cleared && flags[1] == !cleared && flags[2]);
+    }
+  }
+  puts("selection cui_selection_action cui_selection_bar cui_selection_bar_ex "
+       "cui_selection_bar_opts cui_selection_bar_opts.selected "
+       "cui_selection_bar_opts.item_count cui_selection_bar_opts.no_escape "
+       "CUI_SELECTION_CLEARED CUI_SELECTION_NONE");
+  POP(cui_selection_ring_opts.name, 0, 310, 4, cui_button(ui, "First");
+      cui_button(ui, "Target");
+      cui_selection_ring(ui, CUI_RGB(0xee0088), .name = alt ? "Kate" : NULL));
+  POP(cui_selection_ring_opts.radius, 0, 310, 4, cui_button(ui, "First");
+      cui_button(ui, "Target");
+      cui_selection_ring(ui, CUI_RGB(0xee0088), .radius = alt ? 16 : 1));
+  puts("selection-ring cui_selection_ring cui_selection_ring_ex "
+       "cui_selection_ring_opts");
+}
+
+static void more_prompts(void) {
+  cui_speed_action action = {CUI_ICON_TRASH_2, "Delete"};
+  POP(cui_speed_dial_opts.icon, 0, 310, 3,
+      cui_speed_dial(ui, "dial", &action, 1,
+                     .icon = alt ? CUI_ICON_TRASH_2 : CUI_ICON_PLUS));
+  POP(cui_speed_action.icon, 20, 20, 6, cui_speed_action item = action;
+      if (alt) item.icon = CUI_ICON_PLUS;
+      cui_speed_dial(ui, "dial", &item, 1, .placement = CUI_PLACE_BOTTOM_START));
+  POP(cui_speed_action.label, 20, 20, 6, cui_speed_action item = action;
+      if (alt) item.label = "Discard all";
+      cui_speed_dial(ui, "dial", &item, 1, .placement = CUI_PLACE_BOTTOM_START));
+  POP(cui_speed_dial_opts.placement, 20, 20, 6,
+      cui_speed_dial(ui, "dial", &action, 1,
+                     .placement = alt ? CUI_PLACE_RIGHT : CUI_PLACE_BOTTOM_START));
+  POP(cui_speed_dial_opts.tooltip, 20, 20, 56,
+      cui_speed_dial(ui, "dial", &action, 1, .tooltip = alt ? "Options" : NULL));
+  puts("dial cui_speed_dial cui_speed_dial_ex cui_speed_dial_opts cui_speed_action");
+  POP(cui_dialog_opts.description, 0, 300, 5, bool open = true; cui_dialog(
+          ui, "Settings", &open, .description = alt ? "Change preferences" : NULL){});
+  POP(cui_dialog_opts.no_close_button, 0, 300, 5, bool open = true;
+      cui_dialog(ui, "Settings", &open, .no_close_button = alt){});
+  POP(cui_sheet_opts.description, 0, 300, 5, bool open = true; cui_sheet(
+          ui, "Settings", &open, .description = alt ? "Change preferences" : NULL){});
+  POP(cui_confirm_opts.icon, 0, 300, 4,
+      cui_confirm_button(ui, "Remove", .icon = alt ? CUI_ICON_TRASH_2 : NULL));
+}
+
+static void dialog_motion(bool resize) {
+  for (int pass = 0; pass < 3; pass++) {
+    cui_ctx *ui = fresh();
+    bool open = true;
+    for (int f = 0; f < 10; f++) {
+      cui_input_mouse_move(ui, (resize ? 570 : 400) + (f >= 6 ? 60 : 0),
+                           resize ? 180 : 155);
+      if (f == 5 || f == 7) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 5);
+      }
+      begin(1);
+      cui_dialog(ui, "Settings", &open, .width = 320, .persistent = true,
+                 .draggable = !resize && pass == 1, .resizable = resize && pass == 1) {
+        cui_button(ui, "Apply");
+      }
+      finish();
+      assert(open);
+    }
+    check(pass, resize ? "cui_dialog_opts.resizable" : "cui_dialog_opts.draggable");
+  }
+}
+
 void prompts_ui(void) {
+  dialog_motion(false);
+  dialog_motion(true);
+  select_actions();
+  more_prompts();
   menus();
   tour();
   messages();

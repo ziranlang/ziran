@@ -469,8 +469,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_get_auxdata"
       },
       "sqlite3_get_clientdata": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_get_clientdata"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_get_table": {
         "status": "pass",
@@ -809,8 +809,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_set_auxdata"
       },
       "sqlite3_set_clientdata": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_set_clientdata"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_set_last_insert_rowid": {
         "status": "pass",

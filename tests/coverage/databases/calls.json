@@ -34,11 +34,11 @@
     "modules/sqlite/keywords.h": "99a6bcdce986d8fdde312525d459997cdab25b93151be249317f85e903f8b381",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/statement.h": "016b8e089631aef1b70b3755bd59d316090ea9cbb8b190bda224fda5ac04f4bf",
+    "modules/sqlite/statement.h": "3f496e5b0409155323b27b46decc7b58ae98a0a468cf5741e8b8759b59afebfb",
     "modules/sqlite/statement_ops.h": "708987efe97d44f10d875a6dec0c6e5a62a27ad7127775155b0b256454230d41",
     "modules/sqlite/statement_provider.h": "4f4e0284f28d09f13616c4d87a0a75d1820b603b709edb01b3b04079eec70c6a",
     "modules/sqlite/tests/portable.c": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
-    "modules/sqlite/tests/statement.c": "5c674935379ce7c354473c3c7500897b9abe76d14572b8c15cb78e5dc5d943c4",
+    "modules/sqlite/tests/statement.c": "381de3fb6809b025ed582a66168f40cb3bfcceae167f5cd49d7d07db89f58b6b",
     "modules/sqlite/tests/str.c": "9e72866cd90eed9902d05efc98c2508400de5bfd21f846d49ec341ca6c6e949f",
     "modules/sqlite/ziran_sqlite.h": "c5bd0c52318e287e20312bc15794658cfa2ac73f2451addcfd1b0e1cff6a507a",
     "modules/sqlite/ziran_sqlite_filename.h": "2fdb9f671dec40f53c54481dbd4b5839e653d2d781183873d684aebcd12a141e",
@@ -99,7 +99,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "5c674935379ce7c354473c3c7500897b9abe76d14572b8c15cb78e5dc5d943c4",
+        "sha256": "381de3fb6809b025ed582a66168f40cb3bfcceae167f5cd49d7d07db89f58b6b",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",
@@ -178,6 +178,7 @@
           "sqlite3_free",
           "sqlite3_free_table",
           "sqlite3_get_autocommit",
+          "sqlite3_get_clientdata",
           "sqlite3_get_table",
           "sqlite3_interrupt",
           "sqlite3_is_interrupted",
@@ -203,6 +204,7 @@
           "sqlite3_release_memory",
           "sqlite3_reset",
           "sqlite3_serialize",
+          "sqlite3_set_clientdata",
           "sqlite3_set_last_insert_rowid",
           "sqlite3_sleep",
           "sqlite3_sourceid",

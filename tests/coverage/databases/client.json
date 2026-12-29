@@ -977,8 +977,8 @@
         "reason": ""
       },
       "sqlite3_table_column_metadata": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_table_column_metadata"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_test_control": {
         "status": "fail",

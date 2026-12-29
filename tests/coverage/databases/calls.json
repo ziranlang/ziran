@@ -34,11 +34,11 @@
     "modules/sqlite/keywords.h": "99a6bcdce986d8fdde312525d459997cdab25b93151be249317f85e903f8b381",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/statement.h": "3f496e5b0409155323b27b46decc7b58ae98a0a468cf5741e8b8759b59afebfb",
-    "modules/sqlite/statement_ops.h": "708987efe97d44f10d875a6dec0c6e5a62a27ad7127775155b0b256454230d41",
-    "modules/sqlite/statement_provider.h": "4f4e0284f28d09f13616c4d87a0a75d1820b603b709edb01b3b04079eec70c6a",
+    "modules/sqlite/statement.h": "4428173bb07bd8eec647ecd1eb4360f4a7a63dddd0cfe72530556407bf9d64a5",
+    "modules/sqlite/statement_ops.h": "fa140eac64fd6e8a2043412269d0bfd79e092cb54b82b24cc2eb6929be6f7fa9",
+    "modules/sqlite/statement_provider.h": "d8ca20a0fd1429888d5a478c25d9cc7ff2d83bd84cf9ea81cb99cbfcf8f7a48c",
     "modules/sqlite/tests/portable.c": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
-    "modules/sqlite/tests/statement.c": "381de3fb6809b025ed582a66168f40cb3bfcceae167f5cd49d7d07db89f58b6b",
+    "modules/sqlite/tests/statement.c": "50edfa08cf1940c0c36c291b9772876c374fc41911ed4a2efa6b598dd41eacad",
     "modules/sqlite/tests/str.c": "9e72866cd90eed9902d05efc98c2508400de5bfd21f846d49ec341ca6c6e949f",
     "modules/sqlite/ziran_sqlite.h": "c5bd0c52318e287e20312bc15794658cfa2ac73f2451addcfd1b0e1cff6a507a",
     "modules/sqlite/ziran_sqlite_filename.h": "2fdb9f671dec40f53c54481dbd4b5839e653d2d781183873d684aebcd12a141e",
@@ -99,7 +99,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "381de3fb6809b025ed582a66168f40cb3bfcceae167f5cd49d7d07db89f58b6b",
+        "sha256": "50edfa08cf1940c0c36c291b9772876c374fc41911ed4a2efa6b598dd41eacad",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",
@@ -225,6 +225,7 @@
           "sqlite3_str_finish",
           "sqlite3_str_new",
           "sqlite3_system_errno",
+          "sqlite3_table_column_metadata",
           "sqlite3_threadsafe",
           "sqlite3_total_changes",
           "sqlite3_total_changes64",

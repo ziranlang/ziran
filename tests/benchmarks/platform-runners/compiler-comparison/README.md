@@ -673,3 +673,5 @@ A temporary `clock()` probe in the driver around `driver_snapshot`, `load_for_ru
 | 2,048 calls | 626.72 | 617.71 | 8/12 | 20.25 |
 
 These are end-to-end timings with different driver binaries in a shared checkout. Savings on Hello exceed the earlier isolated header traversal time, so the full difference cannot be attributed to the reader alone. The largest case varied from a 221 ms slowdown to a 203 ms improvement within pairs. The scratch buffer bound is independent of these timings. Whole-process median peak RSS did not consistently fall.
+
+`key-launch.json` reports a separate `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --all-hosts --rounds 11 --guest COMPILER.zx` run with the same portable compiler. On 2,048 calls the full portable command took 583.65 ms, native Ziran 20.38 ms, FTLC 0.5.0 9.18 ms, TCC 3.10 ms, Clang 108.28 ms and GCC 263.27 ms. The portable command took 63.6 times as long as FTLC. Both Ziran paths produced matching ZX images. The four other toolchains produced Linux executables.

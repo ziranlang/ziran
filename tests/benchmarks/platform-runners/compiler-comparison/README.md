@@ -979,3 +979,18 @@ On 2,048 calls the portable compiler made 160,391 fewer interpreted calls. It to
 On 2,048 calls the portable compiler made 65,710 fewer interpreted calls. It took 14.2× the FTLC median. Slower launch medians on Hello.
 
 Across both changes the 2,048-call build went from 3,556,478 interpreted entries to 3,330,377 (6.4% fewer). The lexer cut `str_digit` calls from 50,200 to 1,567. The operand change removed 51,351 lookups of the current function in the C emitter. On that input the second change took more CPU time and won only five launch pairs. All three reported C lowering medians rose. There is no consistent end-to-end win for the operand change in this run.
+
+### Inlining checked word reads (`757369e`)
+
+The two portable compiler builds differ only in `frontends/c99/lower.c` among the tracked bootstrap inputs. Both include the same local edits. `word-inline-launch.json` uses the preceding 11-round launch setup on CPU 9, with hot code disabled. `word-inline-entries.json` records separate execution profiles in prior, updated and native order. The two runs used identical host and runner binaries. The independent reader accepted the ZX images and all programs ran with expected output.
+
+| Case | Prior ZX | New ZX | Host | FTLC | TCC | Clang | GCC | Wins | CPU before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 254.77 | 216.52 | 4.82 | 10.47 | 1.96 | 47.07 | 21.82 | 7/11 | 254.32 / 216.19 |
+| Metadata | 265.09 | 260.08 | 12.34 | 10.91 | 4.33 | 57.22 | 42.03 | 7/11 | 253.34 / 259.74 |
+| 512 calls | 321.96 | 326.70 | 9.91 | 15.30 | 2.66 | 92.47 | 117.57 | 5/11 | 319.82 / 315.22 |
+| 2,048 calls | 541.51 | 596.34 | 32.77 | 37.72 | 3.62 | 148.33 | 395.88 | 4/11 | 540.81 / 594.60 |
+
+The new compiler replaced 61,597 calls to `zx_image_word` on 2,048 calls. Total interpreted entries fell from 3,330,377 to 3,268,780. Metadata fell from 11,752 to 11,696 bytes, with 618 helper calls removed. The new guest matched native output byte for byte on every case. Only Metadata differed from the prior guest.
+
+The 2,048-call median rose 10.1% and CPU time also rose. Portable Ziran took 15.8× as long as FTLC on that input. Hello and Metadata improved in 7 of 11 pairs each, while both call tests had higher medians. The shared machine's one-minute load average started at 18.13. Fewer calls did not translate into a consistent speedup.

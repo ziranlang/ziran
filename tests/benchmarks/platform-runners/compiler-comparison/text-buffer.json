@@ -1,0 +1,104 @@
+{
+  "compiler": "2d421eeff83cf300f744a980015dc101997048a5",
+  "method": "Linux x86-64 CPU 20. ZIRAN_HOT_CODE=0. Two portable compiler images compiled the same generated C program with 512 distinct string literals repeated twice. Each result matched native Ziran bytes and passed the independent reader. Outputs checked against Clang -std=c99 -O2. Four alternating pairs of [elapsed_ms, cpu_ms] under concurrent load, followed by separate instrumented counts. No wall-time gain established. Other source changes were possible between compiler builds.",
+  "guests": [
+    "a3012e35aac817722c6edc90494365010171309a511b3cbb72b68a30e0810075",
+    "df8460e05896ecb6aa4fcf7b1fc6c0208ef5b15b38a71af2d77a674acc2d977a"
+  ],
+  "runner": "b445636a43b182cb19bf9e68127f147242259e390c8fa991f12279f211fb9cea",
+  "cases": {
+    "text-write": {
+      "source": "7fd468566b7cf1e686ce71fa3585d1f75a9daa6fcecaffa05c2237216ace6d70",
+      "image": "41aac519a7770eedb796447b03d8ef1cc85f8d1c85a12e8829294bc3d5e48008",
+      "output": "3895179125\n"
+    },
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "4eed715c3c59bb9f21b56821b41cb8d2ae6ef07575dc304c9dc8c3aab22ea683",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "60e71f6e967df4ea34a01fce1682864bd637e960c962724aefd7a6e235a7fcd2",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "e46bcb3921e37081e347f0666ac30638b0ec3642543d55dc60f2a058b5a3e2cf",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "5f7e19b5f89b40c93145d619500afb8577175f8f9c624689617ca5aa74a4a563",
+      "output": "627471616\n"
+    }
+  },
+  "literals": {
+    "input": "7c84080ffc6c58aef4948487e341b577459bad184916353de4a665e0bfab5364",
+    "output": "554c311a1e4c3e6ce10bc007dab30206a368185315f1c3d15817a0f27fb77f07",
+    "expected": "1464425424\n",
+    "runs": [
+      {
+        "old": [
+          697.723,
+          640.993
+        ],
+        "new": [
+          1003.67,
+          685.802
+        ]
+      },
+      {
+        "new": [
+          851.86,
+          615.591
+        ],
+        "old": [
+          826.456,
+          646.226
+        ]
+      },
+      {
+        "old": [
+          585.9,
+          572.458
+        ],
+        "new": [
+          444.028,
+          441.638
+        ]
+      },
+      {
+        "new": [
+          710.808,
+          627.164
+        ],
+        "old": [
+          676.519,
+          610.227
+        ]
+      }
+    ],
+    "profiles": {
+      "old": {
+        "dispatches": 19000164,
+        "direct_calls": 34,
+        "function": "zx01_encode_text"
+      },
+      "new": {
+        "dispatches": 15484564,
+        "direct_calls": 22,
+        "function": "zx01_encode_text"
+      }
+    },
+    "median_ms": {
+      "old": 687.121,
+      "new": 781.3340000000001
+    }
+  }
+}

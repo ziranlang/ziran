@@ -284,6 +284,8 @@ static ZxValue node_prototype(ZxRuntime *, Node *, int);
 static ZxValue exception_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_exception(ZxRuntime *, ZxValue);
 static ZxValue rtc_value_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue animation_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_animation(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue typed_style_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_typed_style(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue construct_rtc_value(ZxRuntime *, ZxValue, ZxValue);
@@ -319,6 +321,10 @@ static ZxValue object_parent(ZxRuntime *r, ZxValue object) {
 static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
                               size_t count, ZxValue *result) {
   if (operation == ZX_OPERATION_CONSTRUCT && args[0].type == ZX_FUNCTION) {
+    if (r->natives[args[0].heap->function].function == animation_ctor) {
+      *result = construct_animation(r, args[0], args[1]);
+      return 1;
+    }
     if (r->natives[args[0].heap->function].function == typed_style_ctor) {
       *result = construct_typed_style(r, args[0], args[1]);
       return 1;

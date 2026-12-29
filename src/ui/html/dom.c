@@ -31,6 +31,9 @@ struct Node {
   FormNames *past_names;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations, selection;
+  ZxValue timeline, animations;
+  double animation_time;
+  int animation_queued;
   double xpath_version;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
   unsigned char transient_activation, sticky_activation, load_phase;
@@ -98,6 +101,8 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->window_listeners);
   mark(node->mutations);
   mark(node->selection);
+  mark(node->timeline);
+  mark(node->animations);
   mark(node->cookies);
   mark(node->top_layer);
   mark(node->previous_focus);
@@ -1708,6 +1713,7 @@ static int html_constructor(ZxNative entry) {
                                           exception_constructor,
                                           rtc_value_ctor,
                                           typed_style_ctor,
+                                          animation_ctor,
                                           timing_observer_ctor,
                                           event_source,
                                           xml_serializer,
@@ -1790,6 +1796,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_GEOMETRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_ANIMATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),

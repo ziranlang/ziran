@@ -398,6 +398,35 @@ def map_resource_cases():
     yield tiled, 'dispose()', nested+'resources.add(child); inner.add(null); '+invalid
 
 
+def particle_channel_cases():
+    owner = 'com.badlogic.gdx.graphics.g3d.particles.ParticleChannels'
+    descriptor = 'com.badlogic.gdx.graphics.g3d.particles.ParallelArray$ChannelDescriptor'
+    fields = ('Life', 'Position', 'PreviousPosition', 'Color', 'TextureRegion', 'Rotation2D',
+              'Rotation3D', 'Scale', 'ModelInstance', 'ParticleController', 'Acceleration',
+              'AngularVelocity2D', 'AngularVelocity3D', 'Interpolation', 'Interpolation4', 'Interpolation6')
+    for index, field in enumerate(fields):
+        source = 'ParticleChannels.' + field
+        other = 'ParticleChannels.' + fields[index - 1]
+        yield owner, field, f'return {source}.id;'
+        yield owner, field, f'return {source}.count;'
+        yield owner, field, f'var a = {source}; return a == {source} && a != {other} ? 1 : 0;'
+    for field in ('id', 'count'):
+        for channel in ('Interpolation', 'Position'):
+            source = 'ParticleChannels.' + channel
+            yield descriptor, field, (f'var a = {source}; var saved = a.{field}; a.{field} = 81; '
+                                      f'var observed = {source}.{field}; a.{field} = saved; return observed;')
+    yield owner, '<init>()', 'var a = new ParticleChannels(); return a.newId();'
+    yield owner, 'newId()', ('var a = new ParticleChannels(); var b = new ParticleChannels(); '
+                             'a.newId(); a.newId(); return a.newId() - b.newId();')
+    yield owner, 'newGlobalId()', 'return ParticleChannels.newGlobalId();'
+    yield owner, 'newGlobalId()', ('var a = new ParticleChannels(); var first = ParticleChannels.newGlobalId(); '
+                                   'var second = ParticleChannels.newGlobalId(); return second - first + a.newId() - first;')
+    yield owner, '<init>()', ('var old = new ParticleChannels(); ParticleChannels.newGlobalId(); '
+                              'var current = new ParticleChannels(); return current.newId() - old.newId();')
+    yield owner, 'newId()', ('var a = new ParticleChannels(); a.newId(); '
+                             'var b = new ParticleChannels(); return b.newId();')
+
+
 def fixtures():
     yield from map_resource_cases()
     yield from map_filter_cases()
@@ -446,6 +475,8 @@ def fixtures():
     for value in [-1, 256]:
         yield owner, 'toString(int)', f'try {{ Keys.toString({value}); return -1; }} catch (Exception e) {{ return 7; }}'
     yield owner, 'valueOf(java.lang.String)', 'try { Keys.valueOf(null); return -1; } catch (Exception e) { return 7; }'
+
+    yield from particle_channel_cases()
 
 
 def cases():

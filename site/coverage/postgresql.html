@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="C API functions" />
+    <meta name="description" content="C API build checks" />
     <link rel="canonical" href="https://ziran-lang.org/coverage/postgresql" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>PostgreSQL coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/header.css?v=4228c33edbd0" />
     <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=76910c3e56d4"></script>
@@ -162,11 +162,13 @@
         <div class="suite-overview">
           <div>
             <h1>PostgreSQL</h1>
-            <p><strong>0 / 205 passed</strong> · C API functions · 2026-12-29</p>
+            <p><strong>0 / 205 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
-              This inventory counts distinct function names in the libpq 17.4 release.
-              No Ziran compatibility tests for these C calls have been recorded. SQL
-              queries through a database adapter do not establish C API compatibility.
+              This report checks whether a ZX application can include &lt;libpq-fe.h&gt;
+              and link each function from libpq 17.4. It does not execute calls or
+              verify their signatures. The SDK could not find &lt;libpq-fe.h&gt;. All
+              205 entries fail this shared prerequisite. Individual symbols remain
+              untested.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -183,7 +185,7 @@
             aria-labelledby="postgresql-diagram-title"
           >
             <title id="postgresql-diagram-title">
-              PostgreSQL · 0 passed, 0 failing, 205 untested
+              PostgreSQL · 0 passed, 205 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -199,7 +201,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="276.46015 276.46015"
               stroke-dashoffset="-0.00000"
               transform="rotate(-90 60 60)"
             />
@@ -221,24 +223,24 @@
               <tr>
                 <th scope="row">Large objects</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Failing">
                   <a
-                    href="/coverage/postgresql?state=untested&amp;category=Large+objects#postgresql-features"
+                    href="/coverage/postgresql?state=fail&amp;category=Large+objects#postgresql-features"
                     >16</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">libpq</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Failing">
                   <a
-                    href="/coverage/postgresql?state=untested&amp;category=libpq#postgresql-features"
+                    href="/coverage/postgresql?state=fail&amp;category=libpq#postgresql-features"
                     >189</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
             </tbody>
           </table>
@@ -271,7 +273,12 @@
                 <option value="untested">Untested</option>
               </select></label
             >
-
+            <label
+              >Case coverage<select id="postgresql-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (205)</option>
+              </select></label
+            >
             <label
               >Case result<select id="postgresql-outcome">
                 <option value="all">All results</option>
@@ -304,6 +311,7 @@
         </details>
         <h2>Reproduce locally</h2>
         <pre><code>python3 tests/coverage/databases/inventory.py
+python3 tests/coverage/databases/client.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
     </main>
@@ -322,9 +330,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/postgresql/features-0.json?v=53f8113bb300c0c9"
+              "/assets/coverage/postgresql/features-0.json?v=a8d4a6632ff46a86"
             ],
-            "results": []
+            "results": ["/assets/coverage/postgresql/results-0.json?v=a080de1d2a3ab954"]
           }
         },
         "groups": {}

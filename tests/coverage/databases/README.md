@@ -11,4 +11,6 @@ Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and S
 | MySQL 8.4.4 | Client, undocumented and nonblocking API functions in the libmysql CMake export lists |
 | DuckDB 1.2.2 | `DUCKDB_C_API` function declarations in `duckdb.h` |
 
+Run `python3 tests/coverage/databases/client.py` after updating an inventory or the SDK headers. `--check` compares a fresh run with the saved build results. The runner first verifies positive, undeclared-symbol and unresolved-link controls. If an SDK header is missing, every function that needs it fails the same prerequisite. Once the header compiles, the runner builds one ZX image per function address. This measures availability to C callers. It does not check signatures or execute database calls.
+
 These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.

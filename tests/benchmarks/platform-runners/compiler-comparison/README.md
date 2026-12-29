@@ -469,3 +469,7 @@ Ziran compiler 6f9b260 first rejects duplicate keys. It combines consecutive, as
 | ZX bytes | 2,376 | 1,700 |
 
 Both images ran successfully. GCC and native Ziran passed the same checks, and the current host and guest emitted identical images. A separate generated test with 14 switches, 18 groups each and 270 inputs per switch returned the same checksum as GCC. Both compilers rejected a duplicate within a group. The reductions above measure emitted code size. The preceding timing table predates this change.
+
+`grouped-keys.json` reports seven rotated rounds for the same four programs with the range change. The timed image matched all three stages of `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B src/compiler/tools/bootstrap.py` at 16,840,428 bytes, SHA-256 `84d4c94524b1306b632bfa4ad90900aad4e4a9219614f807db5e2e62b621ef22`. The independent reader, separate C compilation and execution, and failure checks all passed. The compiler included the concurrent type-checker work through 8dd9f79 and local Java locale edits. All four output images matched the previous guest and `lazy-globals.json`.
+
+The portable compiler improved on metadata and slowed on the other three inputs. The 2,048-call median rose from 721.46 to 730.87 ms versus 19.29 ms for the native Ziran driver and 21.89 ms for FTLC. This run shows a 33.4× gap for the portable compiler. The smaller switch fixture did not translate into a consistent end-to-end improvement. The two guest builds also differ in four type-checker files, so this comparison cannot isolate the effect of range checks.

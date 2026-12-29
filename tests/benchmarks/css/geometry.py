@@ -222,18 +222,22 @@ if len(sys.argv) == 3:
     for label, scenes in [('controls', cases[:controls]), ('corner cases', cases[controls:])]:
         samples = [[], []]
         draws = [[], []]
+        hits = [[], []]
         expected = [' '.join(map(str, want + (0,))) for _, want in scenes]
         for trial in range(5):
             for index in ([1,0] if trial % 2 else [0,1]):
                 start = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
                 result = run(sys.argv[index+1], scenes)
                 elapsed = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime - start
-                draws[index].append(float(result.pop()))
+                draw, hit = map(float, result.pop().split())
+                draws[index].append(draw)
+                hits[index].append(hit)
                 if index or label == 'controls':
                     assert result == expected
                 samples[index].append(elapsed * 1000)
         print(len(scenes), label, 'median user CPU ms', *(round(statistics.median(s), 3) for s in samples))
         print('raster median CPU ms', *(round(statistics.median(s), 3) for s in draws))
+        print('hit median CPU ms', *(round(statistics.median(s), 3) for s in hits))
     del os.environ['CSS_GEOMETRY_TIMING']
 rows = run(sys.argv[-1], cases)
 assert len(rows) == len(cases)

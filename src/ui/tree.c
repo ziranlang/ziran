@@ -338,15 +338,20 @@ int ui_node_clip_rect(const Node *node, const Style *s, AppClip *out) {
   return 1;
 }
 
+typedef enum { LocalPoint, ClippedPoint, BoxPoint } PointMode;
+
 /* Window coordinates reach an element's own through every transformed
  * element from the root down. Each one's clip and outer shape apply first,
  * in its parent's coordinates. */
-static int map_into(const Bundle *b, int index, int clipped, double *x, double *y) {
+static int map_into(const Bundle *b, int index, PointMode mode, double *x, double *y) {
   if (index < 0) {
     return 1;
   }
   const Node *n = &b->node[index];
-  if (!map_into(b, n->parent, clipped, x, y)) {
+  int clipped = mode != LocalPoint;
+  /* Ancestors may have visible overflow. Only the target box limits a hit. */
+  if (n->parent >= 0 &&
+      !map_into(b, n->parent, clipped ? ClippedPoint : LocalPoint, x, y)) {
     return 0;
   }
   if (n->transformed) {
@@ -363,6 +368,11 @@ static int map_into(const Bundle *b, int index, int clipped, double *x, double *
       return 0;
     }
   }
+  /* Reject misses in local coordinates before resolving CSS clip geometry. */
+  if (mode == BoxPoint && !(*x >= n->x && *y >= n->y && *x < (double)n->x + n->w &&
+                            *y < (double)n->y + n->h)) {
+    return 0;
+  }
   AppClip rect;
   return !clipped || !ui_node_clip_rect(n, &b->style[n->style_id], &rect) ||
          (*x >= rect.x && *x < (double)rect.x + rect.w && *y >= rect.y &&
@@ -372,7 +382,7 @@ static int map_into(const Bundle *b, int index, int clipped, double *x, double *
 int ui_node_local_point(const Bundle *b, int index, int x, int y, int *out_x,
                         int *out_y) {
   double px = x + 0.5, py = y + 0.5;
-  if (!map_into(b, index, 0, &px, &py)) {
+  if (!map_into(b, index, LocalPoint, &px, &py)) {
     return 0;
   }
   if (!(fabs(px) < (1 << 29) && fabs(py) < (1 << 29))) {
@@ -383,10 +393,10 @@ int ui_node_local_point(const Bundle *b, int index, int x, int y, int *out_x,
   return 1;
 }
 
-int ui_node_hit_point(const Bundle *b, int index, int x, int y, double *out_x,
-                      double *out_y) {
+static int hit_point(const Bundle *b, int index, int x, int y, PointMode mode,
+                     double *out_x, double *out_y) {
   double px = x + 0.5, py = y + 0.5;
-  if (!map_into(b, index, 1, &px, &py)) {
+  if (!map_into(b, index, mode, &px, &py)) {
     return 0;
   }
   const Node *n = &b->node[index];
@@ -403,12 +413,30 @@ int ui_node_hit_point(const Bundle *b, int index, int x, int y, double *out_x,
   return 1;
 }
 
+int ui_node_hit_point(const Bundle *b, int index, int x, int y, double *out_x,
+                      double *out_y) {
+  return hit_point(b, index, x, y, ClippedPoint, out_x, out_y);
+}
+
 int ui_node_box_hit(const Bundle *b, int index, int x, int y) {
   const Node *n = &b->node[index];
+  if (n->w <= 0 || n->h <= 0) {
+    return 0;
+  }
+  /* Most pointer candidates miss. With no transform on the path, the
+   * window point can rule them out before evaluating any ancestor clips. */
+  if ((unsigned)x - (unsigned)n->x >= (unsigned)n->w ||
+      (unsigned)y - (unsigned)n->y >= (unsigned)n->h) {
+    const Node *at = n;
+    while (!at->transformed) {
+      if (at->parent < 0) {
+        return 0;
+      }
+      at = &b->node[at->parent];
+    }
+  }
   double px, py;
-  return n->w > 0 && n->h > 0 && ui_node_hit_point(b, index, x, y, &px, &py) &&
-         px >= n->x && py >= n->y && px < (double)n->x + n->w &&
-         py < (double)n->y + n->h;
+  return hit_point(b, index, x, y, BoxPoint, &px, &py);
 }
 
 int ui_node_window_transform(const Bundle *b, int index, float matrix[6]) {

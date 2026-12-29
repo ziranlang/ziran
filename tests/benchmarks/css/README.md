@@ -345,3 +345,20 @@ logical CPU. Compare medians within this run, since CPU speeds varied between ru
 All 372 scenes and 19 untimed overlapping masks passed, including three extra
 ellipse cases with horizontal and vertical radii of 59×3, 4×39 and 58×39 CSS
 pixels at double scale. The 1,556-frame Mesa comparison also passed.
+
+## Pointer hit testing
+
+The geometry driver now times `ui_node_box_hit` and storage of one byte per
+pixel in a dedicated loop. It then checks each result against the independent
+reference. Five alternating runs on private Xvfb with `taskset -c 7` used this
+driver for both versions of `src/ui/tree.c` (baseline `3b1ee90d1`). Medians
+include the whole 320×240 viewport, so most probes miss the target box.
+
+| Scenes | User before (ms) | User after (ms) | Hits before (ms) | Hits after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 324 controls | 674.068 | 330.014 | 574.655 | 239.793 |
+| 48 distinct and elliptical corners | 79.936 | 41.667 | 64.400 | 25.919 |
+
+All 372 scenes and 19 overlapping masks passed. Additional assertions cover
+visible overflow, translated ancestors, parent clips and point queries outside
+the target box. The timing measures exhaustive box queries, not event latency.

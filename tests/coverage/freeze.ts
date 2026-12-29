@@ -184,6 +184,17 @@ function pageRuntime(root: string) {
   }).outputFiles[0].text;
 }
 
+// The unbundled worker threads decode images to choose the native and web
+// hosts. Resolve the production verifier before switching to the guest SDK.
+export function freezeImageReader(root: string, directory: string, run: Run) {
+  const file = path.join(directory, "image-reader.wasm");
+  const source = run(process.execPath, [
+    path.join(root, "tools/web/reader.mjs")
+  ]).trim();
+  fs.copyFileSync(source, file);
+  return file;
+}
+
 // Include the verifier in the worker digest. A later compiler rebuild must not
 // change how a frozen suite decodes its images or require Make in a child.
 export function freezeWorker(

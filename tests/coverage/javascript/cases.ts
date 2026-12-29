@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
+import { installReader } from "../../../src/zx/reader.ts";
 import { parentPort, workerData } from "node:worker_threads";
 import { nativeLinker } from "../native.ts";
 import { runtimeAdapter } from "../conformance/adapter.ts";
@@ -22,6 +23,7 @@ const {
   harness,
   cases
 } = workerData;
+installReader(new Uint8Array(fs.readFileSync(workerData.reader)));
 const { command, requireCommand } = commands(root, process.env, workerData.sourceRoot);
 const build = nativeLinker(
   directory,

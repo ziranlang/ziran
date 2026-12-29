@@ -9,7 +9,12 @@ import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
 import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
-import { freezeSdkImports, freezeWebEngine, freezeWorker } from "../freeze.ts";
+import {
+  freezeImageReader,
+  freezeSdkImports,
+  freezeWebEngine,
+  freezeWorker
+} from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
 import type { ScriptCase } from "../conformance/scripts.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
@@ -218,6 +223,7 @@ export async function javascript(
     (name, args) => requireCommand(name, args, undefined, 600000),
     time.web
   );
+  const reader = freezeImageReader(root, scratch, requireCommand);
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
       item.path,
@@ -259,6 +265,7 @@ export async function javascript(
     library_worker: libraryWorker,
     reference: builtins,
     engine262,
+    image_reader: reader,
     web_worker: engine.worker,
     web_module: engine.module,
     web_wasm: engine.wasm,
@@ -326,6 +333,7 @@ export async function javascript(
           workerData: {
             root,
             sourceRoot: imports.sdk,
+            reader,
             scratch,
             directory,
             compiler,
@@ -394,6 +402,7 @@ export async function javascript(
           directory: scratch,
           compiler,
           runner,
+          reader,
           worker: libraryWorker,
           engine,
           prepareServices: time.register

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { installReader } from "../../../src/zx/reader.ts";
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, workerData, parentPort, isMainThread } from "node:worker_threads";
@@ -17,6 +18,7 @@ type Artifacts = {
   compiler: string;
   runner: string;
   worker: string;
+  reader: string;
   engine: Parameters<typeof webArguments>[2];
 };
 type Result = {
@@ -122,6 +124,7 @@ if (!isMainThread) {
     expected,
     output
   } = workerData;
+  installReader(new Uint8Array(fs.readFileSync(workerData.reader)));
   fs.mkdirSync(output);
   // The HTML executable uses $ORIGIN to locate the measured provider.
   fs.symlinkSync(path.join(directory, "zx-html.so"), path.join(output, "zx-html.so"));

@@ -18,7 +18,12 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { freeze, freezeCompiler, freezeWebEngine } from "./freeze.ts";
+import {
+  freeze,
+  freezeCompiler,
+  freezeImageReader,
+  freezeWebEngine
+} from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaMeasurement } from "./lua/measurement.ts";
 import { luaOracle } from "./lua/oracle.ts";
@@ -838,7 +843,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
     requireCommand(name, argv, root, 600000)
   );
+  const reader = freezeImageReader(root, directory, requireCommand);
   addArtifacts({
+    image_reader: reader,
     web_worker: engine.worker,
     web_module: engine.module,
     web_wasm: engine.wasm
@@ -864,7 +871,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   const { runPrograms } = await import("./typescript/programs.ts");
   results.push(
     ...(await runPrograms(
-      { root, directory, compiler, runner, worker, engine },
+      { root, directory, compiler, runner, worker, engine, reader },
       executionEnv,
       probes.programs,
       expected

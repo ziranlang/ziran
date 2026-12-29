@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { freezeSdkImports } from "../freeze.ts";
+import { freezeImageReader, freezeSdkImports } from "../freeze.ts";
 import { liveInput } from "../javascript/progress.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -48,6 +48,28 @@ for (const profile of ["JavaScript", "TypeScript"] as const) {
         }
       );
     compile();
+    const reader = freezeImageReader(root, directory, (executable, argv) =>
+      execFileSync(executable, argv, { cwd: root, encoding: "utf8" })
+    );
+    // A worker must be able to decode without any SDK build tools installed
+    // under the guest root. Test a fresh module instance for each language.
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import fs from 'node:fs';
+      import { installReader } from './src/zx/reader.ts';
+      import { decode } from './src/zx/format.ts';
+      installReader(new Uint8Array(fs.readFileSync(process.argv[1])));
+      decode(fs.readFileSync(process.argv[2]));
+    `,
+        reader,
+        image
+      ],
+      { cwd: root, env: { ...process.env, ZIRAN_ROOT: frozen.sdk } }
+    );
     assert.equal(
       execFileSync(path.join(root, "build/ziran-run"), [image], {
         encoding: "utf8"

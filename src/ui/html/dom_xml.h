@@ -79,6 +79,7 @@ static void xml_import_children(ZxRuntime *r, Node *owner, xmlNode *source) {
                               : n->type == XML_PI_NODE    ? HTML_PROCESSING_INSTRUCTION
                                                           : HTML_TEXT);
       node->xml = 1;
+      node->cdata = n->type == XML_CDATA_SECTION_NODE;
       node->data = strdup(n->content ? (const char *)n->content : "");
       node->html.data = node->data;
       node->html.data_length = strlen(node->data);

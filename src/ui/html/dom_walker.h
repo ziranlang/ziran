@@ -33,6 +33,9 @@ static _Thread_local IteratorLink *iterators;
 
 static void free_iterator(void *data) {
   IteratorLink *link = data;
+  if (!link) {
+    return;
+  }
   if (link->next) {
     link->next->previous = link->previous;
   }
@@ -46,7 +49,7 @@ static void free_iterator(void *data) {
 
 static int node_number(Node *node) {
   static const int types[] = {9, 10, 1, 3, 8, 7, 11};
-  return types[node->html.type];
+  return node->cdata ? 4 : types[node->html.type];
 }
 
 /* Calls the filter of a program: FN holds the function, its receiver and the node. */
@@ -58,14 +61,14 @@ static ZxValue walk_ask(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
 }
 
 /* What the program says about a node: accept it, skip it, or reject all under it. */
-static int walk_filter(const Walk *walk, Node *node) {
+static int filter_value(const Walk *walk, ZxValue value, int number) {
   ZxRuntime *r = walk->r;
   ZxValue *state = walk->state;
   if (zx_truth(state[WALK_BUSY])) {
     failed(r, "InvalidStateError", walk->type, walk->method,
            "Filter function can't be recursive");
   }
-  if (!((uint32_t)state[WALK_SHOW].number >> (node_number(node) - 1) & 1)) {
+  if (!((uint32_t)state[WALK_SHOW].number >> (number - 1) & 1)) {
     return WALK_SKIP;
   }
   ZxValue filter = state[WALK_FILTER];
@@ -80,7 +83,7 @@ static int walk_filter(const Walk *walk, Node *node) {
         "Failed to execute 'acceptNode' on 'NodeFilter': The provided callback is not "
         "callable.");
   }
-  ZxValue parts[] = {fn, plain ? zx_void() : filter, node->self};
+  ZxValue parts[] = {fn, plain ? zx_void() : filter, value};
   ZxRoots roots = {r->roots, parts, 3};
   r->roots = &roots;
   state[WALK_BUSY] = zx_boolean(1);
@@ -92,6 +95,10 @@ static int walk_filter(const Walk *walk, Node *node) {
     zx_throw(r, result);
   }
   return (int)fmod(collection_index(r, result), 65536);
+}
+
+static int walk_filter(const Walk *walk, Node *node) {
+  return filter_value(walk, node->self, node_number(node));
 }
 
 static Node *walk_child(Node *node, int back) {
@@ -285,7 +292,18 @@ static ZxValue walk_method(ZxRuntime *r, ZxValue value, const char *name,
   ZxValue *state = list_state(value);
   int type = list_class(value),
       back = !strncmp(name, "prev", 4) || !strncmp(name, "last", 4);
-  Walk call = {r, state, unwrap(state[WALK_ROOT]), list_classes[type].name, name};
+  Walk call = {r, state, zx_userdata_data(state[WALK_ROOT], &node_class),
+               list_classes[type].name, name};
+  /* Attr is a leaf with its own userdata representation. */
+  if (!call.root) {
+    if (type == NODE_ITERATOR && strcmp(name, "detach") &&
+        zx_truth(state[WALK_BEFORE]) != back &&
+        filter_value(&call, state[WALK_ROOT], 2) == WALK_ACCEPT) {
+      state[WALK_BEFORE] = zx_boolean(back);
+      return state[WALK_ROOT];
+    }
+    return !strcmp(name, "detach") ? zx_void() : zx_null();
+  }
   const Walk *walk = &call;
   Node *node = unwrap(state[WALK_NODE]);
   if (!strcmp(name, "detach")) {
@@ -310,7 +328,10 @@ static ZxValue create_walk(ZxRuntime *r, const char *method, const ZxValue *args
   static const char *const type = "Document";
   int iterates = !strcmp(method, "createNodeIterator");
   need_arguments(r, type, method, count, 1);
-  node_argument(r, args, 1, type, method);
+  int attr = list_class(args[0]) == ATTRIBUTE;
+  if (!attr) {
+    node_argument(r, args, 1, type, method);
+  }
   ZxValue filter = count > 2 && args[2].type != ZX_VOID ? args[2] : zx_null();
   if (filter.type != ZX_NULL && filter.type != ZX_FUNCTION &&
       filter.type != ZX_OBJECT) {
@@ -322,7 +343,7 @@ static ZxValue create_walk(ZxRuntime *r, const char *method, const ZxValue *args
                                args[0], zx_boolean(1),   zx_boolean(0)};
   ZxValue fn = zx_native_closure(r, walk_access, state, WALK_PARTS);
   IteratorLink *link = NULL;
-  if (iterates) {
+  if (iterates && !attr) {
     link = calloc(1, sizeof *link);
     if (!link) {
       zx_error("out of memory");

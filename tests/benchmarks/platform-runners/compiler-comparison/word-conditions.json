@@ -1,0 +1,209 @@
+{
+  "hashes": {
+    "base": "65e06b8503ada9c939a0b0d34925629daca0be68374a39af1b1016ee91f8f261",
+    "trial": "b5da2d84c91e386e1538eecbf5ba73bc3e365eb3a88273da9874af5f51034cc7",
+    "guest": "8a0ff8fd514499917804e8cb9ee3c0489e9303ec11681a3b2f92a9d67d83e8a3"
+  },
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          393.942,
+          391.258
+        ],
+        "trial": [
+          376.431,
+          373.72
+        ]
+      },
+      {
+        "trial": [
+          390.453,
+          387.092
+        ],
+        "base": [
+          381.409,
+          378.555
+        ]
+      },
+      {
+        "base": [
+          360.288,
+          360.045
+        ],
+        "trial": [
+          372.948,
+          372.619
+        ]
+      },
+      {
+        "trial": [
+          353.271,
+          350.773
+        ],
+        "base": [
+          466.127,
+          464.934
+        ]
+      },
+      {
+        "base": [
+          376.312,
+          375.855
+        ],
+        "trial": [
+          369.982,
+          369.714
+        ]
+      },
+      {
+        "trial": [
+          351.124,
+          350.879
+        ],
+        "base": [
+          375.618,
+          374.251
+        ]
+      },
+      {
+        "base": [
+          385.651,
+          385.409
+        ],
+        "trial": [
+          370.558,
+          370.332
+        ]
+      },
+      {
+        "trial": [
+          342.784,
+          342.548
+        ],
+        "base": [
+          356.759,
+          356.44
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        378.8605,
+        377.205
+      ],
+      "trial": [
+        370.27,
+        370.023
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1060.237,
+          1060.0
+        ],
+        "trial": [
+          1124.071,
+          1123.658
+        ]
+      },
+      {
+        "trial": [
+          1105.702,
+          1105.345
+        ],
+        "base": [
+          1150.316,
+          1149.376
+        ]
+      },
+      {
+        "base": [
+          1188.548,
+          1186.398
+        ],
+        "trial": [
+          1153.083,
+          1152.289
+        ]
+      },
+      {
+        "trial": [
+          1044.45,
+          1044.034
+        ],
+        "base": [
+          1223.769,
+          1221.223
+        ]
+      },
+      {
+        "base": [
+          1089.996,
+          1089.163
+        ],
+        "trial": [
+          1080.475,
+          1079.738
+        ]
+      },
+      {
+        "trial": [
+          1034.437,
+          1034.104
+        ],
+        "base": [
+          1046.488,
+          1045.518
+        ]
+      },
+      {
+        "base": [
+          1015.023,
+          1014.095
+        ],
+        "trial": [
+          903.953,
+          903.79
+        ]
+      },
+      {
+        "trial": [
+          884.112,
+          883.961
+        ],
+        "base": [
+          916.09,
+          916.04
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1075.1165,
+        1074.5815
+      ],
+      "trial": [
+        1062.4625,
+        1061.886
+      ]
+    }
+  },
+  "runtime": {
+    "base": "ce620db84f457bd932459c9add4443752a66f974",
+    "trial": "9832f75a771a6b14ff125f2f5300695fd67d09b0"
+  },
+  "method": "Linux x86-64, CPU 20, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. compare.py call_chain. Fixed compiler.zx, time and process providers. Fresh runner process and launch FD per compile. Alternating order, eight pairs per size on shared host. Each row gives elapsed ms then process CPU ms. Both runners matched their respective SDK build byte for byte. All 32 outputs matched native Ziran, passed the independent reader and printed the expected value when run by their producing runner. This does not time the full self-build.",
+  "counts_2048": {
+    "method": "Separate instrumented trial counting checked loads in the two new word comparison handlers and the STEP_LOAD_WORD handler. Other load types excluded.",
+    "direct_comparison": 3529262,
+    "ordinary_word": 15004033
+  }
+}

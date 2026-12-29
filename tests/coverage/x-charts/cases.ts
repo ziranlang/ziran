@@ -715,13 +715,17 @@ function scatterChanges(
 }
 
 function markChanges(
-  chart: "PieChart" | "BarChart",
+  chart: "PieChart" | "BarChart" | "LineChart" | "RadarChart",
   name: string,
   props: string,
   points: [number, number][],
   items: string[]
 ): Probe[] {
-  return ["onHighlightChange", "onTooltipItemChange"].map((prop) => ({
+  const callbacks =
+    chart === "RadarChart"
+      ? ["onHighlightChange"]
+      : ["onHighlightChange", "onTooltipItemChange"];
+  return callbacks.map((prop) => ({
     id: `x-charts-mark-changes-${chart}-${prop}-${name}`,
     feature: `${chart}.${prop}`,
     imports: ["useState"],
@@ -746,7 +750,7 @@ const horizontalData = `layout="horizontal" yAxis={[{id:"v",scaleType:"band",dat
 type CartesianChart = "BarChart" | "LineChart" | "ScatterChart";
 
 function axisClick(
-  chart: CartesianChart,
+  chart: CartesianChart | "RadarChart",
   name: string,
   props: string,
   items: string[],
@@ -971,6 +975,162 @@ function paletteCases(chart: keyof typeof paletteData): Probe[] {
 }
 
 export const cases: Probe[] = [
+  {
+    id: "x-charts-axis-input-combined-RadarChart",
+    feature: "RadarChart.onAxisClick",
+    imports: ["useState"],
+    materialImports: ["RadarChart"],
+    source: `function App(){const [axis,setAxis]=useState("-");const [item,setItem]=useState("-");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><RadarChart ${size} hideLegend radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"wind",data:[8,8,8,8],fillArea:true}]} onAxisClick={(event,a)=>setAxis(String(a.axisValue))} onAreaClick={(event,i)=>setItem("area"+i.dataIndex)} onMarkClick={(event,i)=>setItem("mark"+i.dataIndex)}/><span id="log">{axis+"/"+item}</span></div>;}`,
+    steps: [{ at: [250, 110] }, { at: [346, 150] }, { at: [250, 265] }],
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["-/-", "A/area0", "B/mark1", "C/mark1"]
+  },
+  ...markChanges(
+    "LineChart",
+    "hidden",
+    `hiddenItems={[{seriesId:"gone"}]} yAxis={[{min:0,max:10}]} series={[{id:"kept",showMark:true,data:[5,5,5]},{id:"gone",data:[8,8,8],area:true,showMark:true}]}`,
+    [
+      [272, 137],
+      [272, 67],
+      [160, 137]
+    ],
+    ["line:kept:1", "clear", "line:kept:undefined"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "reverse",
+    `xAxis={[{scaleType:"linear",min:0,max:415,reverse:true,data:[40,200,375]}]} yAxis={[{min:0,max:235}]} series={[{id:"s",showMark:true,data:[50,120,200]}]}`,
+    [
+      [440, 205],
+      [280, 135],
+      [105, 55]
+    ],
+    ["line:s:0", "line:s:1", "line:s:2"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "unordered",
+    `xAxis={[{scaleType:"linear",min:0,max:415,data:[40,375,200]}]} yAxis={[{min:0,max:235}]} series={[{id:"s",shape:"diamond",showMark:true,data:[50,200,120]}]}`,
+    [
+      [105, 205],
+      [265, 135],
+      [440, 55]
+    ],
+    ["line:s:0", "line:s:2", "line:s:1"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "filtered",
+    `yAxis={[{min:0,max:10}]} series={[{id:"s",showMark:item=>item.index===1&&item.value===5&&item.x>270&&item.y<140,data:[5,5,5]}]}`,
+    [
+      [272, 137],
+      [180, 137],
+      [272, 137]
+    ],
+    ["line:s:1", "line:s:undefined", "line:s:1"]
+  ),
+  {
+    ...axisClick(
+      "RadarChart",
+      "keyboard",
+      `experimentalFeatures={{keyboardActivation:true}} radar={{max:10,metrics:["A","B","C"]}} series={[{id:"s",data:[8,6,4]}]}`,
+      ["ready", "ready", "0:A:s=8", "0:A:s=8", "2:C:s=4"]
+    ),
+    steps: ["Tab", "ArrowRight", "Enter", "End", "Space"].map((key) => ({ key }))
+  },
+  ...markChanges(
+    "LineChart",
+    "rows",
+    `yAxis={[{min:0,max:10}]} series={[{id:"trend",data:[1,null,5,8,6],showMark:true}]}`,
+    [
+      [272, 137],
+      [376, 67],
+      [410, 230],
+      [272, 137]
+    ],
+    ["line:trend:2", "line:trend:3", "clear", "line:trend:2"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "gap",
+    `yAxis={[{min:0,max:10}]} series={[{id:"spans",data:[5,5,null,5,5],showMark:false}]}`,
+    [
+      [100, 137],
+      [272, 137],
+      [452, 137]
+    ],
+    ["line:spans:undefined", "clear", "line:spans:undefined"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "layers",
+    `yAxis={[{min:0,max:10}]} series={[{id:"ridge",data:[8,8,8],area:true},{id:"valley",data:[3,3,3],area:true}]}`,
+    [
+      [160, 200],
+      [390, 110],
+      [310, 40],
+      [120, 165]
+    ],
+    ["line:valley:undefined", "line:ridge:undefined", "clear", "line:ridge:undefined"]
+  ),
+  ...markChanges(
+    "LineChart",
+    "overlap",
+    `yAxis={[{min:0,max:10}]} series={[{id:"first",data:[5,5,5],showMark:true},{id:7,data:[1,5,6],showMark:true,shape:"square"}]}`,
+    [
+      [272, 137],
+      [150, 137],
+      [272, 137]
+    ],
+    ["line:7:1", "line:first:undefined", "line:7:1"]
+  ),
+  ...markChanges(
+    "RadarChart",
+    "polygons",
+    `radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"outer",data:[8,8,8,8],fillArea:true},{id:"inner",data:[4,4,4,4]}]}`,
+    [
+      [250, 110],
+      [320, 150],
+      [400, 150],
+      [250, 170]
+    ],
+    ["radar:inner:undefined", "radar:outer:undefined", "clear", "radar:inner:undefined"]
+  ),
+  ...markChanges(
+    "RadarChart",
+    "rotated",
+    `radar={{startAngle:90,max:10,metrics:["A","B","C","D"]}} series={[{id:4,data:[8,8,8,8],hideMark:true}]}`,
+    [
+      [295, 140],
+      [400, 130],
+      [248, 106]
+    ],
+    ["radar:4:undefined", "clear", "radar:4:undefined"]
+  ),
+  axisClick(
+    "RadarChart",
+    "spokes",
+    `radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"s",data:[8,6,4,2]},{id:"t",data:[2,3,4,5]}]}`,
+    ["0:A:s=8,t=2", "1:B:s=6,t=3", "2:C:s=4,t=4", "3:D:s=2,t=5"],
+    [
+      [250, 110],
+      [291, 150],
+      [250, 196],
+      [202, 150]
+    ]
+  ),
+  axisClick(
+    "RadarChart",
+    "rotated",
+    `radar={{startAngle:90,max:10,metrics:[{name:"One"},"Two","Three","Four"]}} series={[{id:4,data:[8,6,4,2]}]}`,
+    ["0:One:4=8", "1:Two:4=6", "3:Four:4=2"],
+    [
+      [295, 140],
+      [248, 188],
+      [248, 106]
+    ]
+  ),
+
   ...(["X", "Y"] as const).flatMap((axis) =>
     [true, false].map((layered) =>
       bars(

@@ -11,6 +11,8 @@ CASES = {
         (r'vector = m.assemble("vaddps %ymm3,%ymm2,%ymm1\nvzeroupper")', None),
         ('vector[64]', 197), ('vector[65]', 236), ('vector[66]', 88), ('vector[67]', 203),
         ('vector[68]', 197), ('vector[69]', 248), ('vector[70]', 119),
+        (r'modes = m.assemble(".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret")', None),
+        ('modes[64]', 139), ('modes[65]', 0), ('modes[66]', 139), ('modes[67]', 3), ('modes[68]', 195),
         (r'data = m.assemble(".ascii \"π😀\"")', None),
         ('data[64]', 207), ('data[65]', 128), ('data[66]', 240), ('data[69]', 128),
     ],

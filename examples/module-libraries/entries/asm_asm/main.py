@@ -31,6 +31,12 @@ assert vector[67] == 203, "vector[67]"
 assert vector[68] == 197, "vector[68]"
 assert vector[69] == 248, "vector[69]"
 assert vector[70] == 119, "vector[70]"
+modes = m.assemble(".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret")
+assert modes[64] == 139, "modes[64]"
+assert modes[65] == 0, "modes[65]"
+assert modes[66] == 139, "modes[66]"
+assert modes[67] == 3, "modes[67]"
+assert modes[68] == 195, "modes[68]"
 data = m.assemble(".ascii \"π😀\"")
 assert data[64] == 207, "data[64]"
 assert data[65] == 128, "data[65]"

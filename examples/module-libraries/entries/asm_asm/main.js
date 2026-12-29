@@ -82,6 +82,24 @@ export function main() {
   if (!(vector[70] == 119)) {
     throw new Error("vector[70]");
   }
+  const modes = m.assemble(
+    ".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret"
+  );
+  if (!(modes[64] == 139)) {
+    throw new Error("modes[64]");
+  }
+  if (!(modes[65] == 0)) {
+    throw new Error("modes[65]");
+  }
+  if (!(modes[66] == 139)) {
+    throw new Error("modes[66]");
+  }
+  if (!(modes[67] == 3)) {
+    throw new Error("modes[67]");
+  }
+  if (!(modes[68] == 195)) {
+    throw new Error("modes[68]");
+  }
   const data = m.assemble('.ascii "π😀"');
   if (!(data[64] == 207)) {
     throw new Error("data[64]");

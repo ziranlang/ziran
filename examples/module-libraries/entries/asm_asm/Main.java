@@ -82,6 +82,24 @@ public class Main {
         if (!(Values.equal(Values.get(vector, 70), 119))) {
             throw new RuntimeException("vector[70]");
         };
+        var modes = Library.assemble(((".code16\nmovw (%bx,%si),%ax\n."
+                                          + "code32\nm")
+            + "ovl (%ebx),%eax\n.code64\nret"));
+        if (!(Values.equal(Values.get(modes, 64), 139))) {
+            throw new RuntimeException("modes[64]");
+        };
+        if (!(Values.equal(Values.get(modes, 65), 0))) {
+            throw new RuntimeException("modes[65]");
+        };
+        if (!(Values.equal(Values.get(modes, 66), 139))) {
+            throw new RuntimeException("modes[66]");
+        };
+        if (!(Values.equal(Values.get(modes, 67), 3))) {
+            throw new RuntimeException("modes[67]");
+        };
+        if (!(Values.equal(Values.get(modes, 68), 195))) {
+            throw new RuntimeException("modes[68]");
+        };
         var data = Library.assemble(".ascii \"π😀\"");
         if (!(Values.equal(Values.get(data, 64), 207))) {
             throw new RuntimeException("data[64]");

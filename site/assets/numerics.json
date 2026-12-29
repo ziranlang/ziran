@@ -1,9 +1,9 @@
 {
-  "utc": "2026-12-28T22:07:19+00:00",
+  "utc": "2026-12-29T05:07:05+00:00",
   "inputs": {
     "modules/bytes/ieee754.h": "5307acaae94536f601c02b2f10cdf804c8ffb699215b79ce2bcb2dbb2842ac2e",
     "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
-    "modules/math/decimal.h": "1a09e810766d5dbd61a31f47c56f82cc4809d7a68ab8791c75a0a4fae7eaef8d",
+    "modules/math/decimal.h": "b15393631e4c44ebb9a1ce4e7542e26a64a84c4a4d67d92cb036c7ec066e9011",
     "modules/math/digits.h": "b093039f17f962cf08a684516102f47304be8c9f20abedf0b04c7cc301d2f0f7",
     "modules/math/libm.h": "dba95d7aed2009b7ec366f1e268aacef07d572905ef9616ac2645c57756f59e5",
     "modules/math/numeric.c": "4adfcd96909834266f7a07c66c3caae8badc003d11e7ddcf327dc1646dbd060e",
@@ -11,7 +11,7 @@
     "modules/math/scalar.h": "010f87e4dce8b105e430a9af2c1260971468dd3de11161841e9f7eb1cd36c9ce",
     "modules/math/sum.h": "24c708541e1d16e26af9a39af46486925879df4d57a7a4e437b1ad36f9826de1",
     "modules/math/tests/libm.c": "9831ad23d962ed3b58c613b35e78e40dd62ca1baa1bc8176ff0ef0aeba3ce964",
-    "modules/math/tests/scalar.c": "51d1215dd7cbd8c1d04818af328bfd535def200472417cb40dbd3b80e056efa8",
+    "modules/math/tests/scalar.c": "3769504ef7c3b8074ef2220fbdb3aaa2099d3a99aef16500a0f3bf2b750a0bfa",
     "modules/math/tests/sum.c": "b9d098648667676a7b6ce0232f9427a86379b25070badd614790734d42cd2a42",
     "modules/math/ziran_linalg.h": "5e793da5d54a080613e3343432792f01722b11a04aa0625dc84c56bae4f370df",
     "modules/math/ziran_math.h": "424bb056ed4016a674705d8dd468f884044d84e76981e22850cff7e60347e3da",

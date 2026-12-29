@@ -28,3 +28,22 @@ adapter's normal permissions. A denied load counts as a failure. Debug pragmas
 must emit their expected diagnostics, since SQLite silently ignores unknown
 pragmas. `shrink_memory` must reduce the connection's measured page cache and
 preserve the stored blob length. `optimize` must produce index statistics.
+
+## Linux build with extensions
+
+Run these commands at the SDK root to measure the second Linux profile.
+
+```sh
+python3 -B modules/sqlite/build-linux.py
+python3 -B tests/coverage/databases/sqlite/run.py --extensions
+python3 -B scripts/site_databases.py
+python3 -B scripts/test_coverage_catalog.py
+```
+
+The module checks the source and archive hashes before building SQLite into
+`modules/sqlite/build/linux`. The runner checks which shared library the probe
+loads. `extensions.json` contains the full standard inventory in the same order,
+followed by `extensions.txt` queries for FTS, R-Tree and Geopoly. Compare the
+shared entries directly. Adding both totals would double-count the base cases.
+The function audit excludes native pointer exchange and Geopoly debug controls.
+No test enables runtime loading of external SQL extensions.

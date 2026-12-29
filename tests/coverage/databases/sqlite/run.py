@@ -1,4 +1,5 @@
 """Regenerate results.json with the SDK Linux runtime archive and SQLite 3.50.4."""
+import argparse
 import datetime
 import hashlib
 import json
@@ -85,9 +86,12 @@ def api():
                 ('', checks[name], '', '') if name in checks else None, name)
 
 
-def inventory():
+def inventory(extended):
     api()
-    for line in (HERE / 'cases.txt').read_text().splitlines():
+    lines = (HERE / 'cases.txt').read_text().splitlines()
+    if extended:
+        lines.extend((HERE / 'extensions.txt').read_text().splitlines())
+    for line in lines:
         if not line or line.startswith('#'):
             continue
         if line.startswith('['):
@@ -111,12 +115,16 @@ def inventory():
 def audit_catalog():
     # Registrations can expose inventory omissions but never earn a pass.
     functions = {'Core functions', 'Math functions', 'Aggregate functions',
-                 'Date and time', 'Window functions', 'JSON', 'Expressions'}
+                 'Date and time', 'Window functions', 'JSON', 'Expressions', 'Full-text search',
+                 'Spatial indexes', 'Polygon functions'}
     for table, groups in [('pragma_function_list', functions), ('pragma_pragma_list', {'Pragmas'})]:
         names = {f['name'].lower() for f in features.values() if f['category'] in groups}
         if table == 'pragma_function_list':
             # JSON operators have descriptive labels. These two helpers are internal.
             names.update({'->', '->>', 'subtype', 'sqlite_log'})
+            # Native tokenizer/API pointer exchange and internal debug controls
+            # are outside the SQL interface exposed to ZX programs.
+            names.update({'fts3_tokenizer', 'fts5', 'geopoly_debug'})
         known = ','.join("'" + n.replace("'", "''") + "'" for n in sorted(names))
         query = (f"SELECT coalesce(group_concat(DISTINCT name),'none') AS missing "
                  f"FROM {table} WHERE lower(name) NOT IN ({known})")
@@ -126,6 +134,15 @@ def audit_catalog():
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--extensions', action='store_true', help='Test the module-built Linux engine')
+    extended = parser.parse_args().extensions
+    output = HERE / ('extensions.json' if extended else 'results.json')
+    if extended:
+        SQLITE = MODULE / 'build/linux'
+        for name in ['include/sqlite3.h', 'lib/libsqlite3.so', 'lib/libsqlite3.so.0']:
+            if not (SQLITE / name).is_file():
+                raise SystemExit('Build the Linux engine with python3 modules/sqlite/build-linux.py')
     with tempfile.TemporaryDirectory(prefix='sqlite-coverage-') as work:
         binary = Path(work) / 'probe'
         subprocess.run(['cc', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra', '-Werror',
@@ -136,17 +153,25 @@ if __name__ == '__main__':
         subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-shared', '-fPIC',
                         '-I' + str(SQLITE / 'include'), HERE / 'extension.c',
                         '-o', Path(work) / 'coverage.so'], check=True)
-        inventory()
+        if extended:
+            # A same-version library on LD_LIBRARY_PATH must not silently change this profile.
+            linked = subprocess.check_output(['ldd', binary], text=True)
+            line = next((x for x in linked.splitlines() if 'libsqlite3.so.0 =>' in x), '')
+            if not line or not (SQLITE / 'lib/libsqlite3.so.0').samefile(line.split()[2]):
+                raise RuntimeError('Expected the module-built SQLite engine')
+        inventory(extended)
     paths = [HERE / name for name in ('probe.c', 'extension.c', 'run.py', 'cases.txt')]
     paths += [MODULE / name for name in ('sqlite.ts', 'database.c', 'database.h', 'file.c', 'posix.c', 'native.json')]
     paths += [MODULE / name for name in ('statement_ops.h', 'statement_provider.h', 'sql_text.h')]
     paths += [ROOT / 'modules/text' / name for name in ('regex.h', 'unicode.h', 'ziran_text.h')]
     paths += [ROOT / 'src/zx/context.c', ROOT / 'src/zx/runtime.h']
-    report = dict(title='SQLite', reference='SQLite ' + VERSION,
+    if extended:
+        paths += [MODULE / 'build-linux.py', HERE / 'extensions.txt']
+    report = dict(title='SQLite with extensions' if extended else 'SQLite', reference='SQLite ' + VERSION,
                   url=BASE + 'releaselog/3_50_4.html',
                   scope='Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables',
                   utc=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                   features=list(features.values()), results=results,
                   inputs={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
-    (HERE / 'results.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
+    output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
     print(len(features), 'features,', len(results), 'probes')

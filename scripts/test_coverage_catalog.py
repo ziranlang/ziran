@@ -49,6 +49,15 @@ def inline_counts(card):
 
 
 class CoverageCatalog(unittest.TestCase):
+    def test_sqlite_profiles_keep_the_same_base_probes(self):
+        base = site.read_snapshot('sqlite')['sqlite']
+        extended = site.read_snapshot('sqlite-extensions')['sqlite-extensions']
+        common = [row['id'] for row in base['features']]
+        self.assertEqual(common, [row['id'] for row in extended['features'][:len(common)]])
+        extra = extended['features'][len(common):]
+        self.assertTrue({'highlight', 'rtreecheck', 'geopoly_area'} <= {f['name'] for f in extra})
+        self.assertTrue(all(f['cases'] and f['status'] != 'untested' for f in extra))
+
     def test_database_reports_preserve_export_inventories(self):
         db = site.site_databases
         inventory = json.loads((db.DATA / 'inventory.json').read_bytes())

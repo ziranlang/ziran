@@ -1,0 +1,33 @@
+# Additional SQL operations exposed by the Linux engine built by modules/sqlite.
+[Full-text search:fts3]
+fts3tokenize | CREATE VIRTUAL TABLE tok USING fts3tokenize(simple) | (SELECT group_concat(token,',') FROM tok WHERE input='One Two')='one,two'
+fts4aux | CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('a a b'); CREATE VIRTUAL TABLE terms USING fts4aux(t) | (SELECT occurrences FROM terms WHERE term='a' AND col='*')=2
+matchinfo | CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two') | (SELECT length(matchinfo(t,'pc')) FROM t WHERE t MATCH 'two')=8
+offsets | CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two') | (SELECT offsets(t) FROM t WHERE t MATCH 'two')='0 0 4 3'
+optimize | CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two') | (SELECT optimize(t) FROM t LIMIT 1) IN ('Index already optimal','Index optimized')
+[Full-text search:fts5]
+fts5vocab | CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('a a b'); CREATE VIRTUAL TABLE terms USING fts5vocab(t,'row') | (SELECT cnt FROM terms WHERE term='a')=2
+bm25 | CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two') | (SELECT bm25(t) FROM t WHERE t MATCH 'two')<0
+highlight | CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two') | (SELECT highlight(t,0,'[',']') FROM t WHERE t MATCH 'two')='one [two]'
+snippet | CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two') | (SELECT snippet(t,0,'[',']','...',8) FROM t WHERE t MATCH 'one')='[one] two'
+fts5_source_id | instr(fts5_source_id(), 'fts5:')=1
+fts5_locale | CREATE VIRTUAL TABLE t USING fts5(body, locale=1); INSERT INTO t VALUES(fts5_locale('en_US','blue bird')) | (SELECT body FROM t WHERE t MATCH 'bird')='blue bird'
+fts5_get_locale | CREATE VIRTUAL TABLE t USING fts5(body, locale=1); INSERT INTO t VALUES(fts5_locale('en_US','word')) | (SELECT fts5_get_locale(t,0) FROM t)='en_US'
+fts5_insttoken | CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('apple') | (SELECT count(*) FROM t(fts5_insttoken('app*')))=1
+[Spatial indexes:rtree]
+rtreecheck | CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3) | rtreecheck('t')='ok'
+rtreedepth | CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3) | (SELECT rtreedepth(data) FROM t_node WHERE nodeno=1)=0
+rtreenode | CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3) | (SELECT rtreenode(1,data) FROM t_node WHERE nodeno=1) LIKE '{1 2% 3%}'
+[Polygon functions:geopoly]
+geopoly_area | geopoly_area('[[0,0],[2,0],[0,2],[0,0]]')=2
+geopoly_bbox | geopoly_area(geopoly_bbox('[[0,0],[2,0],[0,2],[0,0]]'))=4
+geopoly_group_bbox | CREATE TABLE t(shape); INSERT INTO t VALUES('[[0,0],[2,0],[0,2],[0,0]]'),('[[2,0],[4,0],[2,2],[2,0]]') | (SELECT geopoly_area(geopoly_group_bbox(shape)) FROM t)=8
+geopoly_overlap | geopoly_overlap('[[0,0],[2,0],[0,2],[0,0]]','[[3,3],[4,3],[3,4],[3,3]]')=0
+geopoly_contains_point | geopoly_contains_point('[[0,0],[4,0],[0,4],[0,0]]',1,1)=2
+geopoly_within | geopoly_within('[[1,1],[2,1],[1,2],[1,1]]','[[0,0],[5,0],[0,5],[0,0]]')=1
+geopoly_regular | geopoly_area(geopoly_regular(0,0,2,4)) BETWEEN 7.99 AND 8.01
+geopoly_json | json_array_length(geopoly_json('[[0,0],[2,0],[0,2],[0,0]]'))=4
+geopoly_xform | geopoly_area(geopoly_xform('[[0,0],[2,0],[0,2],[0,0]]',2,0,0,2,1,1))=8
+geopoly_ccw | geopoly_area(geopoly_ccw('[[0,0],[0,2],[2,0],[0,0]]'))=2
+geopoly_blob | typeof(geopoly_blob('[[0,0],[2,0],[0,2],[0,0]]'))='blob'
+geopoly_svg | geopoly_svg('[[0,0],[2,0],[0,2],[0,0]]') LIKE '<polyline%'

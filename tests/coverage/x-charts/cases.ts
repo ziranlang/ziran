@@ -262,7 +262,82 @@ const gradients: Probe["read"] = (node) => {
   ].join("\n");
 };
 
+const legendOptions: Probe["read"] = (node) => {
+  const list = node.querySelector("ul")!;
+  const classes = (element: Element) =>
+    [...element.classList]
+      .filter((c) => c.startsWith("custom-") || c.startsWith("MuiChartsLegend-"))
+      .sort()
+      .join(" ");
+  return [
+    classes(list),
+    ((globalThis as any).ziranStyle ?? getComputedStyle)(list).flexDirection,
+    list.getAttribute("tabindex"),
+    ...[...list.querySelectorAll("li")].map((item) =>
+      [
+        item.getAttribute("data-series"),
+        item.getAttribute("data-index"),
+        item.textContent,
+        ...[
+          item,
+          item.firstElementChild!,
+          item.firstElementChild!.children[0],
+          item.firstElementChild!.children[1]
+        ].map(classes)
+      ].join("/")
+    )
+  ].join("\n");
+};
+const labelled = `series={[{id:"north",label:"North",data:[2,4,3]},{id:"south",label:"South",data:[6,3,1]}]}`;
+const slices = `series={[{id:"sales",data:[{value:1},{label:"West",value:2,color:"#884422"},{label:"East",value:3,color:"#228844"}]}]}`;
+
 export const cases: Probe[] = [
+  ...allCharts.map(([name, make, props]) =>
+    make(
+      `${name}Chart.slotProps`,
+      `legend-slot-${name.toLowerCase()}`,
+      `${name === "Pie" ? slices : props.replace("data:", 'id:"a",label:"North",data:')} slotProps={{legend:{direction:"${name === "Pie" || name === "Scatter" ? "horizontal" : "vertical"}",className:"custom-list",tabIndex:2,classes:{item:"custom-row",label:"custom-name"}}}}`,
+      { read: legendOptions }
+    )
+  ),
+  bars(
+    "ChartsLegend.direction",
+    "legend-direction",
+    `${labelled} slotProps={{legend:{direction:"vertical"}}}`,
+    { read: legendOptions }
+  ),
+  lines(
+    "ChartsLegend.className",
+    "legend-class-name",
+    `${labelled} slotProps={{legend:{className:"custom-first custom-second"}}}`,
+    { read: legendOptions }
+  ),
+  pies(
+    "ChartsLegend.classes",
+    "legend-classes",
+    `${slices} slotProps={{legend:{classes:{root:"custom-root",vertical:"custom-stack",item:"custom-entry",series:"custom-series",mark:"custom-marker",label:"custom-label"}}}}`,
+    { read: legendOptions }
+  ),
+  bars(
+    "ChartsLegend.tabIndex",
+    "legend-tab-index",
+    `${labelled} slotProps={{legend:{tabIndex:-1}}}`,
+    { read: legendOptions }
+  ),
+  ...[
+    ["BarChart", labelled],
+    ["PieChart", slices]
+  ].map(([chart, series]) => ({
+    id: `x-charts-legend-click-${chart.toLowerCase()}`,
+    feature: "ChartsLegend.onItemClick",
+    materialImports: [chart],
+    imports: ["useState"],
+    source: `function App() { const [message,setMessage]=useState("ready"); return <div id="probe"><span id="message">{message}</span><${chart} ${size} ${series} slotProps={{legend:{onItemClick:(event,item,index)=>setMessage(item.type+":"+item.seriesId+":"+item.label+":"+item.color+":"+item.dataIndex+":"+index)}}} /></div>; }`,
+    steps: ["#probe li:last-child button", "#probe li:first-child button"],
+    read: (node: HTMLElement) => node.querySelector("#message")!.textContent!,
+    expected: []
+  })),
+
   lines(
     "YAxis.colorMap",
     "gradient-line",

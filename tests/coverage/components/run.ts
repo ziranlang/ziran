@@ -18,6 +18,7 @@ import { buildCompiler } from "../compiler.ts";
 import { freezeCompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
+import { chartDrawings } from "./x-charts.ts";
 import { cases as charts } from "../x-charts/cases.ts";
 
 type Step =
@@ -404,6 +405,17 @@ export async function components(
   try {
     const probes = (library?.cases ?? react).filter(({ id }) => !only || only.test(id));
     const observations = await references(browser, probes, library);
+    const drawings =
+      reference.suite === "x-charts" && frozen
+        ? await chartDrawings(
+            browser,
+            probes,
+            scratch,
+            env,
+            frozen.compiler,
+            (probe, dir) => program(probe, library, dir)
+          )
+        : undefined;
     for (const probe of probes) {
       const { id, feature } = probe;
       const expected = observations.get(id)!;
@@ -428,12 +440,17 @@ export async function components(
           });
           continue;
         }
-        compileWeb(input, dir, env, frozen?.compiler);
-        page = await browser.newPage();
-        page.setDefaultTimeout(5000);
-        page.on("pageerror", (e) => errors.push(e.message));
-        await openWeb(page, dir);
-        await observe(page, probe, actual);
+        const drawing = drawings?.get(id);
+        if (drawing) {
+          actual.push(...drawing);
+        } else {
+          compileWeb(input, dir, env, frozen?.compiler);
+          page = await browser.newPage();
+          page.setDefaultTimeout(5000);
+          page.on("pageerror", (e) => errors.push(e.message));
+          await openWeb(page, dir);
+          await observe(page, probe, actual);
+        }
         assert.deepEqual(errors, []);
         assert.deepEqual(actual, expected);
         results.push({
@@ -465,11 +482,12 @@ export async function components(
           expected,
           actual,
           status: "fail" as const,
-          backends: page
-            ? { compile: "pass", browser: "fail" }
-            : actual.length
-              ? { compile: "pass", native: "fail" }
-              : { compile: "fail" },
+          backends:
+            page || drawings?.has(id)
+              ? { compile: "pass", browser: "fail" }
+              : actual.length
+                ? { compile: "pass", native: "fail" }
+                : { compile: "fail" },
           detail
         });
       } finally {

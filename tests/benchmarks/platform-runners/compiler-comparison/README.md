@@ -555,3 +555,14 @@ taskset -c 9 python3 -B "$b/text_load.py" "$d/compiler.zx" "$d/loads.json" "$d/t
 `last-pairs.json` isolates runner CPU time with the portable compiler from `trace-filter.json`. Two runners linked against the same compiler archive differed in the execution loop and its register liveness pass. Eleven pairs on CPU 9 alternated launch order, passing the image and provider descriptors directly. Every output matched the earlier image digest, passed the independent reader and ran correctly. On 2,048 calls the CPU median fell from 611.15 to 592.86 ms, with nine wins. On 512 calls it rose from 261.37 to 262.61 ms, with five wins.
 
 `last-load.json` measures the full command with runtime `608b62a` using `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --guest COMPILER.zx --all-hosts --rounds 11`. The large case took 614.77 ms through ZX, 14.61 ms through the host compiler and 8.94 ms through FTLC 0.5.0. The two Ziran commands emitted identical portable images. FTLC, TCC, Clang and GCC produced Linux executables. Separate full-command runs include variations in machine load and do not establish an end-to-end speedup.
+
+### Nonlocal returns in closed C executables
+
+`jump-flow.json` compares two 67-unit portable compiler images on CPU 9. The input manifests differed only in `frontends/c99/c99.h` and `frontends/c99/lower.c` under `src/compiler`. The candidate was built before the final formatting pass in compiler `4518d24`. Both compilers emitted identical ZX images for all four programs. Each image passed the independent reader and ran with the expected output. To repeat, use `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --guest NEW --reference-guest OLD --all-hosts --rounds 11`.
+
+| Compiler image | Bytes | Decoded instructions | Moves | Total frame slots |
+| --- | ---: | ---: | ---: | ---: |
+| Prior | 16,885,300 | 1,691,059 | 519,854 | 95,103 |
+| With call graph | 16,422,992 | 1,619,480 | 496,921 | 95,246 |
+
+`edge-counts.c` measures the static totals before execution. The 2,048-call build improved in nine of eleven pairs. The median within-pair saving was 13.53 ms. The two elapsed medians were 606.95 and 602.83 ms. Hello went from 189.87 to 209.25 ms, with five wins. A preliminary five-round run in `jump-trial.json` had faster medians on all four inputs, so the small-program effect is uncertain. The full comparison used FTLC 0.5.0 and produced Linux executables with the four other C toolchains.

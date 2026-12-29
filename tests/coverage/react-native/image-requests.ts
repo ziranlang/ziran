@@ -1,3 +1,4 @@
+import { exerciseEvent, eventMethods } from "./synthetic.ts";
 import type { Case } from "./case.ts";
 
 // Compare the request assembled by React Native's Android Image component
@@ -19,11 +20,13 @@ export const requestTree = (native: any, create: any, origin: string, logs: any)
         onLoadStart: () => record("start"),
         onLoad: (event: any) => {
           const { uri, width, height } = event.nativeEvent.source;
-          record([uri.slice(origin.length), width, height]);
+          record([uri.slice(origin.length), width, height, exerciseEvent(event)]);
         },
         onLoadEnd: () => record("end"),
-        onError: (event: any) =>
-          record(event.nativeEvent.error ? "error" : "empty error")
+        onError: (event: any) => {
+          record(exerciseEvent(event));
+          record(event.nativeEvent.error ? "error" : "empty error");
+        }
       };
       if (variant === "error") {
         image.src = url;
@@ -66,6 +69,7 @@ export const pictures = (read: (name: string, variant: string) => any): Case[] =
       return {
         id: `${name} request`,
         covers: [
+          ...eventMethods(variant === "error" ? "ImageErrorEvent" : "ImageLoadEvent"),
           ...props.map((p) => `${component}Props.${p}`),
           variant === "error"
             ? "ImageErrorEvent.nativeEvent"

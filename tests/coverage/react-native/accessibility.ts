@@ -1,3 +1,4 @@
+import { exerciseEvent, eventMethods } from "./synthetic.ts";
 import type { Case } from "./case.ts";
 import { controls } from "./events.ts";
 
@@ -9,7 +10,7 @@ export const readers = [
   "TouchableWithoutFeedback",
   "TouchableNativeFeedback"
 ];
-const actions: Record<string, string[]> = {};
+const actions: Record<string, any[]> = {};
 const nativeProps = {
   accessibilityLabel: "Playback",
   accessibilityHint: "Play the recording",
@@ -53,7 +54,11 @@ export function readerTree(R: any, create: any, name: string, alias: boolean) {
     nativeID: id,
     ...nativeProps,
     onAccessibilityAction: (event: any) =>
-      (actions[id] ??= []).push(event.nativeEvent.actionName),
+      (actions[id] ??= []).push(
+        name === "View"
+          ? [event.nativeEvent.actionName, exerciseEvent(event)]
+          : event.nativeEvent.actionName
+      ),
     ...(alias
       ? Object.fromEntries(fields(name, true).map((k) => [k, (aliases as any)[k]]))
       : {})
@@ -128,7 +133,10 @@ export function accessibility(read: (name: string, alias: boolean) => any): Case
             );
           }
           if (key === "onAccessibilityAction") {
-            covers.push("AccessibilityActionEvent.nativeEvent");
+            covers.push(
+              "AccessibilityActionEvent.nativeEvent",
+              ...eventMethods("AccessibilityActionEvent")
+            );
           }
         }
         return {

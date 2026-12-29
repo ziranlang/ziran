@@ -57,6 +57,10 @@ export function eventHost(native: any, create: any, render: any) {
       offsetX: 2,
       offsetY: 3
     };
+    if (action === "CancelClick") {
+      props.onClick(event);
+      return log.slice();
+    }
     if (action === "Layout") {
       const place = { x: 7, y: 11, width: 96, height: 42 };
       layoutOwner.onLayout(place);

@@ -148,6 +148,17 @@ measure(
         return responses.slice();
       }
       eventLog.length = 0;
+      if (action === "CancelClick") {
+        (globalThis as any).sendControlEvent(1001, "event-View", "topClick");
+        if (
+          eventLog.length !== 1 ||
+          eventLog[0][0] !== "onClickCapture" ||
+          !eventLog[0][1]
+        ) {
+          throw Error("Click was not stopped");
+        }
+        return eventLog.slice();
+      }
       if (action === "Layout") {
         for (const layout of [
           { x: 7, y: 11, width: 96, height: 42 },

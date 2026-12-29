@@ -1,3 +1,4 @@
+import { exerciseEvent, eventMethods } from "./synthetic.ts";
 import { listeners, responderProps } from "./responders.ts";
 import type { Case } from "./case.ts";
 
@@ -47,11 +48,19 @@ export const eventControl = (
   log: any[],
   responses: any[]
 ) => {
+  let firstClick = true;
   const props: any = {
     ...responderProps(component, responses),
     onLayout: (event: any) => {
       const { x, y, width, height } = event.nativeEvent.layout;
-      log.push(["onLayout", x, y, width, height]);
+      log.push([
+        "onLayout",
+        x,
+        y,
+        width,
+        height,
+        ...(component === "View" ? [exerciseEvent(event)] : [])
+      ]);
     },
     nativeID: `event-${component}`
   };
@@ -59,8 +68,28 @@ export const eventControl = (
     for (const suffix of ["Capture", ""]) {
       const name = `on${action}${suffix}`;
       props[name] = (event: any) => {
+        if (component === "View" && name === "onClickCapture" && firstClick) {
+          firstClick = false;
+          event.stopPropagation();
+          log.push([name, event.isPropagationStopped()]);
+          return;
+        }
+        if (
+          !suffix &&
+          (component === "View" || component === "TextInput") &&
+          (action === "Focus" || action === "Blur")
+        ) {
+          log.push([name, exerciseEvent(event)]);
+          return;
+        }
         if (action.startsWith("Pointer")) {
-          log.push([name, ...coordinates.map((key) => event.nativeEvent[key])]);
+          log.push([
+            name,
+            ...coordinates.map((key) => event.nativeEvent[key]),
+            ...(component === "View" && name === "onPointerMove"
+              ? [exerciseEvent(event)]
+              : [])
+          ]);
           return;
         }
         if (contacts.includes(action)) {
@@ -82,7 +111,10 @@ export const eventControl = (
             locationX,
             locationY,
             touches.map(point),
-            changedTouches.map(point)
+            changedTouches.map(point),
+            ...(component === "View" && name === "onTouchEnd"
+              ? [exerciseEvent(event)]
+              : [])
           ]);
           return;
         }
@@ -115,10 +147,20 @@ export const eventControl = (
 };
 
 function eventCoverage(component: string, action: string) {
+  if (action === "CancelClick") {
+    return [
+      "PointerEvent.stopPropagation",
+      "PointerEvent.isPropagationStopped",
+      "ViewProps.onClickCapture"
+    ];
+  }
   if (action === "Layout") {
     const ids = [`${component}Props.onLayout`];
     if (component === "View") {
       ids.push(
+        ...eventMethods("LayoutChangeEvent"),
+        ...eventMethods("NativeSyntheticEvent"),
+        "NativeSyntheticEvent.nativeEvent",
         "LayoutChangeEvent.nativeEvent",
         "LayoutRectangle.x",
         "LayoutRectangle.y",
@@ -139,6 +181,7 @@ function eventCoverage(component: string, action: string) {
     ]);
     if (component === "View") {
       ids.push(
+        ...(action === "PointerMove" ? eventMethods("PointerEvent") : []),
         "PointerEvent.nativeEvent",
         ...coordinates.map((k) => `NativePointerEvent.${k}`)
       );
@@ -151,6 +194,17 @@ function eventCoverage(component: string, action: string) {
       ? ["onClickCapture"]
       : [`on${action}Capture`, `on${action}`];
   const covered = handlers.map((name) => `${component}Props.${name}`);
+  if (
+    (component === "View" || component === "TextInput") &&
+    (action === "Focus" || action === "Blur")
+  ) {
+    covered.push(
+      ...eventMethods((component === "View" ? "" : component) + action + "Event")
+    );
+  }
+  if (component === "View" && action === "TouchEnd") {
+    covered.push(...eventMethods("GestureResponderEvent"));
+  }
   if (contacts.includes(action) && component === "View") {
     covered.push(
       "GestureResponderEvent.nativeEvent",
@@ -174,6 +228,7 @@ export const events = (send: (component: string, action: string) => any): Case[]
       ...actions.slice(0, -1),
       "Layout",
       ...(listeners(component).length ? ["Responder"] : []),
+      ...(component === "View" ? ["CancelClick"] : []),
       "Click"
     ].map((action) => ({
       id: `${component}.${action} dispatch`,

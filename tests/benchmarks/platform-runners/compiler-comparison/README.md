@@ -596,3 +596,18 @@ Each elapsed column uses its own median. The last column uses the median of with
 | 2,048 calls | 621.53 | 616.96 | 4/11 | −13.49 |
 
 The separate medians fell on every input. The largest case lost seven paired comparisons, so the timings do not demonstrate a consistent speedup. FTLC 0.5.0 completed the largest case in 10.62 ms. These fresh process launches include startup, and Ziran and the other compilers target different formats.
+
+### Consecutive checked loads and register transfers
+
+`chain-dispatch.json` uses the portable compiler from `cond-leaf.json`. Twelve CPU profiles of the 2,048-call build on logical CPU 9 put 1,227 of 1,670 samples in `zx_run_steps`. Profile hashes identify driver, runner, guest, runner archive and source in that order. Separate builds with a counter at the step dispatcher measured 175,261,467 dispatches on runtime `608b62a` and 164,197,639 on `e248f69`. The difference consists of 4,911,325 consecutive word loads and 6,152,503 partial groups of register moves after triples. Each memory access still checks bounds and records its source location.
+
+For timing, link each uninstrumented `execute.c` with the same SDK runner archive using `cc -std=gnu11 -O2 -Isrc -DZIRAN_POSIX_RUNNER -Imodules/host -pthread -I/usr/include/libxml2 -DZX_DIRECT_CLIB src/zx/execute.c ARCHIVE -Wl,--export-dynamic -lm -ldl -pthread -o RUNNER`. The runner receives the guest descriptor and provider configuration directly. `chain-load` is a seven-pair trial of the loads alone. `chain-moves` measures both changes over eleven pairs, rotating the four inputs and alternating the runner order. Each pair lists baseline then candidate, each as elapsed and process CPU milliseconds. Hashes identify baseline, candidate and guest. Outputs matched the prior image digests, passed the independent reader and ran with the expected results.
+
+| Input | Before CPU ms | After CPU ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 143.94 | 142.35 | 5/11 | −0.61 |
+| Metadata | 183.79 | 182.58 | 8/11 | 0.96 |
+| 512 calls | 254.10 | 253.67 | 7/11 | 2.68 |
+| 2,048 calls | 582.01 | 576.50 | 7/11 | 16.01 |
+
+`chain-launch.json` measures the full driver command separately with `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --guest COMPILER.zx --all-hosts --rounds 11`. Elapsed medians on 2,048 calls were 613.55 ms for portable Ziran, 19.94 ms for native Ziran and 12.41 ms for FTLC 0.5.0. The two Ziran paths generated the same ZX images. The other tools generated Linux executables. The isolated runner measurements cannot establish the size of an end-to-end improvement.

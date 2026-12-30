@@ -1098,6 +1098,15 @@ class CoverageEvidenceTest(unittest.TestCase):
         # A new file is unrelated. One the measured revision had was omitted.
         current['inputs'].append(dict(path='tests/coverage/javascript/new-probe.ts', sha256='1' * 64))
         self.assertTrue(verified())
+        # So is a new import from a package the run used, but only in that version.
+        shared = dict(path='node_modules/core-js/internals/a.js', sha256='2' * 64)
+        current['inputs'] += [shared, dict(path='node_modules/core-js/modules/b.js', sha256='3' * 64)]
+        self.assertFalse(verified())
+        baseline['inputs'].append(dict(shared))
+        self.assertTrue(verified())
+        shared['sha256'] = '4' * 64
+        self.assertFalse(verified())
+        shared['sha256'] = '2' * 64
         current['inputs'][-1]['path'] = 'tests/coverage/javascript/cases.ts'
         self.assertFalse(verified())
         for path in ('node_modules/playwright-core/index.js', 'src/ui/css/color.c'):
@@ -1277,19 +1286,19 @@ class CoverageEvidenceTest(unittest.TestCase):
         after = dict(commit=sdk, inputs=headers(new))
         entry = next(i for i in after['inputs'] if i['path'].endswith('/endian.h'))
         with self.assertRaisesRegex(ValueError, 'addition'):
-            evidence.archive_compiler_headers(before, after, old)
+            evidence.archive_added_files('compiler', before, after, old)
         source = site.git('-C', 'src/compiler', 'show', new + ':frontends/c99/include/endian.h') + '\n'
         entry['sha256'] = hashlib.sha256(source.encode()).hexdigest()
-        reduced = evidence.archive_compiler_headers(before, after, old)
+        reduced = evidence.archive_added_files('compiler', before, after, old)
         self.assertEqual(reduced['inputs'], before['inputs'])
         self.assertIn(entry, after['inputs'])
         with self.assertRaisesRegex(ValueError, 'inventory'):
-            evidence.archive_compiler_headers(dict(inputs=before['inputs'][1:]), after, old)
+            evidence.archive_added_files('compiler', dict(inputs=before['inputs'][1:]), after, old)
         with self.assertRaisesRegex(ValueError, 'inventory'):
-            evidence.archive_compiler_headers(before, dict(after, inputs=after['inputs'] + [
+            evidence.archive_added_files('compiler', before, dict(after, inputs=after['inputs'] + [
                 dict(path='src/compiler/frontends/c99/include/extra.h', sha256='0' * 64)]), old)
         with self.assertRaisesRegex(ValueError, 'history'):
-            evidence.archive_compiler_headers(before, dict(after, inputs=after['inputs'][1:]), old)
+            evidence.archive_added_files('compiler', before, dict(after, inputs=after['inputs'][1:]), old)
 
     def test_java_freezes_reader_and_imported_helpers(self):
         def digest(value):

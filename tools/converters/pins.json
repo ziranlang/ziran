@@ -1,0 +1,22 @@
+{
+  "zx2apk": {
+    "bytes": 34284,
+    "commit": "c048f5f3313e0917c2cc965fb341b56e9ead7a8d",
+    "sha256": "ac0d66226e4c9f0711fd112a4286e77f3233a6a133fa6a7dea09c34c6cfcd382"
+  },
+  "zx2exe": {
+    "bytes": 33268,
+    "commit": "57306c8a9b26bbd9da1b112d44e3db2ac35ac492",
+    "sha256": "4d1ef85d50e934998ae0c1ccc8c0077b5f850bc0658338a920b79c3e4e16210f"
+  },
+  "zx2native": {
+    "bytes": 33544,
+    "commit": "91860ff94a0a9fd3fca02fd918e03ac26196177d",
+    "sha256": "4b4709214f00e1ed6dd32daa62849c3d6f8c63d3484b00f8f3e331f06ac18aa1"
+  },
+  "zx2wasm": {
+    "bytes": 34304,
+    "commit": "3b1ae5875637ccf2cd956b8986f914b1a07ecbca",
+    "sha256": "483c1b24fb545b9c2f4efb4678e406c89688a950da6ad129eb4718d766737f96"
+  }
+}

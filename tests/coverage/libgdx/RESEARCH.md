@@ -1224,8 +1224,9 @@ A touchpad nested in the stage distinguishes circular from rectangular hits.
 The UIUtils input probes compare integer classification with independent
 left, right, middle, Alt and Shift press/release traces. The JVM input proxy
 keeps raw key and mouse states separate. ZX tracks simultaneous mouse buttons
-in the game host and exposes them to the Scene2D input queries. Platform flags
-and the platform-specific Ctrl mapping remain outside these probes.
+in the game host and exposes them to the Scene2D input queries. Each platform flag is checked against
+the JVM loader or the executing ZX process host, so a web target can differ
+from the reference OS. The macOS Command mapping needs a macOS check.
 
 Skin probes use the 1.14.2 resource registry and real widget constructors.
 ZX reuses ObjectMap for both the type index and live per-type resource maps.
@@ -1322,6 +1323,13 @@ clients record it in a ResultDialog. Compare the focus restored after hiding,
 the results from nested buttons, `cancel` and actions that finish later.
 Stage.act reads Gdx.app, so probes that advance time need the desktop fixture.
 
+`headless_audio_cases.py` exercises only the pinned `HeadlessApplication`
+backend. It tests silent voice IDs, unchanged recorder buffers, empty output
+lists, and music state after controls. The ZX host checks audio restoration on
+disposal. These cases establish no live playback, capture, timing, routing or
+completion behavior. The listener fixture separately calls a listener with a
+music object and checks its identity.
+
 Run Application and Timer probes on the pinned headless backend and on a real
 ZX host. One script drives both, from create to dispose. The headless backend
 calls no `resize`, so leave it out of the log. Keep timer deadlines at least 20
@@ -1359,8 +1367,7 @@ one. The pane takes velocity from `Gdx.input.getCurrentEventTime()`.
 Java class literals are separate objects from the constructors a skin returns,
 so the class tag probes compare types through `ClassReflection`. Mixed array
 initializers cast each element because ZX Java takes the element type from the
-first one. `ParticleEffectActor`, skin JSON loading and the `UIUtils` platform
-flags are not covered.
+first one. `ParticleEffectActor` and skin JSON loading are not covered.
 
 ### Shapes and debug outlines
 
@@ -1424,8 +1431,11 @@ not run. ZX strings and numbers have no identity of their own, so `IdentityMap` 
 use mutable objects as keys. A ZX array has no component type: a class given to a
 constructor only sets the length.
 
-A container that declares a field and a method with the same name, such as
-`ArrayMap.keys` or `PredicateIterable.iterator`, can expose only one of them in ZX.
+Java bindings select separate slots for same-name fields and methods. Check
+`ArrayMap` cursor reuse and live backing arrays, mutable `ObjectSetIterator`
+availability, predicate lookahead and cached iterator identity. CharArray probes
+compare the two-character separator with the integer index form on empty and
+populated arrays, including a zero default character.
 
 ### Exact predicates, octrees, animations and counters
 
@@ -1514,8 +1524,10 @@ A ZX number does not say whether a program holds an int, a float or a double.
 `UBJsonWriter` therefore writes a whole number as an int, or as a long beyond 32 bits,
 and any other number as a float when that keeps its value and as a double otherwise. The
 JVM picks the type of the variable, so `value(2.0)` writes other bytes there and reads
-back as the same number. The overloads for `byte`, `short`, `char` and their arrays are
-not covered.
+back as the same number. The Java frontend retains `byte`, `short`, `char` and their
+array signatures through binding selection. Check the bytes of empty arrays,
+boundary values and chained writes. In 1.14.2 a scalar char uses `I` but a
+packed char array uses `C`. TypeScript selects the corresponding named slots.
 
 `UBJsonReader` closes a plain stream twice, as upstream does. `PropertiesUtils.store`
 writes its date in UTC; the cases check the form of that line and not the time.

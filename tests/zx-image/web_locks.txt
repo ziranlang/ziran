@@ -1,6 +1,9 @@
-true [object Storage] true true 1 a 1 1 null false true
+true [object Storage] true true 1 a 1 1 null true true
 5 2 function true
-0
+1 true true true
+false false shadow a,getItem,getItem2
+true false null
+0 false
 TypeError
 LockManager [object LockManager] true
 x-exclusive

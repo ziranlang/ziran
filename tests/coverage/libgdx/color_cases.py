@@ -30,6 +30,8 @@ def fixtures():
         args=['0.2f','0.4f','0.6f','0.8f'][:count]
         yield f'{name}({OWNER})',base+f'return Color.{name}(a);'
         yield f'{name}('+','.join(['float']*count)+')',f'return Color.{name}('+','.join(args)+');'
+    for channels in ('18,52,86,120','0,1,2,255','255,255,255,255'):
+        yield 'toFloatBits(int,int,int,int)',f'return NumberUtils.floatToRawIntBits(Color.toFloatBits({channels}));'
     for method,params,args in [('alpha','float','0.3f'),('luminanceAlpha','float,float','0.3f,0.7f'),('toIntBits','int,int,int,int','18,52,86,120'),('toFloatBits','float,float,float,float','0.2f,0.4f,0.6f,0.8f')]:
         yield f'{method}({params})',f'return Color.{method}({args});'
     for name in ['rgb565','rgba4444','rgb888','rgba8888','argb8888','abgr8888']:

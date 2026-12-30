@@ -67,9 +67,42 @@ the exclusion. `ZIRAN_DISTRIBUTION_TEST_WEB=1` additionally builds a WebZX host
 for browser verification. It does not publish, test payment, activate a merchant,
 or verify a released APK or device installation.
 
+## Stock web builds without child tools
+
+From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`
+to prepare eight engine packs and four browser shells. This SDK production
+step uses Node, esbuild and Emscripten. Ship `build/web-stock` alongside the
+matching SDK sources or point `ZIRAN_WEB_STOCK` at the pack directory.
+
+For a stock console or view application the compiler checks the selected
+packs, their input hashes and ABI, fits the engine and writes the HTML,
+JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
+pack stops the build. Rebuild the packs after changing their inputs.
+Applications with custom providers, compiled units, DOM graphs, or special
+build options still use the script packager. `ZIRAN_WEB_ENGINE=build`
+requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
+compares outputs against that build, traces process launches and connections,
+and exercises the pages in Chromium.
+
+For editor previews, run the same preparation command with `--preview`.
+It adds four engines and two shells to the directory. Each preview engine
+retains pattern support and the full code needed by later edits. Set
+`ZIRAN_WEB_PREVIEW=1` for a preview build. An existing current editor host
+still takes precedence. Explicit `prepare` builds continue to produce the
+separate SDK preview archive. Add `--preview` to the Python check to compare
+all four preview combinations.
+
 ## Web engines at a release
 
-A web build without Emscripten downloads its engines from the package registry
+An offline SDK can include the generated `api/` package tree under
+`tools/web/engines/` alongside the matching `tools/web/engines.json`. When
+that directory exists, the SDK checks the selected variant’s source hashes
+and both compressed files before writing the provider and Wasm module.
+Missing, stale or damaged inputs stop the build without a registry request.
+Custom C code still requires a source build. `ZIRAN_WEB_ENGINE=build`
+explicitly selects the source toolchain.
+
+Without the bundled directory, a web build can download its engines from the package registry
 by the fingerprint that `tools/web/engines.json` records. Every change to an
 engine source makes that record stale, so master does not renew it; builds from
 master compile the engines with Emscripten until the next release. A release is
@@ -82,7 +115,7 @@ not change. It publishes the engines in this order, before `VERSION` changes:
    `ZIRAN_ROOT=$E EMCC_JOBS=2 nice -n 15 node --experimental-transform-types tools/web/engines.ts --write $E/build/engines`.
    Run it again with `--build` instead of `--write`; it must match.
 3. Commit the record, `tools/web/engines.json`, in the copy.
-4. Upload the four engines from that same run, the files under
+4. Upload the eight engines from that same run, the files under
    `$E/build/engines/api/packages/ziran/generic/web-engine/<fingerprint>/`,
    to the generic package `web-engine` with the fingerprint as its version.
 5. Build one web program from the release commit without Emscripten on `PATH`.
@@ -95,3 +128,26 @@ not change. It publishes the engines in this order, before `VERSION` changes:
    The release stops if a source of the engines has
    changed since or an engine is not published, which
    `python3 scripts/check_web_engines.py` also tells before.
+
+### Engines with native providers
+
+Prepare the stock shells first. For a fixed application with SDK native
+providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to the same absolute pack directory
+for one source build. The build also saves the uncut engine. Later builds with
+`ZIRAN_WEB_STOCK` can fit that engine to other ZX images and edits that use the
+same registration order, native paths, features, scheduler and pattern support.
+A changed provider selection needs a new pack. Each selected pack verifies the
+SDK files it used. Engines that embed time zones also check the database index
+and included files under `/usr/share/zoneinfo`.
+
+```sh
+packs="$PWD/build/web-stock"
+ZIRAN_WEB_PREPARE_PROVIDER="$packs" ZIRAN_WEB_ENGINE=build ./ziran build tests/coverage/python/programs/loop_sendfile.py --target web -o build/sample
+ZIRAN_WEB_STOCK="$packs" ./ziran build build/sample-web.zx --target web -o build/offline
+python3 -B tests/zx-image/web_providers.py "$packs"
+```
+
+Python source parsing still uses Python 3. The last check builds both Python
+fixtures and compares native and Chromium output before and after edits. It
+traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
+services, extra artifacts, ports and application-specific compiled units.

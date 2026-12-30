@@ -17,6 +17,14 @@ def fixtures():
             for delta in (-5, -2, -1, 0, 1, 2, 5):
                 yield 'offsetByCodePoints(int,int)', data, f'a.offsetByCodePoints({pos},{delta})', False
     small = 'var a = new CharArray(1); '
+    for kind, value in [('int', '-42'), ('int', '65536'), ('long', '4294967307L'),
+                        ('long', '-9007199254740991L'), ('float', '-2.75f'),
+                        ('float', '0.0001220703125f'), ('double', '3.141592653589793')]:
+        for data in (base, small):
+            for method in ('append', 'appendln'):
+                yield f'{method}({kind})', data, f'a.{method}({value})', True
+            index = 1 if data == base else 0
+            yield f'insert(int,{kind})', data + f'a.insert({index},{value}); ', 'unicodeUnits(a)', False
     for value in (-1, 0, 10, 97, 55296, 56320, 65535, 65536, 128512, 1114111, 1114112):
         yield 'appendCodePoint(int)', small, f'a.appendCodePoint({value})', True
     for width in (-1, 0, 1, 2, 4, 8):
@@ -40,6 +48,8 @@ def fixtures():
             ('appendSeparator', 'java.lang.String,java.lang.String', 'null,"first"'),
             ('appendSeparator', 'java.lang.String,int', '"|",0'),
             ('appendSeparator', 'java.lang.String,int', '"|",2'),
+            ('appendSeparator', 'char,char', '(char)42,(char)65'),
+            ('appendSeparator', 'char,char', '(char)42,(char)0'),
             ('appendSeparator', 'char,int', '(char)42,-1'),
             ('appendSeparator', 'char,int', '(char)42,1')]:
             yield f'{method}({kind})', data, f'a.{method}({args})', True
@@ -93,6 +103,8 @@ def helpers(language):
         if java:
             yield f'static Object unicodeCase{i}() {{ {body} }}\n'
         else:
+            body = body.replace('appendSeparator((char)42,(char)', 'appendSeparatorOrDefault(42,')
+            body = re.sub(r'(?<=\d)[Lf]\b', '', body)
             body = re.sub(r'new char\[\]\{([^}]*)\}', r'[\1]', body).replace('(char)', '').replace('(int)', '')
             body = body.replace('char[] source', 'const source').replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)')
             yield f'function unicodeCase{i}(): any {{ {body} }}\n'

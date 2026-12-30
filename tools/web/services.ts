@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   hasMountedService,
   serviceNames,
+  type ZxExports,
   type ZxProgram
 } from "../../src/zx/format.ts";
 import { readCService } from "./c-service.ts";
@@ -31,7 +32,7 @@ function contained(directory: string, relative: unknown, extension: string): str
 function readNativeService(
   value: Record<string, unknown>,
   directory: string,
-  program: ZxProgram,
+  program: ZxExports,
   values = false
 ): NativeService {
   // The compiler validates and passes provider files with the link inputs.
@@ -80,12 +81,14 @@ function readNativeService(
 // folder; null marks a service the compiler left unbound for the browser,
 // such as an Android-only entry.
 export function webServices(
-  program: ZxProgram,
+  program: ZxProgram | (ZxExports & { serviceNames: string[] }),
   directories: Record<string, string | null>,
   cExecutor: boolean,
   unbound = new Set<string>()
 ) {
-  const names = new Set([...serviceNames(program), ...Object.keys(directories)]);
+  const resolved =
+    "functions" in program ? serviceNames(program) : program.serviceNames;
+  const names = new Set([...resolved, ...Object.keys(directories)]);
   if (hasMountedService(program)) {
     names.add("apps");
   }

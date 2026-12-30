@@ -19,6 +19,8 @@ static double milliseconds(void) {
   return now.tv_sec * 1000.0 + now.tv_nsec / 1000000.0;
 }
 
+static unsigned long at(Display *display, Window window, int x, int y);
+
 static void *render(void *argument) {
   Test *test = argument;
   char error[256];
@@ -46,6 +48,35 @@ static void *render(void *argument) {
     assert(x11_gpu_present(gpu, error, sizeof error));
   }
   printf("20 clear/present mean: %.3f ms\n", (milliseconds() - start) / 20);
+  // Resize after the old surface has been presented. Check both edges of the
+  // very first new frame, before another update can repair stale pixels.
+  Display *owner = XOpenDisplay(test->display);
+  assert(owner);
+  for (int i = 0; i < 4; i++) {
+    int w = i % 2 ? 64 : 120, h = i % 2 ? 64 : 96;
+    // The renderer acquires the back buffer before deciding what to repaint.
+    (void)x11_gpu_buffer_age(gpu);
+    XResizeWindow(owner, test->window, w, h);
+    XSync(owner, False);
+    assert(x11_gpu_size(gpu, w, h, error, sizeof error));
+    (void)x11_gpu_buffer_age(gpu);
+    glViewport(0, 0, w, h);
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, h - 1, w, 1);
+    glClearColor(0, 1, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    assert(x11_gpu_present(gpu, error, sizeof error));
+    double deadline = milliseconds() + 1000;
+    while (at(owner, test->window, w - 1, 0) != 0x00ff00 ||
+           at(owner, test->window, w - 1, h - 1) != 0xff0000) {
+      assert(milliseconds() < deadline);
+      nanosleep(&(struct timespec){0, 1000000}, NULL);
+    }
+  }
+  XCloseDisplay(owner);
   x11_gpu_close(gpu);
   assert(eglGetCurrentContext() == EGL_NO_CONTEXT);
   return NULL;

@@ -100,7 +100,8 @@ ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.gener
 
 # The standalone build and this SDK compile the same translation units.
 COMPILER_LIST := src/compiler/tools/sources.list
-COMPILER_SRCS := $(addprefix src/compiler/,$(file <$(COMPILER_LIST))) src/zx/execute.c
+COMPILER_UNITS := $(addprefix src/compiler/,$(file <$(COMPILER_LIST)))
+COMPILER_SRCS := $(COMPILER_UNITS) src/zx/execute.c
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
 COMPILER_SRCS += $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
@@ -163,12 +164,23 @@ endef
 # Expand the runner list at recipe time, after both targets have been declared.
 # A compiler built with TCC=1 also builds the libraries of a program with TCC.
 CLI_CHECK_FLAGS = $(if $(TCC_INPUTS),-DZIRAN_HOST_TCC) '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
-$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES)
+# A selected host has its own filename. Both the archive and whole-program
+# builds use the same selection, leaving the default compiler available.
+.PHONY: compiler-languages
+compiler-languages: export LANGUAGES := $(LANGUAGES)
+compiler-languages: export BUILD_DIR := $(BUILD_DIR)
+compiler-languages:
+	@python3 -B src/compiler/tools/native_languages.py
+
+ifneq ($(COMPILER_SUFFIX),)
+CLI_COMPILER_INPUTS += src/compiler/tools/native_languages.py src/compiler/tools/bootstrap.py $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/package.py)
+endif
+$(BUILD_DIR)/ziran-compile$(COMPILER_SUFFIX): $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES)
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(call BUILD_CLI,"$$output"); \
+	$(call BUILD_CLI,"$$output",$(COMPILER_SELECTION_FLAGS)); \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 
@@ -454,9 +466,19 @@ ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 
 .PHONY: ziran
 
+# The portable compiler needs only its own providers, even on a headless SDK.
+.PHONY: compiler-host
+compiler-host: ziran
+	@set -e; mkdir -p "$(BUILD_DIR)/compilers"; \
+	stage=$$(mktemp -d "$(BUILD_DIR)/compilers/.c99.XXXXXXXX"); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	BUILD_DIR="$(BUILD_DIR)" python3 -B src/compiler/tools/bootstrap.py --languages c99 -o "$$stage/c99.zx"; \
+	python3 tools/compiler-cache.py --prepare-compiler "$(BUILD_DIR)" "$$stage/c99.zx"; \
+	mv -f "$$stage/c99.zx" "$(BUILD_DIR)/compilers/c99.zx"
+
 # Prepare the standard native providers without starting a game or opening X11.
 .PHONY: native-host
-native-host: ziran
+native-host: compiler-host
 	@python3 tools/compiler-cache.py --prepare-native "$(BUILD_DIR)" tools/web/love.lua
 
 # Build the reusable LÖVE browser host with the same provider selection as Play.
@@ -468,7 +490,7 @@ preview-host: $(BUILD_DIR)/ziran-compile
 # The launchers use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli
-install-cli: ziran
+install-cli: compiler-host
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \

@@ -4,7 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { decode, hasMountedService, OP, type ZxProgram } from "../../src/zx/format.ts";
+import {
+  decode,
+  hasMountedService,
+  OP,
+  type ZxExports,
+  type ZxProgram
+} from "../../src/zx/format.ts";
 import {
   useCExecutor,
   requireDocument,
@@ -31,14 +37,61 @@ import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+// Emitted in the private staging directory by compiler/driver/web_inputs.h.
+interface EngineInputs extends ZxExports {
+  provider?: string;
+  asyncResult: boolean;
+  operations: number[];
+  builtins: number[];
+  services: number[];
+  natives: number[];
+  methods: number[];
+  values: number[];
+}
+
+export function readEngineInputs(
+  staging: string,
+  bindings: ReturnType<typeof webBindings>
+) {
+  const file = path.join(staging, "web-inputs.json");
+  const inputs: EngineInputs | { graph: true } = JSON.parse(
+    fs.readFileSync(file, "utf8")
+  );
+  fs.unlinkSync(file);
+  if ("graph" in inputs) {
+    if (inputs.graph !== true) {
+      throw Error("Invalid web graph selection");
+    }
+    return undefined;
+  }
+  for (const id of inputs.operations) {
+    bindings.operations.add(id);
+  }
+  for (const id of inputs.builtins) {
+    bindings.builtins.add(id);
+  }
+  for (const id of inputs.natives) {
+    bindings.natives.add(inputs.strings[id]);
+  }
+  for (const id of inputs.services) {
+    const name = inputs.strings[id];
+    if (!/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
+      throw Error("invalid service reference");
+    }
+    bindings.services.add(name);
+  }
+  return { ...inputs, serviceNames: [...bindings.services].sort() };
+}
+
 export async function buildWeb(
-  program: ZxProgram,
+  program: ZxProgram | NonNullable<ReturnType<typeof readEngineInputs>>,
   output,
   directories,
   linked: NativeBuild,
   inputs?: PreviewInputs,
   image: Uint8Array = fs.readFileSync(path.join(output, "app.zx")),
-  bindings = webBindings(program)
+  bindings = webBindings("functions" in program ? program : undefined),
+  driverFit = false
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -50,7 +103,10 @@ export async function buildWeb(
     view || linked.features?.includes("c-executor"),
     linked.engine
   );
-  if (!view && !linked.features?.includes("c-executor")) {
+  if (!("functions" in program) && !cExecutor) {
+    throw Error("Browser bundle requires the ZX instruction graph");
+  }
+  if ("functions" in program && !view && !linked.features?.includes("c-executor")) {
     requireDocument(program, bindings);
   }
   const unbound = new Set<string>();
@@ -151,9 +207,8 @@ export async function buildWeb(
     }
   }
   const listed = path.join(output, "compiled");
-  // Whole-program AOT still requires a fixed stack. Selective units can suspend via
-  // Asyncify, which gives every waiting task a stack of its own. A program gets that
-  // larger engine only for functions of its own list, not for those of a package.
+  // A suspended bytecode frame can release the C stack. Linking even one LLVM
+  // unit would require a private stack per task unless host I/O already does.
   const waits =
     natives.features?.includes("async") &&
     !noWaits &&
@@ -185,24 +240,55 @@ export async function buildWeb(
       stdio: ["pipe", "inherit", "inherit"]
     });
     units = [file];
-  } else if (
-    cExecutor &&
-    !runner &&
-    !preview &&
-    (!waits || fs.existsSync(path.join(listed, "own.list")))
-  ) {
+  } else if (cExecutor && !runner && !preview && !waits) {
     units = compiledUnits(listed);
   }
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    buildNatives(root, output, natives, inputs, units, ahead);
+    const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
+    if (prepare !== undefined) {
+      if (
+        !("provider" in program) ||
+        !program.provider ||
+        !engineOnly ||
+        hosted.length ||
+        nativeServices.length ||
+        units.length ||
+        natives.ports.length ||
+        ahead ||
+        preview ||
+        opens
+      ) {
+        throw Error("This web engine cannot be packaged independently of its app");
+      }
+      const dependencies = new PreviewInputs();
+      const started = Date.now();
+      buildNatives(root, output, natives, dependencies);
+      const { saveProvider } = await import("./stock.ts");
+      await saveProvider(prepare, program.provider, output, dependencies, started);
+    } else {
+      buildNatives(root, output, natives, inputs, units, ahead);
+    }
     if (cExecutor && !fitted) {
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;
       const how = { hosted: !engineOnly || hostedView, live: !units.length };
-      fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
+      if (!driverFit && "functions" in program) {
+        fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
+      } else {
+        // The driver retains operation and method sets. Report only the choices
+        // made while resolving providers and compiling selective units.
+        const realm = program.strings.some((text) => text.includes("ShadowRealm"));
+        const flags = fixed
+          ? Number(how.hosted) * 2 + Number(how.live) * 4 + Number(realm) * 8
+          : 1;
+        fs.writeFileSync(path.join(output, "web-fit"), Uint8Array.of(flags));
+      }
     }
+  }
+  if (driverFit && !cExecutor) {
+    fs.writeFileSync(path.join(output, "web-fit"), Uint8Array.of(16));
   }
   fs.rmSync(listed, { recursive: true, force: true });
   if (hasNatives) {
@@ -213,23 +299,124 @@ export async function buildWeb(
       };
     }
   }
-  const appService = hosted.find((s) => s.name === "apps");
   // Only a standalone host knows its program at build time. The same ZX
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
   const compiled =
-    !runner && !preview && !cExecutor ? compileBundle(program) : undefined;
+    !runner && !preview && !cExecutor && "functions" in program
+      ? compileBundle(program)
+      : undefined;
   const factory = compiled?.source;
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity =
     factory || units.length || hostedView
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
+  await writeShell(
+    output,
+    program.view,
+    bindings.builtins.has(VALUE_BUILTIN.LOCALE),
+    inputs,
+    {
+      runner,
+      preview,
+      view,
+      opens,
+      engineOnly,
+      hostedView,
+      hasLiveProvider,
+      hasNatives,
+      nativeAudio,
+      cExecutor,
+      compiled,
+      integrity,
+      hosted,
+      nativeServices,
+      unbound: [...unbound],
+      engine: linked.engine,
+      exportNames: hostedView
+        ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
+        : []
+    }
+  );
+  return hasC;
+}
+
+// Stock shells have no app-specific imports or code. Use the same entry and
+// bundler for the SDK and for applications that link additional providers.
+export async function writeShell(
+  output: string,
+  viewIndex: number,
+  locale: boolean,
+  inputs?: Set<string>,
+  options:
+    | "preview"
+    | {
+        runner: boolean;
+        preview: boolean;
+        view: boolean;
+        opens?: boolean;
+        engineOnly: boolean;
+        hostedView: boolean;
+        hasLiveProvider: boolean;
+        hasNatives: boolean;
+        nativeAudio: boolean;
+        cExecutor: boolean;
+        compiled?: ReturnType<typeof compileBundle>;
+        integrity: string;
+        hosted: ReturnType<typeof webServices>;
+        nativeServices: ReturnType<typeof webServices>;
+        unbound: string[];
+        engine?: string[];
+        exportNames: string[][];
+      }
+    | undefined = undefined
+) {
+  const stock = {
+    runner: false,
+    preview: options === "preview",
+    view: viewIndex >= 0,
+    engineOnly: options !== "preview",
+    hostedView: false,
+    hasLiveProvider: false,
+    hasNatives: true,
+    nativeAudio: false,
+    cExecutor: true,
+    integrity: "",
+    hosted: [],
+    nativeServices: [],
+    unbound: [],
+    exportNames: [],
+    opens: false,
+    compiled: undefined,
+    engine: undefined
+  };
+  const {
+    runner,
+    preview,
+    view,
+    opens,
+    engineOnly,
+    hostedView,
+    hasLiveProvider,
+    hasNatives,
+    nativeAudio,
+    cExecutor,
+    compiled,
+    integrity,
+    hosted,
+    nativeServices,
+    unbound,
+    engine,
+    exportNames
+  } = !options || options === "preview" ? stock : options;
+  const appService = hosted.find((s) => s.name === "apps");
+  const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
+  const command = hosted.some((s) => s.name === "process");
+  const hasC = hosted.some((s) => s.c);
+  const factory = compiled?.source;
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
-  const documents = program.view < 0 && !engineOnly;
-  const exportNames = hostedView
-    ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
-    : [];
+  const documents = viewIndex < 0 && !engineOnly;
   const prepareServices = `await Promise.all([${hosted
     .map((s, i) => {
       const prepare = s.c
@@ -321,10 +508,10 @@ export async function buildWeb(
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
-      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}${hostedView ? ",resources:[]" : ""}}` : "await decodeWeb(bytes)"});\n` +
+      : `const app=await prepare(bytes,${engineOnly ? `{view:${viewIndex}${hostedView ? ",resources:[]" : ""}}` : "await decodeWeb(bytes)"});\n` +
         (hasLiveProvider ? "" : "bytes=undefined;\n") +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
-        `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
+        `try{await app.start();}catch(error){app.dispose();${viewIndex < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
         (view
           ? `${hasLiveProvider ? "const view=" : ""}app.ui(document.body,(error)=>{app.dispose();reportError(error);});\n`
           : "") +
@@ -338,7 +525,7 @@ export async function buildWeb(
         nativeStringServices.map((s) => s.name),
         nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name),
         [...unbound],
-        linked.engine ?? []
+        engine ?? []
       )
     : applicationEntry;
   if (runner) {
@@ -386,12 +573,10 @@ export async function buildWeb(
     loader: { ".wasm": "binary" },
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
-      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
+      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled!.usesNumeric),
       // A program that another one brings may open a window.
       __ZIRAN_WINDOW__: String(view || opens || preview),
-      __ZIRAN_LOCALE__: String(
-        opens || preview || bindings.builtins.has(VALUE_BUILTIN.LOCALE)
-      )
+      __ZIRAN_LOCALE__: String(opens || preview || locale)
     },
     absWorkingDir: root,
     stdin: {
@@ -423,7 +608,6 @@ export async function buildWeb(
     path.join(output, runner ? "guest.js" : "main.js"),
     bundle.outputFiles![0].contents
   );
-  return hasC;
 }
 
 /** What the page's runner itself uses of the language. */
@@ -478,7 +662,8 @@ export async function compileWeb(
   directories: string,
   natives: string,
   preview: boolean,
-  prepared?: PreparedNative
+  prepared?: PreparedNative,
+  engine = false
 ) {
   const inputs = preview ? new PreviewInputs() : undefined;
   if (inputs) {
@@ -487,9 +672,12 @@ export async function compileWeb(
   const services: Record<string, string | null> = JSON.parse(directories);
   const image = fs.readFileSync(path.join(staging, "app.zx"));
   const bindings = webBindings();
-  const program = decode(image, bindings);
+  const program =
+    (engine ? readEngineInputs(staging, bindings) : undefined) ??
+    decode(image, bindings);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
+    "functions" in program &&
     (await publishSite(program, staging, output))
   ) {
     return { site: true };
@@ -501,7 +689,8 @@ export async function compileWeb(
     JSON.parse(natives),
     inputs,
     image,
-    bindings
+    bindings,
+    engine
   );
   if (inputs && !hasC) {
     for (const directory of Object.values(services)) {

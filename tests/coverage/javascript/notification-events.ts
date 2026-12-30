@@ -60,6 +60,17 @@ export function notificationEvents({ run, group }: ReturnType<typeof browserProb
       setup +
         `let count=0;n.on${type}=e=>{if(e.target===n)count++;};n.dispatchEvent(new Event('${type}'));n.on${type}=null;n.dispatchEvent(new Event('${type}'));print(count,n.on${type});`
     );
+    // The denied notification also queues a real error. Observe both dispatches
+    // before the browser oracle removes its iframe or the ZX host drains tasks.
+    if (type === "error") {
+      run(
+        "NotificationEventMap.error",
+        setup +
+          `await new Promise<void>((resolve,reject)=>{const timer=window.setTimeout(()=>reject(Error('Missing notification error')),5000);n.addEventListener('error',e=>{print(e.type,e.currentTarget===n,e instanceof Event,e.isTrusted);if(e.isTrusted){window.clearTimeout(timer);resolve();}});n.dispatchEvent(new Event('error'));});`,
+        true
+      );
+      continue;
+    }
     run(
       "NotificationEventMap." + type,
       setup +

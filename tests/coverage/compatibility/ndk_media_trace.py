@@ -239,7 +239,11 @@ def main():
     args = parser.parse_args()
     ref = REFERENCES[args.suite]
     pin = inventory('android-ndk', symbols=True)
-    trace = SimpleNamespace(__name__='ndk_trace', groups=ref.probe.groups, program=lambda: program(ref, True))
+    source = program(ref, True)
+    if ref is not g711:
+        middle = len(list(cases(ref))) // 2
+        source = extractor.split_sessions(source, f'    printf("begin {middle}\\n");')
+    trace = SimpleNamespace(__name__='ndk_trace', groups=ref.probe.groups, program=lambda: source)
     with tempfile.TemporaryDirectory(prefix='ndk-media-trace-') as directory:
         root = Path(directory)
         exe = media.build_media(ref.toolchain(pin), root, pin, trace, ref.NDK_FILES, ref.HELPERS, set())

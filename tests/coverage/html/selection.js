@@ -371,6 +371,8 @@ export function main() {
       "<span>אב</span><span>גד</span>",
       "<span>אב</span> <span>גד</span>",
       "<span>ab</span>   <span>cd</span>",
+      "<span>ab  </span><span>  cd</span>",
+      '<span style="white-space:pre">ab   </span><span>cd</span>',
       "<span>אב </span><span>גד</span>",
       "<span>ab</span><span> cd</span>",
       "<span>ab</span><span>אב</span><span>cd</span>",
@@ -380,6 +382,29 @@ export function main() {
       r.selectNodeContents(host);
       fragments(r);
       const startSpan = host.firstChild;
+      const firstText = startSpan.firstChild;
+      const lastText = host.lastChild.firstChild;
+      for (const backwards of [false, true]) {
+        if (backwards) {
+          s.setBaseAndExtent(lastText, 1, firstText, 1);
+        } else {
+          s.setBaseAndExtent(firstText, 1, lastText, 1);
+        }
+        const selected = s.getRangeAt(0);
+        print(
+          [
+            s.direction,
+            s.toString(),
+            selected.toString(),
+            selected.startContainer === firstText,
+            selected.endContainer === lastText,
+            s.containsNode(startSpan, true),
+            s.containsNode(startSpan, false)
+          ].join("|")
+        );
+        fragments(selected);
+      }
+      s.removeAllRanges();
       const startBox = startSpan.getBoundingClientRect();
       const position = document.caretPositionFromPoint(
         startBox.left + startBox.width / 2,

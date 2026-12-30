@@ -4,24 +4,16 @@ Review only. No app measurements or production changes. From the Ziran root run
 `python3 tests/benchmarks/platform-runners/compiler-speed-analysis/held-diagnostic-test.py`.
 The sibling `held-diagnostic.py` writes the unified diff to stdout. The test checks
 its applicability without applying it. It needs the existing native compiler archive,
-its dependency manifest and five frontend libraries. It never runs Make or the CLI.
+its dependency manifest and eight frontend libraries. It never runs Make or the CLI.
 
 ## Identity and oracle
 
-Compiler `377b402b9e12bb31fa495854b25f726f88640ee1` at preparation.
-
-| SHA-256 input or product | Digest |
-| --- | --- |
-| `semantics/checking/held_types.h` | `607ae2fe30bd9327eb9a83e9c4d5a5f36c52a1778bf8d282bf5fbf34d6e2a111` |
-| Generated patch | `6915f4b4593fe59bb0b26997f0def54c9ec1c00ef91174632a5b999c2c3742d9` |
-| Metered header in memory | `ef8c4caaedd808e31f92e84fff9ebd9f6e0f1d80c562828bab68e9d7920bfb97` |
-| Observed `build/ziran-compile` | `99d25b7880dfd085c9e83b74ba53f9b8ca802a90b9656b1df0e099049f62d08e` |
-
-[Fixture evidence](held-diagnostic-results.json) records the executable only as an observation
-of the shared build. Neither fixture invokes it. The earlier GDB run used a different
-executable (`255edc5d…`). Its identity was incorrectly carried into the initial
-readiness report. The reviewed fixture receipt and the identity recheck both
-observed `99d25b78…`.
+The [fixture receipt](held-diagnostic-results.json) records the solver, generated
+patch, instrumented header, compiler executable, archives and fixture identities.
+Neither fixture invokes the shared executable. On a self-hosting checkout, run
+`make -j1 SELF=0 -W src/compiler/driver/build.c build/ziran-compile` before
+capturing a fresh receipt. The default self-build can replace the executable
+without refreshing the native archive used by the oracle.
 
 Run `python3 tests/benchmarks/platform-runners/compiler-speed-analysis/held-diagnostic-test.py --check-preimage`
 before any authorized diagnostic window. This checks the executable, archives,
@@ -43,7 +35,7 @@ widened to cover number, string and boolean in both arms. These selected states
 and counts cannot establish full semantic or traversal-order equivalence.
 All three TypeScript images loaded and matched
 byte for byte. The plain fixture took zero rounds. The 300 forward callers from
-`tests/compiler/held_results.py` needed three rounds across multiple blocks, with
+`src/compiler/frontends/typescript/tests/sdk/held_results.py` needed three rounds across multiple blocks, with
 900 result events. The reverse chain reached round 12 with changes still requested.
 These checks cover encoding and loading, without executing the images.
 
@@ -78,13 +70,15 @@ settlement, counter clearing, printing and final cleanup. Use replay CPU only as
 an optimistic diagnostic ceiling for eliminating all replay. A count fraction
 cannot establish a time saving. These timings are unscored.
 
-The meter adds 5,032 bytes of fixed state here, with 48 rows reused for at most
+The meter adds 5,048 bytes of fixed state here, with 48 rows reused for at most
 12 rounds. Even at full 64-bit decimal width the log fits within 170 KiB per solve.
 No per-node snapshots, arguments or stack contents are logged. Cumulative solver
-scratch requests are 16,400 bytes per 1,024-entry block plus 24 per result here,
-excluding allocator overhead, spare capacity and frontend allocations. The forward
-fixture requested 152,800 bytes. Preparation took 1.351 s with a largest child RSS
-of 37,364 KiB. This does not predict application memory.
+scratch requests are 9,232 bytes per 1,024-slot block plus 24 per result here,
+excluding allocator overhead, spare capacity and frontend allocations. Returns
+and resolved names occupy two slots each. Other actions occupy one. A two-slot
+action can leave one unused slot at a block boundary. The forward fixture used
+10,505 slots, one padding slot and 123,152 bytes of solver scratch. See the receipt
+for child peak RSS and elapsed time. These figures do not predict app memory.
 
 App capture remains on hold for review and memory coordination. Revalidate binary
 and source identities before any released capture. Limit each app to one direct

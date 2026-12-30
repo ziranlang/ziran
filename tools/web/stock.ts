@@ -1,0 +1,229 @@
+// Produce relocatable SDK packs. Only this SDK production step uses Node,
+// esbuild and the C toolchain. The C driver checks and fits the raw payloads.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeShell } from "./build.ts";
+import { buildEngines, staleInput, sourcePath } from "./engines.ts";
+import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
+
+const zoneRoot = "/usr/share/zoneinfo/";
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const hash = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+function chunk(bytes: Buffer) {
+  const n = [];
+  let length = bytes.length;
+  while (length >= 128) {
+    n.push(128 | (length & 127));
+    length >>>= 7;
+  }
+  return Buffer.concat([Buffer.from([...n, length]), bytes]);
+}
+
+function pack(directory: string, name: string, files: string[], payload: Buffer[]) {
+  const inputs = [...new Set(files)].sort().map((file) => {
+    const relative = file.startsWith(zoneRoot)
+      ? "@zoneinfo/" + file.slice(zoneRoot.length)
+      : path.relative(root, file).split(path.sep).join("/");
+    if (!relative || relative.startsWith("../") || path.isAbsolute(relative)) {
+      throw Error(`External stock input ${file}`);
+    }
+    return Buffer.concat([
+      chunk(Buffer.from(relative)),
+      Buffer.from(hash(fs.readFileSync(file)))
+    ]);
+  });
+  const body = Buffer.concat([
+    chunk(Buffer.from(`zx-web-v1/${name}`)),
+    ...inputs,
+    Buffer.from([0]),
+    ...payload.map(chunk)
+  ]);
+  const target = path.join(directory, name + ".pack");
+  const temp = `${target}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, Buffer.concat([Buffer.from(hash(body)), body]));
+    fs.renameSync(temp, target);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+
+async function checkEngine(name: string, provider: string, wasm: Buffer) {
+  const { default: createModule } = await import(pathToFileURL(provider).href);
+  const engine = await createModule({ wasmBinary: wasm });
+  for (const entry of [
+    "_zx_web_init",
+    "_zx_web_dispose",
+    "_zx_web_alloc",
+    "_zx_web_free"
+  ]) {
+    if (typeof engine[entry] !== "function") {
+      throw Error(`Missing ${entry} in ${name}`);
+    }
+  }
+  const address = engine._zx_web_alloc(32);
+  if (!address) {
+    throw Error(`Allocation failed in ${name}`);
+  }
+  engine._zx_web_free(address);
+}
+
+// Keep the raw, uncut provider combination. Each consuming program fits it
+// again from its own verified ZX graph, including after edits.
+export async function saveProvider(
+  directory: string,
+  name: string,
+  output: string,
+  inputs: PreviewInputs,
+  started: number
+) {
+  if (
+    !directory ||
+    !/^(console|view)(-async)?(-patterns)?-(zones|provider)-[a-f0-9]{64}$/.test(name)
+  ) {
+    throw Error("Invalid web provider pack request");
+  }
+  const glue = path.join(output, "native-module.mjs");
+  const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
+  for (const entry of nativeArtifacts) {
+    if (
+      entry !== "native-module.mjs" &&
+      entry !== "native-module.wasm" &&
+      fs.existsSync(path.join(output, entry))
+    ) {
+      throw Error(`Additional provider artifact requires a source build: ${entry}`);
+    }
+  }
+  await checkEngine(name, glue, wasm);
+  const files = ["stock", "engines", "build", "services"].map((file) =>
+    path.join(root, `tools/web/${file}.ts`)
+  );
+  if (name.includes("-zones-")) {
+    files.push(zoneRoot + "tzdata.zi");
+  }
+  for (const file of inputs) {
+    if (inputs.tools.has(file)) {
+      continue;
+    }
+    const stat = fs.statSync(file);
+    if (!stat.isFile()) {
+      continue;
+    }
+    if (stat.ctimeMs >= started) {
+      throw Error(`Provider input changed during preparation: ${file}`);
+    }
+    files.push(
+      file.startsWith(zoneRoot) ? file : path.join(root, sourcePath(root, file))
+    );
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  pack(directory, name, files, [fs.readFileSync(glue), wasm]);
+}
+
+export async function buildStock(directory: string, names?: string[], preview = false) {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
+  try {
+    const engines = new Map<string, [Buffer, Buffer]>();
+    const prefix = preview ? "preview-" : "";
+    const variants =
+      names ??
+      (preview
+        ? [
+            "console-patterns",
+            "console-async-patterns",
+            "view-patterns",
+            "view-async-patterns"
+          ]
+        : undefined);
+    const record = buildEngines(root, scratch, false, variants, {
+      preview,
+      receive(name, glue, wasm) {
+        engines.set(name, [glue, wasm]);
+      }
+    });
+    fs.mkdirSync(directory, { recursive: true });
+    const generators = [
+      "tools/web/stock.ts",
+      "tools/web/build.ts",
+      "tools/web/services.ts",
+      "src/platform/web/execution.ts",
+      "package-lock.json"
+    ].map((file) => path.join(root, file));
+    for (const view of [false, true]) {
+      if (
+        !Object.keys(record.engines).some((n) =>
+          n.startsWith(view ? "view" : "console")
+        )
+      ) {
+        continue;
+      }
+      for (const locale of preview ? [false] : [false, true]) {
+        const inputs = new Set<string>();
+        await writeShell(
+          scratch,
+          view ? 123456789 : -1,
+          locale,
+          inputs,
+          preview ? "preview" : undefined
+        );
+        const js = fs.readFileSync(path.join(scratch, "main.js"));
+        const marker = Buffer.from("123456789");
+        const split = view && !preview;
+        const at = split ? js.indexOf(marker) : js.length;
+        if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
+          throw Error("Ambiguous shell view index");
+        }
+        pack(
+          directory,
+          `${prefix}shell-${view ? "view" : "console"}${locale ? "-locale" : ""}`,
+          [...generators, ...inputs],
+          [
+            fs.readFileSync(path.join(scratch, "index.html")),
+            js.subarray(0, at),
+            js.subarray(at + (split ? marker.length : 0))
+          ]
+        );
+      }
+    }
+    for (const [name, payload] of engines) {
+      const [glue, wasm] = payload;
+      if (
+        hash(glue) !== record.engines[name]["native-module.mjs"] ||
+        hash(wasm) !== record.engines[name]["native-module.wasm"]
+      ) {
+        throw Error(`Corrupt engine for ${name}`);
+      }
+      // Instantiation checks imports and provider bindings as well as Wasm syntax.
+      const provider = path.join(scratch, `${name}.mjs`);
+      fs.writeFileSync(provider, glue);
+      await checkEngine(name, provider, wasm);
+      const reason = staleInput(root, record, name);
+      if (reason) {
+        throw Error(reason);
+      }
+      pack(
+        directory,
+        prefix + name,
+        record.variants![name].inputs.map((file) => path.join(root, file)),
+        payload
+      );
+    }
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const preview = process.argv[3] === "--preview";
+  if (process.argv.length !== (preview ? 4 : 3)) {
+    throw Error("Usage: stock.ts DIRECTORY [--preview]");
+  }
+  await buildStock(path.resolve(process.argv[2]), undefined, preview);
+}

@@ -27,9 +27,9 @@ PROGRAMS = {
     'pascalscript': ('main.ps', "program Main;\nbegin\n  Writeln('hi 2');\nend.\n", 'Pascal Script'),
 }
 # Each compiler also has the languages that its own one needs.
-NEEDS = {'c99': set(), 'typescript': set(), 'lua': {'c99'}, 'go': {'typescript', 'c99'},
-         'java': {'typescript', 'c99'}, 'kotlin': {'typescript', 'c99'},
-         'pascalscript': {'typescript', 'c99'}, 'python': {'typescript', 'c99'}}
+NEEDS = {'c99': set(), 'typescript': set(), 'lua': set(), 'go': {'typescript'},
+         'java': {'typescript'}, 'kotlin': {'typescript'},
+         'pascalscript': {'typescript'}, 'python': {'typescript'}}
 # Programs that only print one text take a shorter way through the compiler.
 PRINTS = {'c99': ('print.c', '#include <stdio.h>\nint main(void) {\n  puts("hi 2");\n}\n'),
           'lua': ('print.lua', 'print("hi 2")\n')}
@@ -51,6 +51,14 @@ def check(work, name, selected=None):
     subprocess.run(['python3', tool, '--languages', name,
                     '-o', image], cwd=ROOT, env=ENV, check=True, stdout=subprocess.DEVNULL)
     compiler = [HOST, 'run', image, '--']
+    version = (ROOT / 'VERSION').read_text().strip()
+    identity = subprocess.check_output([*compiler, '--version'], env=ENV, text=True)
+    assert identity == f'Ziran {version} {",".join(sorted(included))}\n', identity
+    refused = work / f'{name}-wrong-version.zx'
+    mismatch = subprocess.run([*compiler, 'build', work / PROGRAMS[name][0], '-o', refused,
+                               '--sdk-version', 'different'], env=ENV, capture_output=True, text=True)
+    assert mismatch.returncode and 'does not match different' in mismatch.stderr, mismatch.stderr
+    assert not refused.exists()
     for language, (file, _, title) in PROGRAMS.items():
         if selected and language != selected:
             continue

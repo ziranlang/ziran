@@ -1,5 +1,6 @@
 """What a program can ask about a class by its token or its name, constructors without parameters, and arrays."""
 import re
+import member_cases
 from pathlib import Path
 
 from skin_file_cases import ts
@@ -17,6 +18,7 @@ KINDS = tuple(f'{name}({C})' for name in 'isArray isPrimitive isAnnotation isInt
 
 
 def fixtures():
+    yield from member_cases.fixtures()
     for i in range(len(CLASSES)):
         for member in KINDS:
             yield CLASS, member, BEGIN+f'g.kinds(g.type({i}));'+END
@@ -43,7 +45,7 @@ def fixtures():
     yield ARRAY, '<init>()', BEGIN+'g.made(1);'+END
 
 
-TYPES = MAKER, ARRAY, U+'Null'
+TYPES = MAKER, ARRAY, U+'Null', *(U+'reflect.'+n for n in member_cases.TYPES)
 
 
 def type_checks():
@@ -64,6 +66,7 @@ def helpers(language):
 
 
 JAVA = r"""package probes;
+import java.lang.annotation.Documented;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.graphics.*;
@@ -96,19 +99,21 @@ public class ReflectTrace {
         } catch (Exception e) { fail(e); }
     }
     public void made(int way) { Object o = way == 0 ? new ClassReflection() : new ArrayReflection(); log += ClassReflection.isInstance(way == 0 ? ClassReflection.class : ArrayReflection.class, o) + "" + ClassReflection.isInstance(way == 1 ? ClassReflection.class : ArrayReflection.class, o); }
-    public String family(int i) { return new Class[] {Constructor.class, ArrayReflection.class, Null.class}[i].getSimpleName(); }
+    public String family(int i) { return new Class[] {Constructor.class, ArrayReflection.class, Null.class, Field.class, Method.class, Annotation.class}[i].getSimpleName(); }
 }
 """
 
 TS = r'''
 import {AbstractInput} from "%M%devices.c";
-import {ApplicationType, ArrayReflection, Batch, ClassReflection, Constructor, Null} from "%M%contracts.c";
-import {Disposable} from "%M%records.c";
+import {ApplicationType, ArrayReflection, Batch, ClassReflection, Constructor, Null, Field, Method, Annotation} from "%M%contracts.c";
+import {Disposable,JsonReader} from "%M%records.c";
 import {Array as GdxArray} from "%M%collections.c";
 import {Color} from "%M%color.c";
 import {Vector2} from "%M%gdx.c";
 import {Camera} from "%M%vector3.c";
-import {Intersector} from "%M%geometry.c";
+import {Json} from "%M%json.c";
+import {Shape2D} from "%M%gdx.c";
+import {GridPoint2,GridPoint3,Intersector} from "%M%geometry.c";
 const TYPES:any[]=[%CLASSES%];
 export class ReflectTrace {
     log="";
@@ -134,15 +139,15 @@ export class ReflectTrace {
         } catch(e:any) { this.fail(e); }
     }
     made(way:number):void { const o:any=way===0 ? new ClassReflection() : new ArrayReflection(); this.log+=ClassReflection.isInstance(way===0 ? ClassReflection : ArrayReflection,o)+""+ClassReflection.isInstance(way===1 ? ClassReflection : ArrayReflection,o); }
-    family(i:number):string { return ClassReflection.getSimpleName(([Constructor,ArrayReflection,Null] as any[])[i]); }
+    family(i:number):string { return ClassReflection.getSimpleName(([Constructor,ArrayReflection,Null,Field,Method,Annotation] as any[])[i]); }
 }
 '''
 
 
 def imports(directory):
     directory = Path(directory)
-    (directory/'fixture/ReflectTrace.java').write_text(JAVA.replace('%CLASSES%', ', '.join(n+'.class' for n in CLASSES)))
-    (directory/'reflect-trace.ts').write_text(TS.replace('%M%', f'{ROOT}/modules/gdx/').replace('%CLASSES%', ','.join('GdxArray' if n == 'Array' else n for n in CLASSES)))
+    (directory/'fixture/ReflectTrace.java').write_text(JAVA.replace('public String log', ''.join(member_cases.members(True))+'public String log').replace('%CLASSES%', ', '.join(n+'.class' for n in CLASSES)))
+    (directory/'reflect-trace.ts').write_text(TS.replace('    log="";', ''.join(member_cases.members(False))+'    log="";').replace('%M%', f'{ROOT}/modules/gdx/').replace('%CLASSES%', ','.join('GdxArray' if n == 'Array' else n for n in CLASSES)))
     with (directory/'java.bindings').open('a') as bindings:
         bindings.write('probes.ReflectTrace reflect-trace.ts\n')
     return 'import probes.ReflectTrace;\n', 'import {ReflectTrace} from "./reflect-trace.ts";\n'

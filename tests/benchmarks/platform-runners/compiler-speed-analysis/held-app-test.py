@@ -29,11 +29,14 @@ class Test(unittest.TestCase):
                 app['parse'](log, True)
 
     def test_rejected(self):
-        for defect in ('block', 'fraction', 'extra', 'eligibility', 'unrecognized'):
+        for defect in ('block', 'slots', 'padding', 'fraction', 'extra', 'eligibility', 'unrecognized'):
             rounds = copy.deepcopy(app['REVIEW']['replacement']['round_data'])
             if defect == 'block':
                 for r in rounds:
-                    r['block_bytes'] += 16400
+                    r['block_bytes'] += 9232
+            elif defect in ('slots', 'padding'):
+                for r in rounds:
+                    r[defect] += 1
             elif defect in ('fraction', 'extra'):
                 for r in rounds:
                     r['result_bytes'] += 1 if defect == 'fraction' else 48

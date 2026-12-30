@@ -74,7 +74,8 @@ export function buildCService(service: CService, output: string) {
     "--target=wasm32-unknown-unknown",
     "-fuse-ld=lld",
     "-nostdlib",
-    "-Wl,--no-entry,--export-memory",
+    // wasm-ld otherwise replaces a mismatched service entry with a trap stub.
+    "-Wl,--no-entry,--export-memory,--fatal-warnings",
     ...exports.map((symbol) => `-Wl,--export=${symbol}`)
   ];
   const scratch = fs.mkdtempSync(path.join(path.dirname(output), "service-build-"));
@@ -96,7 +97,7 @@ export function buildCService(service: CService, output: string) {
         sources,
         "-MD"
       );
-      execFileSync(executable, [...link, ...objects, "-o", wasm], { stdio: "inherit" });
+      execFileSync(executable, [...link, ...objects, "-o", wasm], { stdio: "pipe" });
       cache.save(["service.wasm"], dependencies, sources);
     }
     fs.copyFileSync(wasm, output);

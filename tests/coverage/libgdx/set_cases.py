@@ -51,6 +51,12 @@ def fixtures():
             yield it, 'toArray()', state + 'var b = a.iterator().toArray(); b.sort(); return b.toString();'
             yield it, 'hasNext()' if obj else 'hasNext', state + (
                 'return a.iterator().hasNext' + ('();' if obj else ';'))
+        if obj:
+            start = first + 'var i=a.iterator(); '
+            yield it, 'hasNext', empty + 'return a.iterator().hasNext;'
+            yield it, 'hasNext', start + 'var before=i.hasNext; i.next(); return ""+before+i.hasNext;'
+            yield it, 'hasNext', start + 'i.hasNext=false; return i.hasNext();'
+            yield it, 'hasNext', start + 'i.next(); i.reset(); return i.hasNext;'
         for state in (empty, first):
             yield owner, 'toString()', state + 'return a.toString();'
             if obj:
@@ -107,6 +113,8 @@ def helpers(language):
         if language == 'java':
             yield f'static Object setCase{i}() {{ {body} }}\n'
         else:
+            if 'new ObjectSet<' in body:
+                body = re.sub(r'\.hasNext\b(?!\()', '.hasNextValue', body)
             body = re.sub(r'(?<=\d)[Lf]\b', '', body)
             body = re.sub(r'new (?:String|int|long)\[\]\{(.*?)\}', r'[\1]', body)
             body = body.replace('new Array<', 'new GdxArray<').replace('<String>', '<string>').replace('<Object>', '<unknown>')

@@ -9,8 +9,8 @@ from time import monotonic, sleep
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def verify(app, log, size):
-    deadline = monotonic() + 6
+def verify(app, log, size, timeout=6):
+    deadline = monotonic() + timeout
     while monotonic() < deadline and app.poll() is None:
         lines = log.read_text().splitlines()
         if lines and lines[-1] == 'render ' + size:
@@ -29,11 +29,15 @@ if len(sys.argv) == 1:
 
 with tempfile.TemporaryDirectory() as directory:
     log = Path(directory) / 'renders'
+    image = Path(directory) / 'viewport.zx'
+    sp.run(['build/ziran-compile', 'build', 'tests/ui/react_viewport.tsx', '-o', image],
+           cwd=ROOT, check=True, timeout=120)
     with log.open('w') as stream:
-        app = sp.Popen(['stdbuf', '-oL', 'build/ziran-compile', 'run',
-                        'tests/ui/react_viewport.tsx'], cwd=ROOT, stdout=stream)
+        app = sp.Popen(['stdbuf', '-oL', 'build/ziran-compile', 'run', image],
+                       cwd=ROOT, stdout=stream)
         try:
-            verify(app, log, '640x360')
+            # The first launch can also build the host providers for this image.
+            verify(app, log, '640x360', timeout=120)
             window = sp.check_output(['timeout', '5', 'xdotool', 'search', '--sync',
                                       '--onlyvisible', '--name', '^Surface$'], text=True).strip()
             for size in ('412x360', '412x850', '640x360'):

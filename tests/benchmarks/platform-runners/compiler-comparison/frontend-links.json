@@ -2,13 +2,11 @@
   "codegen/link.c": {
     "ending .c": 1,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
     "symbol python_module": 3
   },
   "codegen/lower.c": {
     "ending .mjs": 1,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
     "include typescript/namespace.h": 1,
     "include typescript/parser.h": 1,
     "symbol c99_function_index": 1,
@@ -99,7 +97,6 @@
     "field python_parser": 1,
     "field python_without_maps": 1,
     "symbol lex_identifier_part": 1,
-    "symbol lex_identifier_point": 1,
     "symbol lex_next": 1,
     "symbol source_braced_escape": 1,
     "symbol source_enum_number": 1,
@@ -131,7 +128,6 @@
   },
   "core/without_typescript.c": {
     "symbol frontend_jsx_runtime": 1,
-    "symbol lex_identifier_point": 1,
     "symbol lex_next": 1,
     "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 1,
@@ -157,11 +153,7 @@
     "ending .tsx": 1
   },
   "driver/main.c": {
-    "ending .c": 2,
-    "ending .py": 3,
-    "include python/parser.h": 1,
-    "symbol python_read_script": 1,
-    "symbol python_write_script": 1
+    "ending .c": 2
   },
   "driver/packages/packages.c": {
     "ending .ts": 1
@@ -175,6 +167,10 @@
   "driver/web/website.c": {
     "ending .js": 2,
     "ending .mjs": 2
+  },
+  "driver/web_publish.h": {
+    "ending .js": 2,
+    "ending .mjs": 1
   },
   "driver/windows_objects.c": {
     "ending .c": 1,
@@ -211,7 +207,7 @@
     "symbol c99_prepare": 1
   },
   "semantics/binding/modules.c": {
-    "ending .c": 5,
+    "ending .c": 7,
     "ending .cjs": 2,
     "ending .js": 7,
     "ending .jsx": 4,
@@ -220,12 +216,10 @@
     "ending .ts": 8,
     "ending .tsx": 7,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
-    "include python/parser.h": 1,
     "include typescript/namespace.h": 1,
     "include typescript/parser.h": 1,
     "symbol c99_free_headers": 2,
-    "symbol c99_frontend": 1,
+    "symbol c99_frontend": 2,
     "symbol c99_host_type": 5,
     "symbol c99_lex": 1,
     "symbol c99_lower": 1,
@@ -233,11 +227,11 @@
     "symbol c99_preprocess": 1,
     "symbol c99_print_program": 1,
     "symbol c99_reach_local": 1,
+    "symbol c99_text_reader": 1,
     "symbol frontend_jsx_runtime": 1,
     "symbol lex_next": 11,
     "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 2,
-    "symbol python_script_inputs": 1,
     "symbol source_parse": 1,
     "symbol source_reexports": 1,
     "symbol token_is": 11,
@@ -292,9 +286,6 @@
   "semantics/types/type_records.c": {
     "include c99/c99.h": 1,
     "symbol source_parse": 2
-  },
-  "semantics/types/type_views.c": {
-    "symbol lex_identifier_point": 1
   },
   "semantics/types/types.c": {
     "ending .js": 1,

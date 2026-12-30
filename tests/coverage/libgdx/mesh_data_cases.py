@@ -86,9 +86,11 @@ def fixtures():
     yield 'updateVertices(int,float[])', READY+'return m.updateVertices(0,new float[]{1,2})==m;'
     yield 'updateVertices(int,float[],int,int)', READY+'return m.updateVertices(0,'+DATA+',2,3)==m;'
     reset='Mesh.clearAllMeshes(Gdx.app); '
-    yield 'getManagedStatus()',reset+NEW+'return Mesh.getManagedStatus();'
-    yield 'dispose()',reset+NEW+'m.dispose(); return Mesh.getManagedStatus();'
-    yield 'clearAllMeshes(com.badlogic.gdx.Application)',reset+NEW+reset+'return Mesh.getManagedStatus();'
+    # Other cases leave applications with meshes, so count from the start of the case.
+    before,status=reset+'var before=managedMeshes(); ','return Mesh.getManagedStatus().startsWith("Managed meshes/app: { ")+"/"+(managedMeshes()-before);'
+    yield 'getManagedStatus()',before+NEW+status
+    yield 'dispose()',before+NEW+'m.dispose(); '+status
+    yield 'clearAllMeshes(com.badlogic.gdx.Application)',before+NEW+reset+status
     for key,call in [('getVertices(int,int,float[],int)','m.getVertices(-1,2,new float[4],0)'),('getIndices(int,int,short[],int)','m.getIndices(1,9,new short[10],0)'),(f'calculateBoundingBox({BOX},int,int)','m.calculateBoundingBox(new BoundingBox(),3,10)'),('calculateRadius(float,float,float,int,int)','m.calculateRadius(0,1,0,1,8)')]:
         yield key,READY+'try { '+call+'; return 0; } catch(Exception e) {return 1;}'
 
@@ -149,8 +151,10 @@ def cases():
 def helpers(language):
     java=language=='java'
     if java:
+        yield 'static int managedMeshes() { int n=0; for(String word:Mesh.getManagedStatus().split(" ")) try { n+=Integer.parseInt(word); } catch(NumberFormatException e) { n+=0; } return n; }\n'
         yield ('static Object clientMeshIdentity() { '+NEW+'Object a=m; Object other=layout; if(!(a instanceof Mesh)||other instanceof Mesh)return -1; Mesh alias=(Mesh)a; alias.setVertices('+DATA+'); int n=m.getNumVertices(); m.dispose(); return n;}\n')
     else:
+        yield 'function managedMeshes():number { let n=0; for(const word of Mesh.getManagedStatus().split(" ")) if(word!=="" && !isNaN(Number(word))) n+=Number(word); return n; }\n'
         yield ('function clientMeshIdentity() { '+NEW.replace('var ','const ')+'const a:unknown=m; if(!ClassReflection.isInstance(Mesh,a)||ClassReflection.isInstance(Mesh,layout))return -1; const alias=a as Mesh; alias.setVertices('+DATA.replace('new float[]{','[').replace('}',']')+'); const n=m.getNumVertices(); m.dispose(); return n;}\n')
     for i,(_,_,body) in enumerate(observations()):
         if 'var m=new Mesh(' in body and 'm.dispose()' not in body:

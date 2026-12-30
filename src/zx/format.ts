@@ -73,7 +73,14 @@ export interface ZxProgram {
 
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 
-export function hasMountedService(program: ZxProgram): boolean {
+export interface ZxExports {
+  view: number;
+  root: number;
+  strings: string[];
+  modules: { exports: { name: number }[] }[];
+}
+
+export function hasMountedService(program: ZxExports): boolean {
   const root = program.modules[program.root];
   return (
     program.view >= 0 &&

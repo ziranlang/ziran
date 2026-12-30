@@ -27,7 +27,7 @@
 
 enum { WIDTH = 400, HEIGHT = 301 };
 
-static int failures, invalidated, renderer_opened, last_exposed;
+static int failures, invalidated, display_changes, renderer_opened, last_exposed;
 static HWND window;
 
 /* ---- the GPU view, which only counts here ---- */
@@ -57,7 +57,8 @@ void windows_gpu_view_present(WindowsGpuView *view) {
   (void)view;
 }
 
-void windows_gpu_view_invalidate(WindowsGpuView *view) {
+void windows_gpu_view_invalidate(WindowsGpuView *view, int display_changed) {
+  display_changes += display_changed;
   (void)view;
   invalidated++;
 }
@@ -388,6 +389,9 @@ int main(int argc, char **argv) {
         "a new framed window has its layout size", dpi);
   check(!(GetWindowLongW(window, GWL_STYLE) & WS_MAXIMIZEBOX),
         "the default window has no maximize button", dpi);
+  int before = display_changes;
+  SendMessageW(window, WM_DISPLAYCHANGE, 32, MAKELPARAM(1280, 1024));
+  check(display_changes == before + 1, "display change rechecks the refresh rate", dpi);
   check_pointer(dpi);
   check_media(dpi);
   check_wheel(dpi);

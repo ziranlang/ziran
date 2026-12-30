@@ -11,20 +11,29 @@ import json
 import os
 from pathlib import Path
 import random
+import runpy
 import subprocess
 import sys
 import tempfile
 
 SDK = Path(__file__).resolve().parents[3]
+parallel_jobs = runpy.run_path(str(SDK / "tools/compiler-cache.py"))["parallel_jobs"]
 COMPILER = SDK / "build/ziran-compile"
 WASM_ONLY = ["love", "lua", "numpy", "python", *(f"python-{name}" for name in (
     "binascii", "compression", "random")), "terminal"]
 ENV = {**os.environ, "ZIRAN_ROOT": str(SDK)}
 
 
-def compile_image(source, image, folder):
+def image_workers(count):
+    # Sample available slots, then release them before any child compiler can
+    # request slots of its own. The shared policy allows serial progress.
+    with parallel_jobs(min(8, count)) as workers:
+        return workers
+
+
+def compile_image(source, image, folder, env=ENV):
     return subprocess.run([COMPILER, "build", source, "--target", "zx", "-o", image],
-                          cwd=folder, env=ENV, capture_output=True, text=True)
+                          cwd=folder, env=env, capture_output=True, text=True)
 
 
 def main():
@@ -37,14 +46,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ziran-all-images-") as directory:
         work = Path(directory)
 
+        image_env = {**ENV, "ZIRAN_BUILD_JOBS": "1"}
+
         def build(entry):
             folder, name, source = entry
             image = work / f"{folder.name}__{name}.zx"
-            result = compile_image(source, image, folder)
+            result = compile_image(source, image, folder, image_env)
             return image.name, result
 
         images = []
-        with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+        with ThreadPoolExecutor(image_workers(len(entries))) as pool:
             for image, result in pool.map(build, entries):
                 if result.returncode:
                     failures.append(f"{image}: {result.stderr.strip()[-400:]}")

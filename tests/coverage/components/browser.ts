@@ -98,19 +98,23 @@ export function compileWeb(
   );
 }
 
-export function runNative(input: string, env: NodeJS.ProcessEnv) {
-  const output = execFileSync(
-    path.join(compilerBuild, "ziran-compile"),
-    ["run", input],
-    {
-      cwd: root,
-      env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: compilerBuild },
-      encoding: "utf8",
-      stdio: "pipe",
-      timeout: 120000
-    }
-  );
-  return output.replace(/\r?\n$/, "");
+export function runNative(
+  input: string,
+  env: NodeJS.ProcessEnv,
+  files: Record<string, string>
+) {
+  // The driver's run command can rebuild the checkout runner between cases.
+  // Execute the compiled image with the runner and providers staged together.
+  const image = path.join(path.dirname(input), "probe.zx");
+  const options = {
+    cwd: root,
+    env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: compilerBuild },
+    encoding: "utf8" as const,
+    stdio: "pipe" as const,
+    timeout: 120000
+  };
+  execFileSync(files.compiler, ["build", input, "-o", image], options);
+  return execFileSync(files.runner, [image], options).replace(/\r?\n$/, "");
 }
 
 // A run owns its bundle URLs. Serve just the immutable bytes in this map,

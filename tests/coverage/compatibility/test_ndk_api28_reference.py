@@ -4,6 +4,7 @@ import unittest
 
 import ndk_api28_reference as api28
 import ndk_hardwarebuffer_reference as buffers
+import ndk_imagereader_reference as reader
 import ndk_nnapi_reference as neural
 import ndk_sharedmem_reference as sharedmem
 import ndk_targets as targets
@@ -11,7 +12,7 @@ import ndk_targets as targets
 
 class Api28Reference(unittest.TestCase):
     def test_default_export_and_library(self):
-        for ref in (buffers, neural):
+        for ref in (buffers, neural, reader):
             for library in set(ref.BINDINGS.values()):
                 names = [api28.symbol(name, lib, '@@') for name, lib in ref.BINDINGS.items() if lib == library]
                 api28.check_exports(targets.ARM, library, ref.BINDINGS, '\n'.join(names))
@@ -22,10 +23,23 @@ class Api28Reference(unittest.TestCase):
                         api28.check_exports(targets.ARM, library, ref.BINDINGS, exports)
 
     def test_source_matches_receipt(self):
-        for ref in (buffers, neural):
+        for ref in (buffers, neural, reader):
             self.assertEqual(ref.device_program(), api28.device_program(targets.ARM, ref.probe.program(), ref.BINDINGS))
             self.assertIn(api28.media, ref.INPUTS)
             self.assertIn('build/zx-modules.so', ref.probe.MODULE_INPUTS)
+
+    def test_physical_inputs_cover_all_bound_libraries(self):
+        for ref in (buffers, neural, reader):
+            self.assertEqual(set(ref.LINK_STUBS), set(ref.BINDINGS.values()))
+            for lib in ref.LINK_STUBS:
+                path = '/system/lib/' + lib
+                self.assertEqual(ref.REFERENCE_INPUTS[path], ref.LIBRARIES[path])
+                self.assertEqual(ref.REFERENCE_INPUTS[f'lib/{targets.ARM}/28/{lib}'],
+                                 ref.LINK_STUBS[lib][targets.ARM])
+                incomplete = dict(ref.LIBRARIES)
+                del incomplete[path]
+                with self.assertRaises(ValueError):
+                    api28.reference_inputs(ref.HEADERS, ref.LINK_STUBS, incomplete)
 
     def test_all_bound_paths_required(self):
         # Exercise the parser with known link stub hashes, without reading a phone.

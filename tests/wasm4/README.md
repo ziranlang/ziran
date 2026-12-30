@@ -12,6 +12,8 @@ This uses a private display and a uniquely named PulseAudio null sink selected o
 
 Before starting the cartridge, the test copies an isolated old-format save from a LÖVE-style directory into the files library. The cartridge reads all 1,024 bytes (every byte value, repeated four times) before its first write, then exercises replacement and readback. The original save must remain unchanged. This validates the manual migration in the module README without granting the player access outside its workspace.
 
+Run `node tests/wasm4/browser.mjs` with a current compiler, Emscripten and Chromium. The first launch on a fresh origin expects `W4_MIGRATION_FAIL` because no save exists yet. After checking the new save in IndexedDB, the test replaces it with the full legacy file while the cartridge is closed. The second launch must read every byte and persist the shorter replacement.
+
 Reuse: retain the existing WASM-4 2.7.1 framebuffer/font implementation and tone synthesis (BSD-3-Clause, upstream ISC notices), using `host` window request and `audio/mix-client.h` rather than importing language adapters. Persistent byte files use `files/workspace`. No compiler or runtime behavior is changed.
 
 Feature pruning: build `silent.ts` to `build/wasm4-silent.zx`, run `inventory.py`, then run `silent.py` and `star.py` under the same private-Xvfb environment. Run `star.py star-drift-python.zx` to check the Python entry too. Silent must have neither audio nor files providers; Star Drift has audio but no saves; both full entries have both. Every image excludes JSON, Lua and LÖVE bodies. `synth.c` checks the shared value-free waveform, sample hold, pan, duration and replacement. Before/after image inventories live in `tests/benchmarks/wasm4/`.

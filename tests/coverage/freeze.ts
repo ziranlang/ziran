@@ -70,8 +70,9 @@ export function freezeTools<T extends { inputs: { path: string; sha256: string }
       return {
         capture: after,
         verifyCompiler() {
-          if (digest(compiler) !== binary)
+          if (digest(compiler) !== binary) {
             throw Error("Frozen compiler changed after the build");
+          }
         }
       };
     }
@@ -96,6 +97,7 @@ const liveInputs = (
       (item) =>
         item.path.startsWith("modules/") ||
         item.path.startsWith("node_modules/playwright-core/") ||
+        (suite === "react" && !compilerOnly(item.path)) ||
         item.path.startsWith("src/compiler/frontends/c99/include/") ||
         item.path === "src/compiler/shared/jvm/tables.bin" ||
         (suite === "typescript" &&
@@ -394,7 +396,7 @@ export function webArguments(
   return [engine.worker, image, module];
 }
 
-type BrowserSuite = "cui" | "love" | "mui" | "x-charts";
+type BrowserSuite = "react" | "cui" | "love" | "mui" | "x-charts";
 
 export function freezeUICompiler(
   suite: BrowserSuite,
@@ -421,32 +423,35 @@ export function freezeCompiler(
     run("python3", ["scripts/site_coverage.py", "capture", suite, "--output", file]);
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
-  const before = capture();
   const build = path.resolve(root, process.env.BUILD_DIR ?? "build");
   const targets: Record<string, string> = { compiler: "ziran-compile" };
-  if (suite === "html") {
+  if (suite === "html" || suite === "react") {
     targets.runner = "ziran-run";
     for (const provider of ["zx-html.so", "zx-modules.so"]) {
       targets[provider] = provider;
     }
   }
-  run("make", [
-    "-s",
-    "-j1",
-    `BUILD_DIR=${build}`,
-    ...Object.values(targets).map((name) => path.join(build, name))
-  ]);
-  const files: Record<string, string> = probes?.() ?? {};
-  for (const [key, name] of Object.entries(targets)) {
-    const file = path.join(dir, name);
-    fs.copyFileSync(path.join(build, name), file);
-    files[key] = file;
-  }
-  if (!isDeepStrictEqual(before.inputs, capture().inputs)) {
-    throw Error(
-      `${suite} inputs changed while freezing the compiler. Rerun measurement.`
-    );
-  }
+  const files: Record<string, string> = {};
+  const staged = freezeTools(
+    capture,
+    () => {
+      run("make", [
+        "-s",
+        "-j1",
+        `BUILD_DIR=${build}`,
+        ...Object.values(targets).map((name) => path.join(build, name))
+      ]);
+      Object.assign(files, probes?.());
+      for (const [key, name] of Object.entries(targets)) {
+        const file = path.join(dir, name);
+        fs.copyFileSync(path.join(build, name), file);
+        files[key] = file;
+      }
+    },
+    path.join(dir, targets.compiler)
+  );
+  staged.verifyCompiler();
+  const before = staged.capture;
   const fingerprint = () =>
     Object.fromEntries(Object.entries(files).map(([key, file]) => [key, digest(file)]));
   const artifacts = fingerprint();

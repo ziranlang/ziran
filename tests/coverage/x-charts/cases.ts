@@ -13,7 +13,7 @@ const drawing: Probe["read"] = (node) => {
   const shape = (d: string) =>
     (d.match(/[a-zA-Z]+|-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? [])
       .map((part) =>
-        /[a-zA-Z]/.test(part) ? part : Math.round(Number(part) * 20) / 20 + 0
+        /^[a-zA-Z]/.test(part) ? part : Math.round(Number(part) * 20) / 20 + 0
       )
       .join(" ");
   const lines: string[] = [];

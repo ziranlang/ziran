@@ -57,6 +57,21 @@ class MediaTrace(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     ref.validate(lines)
 
+    def test_device_session_boundary_keeps_all_wave_cases_in_order(self):
+        for ref in (trace.extractor, trace.datasource):
+            source = ref.device_program()
+            self.assertLess(source.index('fork()'), source.index('  { int ok = 0;'))
+            before, after = source.split('waitpid(child, &status, 0)')
+            cases = list(trace.cases(ref))
+            for part in (before, after):
+                self.assertEqual(part.count('  { int ok = 0;'), len(cases) // 2)
+            for _, _, body in cases:
+                self.assertIn(body, source)
+                source = source.split(body, 1)[1]
+        for source in ('', 'xx'):
+            with self.assertRaises(ValueError):
+                trace.extractor.split_sessions(source, 'x')
+
     def test_last_started_case_survives_alarm_and_adb_timeout(self):
         partial = 'begin 0\nadvance 1\nend 0 1\nbegin 1\n'
         for failure in (subprocess.CalledProcessError(142, 'adb', output=partial),

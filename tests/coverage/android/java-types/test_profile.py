@@ -52,3 +52,26 @@ class PlatformProfileTest(unittest.TestCase):
                                    cwd=root, env=env, check=True)
                     result = subprocess.check_output(['build/ziran-run', image], cwd=root)
                     self.assertEqual(result, expected)
+
+    def test_android_literals_without_constructors(self):
+        # The class predicates still need their Android helpers even when
+        # there is no constructor or static call to select the implementation.
+        with tempfile.TemporaryDirectory() as scratch:
+            src = Path(scratch) / 'Literals.java'
+            image = src.with_suffix('.zx')
+            src.write_text('''import android.graphics.PointF;
+public class Literals {
+    public static void main(String[] args) {
+        System.out.println(PointF.class.getName());
+        System.out.println(android.opengl.Matrix.class.getName());
+        System.out.println(android.health.connect.datatypes.SleepSessionRecord.Stage.class.getName());
+        System.out.println(android.util.SparseIntArray.class.isInstance(null));
+    }
+}
+''')
+            env = dict(os.environ, ZIRAN_JAVA_ENUM_SDK='android-37.0')
+            subprocess.run(['build/ziran-compile', 'source', src, '-o', image],
+                           cwd=sdk_profile.ROOT, env=env, check=True)
+            result = subprocess.check_output(['build/ziran-run', image], cwd=sdk_profile.ROOT)
+            self.assertEqual(result, b'android.graphics.PointF\nandroid.opengl.Matrix\n'
+                             b'android.health.connect.datatypes.SleepSessionRecord$Stage\nfalse\n')

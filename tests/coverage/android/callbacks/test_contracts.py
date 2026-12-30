@@ -462,6 +462,24 @@ public class Click implements AudioRouting, OnRoutingChangedListener {
 }
 """, 'OnRoutingChangedListener', 'View')
 
+    def test_image_reader_listener_argument_identity(self):
+        self.check_identity("onImageAvailable", """import android.media.ImageReader;
+import android.media.ImageReader.OnImageAvailableListener;
+import android.media.ImageWriter;
+public class Click implements OnImageAvailableListener {
+    int hits;
+    public void onImageAvailable(%s reader) {
+        if (reader == null) hits = hits + 1;
+    }
+    public static void main(String[] args) {
+        Click instance = new Click();
+        OnImageAvailableListener listener = instance;
+        listener.onImageAvailable(null);
+        System.out.println(instance.hits == 1);
+    }
+}
+""", 'ImageReader', 'ImageWriter')
+
     def test_listener_argument_identity(self):
         self.check_identity("onClick", """import android.content.DialogInterface.OnClickListener;
 import android.content.DialogInterface;

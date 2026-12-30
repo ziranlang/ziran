@@ -445,9 +445,10 @@ def target_results(image, count):
     native = image.with_name(image.stem + '-native')
     web = image.with_name(image.stem + '-web')
     results = {}
-    lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native)
+    # Even a focused client can spend over five minutes linking the native host.
+    lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native, timeout=1800)
     results['native'] = lines(native)
-    lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web)
+    lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web, timeout=1800)
     if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
         raise RuntimeError('Browser package changed the portable image')
     results['web'] = lines('node', HERE / 'browser.ts', web, str(count))
@@ -849,6 +850,8 @@ def client_sources(directory, probes):
 def additional_inputs():
     """Actual web/byte dependencies omitted by the historical site capture."""
     paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env', ROOT / 'modules/text/ziran_text.h'}
+    paths.update(ROOT / 'modules/process' / name for name in (
+        'platform-host.h', 'process.c', 'windows.c', 'inspection.c', 'native.json'))
     for directory in ['src/platform/web', 'tools/web', 'modules/bytes']:
         paths.update(path for path in (ROOT / directory).rglob('*')
                      if path.is_file() and not any(part in {'.git', 'build', 'node_modules', '__pycache__'}
@@ -937,8 +940,9 @@ def main():
         expected = lines(*jvm_command(jar, upstream, native=True, headless=True))
         ts_image = client_image(Path(tmp), client)
         java_image = client_image(Path(tmp), upstream)
-        actual = lines(ROOT / 'ziran', 'run', ts_image)
-        java_client = lines(ROOT / 'ziran', 'run', java_image)
+        # A client of 81,000 probes runs for about five minutes on a busy computer.
+        actual = lines(ROOT / 'ziran', 'run', ts_image, timeout=1800)
+        java_client = lines(ROOT / 'ziran', 'run', java_image, timeout=1800)
         targets = {}
         if args.targets:
             for name, image in [('Java', java_image), ('TypeScript', ts_image)]:

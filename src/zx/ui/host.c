@@ -1076,6 +1076,11 @@ void zx_ui_close(void) {
 #if !defined(__ANDROID__) && !defined(ZX_EMBEDDED_VIEW)
 void (*zx_ui_picture_drag)(void);
 
+/* Polling and drawing can both move the window to a different display. */
+static double display_tick(void) {
+  return zx_ui.frame_interval > 0 ? zx_ui.frame_interval : 1000.0 / 60;
+}
+
 #ifdef _WIN32
 /* Each size of a frame drag, laid out and drawn inside Windows' size loop. A size that
  * keeps the layout units still has new pixels to draw. */
@@ -1103,8 +1108,6 @@ int zx_ui_run(ZxRuntime *r) {
 
   enum { KEY_BATCH_LIMIT = 8, KEY_BATCH_MS = 3 };
 
-  const double TICK = 1000.0 / 60;
-
   int batch_keys = 0;
   double batch_deadline = 0;
   double next_frame = 0, last_frame = 0, last_wheel = 0;
@@ -1119,8 +1122,9 @@ int zx_ui_run(ZxRuntime *r) {
     if (zx_ui_frame_delay(quiet) >= 0) {
       /* A second wheel step can arrive during the batching interval. Wake
        * when it ends even if there is no further input before the tick. */
-      double wake =
-          zx_ui_wheel_waits() ? fmin(next_frame, last_wheel + TICK / 2) : next_frame;
+      double wake = zx_ui_wheel_waits()
+                        ? fmin(next_frame, last_wheel + display_tick() / 2)
+                        : next_frame;
       timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(wake - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
@@ -1132,14 +1136,14 @@ int zx_ui_run(ZxRuntime *r) {
       /* Input presents synchronously in its handler, so the visible
          response never waits for a tick; zeroing the cadence here lets the
          motion tail (a transition's first step) resume right away instead
-         of waiting out a 16 ms tick. Pointer motion and the wheel keep the
+         of waiting out a full tick. Pointer motion and the wheel keep the
          cadence: they arrive in floods, and the tick paces their repaints. */
       if (quiet > QUIET_FRAMES || service_change ||
           (event & ~(PlatformMove | PlatformScroll))) {
         next_frame = 0;
       }
       /* The next frame may be planned for a timer that is due much later. */
-      next_frame = fmin(next_frame, last_frame + TICK);
+      next_frame = fmin(next_frame, last_frame + display_tick());
       quiet = 0;
     }
     if (service_change == 2) {
@@ -1242,7 +1246,8 @@ int zx_ui_run(ZxRuntime *r) {
     /* A wheel step can arrive just after a tick. Present it while idle
      * instead of waiting a full tick before starting the layout. Keep
      * bursts batched and leave the animation and timer cadence alone. */
-    if (now < next_frame && zx_ui_wheel_waits() && now - last_wheel >= TICK / 2) {
+    if (now < next_frame && zx_ui_wheel_waits() &&
+        now - last_wheel >= display_tick() / 2) {
       last_wheel = now;
       zx_ui_wheel_show();
       now = zx_frame_clock();
@@ -1264,7 +1269,7 @@ int zx_ui_run(ZxRuntime *r) {
         quiet++;
       }
       int delay = zx_ui_frame_delay(quiet);
-      double interval = delay > 0 ? delay : TICK;
+      double interval = delay > 0 ? delay : display_tick();
       last_frame = now;
       /* Keep cadence across timer rounding, skipping missed frames. */
       if (!next_frame || now - next_frame >= interval) {

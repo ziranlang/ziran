@@ -60,6 +60,13 @@ def check_exports(abi, library, bindings, exports):
         raise ValueError(f'Missing API 28 exports from {abi}/{library}: {sorted(missing)}')
 
 
+def reference_inputs(headers, stubs, libraries):
+    if set(libraries) != {'/system/lib/' + name for name in stubs}:
+        raise ValueError('Every ARMv7 link stub needs a physical library pin')
+    return {**headers, **{f'lib/{targets.ARM}/28/{name}': hashes[targets.ARM]
+                         for name, hashes in stubs.items()}, **libraries}
+
+
 def build(tools, root, pin, abi, probe, headers, stubs, prefixes, bindings):
     if probe.groups().keys() != probe.LIBRARIES.keys() or not probe.LIBRARIES.items() <= bindings.items():
         raise ValueError('Android check groups disagree with the selected export libraries')

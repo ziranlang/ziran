@@ -26,32 +26,37 @@ def inside(directory):
     log = Path(directory) / 'log'
     with open(log, 'w') as out:
         page = subprocess.Popen(
-            ['timeout', '60', 'stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
+            ['timeout', '370', 'stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
              'tests/android/glide_on.tsx'], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
 
-    def wait(word):
-        end = time.time() + 30
+    def wait(word, timeout=30):
+        end = time.monotonic() + timeout
         while word not in log.read_text():
-            assert time.time() < end and page.poll() is None, log.read_text()
+            if time.monotonic() >= end or page.poll() is not None:
+                raise AssertionError((word, page.poll(), log.read_text()))
             time.sleep(0.01)
 
-    wait('busy at')
-    # The frame of the list, its round corners and the clips of the rows hold.
-    shown = [GREEN] * 50 + [BLUE] * 50 + [RED] * 50 + [GREEN] * 50
-    rows = [WHITE] * 20 + shown + [WHITE] * 80
-    labels = [WHITE] * 20 + [BLACK] * 200 + [WHITE] * 80
-    end = time.time() + 1
-    while (found := column(50)) != rows:
-        assert time.time() < end, found
-    found, corner = column(120), column(1)[20:23]
-    assert 'free' not in log.read_text(), 'the program was free again too early'
-    assert found == labels, found
-    assert corner == [WHITE] * 3, corner
-    wait('free')
-    time.sleep(0.3)
-    assert column(50) == rows and column(120) == labels
-    page.terminate()
-    page.wait(20)
+    try:
+        # The host may still be building before the first frame.
+        wait('ready', timeout=300)
+        wait('busy at')
+        # The frame of the list, its round corners and the clips of the rows hold.
+        shown = [GREEN] * 50 + [BLUE] * 50 + [RED] * 50 + [GREEN] * 50
+        rows = [WHITE] * 20 + shown + [WHITE] * 80
+        labels = [WHITE] * 20 + [BLACK] * 200 + [WHITE] * 80
+        end = time.monotonic() + 1
+        while (found := column(50)) != rows:
+            assert time.monotonic() < end, found
+        found, corner = column(120), column(1)[20:23]
+        assert 'free' not in log.read_text(), 'the program was free again too early'
+        assert found == labels, found
+        assert corner == [WHITE] * 3, corner
+        wait('free')
+        time.sleep(0.3)
+        assert column(50) == rows and column(120) == labels
+    finally:
+        page.terminate()
+        page.wait(20)
     print('PASS the window goes on with a scroll while the program is busy')
 
 

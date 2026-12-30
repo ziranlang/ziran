@@ -94,6 +94,12 @@ LISTS = [('int[]', 'new int[]{1,-2,300000}'), ('int[]', 'new int[]{}'), ('long[]
 def writer_cases():
     new = 'var o=t.sink(); var w=new UBJsonWriter(o); '
     end = 'return t.sent(o)+t.log;'
+    for kind, low, high in [('byte', -128, 127), ('short', -32768, 32767), ('char', 0, 65535)]:
+        for suffix, value in [('', f'({kind}){low}'), ('', f'({kind}){high}'),
+                              ('[]', f'new {kind}[]{{{low},42,{high}}}'), ('[]', f'new {kind}[]{{}}')]:
+            typed = new + f'var narrow={value}; '
+            yield WRITER, f'value({kind}{suffix})', attempt(typed + f'w.array().value(narrow).value(narrow).pop(); {end}')
+            yield WRITER, f'set({S},{kind}{suffix})', attempt(typed + f'w.object().set("k",narrow).pop(); {end}')
     for kind, value in (*SIMPLE, *LISTS):
         yield WRITER, f'value({kind})', attempt(new + f'w.value({value}); {end}')
         yield WRITER, f'set({S},{kind})', attempt(new + f'w.object().set("k",{value}).pop(); {end}')
@@ -192,7 +198,11 @@ def type_checks():
 
 def ts(body):
     import re
-    body = re.sub(r'new (?:int|long|float|double|boolean|String)\[\]\{([^}]*)\}', r'[\1]', body)
+    for kind in ('byte', 'short', 'char'):
+        if f'var narrow=({kind})' in body or f'var narrow=new {kind}[]' in body:
+            body = body.replace(f'({kind})', '').replace('.value(narrow)', f'.value{kind.title()}(narrow)')
+            body = body.replace('.set("k",narrow)', f'.set{kind.title()}("k",narrow)')
+    body = re.sub(r'new (?:byte|short|char|int|long|float|double|boolean|String)\[\]\{([^}]*)\}', r'[\1]', body)
     body = re.sub(r'(\w+)\.class\b', r'\1', body).replace('Object v=', 'var v=').replace('Object n=', 'var n=').replace('Object i=', 'var i=')
     return service_ts(body)
 

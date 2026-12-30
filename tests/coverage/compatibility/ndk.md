@@ -60,7 +60,7 @@ four fused activations and shared memory. It closes the original descriptor
 before binding constants and ports, checks the file and slice offsets and
 verifies bytes outside each output. The linker check requires calls and
 imports for 19 targets, five cleanup functions and the shared memory helper.
-It awards no coverage. Physical Android comparison and timings remain pending.
+Linking alone awards no coverage.
 
 Run `python3 -B tests/coverage/compatibility/ndk_hardwarebuffer_reference.py`
 to cross-link 38 API 28 CPU buffer checks for all four ABIs. The program
@@ -70,28 +70,30 @@ invalid allocation requests and invalid lock flags. Unix stream, datagram and
 sequenced packet cases release the sender before receipt or read back a
 receiver's writes after releasing the received handle. The reference requires
 versioned `libnativewindow.so` calls. The same names in `libandroid.so`
-receive no credit. Release is a cleanup call. Physical execution and timing
-remain pending.
+receive no credit. Release is a cleanup call.
 
 Run `python3 tests/coverage/compatibility/ndk_imagereader_reference.py` with
 `PYTHONPATH=tests/coverage:tests/coverage/compatibility` to cross-link the API
 28 image queue checks for all four ABIs. The program posts RGBA8888 frames
-through the reader's window and checks queue order, the two image limit, slot
-reuse, latest frame selection, plane layout, the hardware buffer shape and
-image invalidation when the reader closes. It requires calls and imports for
-26 exports from `libmediandk.so` and `libnativewindow.so`. It awards no
-coverage. The C99 guest headers keep the queue inside the image for CPU RGBA8888
-frames. Other formats and GPU only usage are refused, and a full queue fails the
-producer's lock instead of waiting. Physical execution and timing remain
-pending.
+through the reader's window. On the Android 9 Moto, posting a second CPU
+frame replaces the pending one before either acquisition method gets it.
+The 71 checks distinguish this from discarding an already acquired frame.
+They check both acquisition methods, the two-image limit, slot reuse, plane
+layout, hardware buffer shape and invalidation when the reader closes.
+The reference checks calls and imports for 26 exports from `libmediandk.so`
+and `libnativewindow.so`. The guest supports CPU RGBA8888 frames only.
 
-Both commands check the default exports in each API 28 link stub and the
-versioned imports in the executable. With the physical Moto reserved for
-these checks, add `--moto` to either command to run its ARMv7 program once.
-It verifies each function's library path and compares system library hashes
-before and after execution. The neural network probe also requires the known
-`libandroid.so` hash for shared memory. Review the printed hashes before
-pinning new device libraries. Neither command updates benchmark records.
+All three commands check link stubs and imports. Add `--moto` to run the
+ARMv7 program once on the reserved Moto. Each function address must resolve
+to the expected system library. The driver checks the pinned library hashes
+before and after each run, including `libandroid.so` for neural network
+shared memory and `libnativewindow.so` for the image reader.
+
+For paired measurements use `python3 tests/benchmarks/coverage/android_system.py
+imagereader --record-moto PATH`, then `imagereader --use-moto PATH` with the
+same driver. Select `nnapi` or `hardwarebuffer` for the other two programs.
+The Moto and both host executors agreed on all 153 checks. Only the additional
+`--report FILE` option on the host records paired timings and coverage.
 
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The
 i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for
@@ -1831,7 +1833,8 @@ Run `python3 -B tests/coverage/compatibility/ndk_media_trace.py extractor`
 for a case-by-case trace on ZX. Use `datasource` or `g711` for the callback
 and decoder programs. Each command checks the ARMv7 link first. Add `--moto`
 only during a reserved phone window to run that trace once on Android instead.
-The phone flushes each message immediately and limits the program to 20 seconds.
+The phone flushes each message immediately. The codec has a 20-second limit
+and each of the two WAV clients has a 12-second limit.
 A missing end marker identifies the interrupted case. The descriptor trace
 shows entry and return for source binding, track selection, size queries and
 packet reads. The callback trace shows the offset, request size and actual
@@ -1842,12 +1845,12 @@ Traces include extra output, are untimed and cannot serve as coverage receipts.
 
 ## Android WAV extraction
 
-The API 28 Moto passed the first 17 descriptor checks, failed the 24-bit
-stereo check before the packet read and timed out during the 32-bit check.
-Five of the original 17 callback checks failed. The first packet matched.
-Three reads of the last 142 bytes returned −1, the second timestamp was
-missing and a seek to the last 910 bytes returned `AMEDIA_ERROR_END_OF_STREAM`.
-Neither probe contributes coverage.
+The Moto passed 32 descriptor and 24 callback checks. Repeated source binds
+stalled in a single Android 9 process after 17 or 18 checks. The device
+reference forks before using media services and runs the two halves in order
+in separate processes. The parent checks the child exit status. All cases
+must appear exactly once in the original order. The phone timings include
+process startup and the wait for the first client.
 
 `python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
 calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
@@ -1855,7 +1858,8 @@ file slice containing integer PCM. They check descriptor lifetime, container
 and track metadata, selection, packet boundaries, guarded reads, timestamps,
 seeking and end of stream. Stereo cases cover 8, 16, 24 and 32-bit input.
 The extractor preserves source frame positions using positioned reads and
-returns signed 16-bit samples in Android 9 packets of up to 32 KiB. The
+keeps packed 24-bit PCM intact. It converts 8-bit and 32-bit PCM to signed
+16-bit samples. The
 playback decoder in `modules/audio/decode.c` resamples to 48 kHz stereo,
 which would change the packet boundaries and source timestamps.
 
@@ -1879,11 +1883,10 @@ paths use the same WAV parser and retain one packet until advance or seek.
 
 ## Android G.711 decoding
 
-The Moto failed ten of 44 checks across both encodings. After flushing,
-each decoder returned 512 bytes with the expected timestamp of 500 µs.
-The verifier then stopped before release. The checks for recycling, end of
-stream, restart and reopening by name depend on this step and did not run.
-All 18 exports remain unverified by this probe.
+The Moto passed all 44 checks. A recycled input after flush exposed the
+previous seven-byte offset again on Android 9. The test queues reusable
+buffers at offset zero and checks nonzero offsets on the final input before
+end of stream or stop. It does not claim offset reuse across flush.
 
 `python3 -B tests/coverage/compatibility/ndk_g711_reference.py` checks ARMv7
 linkage. The `g711` system program uses the synchronous API 28 byte-buffer

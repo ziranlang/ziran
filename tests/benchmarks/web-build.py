@@ -61,7 +61,11 @@ def main():
                         help='Sample summed process tree RSS every 50 ms (requires psutil, shared pages count twice)')
     parser.add_argument('--check-fit', action='store_true',
                         help='For one cuttable runtime, verify reuse and recovery from a damaged entry')
+    parser.add_argument('--alternate-fit', action='store_true',
+                        help='Alternate reuse and refitting of the same linked engines in the private cache')
     args = parser.parse_args()
+    if args.alternate_fit and (args.check_fit or args.rounds < 3):
+        parser.error('--alternate-fit needs at least three rounds without --check-fit')
     if args.check_fit and (len(args.sources) != 1 or args.rounds < 3):
         parser.error('--check-fit needs a single source and at least three rounds')
     emcc = os.environ.get('EMCC') or shutil.which('emcc') or str(Path.home() / 'emsdk/upstream/emscripten/emcc')
@@ -87,9 +91,18 @@ exec "$ZX_REAL_EMCC" "$@"
                    ZX_REAL_EMCC=emcc, ZX_CALL_LOG=str(log), EMCC=str(driver), ZIRAN_WEB_ENGINE='build')
         hashes = {}
         fitted = folder / 'cache/ziran/web-fitted'
+        slots = {}
         original = None
         for iteration in range(args.rounds):
+            refit = iteration > 0 and iteration % 2 == 0
             for i, src in enumerate(args.sources):
+                if args.alternate_fit:
+                    existing = set(fitted.glob('*'))
+                    if iteration:
+                        slot, digest = slots[i]
+                        stat = slot.stat()
+                        if refit:
+                            slot.unlink()
                 stem = folder / f'out-{iteration}-{i}' / 'app'
                 stem.parent.mkdir()
                 log.write_text('')
@@ -109,6 +122,18 @@ exec "$ZX_REAL_EMCC" "$@"
                             outputs[f.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
                 if not outputs or hashes.setdefault(src, outputs) != outputs:
                     raise SystemExit(f'Changed or missing output for {src}')
+                if args.alternate_fit:
+                    if not iteration:
+                        created = set(fitted.glob('*')) - existing
+                        if len(created) != 1:
+                            raise SystemExit(f'Expected a distinct fitted slot for {src}')
+                        slot = created.pop()
+                        slots[i] = slot, hashlib.sha256(slot.read_bytes()).digest()
+                    elif hashlib.sha256(slot.read_bytes()).digest() != digest:
+                        raise SystemExit(f'Changed fitted engine for {src}')
+                    elif not refit and slot.stat().st_ctime_ns != stat.st_ctime_ns:
+                        raise SystemExit(f'Rewrote fitted cache hit for {src}')
+                    samples['fit_round'] = 'first' if not iteration else 'refit' if refit else 'repeat'
                 if args.check_fit:
                     slot, = fitted.iterdir()
                     data = slot.read_bytes()

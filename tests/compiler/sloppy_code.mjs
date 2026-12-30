@@ -189,6 +189,12 @@ out = [];
 (function () { "use strict"; try { Object.freeze([1])[0] = 5; } catch (e) { out.push(e.name); } try { delete Object.freeze({ a: 1 }).a; } catch (e) { out.push(e.name); } })();
 print("refused", out.join());
 out = [];
+(function () { function own() { return { get x() { delete this.x; return 2; } }; }
+  var s = own(); with (s) (function () { "use strict"; try { x += 1; } catch (e) { out.push(e.name); } })();
+  s = own(); with (s) (function () { "use strict"; try { ++x; } catch (e) { out.push(e.name); } })();
+  s = own(); with (s) { out.push(x++, s.x); } s = { x: 5n }; with (s) { out.push(x++, --x, x); } })();
+print("leaving", out.join());
+out = [];
 (function () { var yield = 4, x; [x = yield] = []; var { y = yield } = {}; out.push(x, y, yield + 1, "abcd"[yield - 1]); yield: for (;;) break yield; })();
 print("names", out.join());
 out = [];

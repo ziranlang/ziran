@@ -59,5 +59,6 @@ refused 1,,false,1
 refused a,false,2,,false
 refused 1,TypeError,TypeError
 refused TypeError,TypeError
+leaving ReferenceError,ReferenceError,2,3,5,5,5
 names 4,4,5,d
 names block,2,3,6

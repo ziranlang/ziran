@@ -1,0 +1,25 @@
+super 1 7,true,B,A.x,,3w7A.x,true,7,7
+super 2 8,true,B,A.x,,3w8A.x,true,7,7
+super 3 9,true,B,A.x,,3w9A.x,true,7,7
+super 4 10,true,B,A.x,,3w10A.x,true,7,7
+super 5 ReferenceError
+super 6 ReferenceError
+undeclared SyntaxError
+static qA.s
+inner 8
+call SyntaxError
+object ReferenceError
+getter proto
+function SyntaxError
+new.target true,true
+arrow SyntaxError
+fields 1F
+arguments SyntaxError
+syntax SyntaxError
+stmt ReferenceError
+value ReferenceError
+arrow ReferenceError
+arrowstmt ReferenceError
+eval ReferenceError
+evalv ReferenceError
+evals ReferenceError

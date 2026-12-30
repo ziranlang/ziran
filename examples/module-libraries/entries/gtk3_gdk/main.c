@@ -33,6 +33,16 @@ int main(void) {
   Value key = zx_props("type", 8, "hardware_keycode", 38, "keyval", 65);
   Value smooth = zx_props("type", 31, "direction", 4, "is_stop", zx_bool(1), "delta_x",
                           2, "delta_y", 3);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_from_name"), "Next"),
+                65366)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_name"), 65366),
+                "Page_Down")) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_to_unicode"), 65293),
                 13)) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));

@@ -73,12 +73,18 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/gdk", "gdk_keyval_convert_case");
   zx_set(api, "gdk_keyval_convert_case", v_gdk_keyval_convert_case);
   zxv_export("gdk_keyval_convert_case", v_gdk_keyval_convert_case);
+  Value v_gdk_keyval_from_name = zx_import("ziran/gtk3/gdk", "gdk_keyval_from_name");
+  zx_set(api, "gdk_keyval_from_name", v_gdk_keyval_from_name);
+  zxv_export("gdk_keyval_from_name", v_gdk_keyval_from_name);
   Value v_gdk_keyval_is_lower = zx_import("ziran/gtk3/gdk", "gdk_keyval_is_lower");
   zx_set(api, "gdk_keyval_is_lower", v_gdk_keyval_is_lower);
   zxv_export("gdk_keyval_is_lower", v_gdk_keyval_is_lower);
   Value v_gdk_keyval_is_upper = zx_import("ziran/gtk3/gdk", "gdk_keyval_is_upper");
   zx_set(api, "gdk_keyval_is_upper", v_gdk_keyval_is_upper);
   zxv_export("gdk_keyval_is_upper", v_gdk_keyval_is_upper);
+  Value v_gdk_keyval_name = zx_import("ziran/gtk3/gdk", "gdk_keyval_name");
+  zx_set(api, "gdk_keyval_name", v_gdk_keyval_name);
+  zxv_export("gdk_keyval_name", v_gdk_keyval_name);
   Value v_gdk_keyval_to_lower = zx_import("ziran/gtk3/gdk", "gdk_keyval_to_lower");
   zx_set(api, "gdk_keyval_to_lower", v_gdk_keyval_to_lower);
   zxv_export("gdk_keyval_to_lower", v_gdk_keyval_to_lower);

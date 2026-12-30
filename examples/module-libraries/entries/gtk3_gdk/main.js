@@ -30,6 +30,12 @@ export function main() {
   const origin = { type: 3, x: 0, y: 0 };
   const key = { type: 8, hardware_keycode: 38, keyval: 65 };
   const smooth = { type: 31, direction: 4, is_stop: true, delta_x: 2, delta_y: 3 };
+  if (!(m.gdk_keyval_from_name("Next") == 65366)) {
+    throw new Error('m.gdk_keyval_from_name("Next")');
+  }
+  if (!(m.gdk_keyval_name(65366) == "Page_Down")) {
+    throw new Error("m.gdk_keyval_name(65366)");
+  }
   if (!(m.gdk_keyval_to_unicode(65293) == 13)) {
     throw new Error("m.gdk_keyval_to_unicode(65293)");
   }

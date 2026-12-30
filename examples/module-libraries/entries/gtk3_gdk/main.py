@@ -13,6 +13,8 @@ press = _record("type", 5, "button", 1, "x", 3, "y", 4, "x_root", 23, "y_root", 
 origin = _record("type", 3, "x", 0, "y", 0)
 key = _record("type", 8, "hardware_keycode", 38, "keyval", 65)
 smooth = _record("type", 31, "direction", 4, "is_stop", True, "delta_x", 2, "delta_y", 3)
+assert m.gdk_keyval_from_name("Next") == 65366, "m.gdk_keyval_from_name(\"Next\")"
+assert m.gdk_keyval_name(65366) == "Page_Down", "m.gdk_keyval_name(65366)"
 assert m.gdk_keyval_to_unicode(65293) == 13, "m.gdk_keyval_to_unicode(65293)"
 assert m.gdk_unicode_to_keyval(913) == 1985, "m.gdk_unicode_to_keyval(913)"
 assert m.gdk_keyval_to_lower(1985) == 2017, "m.gdk_keyval_to_lower(1985)"

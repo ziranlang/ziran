@@ -466,7 +466,7 @@ preview-host: $(BUILD_DIR)/ziran-compile
 	@ZIRAN_ROOT="$(CURDIR)" ZIRAN_WEB_PREVIEW=prepare $(BUILD_DIR)/ziran-compile \
 	build tools/web/love.lua --target web -o "$(PROJECT_CACHE)/preview/index" >/dev/null
 
-# Both commands use this checkout's driver, including its compiler freshness check.
+# The launchers use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli
 install-cli: ziran
@@ -474,8 +474,10 @@ install-cli: ziran
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
 	if ! test -L "$(BINDIR)/zx"; then install -Dm755 "$$launcher" "$(BINDIR)/zx"; fi; \
-	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/zx2exe" "$$@"' > "$$launcher"; \
-	install -Dm755 "$$launcher" "$(BINDIR)/zx2exe"
+	for command in zx2exe zx2native zx2wasm zx2apk; do \
+		printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/'"$$command"'" "$$@"' > "$$launcher"; \
+		install -Dm755 "$$launcher" "$(BINDIR)/$$command"; \
+	done
 endif
 
 # Compile the shared graph reader only for clients of the JavaScript VM. Web

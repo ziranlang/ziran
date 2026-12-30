@@ -12,7 +12,7 @@ function run(args: string[], input?: Uint8Array): Buffer {
     cwd: root,
     env: { ...process.env, ZIRAN_ROOT: root },
     input,
-    maxBuffer: 64 * 1024 * 1024
+    maxBuffer: 256 * 1024 * 1024
   });
   if (result.error) {
     throw result.error;

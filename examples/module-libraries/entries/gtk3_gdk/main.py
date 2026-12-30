@@ -22,6 +22,31 @@ assert m.gdk_keyval_to_upper(2017) == 1985, "m.gdk_keyval_to_upper(2017)"
 assert m.gdk_keyval_convert_case(65).lower == 97, "m.gdk_keyval_convert_case(65).lower"
 assert m.gdk_keyval_is_lower(97) == True, "m.gdk_keyval_is_lower(97)"
 assert m.gdk_keyval_is_upper(97) == False, "m.gdk_keyval_is_upper(97)"
+event = m.gdk_event_new(4)
+m.gdk_event_set_device(event, _record("seat", 17, "uses", [1, 2]))
+assert m.gdk_event_get_device(event).seat == 17, "m.gdk_event_get_device(event).seat"
+assert m.gdk_event_get_seat(event) == 17, "m.gdk_event_get_seat(event)"
+m.gdk_event_set_source_device(event, 5)
+assert m.gdk_event_get_source_device(event) == 5, "m.gdk_event_get_source_device(event)"
+m.gdk_event_set_device_tool(event, 6)
+assert m.gdk_event_get_device_tool(event) == 6, "m.gdk_event_get_device_tool(event)"
+m.gdk_event_set_screen(event, _record("display", 9))
+assert m.gdk_event_get_screen(event).display == 9, "m.gdk_event_get_screen(event).display"
+assert m.gdk_event_get_axis(_record("type", 4, "x", 3), 1) == 3, "m.gdk_event_get_axis({\"type\":4,\"x\":3}, 1)"
+assert m.gdk_event_get_pointer_emulated(press) == False, "m.gdk_event_get_pointer_emulated(press)"
+assert m.gdk_event_get_scancode(key) == 0, "m.gdk_event_get_scancode(key)"
+assert m.gdk_event_triggers_context_menu(_record("type", 4, "button", 3, "state", 0)) == True, "m.gdk_event_triggers_context_menu({\"type\":4,\"button\":3,\"state\":0})"
+copy = m.gdk_event_copy(event)
+m.gdk_event_put(copy)
+m.gdk_event_free(copy)
+assert m.gdk_events_pending() == True, "m.gdk_events_pending()"
+assert m.gdk_event_peek().type == 4, "m.gdk_event_peek().type"
+assert m.gdk_event_get().type == 4, "m.gdk_event_get().type"
+m.gdk_display_put_event(9, event)
+assert m.gdk_display_has_pending(9) == True, "m.gdk_display_has_pending(9)"
+assert m.gdk_display_peek_event(9).type == 4, "m.gdk_display_peek_event(9).type"
+assert m.gdk_display_get_event(9).type == 4, "m.gdk_display_get_event(9).type"
+assert m.gdk_events_pending() == False, "m.gdk_events_pending()"
 assert m.gdk_event_get_event_type(press) == 5, "m.gdk_event_get_event_type(press)"
 assert m.gdk_event_get_window(press) == 7, "m.gdk_event_get_window(press)"
 assert m.gdk_event_get_event_sequence(_record("type", 37, "sequence", 9)) == 9, "m.gdk_event_get_event_sequence({\"type\":37,\"sequence\":9})"

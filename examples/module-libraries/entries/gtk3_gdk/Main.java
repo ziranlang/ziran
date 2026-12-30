@@ -53,6 +53,78 @@ public class Main {
         if (!(Values.equal(Library.gdk_keyval_is_upper(97), false))) {
             throw new RuntimeException("m.gdk_keyval_is_upper(97)");
         };
+        var event = Library.gdk_event_new(4);
+        Library.gdk_event_set_device(
+            event, Values.record("seat", 17, "uses", Values.array(1, 2)));
+        if (!(Values.equal(Library.gdk_event_get_device(event).seat, 17))) {
+            throw new RuntimeException(("m.gdk_event_get_device(event)."
+                + "seat"));
+        };
+        if (!(Values.equal(Library.gdk_event_get_seat(event), 17))) {
+            throw new RuntimeException("m.gdk_event_get_seat(event)");
+        };
+        Library.gdk_event_set_source_device(event, 5);
+        if (!(Values.equal(Library.gdk_event_get_source_device(event), 5))) {
+            throw new RuntimeException(("m.gdk_event_get_source_device("
+                + "event)"));
+        };
+        Library.gdk_event_set_device_tool(event, 6);
+        if (!(Values.equal(Library.gdk_event_get_device_tool(event), 6))) {
+            throw new RuntimeException(("m.gdk_event_get_device_tool(ev"
+                + "ent)"));
+        };
+        Library.gdk_event_set_screen(event, Values.record("display", 9));
+        if (!(Values.equal(Library.gdk_event_get_screen(event).display, 9))) {
+            throw new RuntimeException(("m.gdk_event_get_screen(event)."
+                + "display"));
+        };
+        if (!(Values.equal(
+                Library.gdk_event_get_axis(Values.record("type", 4, "x", 3), 1), 3))) {
+            throw new RuntimeException(("m.gdk_event_get_axis({\"type\""
+                + ":4,\"x\":3}, 1)"));
+        };
+        if (!(Values.equal(Library.gdk_event_get_pointer_emulated(press), false))) {
+            throw new RuntimeException(("m.gdk_event_get_pointer_emulat"
+                + "ed(press)"));
+        };
+        if (!(Values.equal(Library.gdk_event_get_scancode(key), 0))) {
+            throw new RuntimeException("m.gdk_event_get_scancode(key)");
+        };
+        if (!(Values.equal(Library.gdk_event_triggers_context_menu(
+                               Values.record("type", 4, "button", 3, "state", 0)),
+                true))) {
+            throw new RuntimeException((("m.gdk_event_triggers_context_m"
+                                            + "enu({\"ty")
+                + ("pe\":4,\"button\":3,\"state\":"
+                    + "0})")));
+        };
+        var copy = Library.gdk_event_copy(event);
+        Library.gdk_event_put(copy);
+        Library.gdk_event_free(copy);
+        if (!(Values.equal(Library.gdk_events_pending(), true))) {
+            throw new RuntimeException("m.gdk_events_pending()");
+        };
+        if (!(Values.equal(Library.gdk_event_peek().type, 4))) {
+            throw new RuntimeException("m.gdk_event_peek().type");
+        };
+        if (!(Values.equal(Library.gdk_event_get().type, 4))) {
+            throw new RuntimeException("m.gdk_event_get().type");
+        };
+        Library.gdk_display_put_event(9, event);
+        if (!(Values.equal(Library.gdk_display_has_pending(9), true))) {
+            throw new RuntimeException("m.gdk_display_has_pending(9)");
+        };
+        if (!(Values.equal(Library.gdk_display_peek_event(9).type, 4))) {
+            throw new RuntimeException(("m.gdk_display_peek_event(9).ty"
+                + "pe"));
+        };
+        if (!(Values.equal(Library.gdk_display_get_event(9).type, 4))) {
+            throw new RuntimeException(("m.gdk_display_get_event(9).typ"
+                + "e"));
+        };
+        if (!(Values.equal(Library.gdk_events_pending(), false))) {
+            throw new RuntimeException("m.gdk_events_pending()");
+        };
         if (!(Values.equal(Library.gdk_event_get_event_type(press), 5))) {
             throw new RuntimeException(("m.gdk_event_get_event_type(pre"
                 + "ss)"));

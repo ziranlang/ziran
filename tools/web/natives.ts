@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { zoneFiles } from "./zoneinfo.ts";
-import { compilerVersion, hostCache, IncludeDirectories } from "./host-cache.ts";
+import {
+  compilerVersion,
+  dependencyRules,
+  hostCache,
+  IncludeDirectories
+} from "./host-cache.ts";
 import { join, TABLE_BASES } from "./parts.ts";
 
 export interface PreparedNative {
@@ -434,7 +439,7 @@ export function buildNatives(
     const inputLibrary = path.join(root, "src/platform/web/input-library.js");
     // An engine that runs the program translates its busy functions to Wasm.
     const live = !ahead && natives.features?.includes("c-executor");
-    const register = path.join(scratch, "register.c");
+    const register = path.resolve(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
         throw Error(`invalid native registration function: ${name}`);
@@ -698,9 +703,10 @@ export function buildNatives(
         libraryFiles.filter((file) => file.endsWith(".h"))
       );
       objects.splice(ordered.indexOf(register), 0, register);
-      return dependencies + "\n" + run(...noting, ...compiling, ...objects, ...link);
+      const registration = run(...noting, ...compiling, ...objects, ...link);
+      return dependencies.concat(dependencyRules(registration, process.cwd()));
     }
-    let dependencies: string;
+    let dependencies: string[][];
     if (parts || (compiled.length && !ahead)) {
       const objects = path.join(scratch, "engine.o");
       // Selective LLVM units include the image digest. Keep them out of the
@@ -716,12 +722,13 @@ export function buildNatives(
             inputs
           )
         : undefined;
-      const rules = path.join(scratch, "engine.d");
+      const rules = path.join(scratch, "engine.d.json");
       if (engine?.restore()) {
         // Only the generated registration unit moves with the scratch directory.
-        dependencies = fs
-          .readFileSync(rules, "utf8")
-          .replaceAll("<register.c>", () => register);
+        const saved: string[][] = JSON.parse(fs.readFileSync(rules, "utf8"));
+        dependencies = saved.map((rule) =>
+          rule.map((file) => (file === "<register.c>" ? register : file))
+        );
       } else {
         // With -r, wasm-ld keeps an EM_JS function as an import only if the file that
         // defines it comes before the files that call it. The first file begins the
@@ -736,8 +743,11 @@ export function buildNatives(
         ];
         dependencies = buildObjects(ordered, "-r", "-o", objects);
         if (engine) {
-          fs.writeFileSync(rules, dependencies.replaceAll(register, "<register.c>"));
-          engine.save(["engine.o", "engine.d"], dependencies, sources);
+          const saved = dependencies.map((rule) =>
+            rule.map((file) => (file === register ? "<register.c>" : file))
+          );
+          fs.writeFileSync(rules, JSON.stringify(saved));
+          engine.save(["engine.o", "engine.d.json"], dependencies, sources);
         }
       }
       const link = [...compiling, objects, ...linking];

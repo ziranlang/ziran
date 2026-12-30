@@ -3,7 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isCurrentZxImage } from "../../src/zx/format.ts";
-import { hostCache, IncludeDirectories } from "../../tools/web/host-cache.ts";
+import {
+  dependencyRules,
+  hostCache,
+  IncludeDirectories
+} from "../../tools/web/host-cache.ts";
 
 // Test real image headers at nonzero offsets, including both descriptor revisions.
 const image = fs.readFileSync("spec/zx-spec/examples/library.zx");
@@ -34,11 +38,25 @@ try {
   fs.symlinkSync(target, path.join(root, "src", "wire.h"));
   fs.writeFileSync(path.join(output, "reader.wasm"), "first build");
   const cache = () => hostCache(root, output, "reader", [], []);
+  // Site ccache writes relative object rules, while registration runs from the SDK.
+  const batch = path.join(output, "units-0");
+  const source = path.join(root, "src", "native.c");
+  const register = path.join(output, "register.c");
+  const rules = dependencyRules(
+    "zx: ../../sdk/src/native.c \\\n ../../sdk/src/wire.h\n",
+    batch
+  ).concat(dependencyRules("zx: ../output/register.c\n", root));
+  assert.deepEqual(rules, [[source, path.join(root, "src", "wire.h")], [register]]);
+  fs.writeFileSync(source, "");
+  const relative = () => hostCache(root, output, "relative", [source], []);
+  relative().save(["reader.wasm"], rules, [source, register]);
+  assert(relative().restore());
   const read = `zx: ${path.join(root, "src", "wire.h")}\n`;
   cache().save(["reader.wasm"], read);
   assert.equal(cache().restore(), true);
   fs.writeFileSync(target, "#define ZX01_FEATURES 1\n");
   assert.equal(cache().restore(), false);
+  assert.equal(relative().restore(), false);
   fs.writeFileSync(path.join(output, "reader.wasm"), "rebuilt");
   cache().save(["reader.wasm"], read);
   assert.equal(cache().restore(), true);

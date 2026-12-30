@@ -1,5 +1,7 @@
 """Exercise committed trees in isolated, local Git repositories."""
 
+from hashlib import sha256
+import json
 from pathlib import Path
 import runpy
 import sys
@@ -12,6 +14,18 @@ ROOT = Path(__file__).resolve().parents[2]
 layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')
 git = layout['git']
 audit = layout['audit']
+
+
+class RuntimeDependencies(unittest.TestCase):
+    def test_standalone_math_matches_sdk(self):
+        runtime = git(ROOT, 'rev-parse', 'HEAD:zx-runtime').strip()
+        math = git(ROOT, 'rev-parse', 'HEAD:modules/math').strip()
+        lock = json.loads(git(ROOT / 'zx-runtime', 'show', runtime + ':dependencies.json'))['math']
+        for path, expected in lock['files'].items():
+            with self.subTest(header=path):
+                data = git(ROOT / 'modules/math', 'cat-file', 'blob', math + ':' + path)
+                self.assertEqual(sha256(data.encode('utf-8', 'surrogateescape')).hexdigest(), expected,
+                                 f"Refresh zx-runtime/dependencies.json from modules/math at {math}")
 
 
 class CoveragePins(unittest.TestCase):

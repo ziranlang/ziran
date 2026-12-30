@@ -92,6 +92,9 @@ CLIENT_GROUPS = {
 
 
 def client_group(key, name, export):
+    # The documentation of MariaDB has groups of its own.
+    if key not in CLIENT_GROUPS:
+        return export
     prefix, groups = CLIENT_GROUPS[key]
     if not name.startswith(prefix) or export in ('Nonblocking API', 'Undocumented exports'):
         return export
@@ -156,7 +159,8 @@ def execution_suite(data, clients, snapshot):
                 cases[name].append(case)
                 detail = f'{fixture} called {name}() from a saved ZX image and exited successfully.'
                 if trace['native']:
-                    detail += ' The same program printed the same text with the native C library.'
+                    detail += (' The same program printed the same text with '
+                               + ('the native build of the client.' if module == 'mysql' else 'the native C library.'))
                 if fixture == 'modules/duckdb/tests/result_errors.c':
                     detail = (f'{fixture} checked {name}() on ZX for rejected, interrupted or destroyed results. '
                               'The other DuckDB programs read successful queries.')
@@ -230,7 +234,9 @@ def refresh(site, catalog):
         client = clients[key]
         suite = client_suite(key, row, client, url)
         note = (f'This report checks whether a ZX application can include <{client["header"]}> and link each '
-                f'function from {release}. It does not execute calls or verify their signatures.')
+                f'function in the list of {release}. It does not execute calls or verify their signatures.')
+        if inventory.FIXTURES[key][0] == 'mysql':
+            note += ' The functions belong to Ziran’s own client, not to a library of MySQL or MariaDB.'
         if client['diagnostic']:
             note += (f' The SDK could not find <{client["header"]}>. All {len(row["functions"])} entries fail '
                      'this shared prerequisite. Individual symbols remain untested.')
@@ -245,7 +251,7 @@ def refresh(site, catalog):
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
             'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
-            'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/build-linux.py --server\n'
+            'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/tests/download.py\n'
             'python3 -B tests/coverage/databases/calls.py\n'
             'python3 -B scripts/site_databases.py', related=related, details=exclusions([key]))
 
@@ -254,13 +260,13 @@ def refresh(site, catalog):
         'SQLite calls use the extended Linux build with column metadata. '
         'DuckDB result readers on ZX cover error handling and cleanup. Successful SQL queries use the native provider. '
         'PostgreSQL programs use a private server with TLS and Kerberos. '
-        'MySQL programs use two private servers with TLS. '
+        'MySQL and MariaDB programs use Ziran’s own client and private servers with TLS. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
         'The table below names the functions that cannot apply to this library or to ZX, with the reason. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
         'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
-        'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/build-linux.py --server\n'
+        'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/tests/download.py\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
         'python3 -B scripts/site_databases.py', related=builds, details=exclusions(inventory.SOURCES))
 

@@ -224,7 +224,7 @@ STEADY = sh tools/build-steady.sh --target "$@" "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
 # Web features in JavaScript, which this Ziran compiles for the page engine.
-WEB_LIBRARY := $(wildcard src/ui/html/library/*.js)
+WEB_LIBRARY := $(wildcard src/ui/html/library/*.js src/ui/html/library/*/*.js)
 $(BUILD_DIR)/web-library.inc: $(WEB_LIBRARY) tools/web-library.py $(ZX_HEADERS) $(wildcard modules/javascript/*.[ch]) | $(BUILD_DIR)/ziran-compile
 	@mkdir -p $(BUILD_DIR)
 	python3 tools/web-library.py $(BUILD_DIR)/ziran-compile "$(PARTIAL)" $(WEB_LIBRARY) && $(PUBLISH)

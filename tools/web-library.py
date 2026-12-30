@@ -2,8 +2,9 @@
 
 web-library.py COMPILER OUTPUT.inc SCRIPT.js ...
 
-kit.js comes before the text of each other script, which ends with `return web({ names })`. The two
-are the body of a function, because the scripts of a page share their top-level names. The result is
+kit.js comes before the text of each other script, which ends with `return web({ names })`. A long
+script names files with its first parts in lines `// parts: folder/file.js ...`. All of it is the body
+of a function, because the scripts of a page share their top-level names. The result is
 a C table with the names and the ZX image of every script, which src/ui/html/dom_library.h loads.
 """
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 
 LAST = re.compile(r'\nreturn web\(\{(.+?)\n\}\);\s*$', re.S)
 NAME = re.compile(r'^  (\w+)\b', re.M)
+PARTS = re.compile(r'^// parts: (.+)$', re.M)
 
 
 def main():
@@ -23,9 +25,11 @@ def main():
         scripts = [Path(script) for script in scripts]
         shared = next(script for script in scripts if script.name == 'kit.js').read_text()
         for script in scripts:
-            if script.name == 'kit.js':
+            if script.name == 'kit.js' or script.parent.name != 'library':
                 continue
             text = script.read_text()
+            parts = [script.parent / part for line in PARTS.findall(text) for part in line.split()]
+            text = ''.join(part.read_text() for part in parts) + text
             names = LAST.search(text)
             if not names:
                 raise SystemExit(f'{script}: expected a last line of the form return web({{ names }}), one name in a line')

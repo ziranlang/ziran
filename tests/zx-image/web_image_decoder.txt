@@ -1,0 +1,114 @@
+image/png image/png true 0 -1 true
+image/png ready undefined
+image/png completed undefined
+true 1 0
+false 1 0 true
+image/png frame 0 true BGRA 0  2 1 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,0,255,0,128
+image/png beyond RangeError: The frame index provided (9) is outside the range [0, 1).
+image/webp image/webp true 0 -1 true
+image/webp ready undefined
+image/webp completed undefined
+true 1 0
+false 1 0 true
+image/webp frame 0 true BGRA 0  2 1 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,0,255,0,128
+image/webp beyond RangeError: The frame index provided (9) is outside the range [0, 1).
+image/jpeg image/jpeg true 0 -1 true
+image/jpeg ready undefined
+image/jpeg completed undefined
+true 1 0
+false 1 0 true
+image/jpeg frame 0 true BGRX 0  2 1 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 254,0,0,255,0,128,1,255
+image/jpeg beyond RangeError: The frame index provided (9) is outside the range [0, 1).
+gif image/gif true 0 -1 true
+gif ready undefined
+gif completed undefined
+true 1 0
+true 3 Infinity true
+gif frame 0 true BGRX 0 50000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255
+gif frame 1 true BGRX 50000 0 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 0,255,0,255,0,255,0,255,0,255,0,255,0,255,0,255
+gif frame 2 true BGRX 50000 10000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 0,0,255,255,0,0,255,255,0,0,255,255,0,0,255,255
+gif beyond RangeError: The frame index provided (9) is outside the range [0, 3).
+-1 null
+unselected InvalidStateError: No selected track.
+reset AbortError: Aborted by reset.
+closed AbortError: Aborted by failure.
+closed decode InvalidStateError: The decoder has been closed.
+closed completed undefined
+closed ready undefined
+closed reset undefined
+closed close undefined
+ true 0 -1
+gif loops image/gif true 0 -1 true
+gif loops ready undefined
+gif loops completed undefined
+true 1 0
+true 2 3 true
+gif loops frame 0 true BGRX 0 100000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255
+gif loops frame 1 true BGRX 100000 100000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 0,255,0,255,0,255,0,255,0,255,0,255,0,255,0,255
+gif loops beyond RangeError: The frame index provided (9) is outside the range [0, 2).
+gif once image/gif true 0 -1 true
+gif once ready undefined
+gif once completed undefined
+true 1 0
+true 2 0 true
+gif once frame 0 true BGRX 0 100000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255
+gif once frame 1 true BGRX 100000 100000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 0,255,0,255,0,255,0,255,0,255,0,255,0,255,0,255
+gif once beyond RangeError: The frame index provided (9) is outside the range [0, 2).
+gif one image/gif true 0 -1 true
+gif one ready undefined
+gif one completed undefined
+true 1 0
+true 1 Infinity true
+gif one frame 0 true BGRX 0 100000 2 2 2 2 {"fullRange":true,"matrix":"rgb","primaries":"bt709","transfer":"iec61966-2-1"} 255,0,0,255,255,0,0,255,255,0,0,255,255,0,0,255
+gif one beyond RangeError: The frame index provided (9) is outside the range [0, 1).
+wrong type image/png true 0 -1 true
+wrong type ready InvalidStateError: Failed to retrieve track metadata.
+wrong type completed undefined
+true 0 -1
+wrong type frame 0 InvalidStateError: The decoder has been closed.
+wrong type beyond InvalidStateError: The decoder has been closed.
+bad image/png true 0 -1 true
+bad ready InvalidStateError: Failed to retrieve track metadata.
+bad completed undefined
+true 0 -1
+bad frame 0 InvalidStateError: The decoder has been closed.
+bad beyond InvalidStateError: The decoder has been closed.
+text text/plain false 0 -1 true
+text ready NotSupportedError: The provided image type (text/plain) is not supported
+false 0 -1
+text frame 0 NotSupportedError: The provided image type (text/plain) is not supported
+text beyond NotSupportedError: The provided image type (text/plain) is not supported
+nothing ctor TypeError Failed to construct 'ImageDecoder': No image data provided
+no type TypeError: Failed to construct 'ImageDecoder': Failed to read the 'type' property from 'ImageDecoderInit': Required member is undefined.
+no data TypeError: Failed to construct 'ImageDecoder': Failed to read the 'data' property from 'ImageDecoderInit': Required member is undefined.
+odd data TypeError: Failed to construct 'ImageDecoder': Failed to read the 'data' property from 'ImageDecoderInit': The provided value is not of type '(ReadableStream or [AllowShared] ArrayBuffer or [AllowShared] ArrayBufferView)'.
+none TypeError: Failed to construct 'ImageDecoder': 1 argument required, but only 0 present.
+half [object ImageDecoder]
+empty type [object ImageDecoder]
+space type [object ImageDecoder]
+csc TypeError: Failed to construct 'ImageDecoder': Failed to read the 'colorSpaceConversion' property from 'ImageDecoderInit': The provided value 'x' is not a valid enum value of type ColorSpaceConversion.
+new list TypeError: Failed to construct 'ImageTrackList': Illegal constructor
+new track TypeError: Failed to construct 'ImageTrack': Illegal constructor
+type image/png true
+type image/PNG true
+type image/jpeg true
+type image/jpg true
+type image/gif true
+type image/webp true
+type image/bmp true
+type image/x-icon false
+type image/avif false
+type image/svg+xml false
+type text/plain false
+type x false
+type  false
+stream false 1 true
+300000
+true 3
+odd chunk undefined
+odd ready InvalidStateError: Failed to retrieve track metadata.
+bad stream undefined
+bad stream InvalidStateError: Failed to retrieve track metadata.
+0
+moved twice TypeError: Failed to construct 'ImageDecoder': No image data provided
+constructor,type,complete,completed,tracks,decode,reset,close constructor,length,ready,selectedIndex,selectedTrack constructor,animated,frameCount,repetitionCount,selected 1 1

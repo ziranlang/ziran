@@ -79,17 +79,12 @@ static ZxValue live_audio_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   /* A handler that the graph calls may suspend or close the context. */
   while (ctx->frame + RENDER_QUANTUM <= until && zx_same_value(ctx->tick, fn)) {
     ctx->base = ctx->frame;
-    audio_render_graph(r, ctx, RENDER_QUANTUM);
     if (w) {
       put(&w->runtime, w->scope, "currentFrame", zx_number(ctx->frame));
       put(&w->runtime, w->scope, "currentTime", zx_number(ctx->frame / ctx->rate));
     }
+    audio_render_graph(r, ctx, RENDER_QUANTUM);
     int heard = ctx->inputs.heap->length > 0;
-    for (size_t i = 0; w && i < ctx->nodes.heap->length; i++) {
-      ZxValue node = ctx->nodes.heap->items[i];
-      heard |= zx_truth(node.heap->items[AUDIO_CONNECTED]);
-      render_processor(w, node, ctx->planes, 0, RENDER_QUANTUM);
-    }
     if (heard) {
       play_quantum(r, ctx);
     }

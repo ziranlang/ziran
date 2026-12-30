@@ -788,6 +788,7 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_html_stream.h"
 #include "dom_frames.h"
 #include "dom_track_load.h"
+#include "dom_player.h"
 #include "dom_wave.h"
 #include "dom_live_audio.h"
 #include "dom_socket.h"
@@ -2021,8 +2022,7 @@ static int html_constructor(ZxNative entry) {
                                           wasm_constructor,
                                           broadcast_channel,
                                           new_audio_buffer,
-                                          offline_context,
-                                          audio_node};
+                                          offline_context};
   for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
     if (entry == constructors[i]) {
       return 1;

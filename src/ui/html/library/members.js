@@ -70,6 +70,9 @@ function setReferences(element, attribute, elements) {
 }
 
 const _members = {
+  mediaKeys: (element) => host("media", element, "mediaKeys") ?? null,
+  setMediaKeys: (element, ...rest) =>
+    host("library", "_setMediaKeys")(element, rest[0], rest.length),
   webkitMatchesSelector: (element, ...rest) =>
     Element.prototype.matches.apply(element, rest),
   webkitEntries: (input) => {

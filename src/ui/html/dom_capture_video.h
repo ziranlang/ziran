@@ -22,6 +22,11 @@ static void settle_play(ZxRuntime *r, Node *node, const char *failure) {
   }
 }
 
+static int media_playable(ZxRuntime *r, Node *node) {
+  return field(r, node->media, "wave").type != ZX_VOID ||
+         field(r, node->media, "player").type != ZX_VOID;
+}
+
 static void disconnect_capture(ZxRuntime *r, Node *node) {
   ZxValue media = node->media, data = field(r, media, "capture");
   if (data.type == ZX_OBJECT) {
@@ -64,13 +69,7 @@ static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
   pause_capture(r, node);
   clear_wave(r, node);
   ZxValue media = node->media;
-  int network = (int)field(r, media, "networkState").number;
-  if (network == 1 || network == 2) {
-    queue_event(r, node->self, new_event(r, "Event", "abort"));
-  }
-  if (network != 0) {
-    queue_event(r, node->self, new_event(r, "Event", "emptied"));
-  }
+  media_emptied(r, node);
   put(r, media, "loadId", zx_number(field(r, media, "loadId").number + 1));
   replace_video_tracks(
       r, node,
@@ -87,6 +86,35 @@ static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
   put(r, media, "duration", zx_number(NAN));
   put(r, media, "error", zx_null());
   node->media_time = 0;
+}
+
+/* Tells who waits for the picture FRAME of NODE. */
+static void video_callbacks(ZxRuntime *r, Node *node, ZxValue frame, double now,
+                            double ordinal) {
+  ZxValue media = node->media, callbacks = field(r, media, "callbacks");
+  Canvas *bitmap = zx_userdata_data(frame, &canvas_class);
+  if (callbacks.type != ZX_ARRAY || !callbacks.heap->length) {
+    return;
+  }
+  /* A callback may cancel another callback or request the next frame. */
+  double last = field(r, media, "nextCallback").number;
+  while (callbacks.heap->length &&
+         callbacks.heap->items[0].heap->items[0].number <= last) {
+    ZxValue cb = callbacks.heap->items[0].heap->items[1];
+    remove_index(callbacks, 0);
+    ZxValue metadata = zx_object(r, NULL, NULL, 0);
+    put(r, metadata, "width", zx_number(bitmap->width));
+    put(r, metadata, "height", zx_number(bitmap->height));
+    put(r, metadata, "presentationTime", zx_number(now));
+    put(r, metadata, "expectedDisplayTime", zx_number(now));
+    put(r, metadata, "presentedFrames", zx_number(ordinal));
+    put(r, metadata, "mediaTime", zx_number(node->media_time));
+    ZxValue values[] = {zx_number(video_now(r)), metadata};
+    zx_call(r, cb, values, 2);
+    if (!zx_same_value(frame, field(r, media, "frame"))) {
+      break;
+    }
+  }
 }
 
 static ZxValue present_capture(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -141,29 +169,7 @@ static ZxValue present_capture(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (ordinal == 1) {
     queue_event(r, node->self, new_event(r, "Event", "canplaythrough"));
   }
-  ZxValue callbacks = field(r, media, "callbacks");
-  if (callbacks.type != ZX_ARRAY || !callbacks.heap->length) {
-    return zx_void();
-  }
-  /* A callback may cancel another callback or request the next frame. */
-  double last = field(r, media, "nextCallback").number;
-  while (callbacks.heap->length &&
-         callbacks.heap->items[0].heap->items[0].number <= last) {
-    ZxValue cb = callbacks.heap->items[0].heap->items[1];
-    remove_index(callbacks, 0);
-    ZxValue metadata = zx_object(r, NULL, NULL, 0);
-    put(r, metadata, "width", zx_number(bitmap->width));
-    put(r, metadata, "height", zx_number(bitmap->height));
-    put(r, metadata, "presentationTime", zx_number(now));
-    put(r, metadata, "expectedDisplayTime", zx_number(now));
-    put(r, metadata, "presentedFrames", zx_number(ordinal));
-    put(r, metadata, "mediaTime", zx_number(node->media_time));
-    ZxValue values[] = {zx_number(video_now(r)), metadata};
-    zx_call(r, cb, values, 2);
-    if (!zx_same_value(frame, field(r, media, "frame"))) {
-      break;
-    }
-  }
+  video_callbacks(r, node, frame, now, ordinal);
   return zx_void();
 }
 
@@ -250,7 +256,7 @@ static ZxValue play_capture(ZxRuntime *r, Node *node) {
   if (field(r, media, "readyState").number < 3) {
     queue_event(r, node->self, new_event(r, "Event", "waiting"));
   }
-  if (field(r, media, "wave").type != ZX_VOID) {
+  if (media_playable(r, node)) {
     start_wave(r, node);
     return promise;
   }
@@ -342,6 +348,10 @@ static ZxValue video_read(ZxRuntime *r, Node *node, const char *name) {
   }
   if (token_in("videoWidth videoHeight", name)) {
     Canvas *frame = zx_userdata_data(field(r, node->media, "frame"), &canvas_class);
+    ZxValue known = field(r, node->media, name);
+    if (!frame && known.type == ZX_NUMBER) {
+      return known;
+    }
     return zx_number(!frame                        ? 0
                      : !strcmp(name, "videoWidth") ? frame->width
                                                    : frame->height);

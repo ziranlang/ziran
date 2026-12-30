@@ -38,16 +38,12 @@ static ZxValue render_offline(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (frames > RENDER_QUANTUM) {
       frames = RENDER_QUANTUM;
     }
-    if (ctx->graph.heap->length) {
-      audio_render_graph(r, ctx, frames);
-    }
     if (w) {
       put(&w->runtime, w->scope, "currentFrame", zx_number(ctx->frame));
       put(&w->runtime, w->scope, "currentTime", zx_number(ctx->frame / ctx->rate));
-      for (size_t i = 0; i < ctx->nodes.heap->length; i++) {
-        render_processor(w, ctx->nodes.heap->items[i], ctx->planes, (size_t)ctx->frame,
-                         frames);
-      }
+    }
+    if (ctx->graph.heap->length) {
+      audio_render_graph(r, ctx, frames);
     }
     ctx->frame += RENDER_QUANTUM;
   }
@@ -225,7 +221,6 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   ctx->graph = zx_array(r, NULL, 0);
   ctx->prototypes = fn.heap->items[2];
   ctx->modules = zx_object(r, NULL, NULL, 0);
-  ctx->nodes = zx_array(r, NULL, 0);
   ctx->pauses = zx_array(r, NULL, 0);
   live[1] = own_fields(r);
   ZxValue slots[] = {live[1], host_state(r).heap->items[HOST_AUDIO_CONTEXT_KEY],
@@ -308,6 +303,7 @@ enum {
   AU_ELEMENT,
   AU_STREAM,
   AU_SINK,
+  AU_WORKLET,
   AU_WAVE,
   AU_LISTENER,
   AU_PARAM
@@ -334,10 +330,12 @@ static const struct {
                    {"MediaElementAudioSourceNode", "createMediaElementSource"},
                    {"MediaStreamAudioSourceNode", "createMediaStreamSource"},
                    {"MediaStreamAudioDestinationNode", "createMediaStreamDestination"},
+                   {"AudioWorkletNode", NULL},
                    {"PeriodicWave", "createPeriodicWave"},
                    {"AudioListener", NULL},
                    {"AudioParam", NULL}};
 typedef struct AudioUnit AudioUnit;
+typedef struct KeptSamples KeptSamples;
 
 /* Direct form II transposed state and the frequency response use the same
  * normalized polynomials. The low/high-pass Q parameter is specified in dB. */
@@ -365,6 +363,16 @@ struct AudioUnit {
   float heard[2];
   int muted;
   double sample[32];
+  KeptSamples *kept; /* the last quantum, for a worklet that heard it before others */
+  /* For a worklet: what its processor made, and up to which frame. */
+  ZxRuntime *runtime;
+  OfflineContext *owner;
+  float *quantum;
+  char **names;
+  uint64_t quantum_end;
+  unsigned quantum_channels;
+  unsigned char widths[32];
+  int failed, idle;
 };
 
 static void audio_trace_unit(void *data, void (*mark)(ZxValue)) {
@@ -391,6 +399,12 @@ static void audio_free_unit(void *data) {
   AudioUnit *u = data;
   free(u->filter);
   free(u->history);
+  free(u->kept);
+  free(u->quantum);
+  for (size_t i = 0; u->names && u->names[i]; i++) {
+    free(u->names[i]);
+  }
+  free(u->names);
   free(u);
 }
 
@@ -414,6 +428,8 @@ static AudioUnit *audio_new_unit(ZxRuntime *r, OfflineContext *ctx, ZxValue cont
     zx_error("out of memory");
   }
   u->kind = kind;
+  u->runtime = r;
+  u->owner = ctx;
   u->context = context;
   u->stop = u->duration = INFINITY;
   u->curve = u->buffer = zx_null();
@@ -596,6 +612,9 @@ static int audio_scheduled(int k) {
   return k == AU_BUFFER || k == AU_CONSTANT || k == AU_OSC;
 }
 
+static void worklet_unit(ZxRuntime *, OfflineContext *, AudioUnit *, const ZxValue *,
+                         size_t);
+
 static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
                                const ZxValue *args, size_t n, int factory) {
   OfflineContext *ctx = audio_context_data(r, context);
@@ -636,6 +655,19 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
         u->outputs = ports;
       }
     }
+    if (k == AU_WORKLET) {
+      if (n < 1) {
+        dom_exception(r, "TypeError", "2 arguments required, but only 1 present.");
+      }
+      opts = n > 1 ? args[1] : zx_void();
+      u->inputs = audio_count(r, OPT("numberOfInputs", zx_number(1)), 0, 32);
+      u->outputs = audio_count(r, OPT("numberOfOutputs", zx_number(1)), 0, 32);
+      if (!u->inputs && !u->outputs) {
+        dom_exception(r, "NotSupportedError",
+                      "AudioWorkletNode cannot be created: Number of inputs and number "
+                      "of outputs cannot be both zero.");
+      }
+    }
     define_hidden(r, node, "context", context, 0);
     define_hidden(r, node, "numberOfInputs", zx_number(u->inputs), 0);
     define_hidden(r, node, "numberOfOutputs", zx_number(u->outputs), 0);
@@ -647,6 +679,9 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
     }
   }
   switch (k) {
+  case AU_WORKLET:
+    worklet_unit(r, ctx, u, args, n);
+    break;
   case AU_SINK:
     put(r, node, "channelCountMode", OPT("channelCountMode", zx_utf8(r, "explicit")));
     /* fall through */
@@ -1368,9 +1403,11 @@ typedef struct {
   double rate;
   uint64_t frame;
   unsigned channel, depth;
+  int keep; /* a worklet looks ahead, which others go through later */
 } AudioClock;
 
 static double audio_sample(AudioUnit *, AudioClock);
+static double worklet_sample(AudioUnit *, int, AudioClock);
 
 static double audio_mix(ZxValue links, AudioClock clock, int input) {
   double sample = 0;
@@ -1384,12 +1421,13 @@ static double audio_mix(ZxValue links, AudioClock clock, int input) {
     if (src->kind == AU_SPLIT) {
       c.channel = edge[1].number;
     }
-    sample += audio_sample(src, c);
+    sample += src->kind == AU_WORKLET ? worklet_sample(src, (int)edge[1].number, c)
+                                      : audio_sample(src, c);
   }
   return sample;
 }
 
-static double audio_sample(AudioUnit *u, AudioClock clock) {
+static double audio_compute(AudioUnit *u, AudioClock clock) {
   unsigned ch = clock.channel;
   if (ch >= 32 || clock.depth++ >= 256) {
     return 0;
@@ -1496,6 +1534,27 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
   return x;
 }
 
+#include "dom_worklet_node.h"
+
+static double audio_sample(AudioUnit *u, AudioClock clock) {
+  if (clock.keep && !u->kept) {
+    u->kept = calloc(1, sizeof *u->kept);
+    if (!u->kept) {
+      zx_error("out of memory");
+    }
+  }
+  if (!u->kept || clock.channel >= WORKLET_KEPT_CHANNELS) {
+    return audio_compute(u, clock);
+  }
+  size_t slot = clock.frame % RENDER_QUANTUM;
+  if (u->kept->stamp[clock.channel][slot] != clock.frame + 1) {
+    double value = audio_compute(u, clock);
+    u->kept->value[clock.channel][slot] = value;
+    u->kept->stamp[clock.channel][slot] = clock.frame + 1;
+  }
+  return u->kept->value[clock.channel][slot];
+}
+
 /* Dispatch between quanta, after the graph walk. The output is consumed
  * when the same slot in the double buffer is next played. */
 static void audio_script_block(ZxRuntime *r, OfflineContext *ctx, AudioUnit *u) {
@@ -1519,7 +1578,11 @@ static void audio_script_block(ZxRuntime *r, OfflineContext *ctx, AudioUnit *u) 
 /* What a playing context computes although nothing leads from it to the speakers:
  * streams that other parts of the page hear, and analysers that a page looks at. */
 static void audio_pull(AudioUnit *u, AudioClock clock) {
-  if (u->kind == AU_SINK) {
+  if (u->kind == AU_WORKLET) {
+    if (clock.frame >= u->quantum_end) {
+      worklet_run(u, clock.frame, clock.rate);
+    }
+  } else if (u->kind == AU_SINK) {
     float frame[2];
     for (clock.channel = 0; clock.channel < 2; clock.channel++) {
       frame[clock.channel] = audio_mix(u->links, clock, -1);
@@ -1561,6 +1624,9 @@ static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames)
       u->muted = !zx_truth(field(r, u->track, "enabled")) ||
                  zx_truth(field(r, u->track, "ended"));
     }
+    if (pulls < 64 && u->kind == AU_WORKLET && (!u->outputs || u->links.heap->length)) {
+      pulled[pulls++] = u;
+    }
     if (ctx->live && pulls < 64 &&
         (u->kind == AU_SINK ||
          ((u->kind == AU_ANALYSER || u->kind == AU_SCRIPT) && u->links.heap->length))) {
@@ -1584,13 +1650,13 @@ static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames)
   }
   for (size_t i = 0; i < frames; i++) {
     for (unsigned ch = 0; ch < ctx->channels; ch++) {
-      AudioClock clock = {ctx->rate, ctx->frame + i, ch, 0};
+      AudioClock clock = {ctx->rate, ctx->frame + i, ch, 0, 0};
       double x = audio_mix(ctx->inputs, clock, -1);
       zx_set(r, ctx->planes.heap->items[ch], zx_number(clock.frame - ctx->base),
              zx_number(x));
     }
     for (size_t p = 0; p < pulls; p++) {
-      audio_pull(pulled[p], (AudioClock){ctx->rate, ctx->frame + i, 0, 0});
+      audio_pull(pulled[p], (AudioClock){ctx->rate, ctx->frame + i, 0, 0, 0});
     }
   }
   for (size_t i = 0; i < ctx->graph.heap->length; i++) {
@@ -1639,9 +1705,10 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
         &id, 1);
     put(r, fields, name, ctor);
     give_prototype(r, ctor, zx_utf8(r, name));
-    int required = k == AU_SCRIPT || k >= AU_LISTENER                 ? 0
-                   : k == AU_IIR || k == AU_ELEMENT || k == AU_STREAM ? 2
-                                                                      : 1;
+    int required = k == AU_SCRIPT || k >= AU_LISTENER ? 0
+                   : k == AU_IIR || (k >= AU_ELEMENT && k <= AU_WORKLET && k != AU_SINK)
+                       ? 2
+                       : 1;
     define_with(r, ctor, zx_utf8(r, "length"),
                 property_of(r, zx_number(required), 0, 0));
     ZxValue proto = field(r, ctor, "prototype");
@@ -1747,5 +1814,4 @@ static void audio_globals(ZxRuntime *r, ZxValue fields) {
                                              : 0));
   }
   live_audio_globals(r, fields, captured, base);
-  put(r, fields, "AudioWorkletNode", zx_native_closure(r, audio_node, NULL, 0));
 }

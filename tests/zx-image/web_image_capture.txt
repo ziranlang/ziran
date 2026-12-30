@@ -1,0 +1,19 @@
+names constructor,getPhotoCapabilities,getPhotoSettings,grabFrame,takePhoto,track1
+photo image/png,true,32,24
+sized image/png,16,12
+light threw UnknownError setPhotoOptions failed
+badlight threw TypeError Failed to execute 'takePhoto' on 'ImageCapture': Failed to read the 'fillLightMode' property from 'PhotoSettings': The provided value 'x' is not a valid enum value of type FillLightMode.
+caps {"redEyeReduction":"never"}[object Object]
+settings {"imageHeight":0,"imageWidth":0}
+frame 32,24,ImageBitmap
+none threw TypeError Failed to construct 'ImageCapture': 1 argument required, but only 0 present.
+wrong threw TypeError Failed to construct 'ImageCapture': parameter 1 is not of type 'MediaStreamTrack'.
+call threw TypeError Class constructor requires new
+receiver threw TypeError Failed to execute 'grabFrame' on 'ImageCapture': Illegal invocation
+getter threw TypeError Illegal invocation
+two fulfilled,fulfilled
+ended threw InvalidStateError The associated Track is in an invalid state
+endedFrame threw InvalidStateError The associated Track is in an invalid state
+endedCaps threw InvalidStateError The associated Track is in an invalid state
+endedSettings threw InvalidStateError The associated Track is in an invalid state
+newEnded ended

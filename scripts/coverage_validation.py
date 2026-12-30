@@ -1088,6 +1088,7 @@ def validated_capture(suite):
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
         **{name: {"compiler", "reference"} for name in ("cui", "love", "mui", "x-charts")},
+        "react": {"compiler", "runner", "zx-html.so", "zx-modules.so", "reference"},
         "html": {"compiler", "runner", "zx-html.so", "zx-modules.so", "input_probe", "markup_probe", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
                        "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},
@@ -1103,6 +1104,8 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "react" and measurement.get("imports_stable") is not True:
+        raise ValueError("Unverified React imports")
     if suite["name"] == "javascript":
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
         if "tools/runner/register.c" in inputs:

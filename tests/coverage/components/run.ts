@@ -14,7 +14,6 @@ import {
   verifyReference
 } from "./browser.ts";
 import type { Browser, Page } from "playwright-core";
-import { buildCompiler } from "../compiler.ts";
 import { freezeUICompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
@@ -454,13 +453,14 @@ export async function components(
 ) {
   const library = libraries[reference.suite];
   verifyReference(reference);
-  const frozen =
-    reference.suite === "x-charts" || reference.suite === "mui"
-      ? freezeUICompiler(reference.suite, root, scratch, env)
-      : undefined;
-  if (!frozen) {
-    buildCompiler();
+  if (
+    reference.suite !== "react" &&
+    reference.suite !== "mui" &&
+    reference.suite !== "x-charts"
+  ) {
+    throw Error(`Unknown component suite: ${reference.suite}`);
   }
+  const frozen = freezeUICompiler(reference.suite, root, scratch, env);
   const browser = await launchBrowser(env);
   const results = [];
   try {
@@ -475,7 +475,7 @@ export async function components(
             batches,
             scratch,
             env,
-            frozen?.compiler,
+            frozen.compiler,
             (views, dir) => viewProgram(views, library, dir)
           )
         : undefined;
@@ -493,7 +493,7 @@ export async function components(
       try {
         // The native runner owns a complete document; a window page has none.
         if (probe.run) {
-          actual.push(runNative(input, env));
+          actual.push(runNative(input, env, frozen.files));
           assert.deepEqual(actual, expected);
           return {
             id,
@@ -509,7 +509,7 @@ export async function components(
           actual.push(...drawing);
         } else {
           if (!viewRun) {
-            compileWeb(input, dir, env, frozen?.compiler);
+            compileWeb(input, dir, env, frozen.compiler);
           }
           page = await browser.newPage();
           page.setDefaultTimeout(5000);
@@ -573,22 +573,19 @@ export async function components(
   } finally {
     await browser.close();
   }
-  if (frozen) {
-    try {
-      const measurement = frozen.finish(
-        results.map((row) => JSON.stringify([row.id, row.expected]))
-      );
-      return Object.assign(results, { measurement });
-    } catch (error) {
-      const failed = results.filter((row) => row.status === "fail");
-      console.error(
-        `${reference.suite}: uncertified comparison, ${failed.length} failures in ${results.length} cases`
-      );
-      for (const row of failed) {
-        console.error(`${row.id}: ${row.detail}`);
-      }
-      throw error;
+  try {
+    const measurement = frozen.finish(
+      results.map((row) => JSON.stringify([row.id, row.expected]))
+    );
+    return Object.assign(results, { measurement });
+  } catch (error) {
+    const failed = results.filter((row) => row.status === "fail");
+    console.error(
+      `${reference.suite}: uncertified comparison, ${failed.length} failures in ${results.length} cases`
+    );
+    for (const row of failed) {
+      console.error(`${row.id}: ${row.detail}`);
     }
+    throw error;
   }
-  return results;
 }

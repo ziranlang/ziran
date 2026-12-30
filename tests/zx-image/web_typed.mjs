@@ -23,13 +23,13 @@ const read = (name) => fs.readFileSync(path.join(work, name));
 const source = path.join(work, "test.c");
 const args = ["build", source, "--target", "web", "-o", path.join(work, "index")];
 
-function build(base) {
+function build(base, label = "fib") {
   fs.writeFileSync(
     source,
     `#include <stdio.h>
 static int fib(int n){return n < 2 ? n + ${base} : fib(n-1)+fib(n-2);}
 static int compute(int *values){values[1]=fib(values[0]);return values[1]+1;}
-static void print_result(int n){printf("fib %d\\n",n);}
+static void print_result(int n){printf("${label} %d\\n",n);}
 int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]+fib(10));return 0;}`
   );
   execFileSync(
@@ -61,6 +61,25 @@ int main(void){int values[2];values[0]=20;int result=compute(values);print_resul
 let browser;
 try {
   const single = build(0);
+  const cache = path.join(env.XDG_CACHE_HOME, "ziran", "web-typed");
+  const slots = fs.readdirSync(cache);
+  assert.equal(slots.length, 1);
+  const slot = path.join(cache, slots[0]);
+  const record = fs.readFileSync(slot);
+  assert.deepEqual(record.subarray(128), single.code);
+  fs.utimesSync(slot, 100, 100);
+  const unrelated = build(0, "changed");
+  assert.notEqual(unrelated.output, single.output);
+  assert.deepEqual(unrelated.code, single.code);
+  assert.equal(fs.statSync(slot).mtimeMs, 100000);
+  assert.equal(fs.readdirSync(cache).length, 1);
+  const damaged = Buffer.from(record);
+  damaged[damaged.length - 1] ^= 1;
+  fs.writeFileSync(slot, damaged);
+  assert.deepEqual(build(0), single);
+  assert.deepEqual(fs.readFileSync(slot), record);
+  assert.notDeepEqual(build(1).code, single.code);
+  assert.deepEqual(build(0), single);
 
   for (const [name, reason] of [
     ["absent", "unknown"],

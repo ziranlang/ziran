@@ -35,6 +35,20 @@ KINDS = {".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "applicat
          ".html": "text/html"}
 
 
+# The program lists what ECMA-402 asks for. Browsers also list two old calendars, and
+# not all of them the zones without a region.
+OPTIONAL = {"calendars": ("islamic", "islamic-rgsa"), "zones": ("UTC", "Etc/")}
+
+
+def comparable(line):
+    name, _, values = line.partition(": ")
+    if name == "calendars":
+        return [value for value in json.loads(values) if value not in OPTIONAL[name]]
+    if name == "zones":
+        return [value for value in json.loads(values) if not value.startswith(OPTIONAL[name])]
+    return line
+
+
 def serve(folder):
     results = queue.Queue()
 
@@ -91,7 +105,7 @@ def main():
             if "broken" in result:
                 raise SystemExit(f"FAIL {name}: {result['broken']}")
             expected, got = result["browser"], result["program"]
-            wrong = [(a, b) for a, b in zip(expected, got) if a != b]
+            wrong = [(a, b) for a, b in zip(expected, got) if comparable(a) != comparable(b)]
             for a, b in wrong if options.show else wrong[:20]:
                 print(f"FAIL {name}\n  browser {a}\n  program {b}")
             failed |= bool(wrong) or len(expected) != len(got)

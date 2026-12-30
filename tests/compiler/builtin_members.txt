@@ -8,3 +8,8 @@ isLockFree,1,true,false,true
 toUTCString,0,true,false,true
 true
 at,copyWithin,entries,fill,find,findIndex,findLast,findLastIndex,flat,flatMap,includes,keys,toReversed,toSorted,toSpliced,values null
+true trimEnd
+next,1,true,false,true return 1
+1 false
+true
+the receiver is not a generator

@@ -76,7 +76,8 @@ export function freezeSdkImports(
     ((profile === "Android" || profile === "Java") &&
       (((archives || profile === "Java") &&
         name === "src/compiler/frontends/java/archives.c") ||
-        name === "src/compiler/frontends/java/calendar.c" ||
+        name === "src/compiler/shared/jvm/calendar.c" ||
+        name === "src/compiler/shared/jvm/tables.bin" ||
         name === "src/compiler/frontends/java/numeric.c")) ||
     (profile === "Python" && name === "tests/coverage/pylibs/java_values.c");
   const imported = inputs.filter((item) => isImport(item.path));

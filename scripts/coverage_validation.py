@@ -515,7 +515,13 @@ RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript'
 def verified_sdk_imports(suite, frozen):
     extra = {'tests/coverage/pylibs/java_values.c'}
     if frozen.get('suite') == 'java':
-        extra = {'src/compiler/frontends/java/' + file for file in ('archives.c', 'calendar.c', 'numeric.c')}
+        # Older measurements predate extraction of the shared JVM sources.
+        paths = {row['path'] for row in frozen['inputs']}
+        extra = {'src/compiler/frontends/java/archives.c', 'src/compiler/frontends/java/numeric.c'}
+        if 'src/compiler/shared/jvm/calendar.c' in paths:
+            extra.update({'src/compiler/shared/jvm/calendar.c', 'src/compiler/shared/jvm/tables.bin'})
+        else:
+            extra.add('src/compiler/frontends/java/calendar.c')
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')

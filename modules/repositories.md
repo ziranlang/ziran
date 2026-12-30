@@ -7,6 +7,7 @@ also contains other repositories pinned at specific commits.
 | Checkout path | Repository | Responsibility |
 | --- | --- | --- |
 | `src/compiler` | [ziran/ziran-compiler](https://git.waozi.xyz/ziran/ziran-compiler) | Compile source and emit ZX01 or native code |
+| `src/compiler/shared/jvm` | [ziran/ziran-compiler-jvm](https://git.waozi.xyz/ziran/ziran-compiler-jvm) | Shared JVM tables and support for Java and Kotlin |
 | `src/compiler/frontends/c99` | [ziran/ziran-compiler-c99](https://git.waozi.xyz/ziran/ziran-compiler-c99) | C99 compiler frontend and tests |
 | `src/compiler/frontends/go` | [ziran/ziran-compiler-go](https://git.waozi.xyz/ziran/ziran-compiler-go) | Go compiler frontend and tests |
 | `src/compiler/frontends/java` | [ziran/ziran-compiler-java](https://git.waozi.xyz/ziran/ziran-compiler-java) | Java compiler frontend and tests |

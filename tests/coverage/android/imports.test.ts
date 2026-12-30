@@ -13,7 +13,8 @@ test("Android verifies the exact imports used after the checkout changes", (t) =
   const files = [
     "modules/host/native.json",
     "src/compiler/frontends/c99/include/stddef.h",
-    "src/compiler/frontends/java/calendar.c",
+    "src/compiler/shared/jvm/calendar.c",
+    "src/compiler/shared/jvm/tables.bin",
     "src/compiler/frontends/java/numeric.c",
     "modules/time/gregorian.h",
     "modules/javascript/regexp.c",

@@ -13,9 +13,10 @@ test("Java workers read the verified SDK and retain the project working director
   const sources = [
     "modules/gdx/java.bindings",
     "src/compiler/frontends/c99/include/stddef.h",
-    ...["numeric", "calendar", "archives"].map(
-      (name) => `src/compiler/frontends/java/${name}.c`
-    )
+    "src/compiler/shared/jvm/calendar.c",
+    "src/compiler/shared/jvm/tables.bin",
+    "src/compiler/frontends/java/numeric.c",
+    "src/compiler/frontends/java/archives.c"
   ];
   const inputs = [...sources, "tests/coverage/java/run.ts"].map((file) => ({
     path: file,

@@ -74,8 +74,8 @@ for (const limit of ['0', '-1', '1.25', 'NaN', String(availableParallelism() + 1
         self.capture = {'suite': 'java', 'inputs': [
             {'path': str(self.source), 'sha256': reproduce.digest(self.source)}]}
         imports = ['modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h',
-                   'src/compiler/frontends/java/archives.c', 'src/compiler/frontends/java/calendar.c',
-                   'src/compiler/frontends/java/numeric.c']
+                   'src/compiler/frontends/java/archives.c', 'src/compiler/shared/jvm/calendar.c',
+                   'src/compiler/frontends/java/numeric.c', 'src/compiler/shared/jvm/tables.bin']
         self.capture['inputs'].extend({'path': name, 'sha256': reproduce.digest(reproduce.ROOT / name)}
                                       for name in imports)
         self.measurement = {

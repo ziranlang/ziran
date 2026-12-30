@@ -192,7 +192,7 @@ source assembled at runtime. In sloppy JavaScript a direct `eval` declares its
 variables and functions in the function that calls it, and a function declared in
 a block is also a variable of its function. It can also use `with`, except
 that `eval` and `Function` always mean the global functions there. Assigning an
-undeclared name adds it to the global object. Other limits include delegation through `yield*`,
+undeclared name adds it to the global object. Sloppy code from `eval` or `Function` also goes on when an object refuses a write or a `delete`. Other limits include delegation through `yield*`,
 destructured generator locals and some implicit type conversions.
 Declarations alone do not supply runtime implementations.
 

@@ -9,3 +9,15 @@ const append = a.appendChild;
 console.log(append === b.appendChild, append === Node.prototype.appendChild);
 append.call(b, a);
 console.log(a.parentNode === b);
+// Reading an own method must not invoke a getter further up the chain.
+let reads = 0;
+const own = { inspectReceiver() {} };
+Object.defineProperty(Object.prototype, "inspectReceiver", {
+  configurable: true,
+  get() {
+    reads++;
+  }
+});
+const extracted = own.inspectReceiver;
+delete Object.prototype.inspectReceiver;
+console.log(typeof extracted, reads);

@@ -275,7 +275,6 @@ export async function buildWeb(
       };
     }
   }
-  const appService = hosted.find((s) => s.name === "apps");
   // Only a standalone host knows its program at build time. The same ZX
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
@@ -289,11 +288,104 @@ export async function buildWeb(
     factory || units.length || hostedView
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
+  await writeShell(
+    output,
+    program.view,
+    bindings.builtins.has(VALUE_BUILTIN.LOCALE),
+    inputs,
+    {
+      runner,
+      preview,
+      view,
+      opens,
+      engineOnly,
+      hostedView,
+      hasLiveProvider,
+      hasNatives,
+      nativeAudio,
+      cExecutor,
+      compiled,
+      integrity,
+      hosted,
+      nativeServices,
+      unbound: [...unbound],
+      engine: linked.engine,
+      exportNames: hostedView
+        ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
+        : []
+    }
+  );
+  return hasC;
+}
+
+// Stock shells have no app-specific imports or code. Use the same entry and
+// bundler for the SDK and for applications that link additional providers.
+export async function writeShell(
+  output: string,
+  viewIndex: number,
+  locale: boolean,
+  inputs?: Set<string>,
+  options: {
+    runner: boolean;
+    preview: boolean;
+    view: boolean;
+    opens?: boolean;
+    engineOnly: boolean;
+    hostedView: boolean;
+    hasLiveProvider: boolean;
+    hasNatives: boolean;
+    nativeAudio: boolean;
+    cExecutor: boolean;
+    compiled?: ReturnType<typeof compileBundle>;
+    integrity: string;
+    hosted: ReturnType<typeof webServices>;
+    nativeServices: ReturnType<typeof webServices>;
+    unbound: string[];
+    engine?: string[];
+    exportNames: string[][];
+  } = {
+    runner: false,
+    preview: false,
+    view: viewIndex >= 0,
+    engineOnly: true,
+    hostedView: false,
+    hasLiveProvider: false,
+    hasNatives: true,
+    nativeAudio: false,
+    cExecutor: true,
+    integrity: "",
+    hosted: [],
+    nativeServices: [],
+    unbound: [],
+    exportNames: []
+  }
+) {
+  const {
+    runner,
+    preview,
+    view,
+    opens,
+    engineOnly,
+    hostedView,
+    hasLiveProvider,
+    hasNatives,
+    nativeAudio,
+    cExecutor,
+    compiled,
+    integrity,
+    hosted,
+    nativeServices,
+    unbound,
+    engine,
+    exportNames
+  } = options;
+  const appService = hosted.find((s) => s.name === "apps");
+  const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
+  const command = hosted.some((s) => s.name === "process");
+  const hasC = hosted.some((s) => s.c);
+  const factory = compiled?.source;
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
-  const documents = program.view < 0 && !engineOnly;
-  const exportNames = hostedView
-    ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
-    : [];
+  const documents = viewIndex < 0 && !engineOnly;
   const prepareServices = `await Promise.all([${hosted
     .map((s, i) => {
       const prepare = s.c
@@ -385,10 +477,10 @@ export async function buildWeb(
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
-      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}${hostedView ? ",resources:[]" : ""}}` : "await decodeWeb(bytes)"});\n` +
+      : `const app=await prepare(bytes,${engineOnly ? `{view:${viewIndex}${hostedView ? ",resources:[]" : ""}}` : "await decodeWeb(bytes)"});\n` +
         (hasLiveProvider ? "" : "bytes=undefined;\n") +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
-        `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
+        `try{await app.start();}catch(error){app.dispose();${viewIndex < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +
         (view
           ? `${hasLiveProvider ? "const view=" : ""}app.ui(document.body,(error)=>{app.dispose();reportError(error);});\n`
           : "") +
@@ -402,7 +494,7 @@ export async function buildWeb(
         nativeStringServices.map((s) => s.name),
         nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name),
         [...unbound],
-        linked.engine ?? []
+        engine ?? []
       )
     : applicationEntry;
   if (runner) {
@@ -450,12 +542,10 @@ export async function buildWeb(
     loader: { ".wasm": "binary" },
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
-      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
+      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled!.usesNumeric),
       // A program that another one brings may open a window.
       __ZIRAN_WINDOW__: String(view || opens || preview),
-      __ZIRAN_LOCALE__: String(
-        opens || preview || bindings.builtins.has(VALUE_BUILTIN.LOCALE)
-      )
+      __ZIRAN_LOCALE__: String(opens || preview || locale)
     },
     absWorkingDir: root,
     stdin: {
@@ -487,7 +577,6 @@ export async function buildWeb(
     path.join(output, runner ? "guest.js" : "main.js"),
     bundle.outputFiles![0].contents
   );
-  return hasC;
 }
 
 /** What the page's runner itself uses of the language. */

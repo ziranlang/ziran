@@ -421,8 +421,8 @@ export function buildNatives(
     // optimizing the host because every matching project shares the result.
     const includes = [
       "-I",
-      path.join(root, "src"),
-      ...natives.includes.flatMap((directory) => ["-iquote", directory]),
+      path.resolve(root, "src"),
+      ...natives.includes.flatMap((directory) => ["-iquote", path.resolve(directory)]),
       ...(theora ? ["-I", path.join(theora, "include")] : []),
       ...(avif ? ["-isystem", path.join(avif, "include")] : []),
       ...(cairo ? ["-isystem", path.join(cairo, "include", "cairo")] : []),
@@ -543,14 +543,20 @@ export function buildNatives(
         inputs.generated.set(file, fs.statSync(file, { bigint: true }).ctimeNs);
       }
     }
-    const identity = {
+    const tool = {
       compiler,
       version,
+      flags: process.env.EMCC_CFLAGS,
+      config: process.env.EM_CONFIG,
+      cpath: process.env.CPATH,
+      includes: process.env.C_INCLUDE_PATH
+    };
+    const identity = {
+      tool,
       arguments: arguments_.map((arg) =>
         arg.replaceAll(scratch, "<scratch>").replaceAll(output, "<output>")
       ),
       registration: fs.readFileSync(register, "utf8"),
-      flags: process.env.EMCC_CFLAGS,
       natives
     };
     const hostSources = [
@@ -596,6 +602,22 @@ export function buildNatives(
         encoding: "utf8",
         maxBuffer: 16 * 1024 * 1024
       });
+    // Keep the short-lived registration source in the link invocation. Its
+    // path changes every build and must appear in this build's dependencies.
+    function buildObjects(ordered: string[], ...link: string[]) {
+      const { objects, dependencies } = cache.compileObjects(
+        scratch,
+        compiler,
+        tool,
+        compiling,
+        ordered.filter((file) => file !== register),
+        // Published engine manifests contain SDK sources, never system headers.
+        "-MMD",
+        libraryFiles.filter((file) => file.endsWith(".h"))
+      );
+      objects.splice(ordered.indexOf(register), 0, register);
+      return dependencies + "\n" + run(...noting, ...compiling, ...objects, ...link);
+    }
     let dependencies: string;
     if (parts || (compiled.length && !ahead)) {
       const objects = path.join(scratch, "engine.o");
@@ -627,7 +649,7 @@ export function buildNatives(
           ...sources.filter(scripted),
           ...sources.filter((file) => !scripted(file))
         ];
-        dependencies = run(...noting, ...compiling, ...ordered, "-r", "-o", objects);
+        dependencies = buildObjects(ordered, "-r", "-o", objects);
         if (engine) {
           fs.writeFileSync(rules, dependencies.replaceAll(register, "<register.c>"));
           engine.save(["engine.o", "engine.d"], dependencies, sources);
@@ -640,7 +662,7 @@ export function buildNatives(
         run(...link, "-o", script);
       }
     } else {
-      dependencies = run(...arguments_, "-o", script);
+      dependencies = buildObjects(sources, ...linking, "-o", script);
     }
     const { code } = transformSync(fs.readFileSync(script, "utf8"), {
       format: "esm",

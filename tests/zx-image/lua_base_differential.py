@@ -247,6 +247,16 @@ def main():
             return
         compiler, runner = tools()
         env = dict(os.environ, TMPDIR=directory, ZIRAN_ROOT=str(ROOT), LC_ALL="C")
+        thrown = work / "uncaught.lua"
+        thrown.write_text("local t = {}\nlocal ok, v = pcall(error, t)\n"
+                          "assert(not ok and v == t)\nerror(t)\n")
+        image = work / "uncaught.zx"
+        subprocess.run([compiler, "source", thrown, "-o", image], env=env, check=True)
+        result = subprocess.run([runner, image], env=env, text=True, capture_output=True,
+                                timeout=30)
+        if result.returncode != 1 or not result.stderr.startswith(
+                "ziran: (error object is not a string)\n"):
+            raise SystemExit(f"unexpected uncaught table error: {result.stderr}")
         (work / "base.lua").write_text(LUA)
         recorded = REFERENCE.read_text().splitlines()
         stale = set(LUA51) - {text.split(" ", 1)[0] for text in recorded}

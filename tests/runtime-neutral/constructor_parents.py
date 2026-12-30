@@ -19,7 +19,21 @@ def main():
 import fs from "node:fs";
 import {{decode}} from "{ROOT}/src/zx/format.ts";
 import {{Runtime}} from "{ROOT}/src/platform/web/runtime.ts";
-await new Runtime(decode(fs.readFileSync(process.argv[2]))).start();
+const runtime = new Runtime(decode(fs.readFileSync(process.argv[2])));
+// The host prototype and guest prototype are distinct. Reading an own
+// function must not do an extra lookup on the host prototype.
+const own = {{ inspectReceiver() {{}} }};
+Object.defineProperty(Object.prototype, "inspectReceiver", {{
+  configurable: true,
+  get() {{ throw new Error("unexpected host prototype lookup"); }}
+}});
+try {{
+  if (runtime.readProperty(own, "inspectReceiver") !== own.inspectReceiver)
+    throw new Error("lost own method identity");
+}} finally {{
+  delete Object.prototype.inspectReceiver;
+}}
+await runtime.start();
 ''')
         executable = folder / 'parents'
         run(BUILD / 'ziran-compile', 'build', image, '--target', 'native', '-o', executable)

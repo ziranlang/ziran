@@ -92,8 +92,9 @@ jobs:
           selection=all
           if test -n "$BEFORE" && test "$BEFORE" != 0000000000000000000000000000000000000000; then
             git fetch --no-tags --depth=1 origin "$BEFORE"
-            if test "$(git diff --name-only --no-renames "$BEFORE" HEAD -- . ':(exclude)CHANGELOG.md')" = src/compiler; then
-              old=$(git rev-parse "$BEFORE:src/compiler")
+            # Only the selector decides which accompanying files require a full run.
+            old=$(git ls-tree "$BEFORE" -- src/compiler | awk '$1 == "160000" {print $3}')
+            if test -n "$old" && test "$old" != "$(git rev-parse HEAD:src/compiler)"; then
               git -C src/compiler fetch --no-tags --depth=1 origin "$old"
               selection=$(python3 -B tests/compiler/check.py --base "$BEFORE" --list)
             fi

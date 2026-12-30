@@ -1224,8 +1224,9 @@ A touchpad nested in the stage distinguishes circular from rectangular hits.
 The UIUtils input probes compare integer classification with independent
 left, right, middle, Alt and Shift press/release traces. The JVM input proxy
 keeps raw key and mouse states separate. ZX tracks simultaneous mouse buttons
-in the game host and exposes them to the Scene2D input queries. Platform flags
-and the platform-specific Ctrl mapping remain outside these probes.
+in the game host and exposes them to the Scene2D input queries. Each platform flag is checked against
+the JVM loader or the executing ZX process host, so a web target can differ
+from the reference OS. The macOS Command mapping needs a macOS check.
 
 Skin probes use the 1.14.2 resource registry and real widget constructors.
 ZX reuses ObjectMap for both the type index and live per-type resource maps.
@@ -1366,8 +1367,7 @@ one. The pane takes velocity from `Gdx.input.getCurrentEventTime()`.
 Java class literals are separate objects from the constructors a skin returns,
 so the class tag probes compare types through `ClassReflection`. Mixed array
 initializers cast each element because ZX Java takes the element type from the
-first one. `ParticleEffectActor`, skin JSON loading and the `UIUtils` platform
-flags are not covered.
+first one. `ParticleEffectActor` and skin JSON loading are not covered.
 
 ### Shapes and debug outlines
 

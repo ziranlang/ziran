@@ -850,6 +850,8 @@ def client_sources(directory, probes):
 def additional_inputs():
     """Actual web/byte dependencies omitted by the historical site capture."""
     paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env', ROOT / 'modules/text/ziran_text.h'}
+    paths.update(ROOT / 'modules/process' / name for name in (
+        'platform-host.h', 'process.c', 'windows.c', 'inspection.c', 'native.json'))
     for directory in ['src/platform/web', 'tools/web', 'modules/bytes']:
         paths.update(path for path in (ROOT / directory).rglob('*')
                      if path.is_file() and not any(part in {'.git', 'build', 'node_modules', '__pycache__'}

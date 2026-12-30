@@ -20,7 +20,7 @@ def declarations():
  * stride in pixels, while the consumer reports its row stride in bytes. */
 struct report {
     int created, width, height, format, limit, window, win_width, win_height, win_format;
-    int locked, posted, empty, next, latest, full, recycled, closed, drained, margin, retained;
+    int locked, posted, empty, next, latest, full, recycled, closed, drained, margin, replaced, exhausted;
     int image_width, image_height, image_format, crop, timestamp, planes, pixel, row, data, hardware;
     int bad_pixel, bad_row, bad_data;
 };
@@ -112,9 +112,10 @@ static void exercise(int width, int height, int explicit_usage, struct report *r
     r->win_height = ANativeWindow_getHeight(w) == height;
     r->win_format = ANativeWindow_getFormat(w) == format;
     r->empty = AImageReader_acquireNextImage(reader, &extra) == AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE;
-    if (!r->empty || !produce(w, width, height, 1, r) || !produce(w, width, height, 2, r)) goto done;
+    if (!r->empty || !produce(w, width, height, 1, r)) goto done;
     if (AImageReader_acquireNextImage(reader, &a) || !a) goto done;
     inspect(a, width, height, r);
+    if (!produce(w, width, height, 2, r)) goto done;
     if (AImageReader_acquireNextImage(reader, &b) || !b) goto done;
     r->next = r->data && pixels(b, width, height, 2) && pixels(a, width, height, 1);
     r->full = AImageReader_acquireNextImage(reader, &extra) == AMEDIA_IMGREADER_MAX_IMAGES_ACQUIRED;
@@ -130,17 +131,18 @@ static void exercise(int width, int height, int explicit_usage, struct report *r
         AImageReader_acquireLatestImage(reader, &a) || !a) goto done;
     r->latest = pixels(a, width, height, 5);
     r->drained = AImageReader_acquireLatestImage(reader, &extra) == AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE;
-    /* Only one free acquisition slot remains while frame five is held. */
+    /* A held frame survives replacement of a pending CPU window post. */
     if (!produce(w, width, height, 6, r) || !produce(w, width, height, 7, r) ||
-        AImageReader_acquireLatestImage(reader, &b) || !b) goto done;
-    r->margin = pixels(b, width, height, 6) && pixels(a, width, height, 5);
+        AImageReader_acquireNextImage(reader, &b) || !b) goto done;
+    r->replaced = pixels(b, width, height, 7) && pixels(a, width, height, 5);
     AImage_delete(b);
     b = NULL;
-    if (!AImageReader_acquireNextImage(reader, &b) && b) {
-        r->retained = pixels(b, width, height, 7);
-        AImage_delete(b);
-        b = NULL;
-    }
+    r->exhausted = AImageReader_acquireNextImage(reader, &extra) == AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE;
+    if (!r->exhausted || !produce(w, width, height, 8, r) ||
+        AImageReader_acquireLatestImage(reader, &b) || !b) goto done;
+    r->margin = pixels(b, width, height, 8) && pixels(a, width, height, 5);
+    AImage_delete(b);
+    b = NULL;
     AImageReader_delete(reader);
     reader = NULL;
     r->closed = AImage_getWidth(a, &v) == AMEDIA_ERROR_INVALID_OBJECT;
@@ -171,16 +173,17 @@ def checks():
             yield check('AImage_get' + prop, 'image_' + prop.lower(), 'acquired ' + prop.lower())
         yield check('AImageReader_getMaxImages', 'limit', 'two outstanding frames')
         yield check('AImageReader_getWindow', 'window', 'same borrowed producer')
-        yield check('ANativeWindow_lock', 'locked == 7', 'seven writable buffers with valid stride')
-        yield check('ANativeWindow_unlockAndPost', 'posted == 7', 'seven frames posted')
+        yield check('ANativeWindow_lock', 'locked == 8', 'eight writable buffers with valid stride')
+        yield check('ANativeWindow_unlockAndPost', 'posted == 8', 'eight frames posted')
         yield check('AImageReader_acquireNextImage', 'empty', 'empty queue')
-        yield check('AImageReader_acquireNextImage', 'next', 'FIFO and stable earlier frame')
+        yield check('AImageReader_acquireNextImage', 'next', 'sequential reads and stable earlier frame')
         yield check('AImageReader_acquireNextImage', 'full', 'acquisition limit')
         yield check('AImage_delete', 'recycled', 'released slot reusable while second image held')
         yield check('AImageReader_acquireLatestImage', 'latest', 'newest pixel values')
         yield check('AImageReader_acquireLatestImage', 'drained', 'older image discarded')
-        yield check('AImageReader_acquireLatestImage', 'margin', 'one free slot returns oldest frame')
-        yield check('AImageReader_acquireNextImage', 'retained', 'newer frame still queued')
+        yield check('AImageReader_acquireLatestImage', 'margin', 'one free slot preserves the held frame')
+        yield check('AImageReader_acquireNextImage', 'replaced', 'CPU post replaces the pending frame')
+        yield check('AImageReader_acquireNextImage', 'exhausted', 'no superseded frame remains')
         yield check('AImageReader_delete', 'closed', 'outstanding image invalidated')
         yield check('AImage_getCropRect', 'crop', 'exclusive full frame bounds')
         yield check('AImage_getTimestamp', 'timestamp', 'stable positive producer time')

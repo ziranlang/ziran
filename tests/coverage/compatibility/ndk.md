@@ -60,7 +60,7 @@ four fused activations and shared memory. It closes the original descriptor
 before binding constants and ports, checks the file and slice offsets and
 verifies bytes outside each output. The linker check requires calls and
 imports for 19 targets, five cleanup functions and the shared memory helper.
-It awards no coverage. Physical Android comparison and timings remain pending.
+Linking alone awards no coverage.
 
 Run `python3 -B tests/coverage/compatibility/ndk_hardwarebuffer_reference.py`
 to cross-link 38 API 28 CPU buffer checks for all four ABIs. The program
@@ -70,29 +70,30 @@ invalid allocation requests and invalid lock flags. Unix stream, datagram and
 sequenced packet cases release the sender before receipt or read back a
 receiver's writes after releasing the received handle. The reference requires
 versioned `libnativewindow.so` calls. The same names in `libandroid.so`
-receive no credit. Release is a cleanup call. Physical execution and timing
-remain pending.
+receive no credit. Release is a cleanup call.
 
 Run `python3 tests/coverage/compatibility/ndk_imagereader_reference.py` with
 `PYTHONPATH=tests/coverage:tests/coverage/compatibility` to cross-link the API
 28 image queue checks for all four ABIs. The program posts RGBA8888 frames
-through the reader's window and checks queue order, the two image limit, slot
-reuse, latest frame selection with one or two free slots, plane layout,
-the hardware buffer shape and
-image invalidation when the reader closes. It requires calls and imports for
-26 exports from `libmediandk.so` and `libnativewindow.so`. It awards no
-coverage. The C99 guest headers keep the queue inside the image for CPU RGBA8888
-frames. Other formats and GPU only usage are refused, and a full queue fails the
-producer's lock instead of waiting. Physical execution and timing remain
-pending.
+through the reader's window. On the Android 9 Moto, posting a second CPU
+frame replaces the pending one before either acquisition method gets it.
+The 71 checks distinguish this from discarding an already acquired frame.
+They check both acquisition methods, the two-image limit, slot reuse, plane
+layout, hardware buffer shape and invalidation when the reader closes.
+The reference checks calls and imports for 26 exports from `libmediandk.so`
+and `libnativewindow.so`. The guest supports CPU RGBA8888 frames only.
 
-Both commands check the default exports in each API 28 link stub and the
-versioned imports in the executable. With the physical Moto reserved for
-these checks, add `--moto` to either command to run its ARMv7 program once.
-It verifies each function's library path and compares system library hashes
-before and after execution. The neural network probe also requires the known
-`libandroid.so` hash for shared memory. Review the printed hashes before
-pinning new device libraries. Neither command updates benchmark records.
+All three commands check link stubs and imports. Add `--moto` to run the
+ARMv7 program once on the reserved Moto. Each function address must resolve
+to the expected system library. The driver checks the pinned library hashes
+before and after each run, including `libandroid.so` for neural network
+shared memory and `libnativewindow.so` for the image reader.
+
+For paired measurements use `python3 tests/benchmarks/coverage/android_system.py
+imagereader --record-moto PATH`, then `imagereader --use-moto PATH` with the
+same driver. Select `nnapi` or `hardwarebuffer` for the other two programs.
+The Moto and both host executors agreed on all 153 checks. Only the additional
+`--report FILE` option on the host records paired timings and coverage.
 
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The
 i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for

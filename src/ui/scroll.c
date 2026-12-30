@@ -113,6 +113,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     } else {
       *at = s->next;
       free(s->clips);
+      free(s->shaped);
       free(s->held);
       free(s);
     }
@@ -228,6 +229,7 @@ void ui_scroll_dispose(UiScroll *state) {
     ScrollBox *s = state->first;
     state->first = s->next;
     free(s->clips);
+    free(s->shaped);
     free(s->held);
     free(s);
   }

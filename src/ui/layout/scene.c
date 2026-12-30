@@ -228,6 +228,22 @@ static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
   port->clips[port->clip_count++] = (ScrollClip){index, clip};
 }
 
+/* A shape that an element has before the scrollport's own pass came from the
+ * contents and moves with them. The port's corners and those of its ancestors,
+ * inherited later, stay with the viewport. */
+static void remember_shape(ScrollBox *port, int index) {
+  if (port->shaped_count == port->shaped_capacity) {
+    int capacity = port->shaped_capacity ? port->shaped_capacity * 2 : 16;
+    int *items = realloc(port->shaped, (size_t)capacity * sizeof *items);
+    if (!items) {
+      bundle_fatal("cannot retain scroll shapes");
+    }
+    port->shaped = items;
+    port->shaped_capacity = capacity;
+  }
+  port->shaped[port->shaped_count++] = index;
+}
+
 /* Whether an element that leaves the flow has its containing block in the scrollport
  * or is placed by the scrollport itself. Then it moves with the contents. */
 static int placed_within(const Bundle *b, int index, int port) {
@@ -259,6 +275,9 @@ static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
     }
     if (n->clipped) {
       remember_clip(b, port, index, n->clip);
+    }
+    if (n->transformed ? n->outer_shape_count : n->shape_count) {
+      remember_shape(port, index);
     }
   }
   if (n->transformed) {
@@ -326,6 +345,9 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   const Style *style = &b->style[n->style_id];
   ScrollBox *port = n->scroll;
   int radius = 0;
+  if (port) {
+    port->shaped_count = 0;
+  }
   if (style->border_css.radius_set || style->radius) {
     CssBorderPaint border;
     css_border_prepare(style, n->w, n->h, style->color, &border);

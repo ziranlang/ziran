@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
                  'commands', 'crypto_api', 'ed25519_verify', 'embedded', 'faults', 'files', 'flags',
                  'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
                  'json_records', 'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
-                 'radix', 'random', 'regexp', 'sockets', 'standard_packages', 'structured',
+                 'radix', 'random', 'regexp', 'sockets', 'sql_values', 'standard_packages', 'structured',
                  'synchronization', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name

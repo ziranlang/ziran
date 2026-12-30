@@ -33,7 +33,7 @@ int main(void) {
 class TccBuild(unittest.TestCase):
     def setUp(self):
         self.env = {key: value for key, value in os.environ.items()
-                    if key not in ("CC", "FTLC", "TCC", "ZIRAN_FTLC", "ZIRAN_TCC", "MAKEFLAGS",
+                    if key not in ("CC", "SELF", "TCC", "ZIRAN_SELF", "ZIRAN_TCC", "MAKEFLAGS",
                                    "MFLAGS", "MAKELEVEL", "BUILD_DIR")}
         self.env.update(ZIRAN_ROOT=str(ROOT), ZIRAN_HOT_CODE="0")
         scratch = tempfile.TemporaryDirectory(prefix="ziran-tcc-test-")

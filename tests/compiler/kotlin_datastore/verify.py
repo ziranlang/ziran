@@ -9,7 +9,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-# FTLC needs the portable runtime sources instead of the system compiler's archive.
+# The sources of the portable runtime, which every compiler can build.
 PORTABLE = [path for path in (ROOT / 'zx-runtime/portable.mk').read_text().split()
             if path.endswith('.c')]
 CACHE = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle')) / 'caches'

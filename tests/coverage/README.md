@@ -119,8 +119,7 @@ npm run coverage:publish
 ```
 
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
-compiler. Standalone C probes honor `ZIRAN_FTLC ?= 1` in `~/.config/ziran/build.mk`
-with `ftlc` on `PATH`. Native checks compile LLVM IR with `clang -O2`, one unit for each
+compiler, `CC` or else `cc`. Native checks compile LLVM IR with `clang -O2`, one unit for each
 module as `ziran build` does. A suite keeps the objects of units that several programs share. Lua batches also need
 GNU `objcopy` to isolate each image and Emscripten (`emcc` or `EMCC`) for
 the browser runtime. JavaScript and TypeScript need Emscripten too: a program

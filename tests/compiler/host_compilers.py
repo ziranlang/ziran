@@ -21,7 +21,7 @@ def main():
         for cc in ("gcc", os.environ.get("ZIRAN_CLANG") or "clang", ROOT / "tools/tcc.sh"):
             folder = Path(scratch) / Path(cc).name
             compilers[cc] = folder / "ziran-compile"
-            subprocess.run(["make", "-s", "-j4", "FTLC=0", "TCC=0", f"CC={cc}", f"BUILD_DIR={folder}",
+            subprocess.run(["make", "-s", "-j4", "SELF=0", "TCC=0", f"CC={cc}", f"BUILD_DIR={folder}",
                             compilers[cc]], cwd=ROOT, check=True, stderr=subprocess.DEVNULL)
         for program in PROGRAMS:
             images = {}

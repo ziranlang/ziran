@@ -138,8 +138,7 @@ without it. Afterwards the compiler names the stages that ran on the GPU and the
 ```
 
 Without a usable GPU the build stops and says why. `ZIRAN_GPU` picks a device by a part of
-its name, for example `ZIRAN_GPU=nvidia`. A compiler that FTLC built cannot load Vulkan;
-build it with `make FTLC=0` instead. The [notes on the GPU parts](https://git.waozi.xyz/ziran/ziran-compiler/src/branch/master/gpu)
+its name, for example `ZIRAN_GPU=nvidia`. The [notes on the GPU parts](https://git.waozi.xyz/ziran/ziran-compiler/src/branch/master/gpu)
 describe how they work.
 
 ## Runners

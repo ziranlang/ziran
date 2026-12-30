@@ -10,17 +10,13 @@ CACHE_HOME := $(if $(filter /%,$(XDG_CACHE_HOME)),$(XDG_CACHE_HOME),$(HOME)/.cac
 PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
-# Settings of this computer for every checkout, such as ZIRAN_FTLC ?= 1.
+# Settings of this computer for every checkout, such as ZIRAN_SELF ?= 1.
 -include $(HOME)/.config/ziran/build.mk
 CC ?= cc
-# CC builds every tool. FTLC=1 builds the self-contained ones (ziran-compile, ziran-cache,
-# the Android helper) with FTLC instead, much faster; tools/ftlc.sh finds or fetches it.
-# ZIRAN_FTLC=1 in the environment or in build.mk does so unless a CC is given. FTLC=0
-# turns it off. FTLC links no system libraries.
-FTLC ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_FTLC))
-# SELF=1 builds the same tools with Ziran itself, and comes before FTLC. CC then only
-# builds the first ziran-compile, see tools/ziran-cc.sh. ZIRAN_SELF=1 is the setting for a
-# computer.
+# CC builds every tool. SELF=1 builds the self-contained ones (ziran-compile, ziran-cache,
+# the Android helper) with Ziran itself instead, much faster. CC then only builds the first
+# ziran-compile, see tools/ziran-cc.sh. ZIRAN_SELF=1 in the environment or in build.mk does
+# so unless a CC is given. SELF=0 turns it off.
 SELF ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_SELF))
 HOST_SELF := $(if $(filter-out 0 no off false,$(SELF)),sh tools/ziran-cc.sh)
 ifneq ($(HOST_SELF),)
@@ -29,16 +25,9 @@ ifneq ($(SELF_MISSING),)
 $(error $(SELF_MISSING). Build with SELF=0 to use $(CC))
 endif
 endif
-HOST_FTLC := $(if $(HOST_SELF),,$(if $(filter-out 0 no off false,$(FTLC)),sh tools/ftlc.sh))
-ifneq ($(HOST_FTLC),)
-FTLC_MISSING := $(shell sh tools/ftlc.sh --check)
-ifneq ($(FTLC_MISSING),)
-$(error $(FTLC_MISSING). Build with FTLC=0 to use $(CC))
-endif
-endif
-# TCC=1 builds with TCC whatever FTLC does not, so FTLC=1 TCC=1 needs neither GCC nor
-# Clang. ziran-run then builds at once and interprets about three times slower.
-# tools/tcc.sh finds a TCC or builds one. ZIRAN_TCC=1 is the setting for a computer.
+# TCC=1 builds with TCC whatever Ziran does not. ziran-run then builds at once and
+# interprets about three times slower. tools/tcc.sh finds a TCC or builds one. ZIRAN_TCC=1
+# is the setting for a computer.
 TCC ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_TCC))
 ifneq ($(filter-out 0 no off false,$(TCC)),)
 override CC := $(CURDIR)/tools/tcc.sh
@@ -48,9 +37,8 @@ TCC_INPUTS := tools/tcc.sh src/platform/posix/tcc.h
 endif
 # The compiler of finished tools for other people, where their own speed counts most.
 PRODUCTION_CC ?= $(or $(ZIRAN_CLANG),clang)
-FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
-# The compiler that takes all files of a tool at once, if one is on.
-HOST_WHOLE := $(if $(HOST_SELF),$(HOST_SELF) -j 4,$(if $(HOST_FTLC),$(HOST_FTLC) $(FTLC_FLAGS)))
+# Ziran takes all files of a tool at once.
+HOST_WHOLE := $(if $(HOST_SELF),$(HOST_SELF) -j 4)
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
@@ -79,7 +67,7 @@ all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $
 # Every tool again, from the start, so that nothing of a development build stays.
 .PHONY: production
 production:
-	$(MAKE) -B SELF=0 FTLC=0 TCC=0 CC="$(PRODUCTION_CC)" all
+	$(MAKE) -B SELF=0 TCC=0 CC="$(PRODUCTION_CC)" all
 
 check:
 	npm run check
@@ -175,14 +163,13 @@ $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
 # Only this host utility is self-contained. The NDK builds the target libraries.
-ANDROID_PROFILE_CC = $(or $(HOST_SELF),$(if $(HOST_FTLC),$(HOST_FTLC) -j 1),$(CC))
+ANDROID_PROFILE_CC = $(or $(HOST_SELF),$(CC))
 $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ziran-cc.sh tools/ftlc.sh src/platform/posix/ftlc.h $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
-# Ziran and FTLC compile every source at once, faster than the archives and the cache can
-# help.
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ziran-cc.sh $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
+# Ziran compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_WHOLE),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
 $(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode,$^) -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)

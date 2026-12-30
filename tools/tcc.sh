@@ -2,7 +2,7 @@
 # Runs TCC as the C compiler of a build: make TCC=1. It compiles fastest, and its programs
 # run slowest. A tcc on PATH is used if it has thread-local variables and atomic
 # operations, which 0.9.27 has not. Otherwise this builds one pinned version once in the
-# user's cache, with FTLC where that runs and else with cc.
+# user's cache, with cc.
 commit=ec246b34fea6d0ff5851f954194a9cfa392067ce
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd) || exit
 
@@ -38,11 +38,7 @@ if [ ! -x "$tool" ]; then
     git -C "$work/git" fetch -q --depth 1 https://github.com/TinyCC/tinycc.git "$commit" &&
     git -C "$work/git" archive "$commit" | tar -x -C "$work/source" &&
     [ -f "$work/source/tcc.c" ] || fail "cannot download its source"
-  if [ -z "$(sh "$root/tools/ftlc.sh" --check)" ]; then
-    printf '#!/bin/sh\nexec sh "%s/tools/ftlc.sh" -w -march=x86-64 "$@"\n' "$root" >"$work/cc"
-  else
-    printf '#!/bin/sh\nexec cc -w "$@"\n' >"$work/cc"
-  fi
+  printf '#!/bin/sh\nexec cc -w "$@"\n' >"$work/cc"
   chmod u+x "$work/cc"
   (
     cd "$work/source" && unset MAKEFLAGS MFLAGS MAKELEVEL &&

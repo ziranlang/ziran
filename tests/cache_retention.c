@@ -21,9 +21,6 @@ static time_t retention_time(time_t *result);
 #define time retention_time
 #include "../src/compiler/driver/cache_retention.h"
 #undef readdir
-#ifdef __FTLC__
-#define readdir zx_ftlc_readdir
-#endif
 #undef flock
 #undef fstatvfs
 #undef time

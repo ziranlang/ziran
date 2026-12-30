@@ -55,7 +55,7 @@ if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
         exec "$BUILD_DIR/ziran-compile" "$@"
     fi
 fi
-# Make also relinks when a frontend archive is replaced independently. FTLC builds have none.
+# Make also relinks when a frontend archive is replaced independently. Builds with SELF=1 have none.
 checkout_build() {
     [ -x "$BUILD_DIR/ziran-compile" ] && checkout_driver || return 1
     for frontend in java c99 lua python typescript; do

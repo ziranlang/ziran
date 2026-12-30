@@ -114,7 +114,7 @@ def main():
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("-o", "--output", type=Path)
     options = parser.parse_args()
-    env = {key: value for key, value in os.environ.items() if key not in ("CC", "FTLC")}
+    env = {key: value for key, value in os.environ.items() if key != "CC"}
     env["ZIRAN_ROOT"] = str(ROOT)
     result = {}
     with tempfile.TemporaryDirectory(prefix="gpu-stages-") as temporary:

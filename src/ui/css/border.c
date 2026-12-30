@@ -715,14 +715,22 @@ static float arc(float along, float across, float angle) {
 static void middle_line(MiddleLine *m, const AppRect *r) {
   const CssBorderPaint *b = &r->css_box;
   float *side = m->side;
-  side[0] = b->width[0] / 2;
-  side[1] = r->w - b->width[1] / 2;
-  side[2] = r->h - b->width[2] / 2;
-  side[3] = b->width[3] / 2;
+  float inset[4];
+  for (int i = 0; i < 4; i++) {
+    /* Chromium places the path for thin square dots on whole pixels. */
+    float width = b->width[i];
+    inset[i] = b->style[i] == CSS_BORDER_DOTTED && (width == 1 || width == 3)
+                   ? floorf(width / 2)
+                   : width / 2;
+  }
+  side[0] = inset[0];
+  side[1] = r->w - inset[1];
+  side[2] = r->h - inset[2];
+  side[3] = inset[3];
   for (int c = 0; c < 4; c++) {
     int left = c == 0 || c == 3, top = c < 2;
-    float rx = fmaxf(0, b->radius[2 * c] - b->width[left ? 3 : 1] / 2);
-    float ry = fmaxf(0, b->radius[2 * c + 1] - b->width[top ? 0 : 2] / 2);
+    float rx = fmaxf(0, b->radius[2 * c] - inset[left ? 3 : 1]);
+    float ry = fmaxf(0, b->radius[2 * c + 1] - inset[top ? 0 : 2]);
     m->radius[2 * c] = rx;
     m->radius[2 * c + 1] = ry;
     m->center[2 * c] = left ? side[3] + rx : side[1] - rx;

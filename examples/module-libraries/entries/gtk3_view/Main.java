@@ -18,6 +18,72 @@ public class Main {
             throw new RuntimeException(("m.gtk_icon_view_path_is_select"
                 + "ed(v, 0)"));
         };
+        Library.gtk_icon_view_set_selection_mode(v, 3);
+        var b = Library.gtk3_rectangle(10, 2, 5, 6);
+        if (!(Values.equal(Library.gtk3_append_row(v, Values.array(b)), 1))) {
+            throw new RuntimeException("m.gtk3_append_row(v, [b])");
+        };
+        Library.gtk3_rubberband_begin(v, 16, 9, true);
+        Library.gtk3_rubberband_update(v, 0, 0);
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(v, 0), false))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(v, 0)"));
+        };
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(v, 1), true))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(v, 1)"));
+        };
+        Library.gtk3_rubberband_update(v, 6, 0);
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(v, 0), true))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(v, 0)"));
+        };
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(v, 1), true))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(v, 1)"));
+        };
+        Library.gtk3_rubberband_end(v);
+        Library.gtk3_rubberband_update(v, 16, 9);
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(v, 1), true))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(v, 1)"));
+        };
+        Library.gtk3_set_scroll_offsets(v, 3, 2, 0);
+        if (!(Values.equal(Library.gtk_icon_view_get_cell_rect(v, 1, 0).x, 7))) {
+            throw new RuntimeException(("m.gtk_icon_view_get_cell_rect("
+                + "v, 1, 0).x"));
+        };
+        if (!(Values.equal(
+                Library.gtk_icon_view_convert_widget_to_bin_window_coords(v, 7, 0).x,
+                10))) {
+            throw new RuntimeException((("m.gtk_icon_view_convert_widget"
+                                            + "_to_bin_w")
+                + "indow_coords(v, 7, 0).x"));
+        };
+        var t = Library.gtk_tree_view_new();
+        if (!(Values.equal(Library.gtk3_append_row(t, Values.array(r)), 0))) {
+            throw new RuntimeException("m.gtk3_append_row(t, [r])");
+        };
+        if (!(Values.equal(Library.gtk3_append_row(t, Values.array(b)), 1))) {
+            throw new RuntimeException("m.gtk3_append_row(t, [b])");
+        };
+        var s = Library.gtk_tree_view_get_selection(t);
+        Library.gtk_tree_selection_set_mode(s, 3);
+        Library.gtk_tree_selection_select_range(s, 1, 0);
+        if (!(Values.equal(Library.gtk_tree_selection_count_selected_rows(s), 2))) {
+            throw new RuntimeException(("m.gtk_tree_selection_count_sel"
+                + "ected_rows(s)"));
+        };
+        Library.gtk_tree_selection_unselect_range(s, 0, 0);
+        if (!(Values.equal(Library.gtk_tree_selection_count_selected_rows(s), 1))) {
+            throw new RuntimeException(("m.gtk_tree_selection_count_sel"
+                + "ected_rows(s)"));
+        };
+        Library.gtk3_clear_rows(t);
+        if (!(Values.equal(Library.gtk_tree_selection_count_selected_rows(s), 0))) {
+            throw new RuntimeException(("m.gtk_tree_selection_count_sel"
+                + "ected_rows(s)"));
+        };
         if (!(Values.equal(
                 Library.gtk3_cell_intersects(3, 3, 1, 1, 0, 0, 4, 4, 0, 6, 8, 2), 1))) {
             throw new RuntimeException(("m.gtk3_cell_intersects(3,3,1,1"

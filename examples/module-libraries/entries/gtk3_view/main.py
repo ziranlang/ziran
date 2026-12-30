@@ -10,6 +10,33 @@ assert m.gtk3_append_row(v, [r]) == 0, "m.gtk3_append_row(v, [r])"
 assert m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell == 0, "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell"
 m.gtk_icon_view_select_path(v, 0)
 assert m.gtk_icon_view_path_is_selected(v, 0) == True, "m.gtk_icon_view_path_is_selected(v, 0)"
+m.gtk_icon_view_set_selection_mode(v, 3)
+b = m.gtk3_rectangle(10, 2, 5, 6)
+assert m.gtk3_append_row(v, [b]) == 1, "m.gtk3_append_row(v, [b])"
+m.gtk3_rubberband_begin(v, 16, 9, True)
+m.gtk3_rubberband_update(v, 0, 0)
+assert m.gtk_icon_view_path_is_selected(v, 0) == False, "m.gtk_icon_view_path_is_selected(v, 0)"
+assert m.gtk_icon_view_path_is_selected(v, 1) == True, "m.gtk_icon_view_path_is_selected(v, 1)"
+m.gtk3_rubberband_update(v, 6, 0)
+assert m.gtk_icon_view_path_is_selected(v, 0) == True, "m.gtk_icon_view_path_is_selected(v, 0)"
+assert m.gtk_icon_view_path_is_selected(v, 1) == True, "m.gtk_icon_view_path_is_selected(v, 1)"
+m.gtk3_rubberband_end(v)
+m.gtk3_rubberband_update(v, 16, 9)
+assert m.gtk_icon_view_path_is_selected(v, 1) == True, "m.gtk_icon_view_path_is_selected(v, 1)"
+m.gtk3_set_scroll_offsets(v, 3, 2, 0)
+assert m.gtk_icon_view_get_cell_rect(v, 1, 0).x == 7, "m.gtk_icon_view_get_cell_rect(v, 1, 0).x"
+assert m.gtk_icon_view_convert_widget_to_bin_window_coords(v, 7, 0).x == 10, "m.gtk_icon_view_convert_widget_to_bin_window_coords(v, 7, 0).x"
+t = m.gtk_tree_view_new()
+assert m.gtk3_append_row(t, [r]) == 0, "m.gtk3_append_row(t, [r])"
+assert m.gtk3_append_row(t, [b]) == 1, "m.gtk3_append_row(t, [b])"
+s = m.gtk_tree_view_get_selection(t)
+m.gtk_tree_selection_set_mode(s, 3)
+m.gtk_tree_selection_select_range(s, 1, 0)
+assert m.gtk_tree_selection_count_selected_rows(s) == 2, "m.gtk_tree_selection_count_selected_rows(s)"
+m.gtk_tree_selection_unselect_range(s, 0, 0)
+assert m.gtk_tree_selection_count_selected_rows(s) == 1, "m.gtk_tree_selection_count_selected_rows(s)"
+m.gtk3_clear_rows(t)
+assert m.gtk_tree_selection_count_selected_rows(s) == 0, "m.gtk_tree_selection_count_selected_rows(s)"
 assert m.gtk3_cell_intersects(3, 3, 1, 1, 0, 0, 4, 4, 0, 6, 8, 2) == 1, "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)"
 assert m.gtk3_cell_intersects(4, 4, 2, 2, 0, 0, 4, 4, 0, 6, 8, 2) == 0, "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)"
 assert m.gtk3_cell_intersects(7, 7, 1, 1, 0, 0, 4, 4, 0, 6, 8, 2) == 1, "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)"

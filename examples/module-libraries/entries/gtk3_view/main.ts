@@ -17,6 +17,61 @@ export function main() {
   if (!(m.gtk_icon_view_path_is_selected(v, 0) == true)) {
     throw new Error("m.gtk_icon_view_path_is_selected(v, 0)");
   }
+  m.gtk_icon_view_set_selection_mode(v, 3);
+  const b: any = m.gtk3_rectangle(10, 2, 5, 6);
+  if (!(m.gtk3_append_row(v, [b]) == 1)) {
+    throw new Error("m.gtk3_append_row(v, [b])");
+  }
+  m.gtk3_rubberband_begin(v, 16, 9, true);
+  m.gtk3_rubberband_update(v, 0, 0);
+  if (!(m.gtk_icon_view_path_is_selected(v, 0) == false)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(v, 0)");
+  }
+  if (!(m.gtk_icon_view_path_is_selected(v, 1) == true)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(v, 1)");
+  }
+  m.gtk3_rubberband_update(v, 6, 0);
+  if (!(m.gtk_icon_view_path_is_selected(v, 0) == true)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(v, 0)");
+  }
+  if (!(m.gtk_icon_view_path_is_selected(v, 1) == true)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(v, 1)");
+  }
+  m.gtk3_rubberband_end(v);
+  m.gtk3_rubberband_update(v, 16, 9);
+  if (!(m.gtk_icon_view_path_is_selected(v, 1) == true)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(v, 1)");
+  }
+  m.gtk3_set_scroll_offsets(v, 3, 2, 0);
+  if (!((m.gtk_icon_view_get_cell_rect(v, 1, 0) as any).x == 7)) {
+    throw new Error("m.gtk_icon_view_get_cell_rect(v, 1, 0).x");
+  }
+  if (
+    !((m.gtk_icon_view_convert_widget_to_bin_window_coords(v, 7, 0) as any).x == 10)
+  ) {
+    throw new Error("m.gtk_icon_view_convert_widget_to_bin_window_coords(v, 7, 0).x");
+  }
+  const t: any = m.gtk_tree_view_new();
+  if (!(m.gtk3_append_row(t, [r]) == 0)) {
+    throw new Error("m.gtk3_append_row(t, [r])");
+  }
+  if (!(m.gtk3_append_row(t, [b]) == 1)) {
+    throw new Error("m.gtk3_append_row(t, [b])");
+  }
+  const s: any = m.gtk_tree_view_get_selection(t);
+  m.gtk_tree_selection_set_mode(s, 3);
+  m.gtk_tree_selection_select_range(s, 1, 0);
+  if (!(m.gtk_tree_selection_count_selected_rows(s) == 2)) {
+    throw new Error("m.gtk_tree_selection_count_selected_rows(s)");
+  }
+  m.gtk_tree_selection_unselect_range(s, 0, 0);
+  if (!(m.gtk_tree_selection_count_selected_rows(s) == 1)) {
+    throw new Error("m.gtk_tree_selection_count_selected_rows(s)");
+  }
+  m.gtk3_clear_rows(t);
+  if (!(m.gtk_tree_selection_count_selected_rows(s) == 0)) {
+    throw new Error("m.gtk_tree_selection_count_selected_rows(s)");
+  }
   if (!(m.gtk3_cell_intersects(3, 3, 1, 1, 0, 0, 4, 4, 0, 6, 8, 2) == 1)) {
     throw new Error("m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)");
   }

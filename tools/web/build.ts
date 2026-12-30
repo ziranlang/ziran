@@ -151,8 +151,9 @@ export async function buildWeb(
     }
   }
   const listed = path.join(output, "compiled");
-  // Whole-program AOT still requires a fixed stack. Selective units can
-  // suspend via Asyncify when the engine is built with them.
+  // Whole-program AOT still requires a fixed stack. Selective units can suspend via
+  // Asyncify, which gives every waiting task a stack of its own. A program gets that
+  // larger engine only for functions of its own list, not for those of a package.
   const waits =
     natives.features?.includes("async") &&
     !noWaits &&
@@ -184,7 +185,12 @@ export async function buildWeb(
       stdio: ["pipe", "inherit", "inherit"]
     });
     units = [file];
-  } else if (cExecutor && !runner && !preview) {
+  } else if (
+    cExecutor &&
+    !runner &&
+    !preview &&
+    (!waits || fs.existsSync(path.join(listed, "own.list")))
+  ) {
     units = compiledUnits(listed);
   }
   if (hasNatives) {

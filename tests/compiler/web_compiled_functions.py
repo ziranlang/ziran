@@ -40,6 +40,10 @@ print(records.add({ total = 2.5 }, 4), select("#", records.many(1, nil, nil)))
 print(string.format("%05.2f %s %q", 3.14159, "x", "y\\n"), ("abc"):rep(3, "-"))
 print(("a=1, b=22"):gsub("(%w+)=(%w+)", "%2=%1"))
 '''
+# Without its coroutine the program never waits.
+STEADY = (PROGRAM[:PROGRAM.index('local function numbers')] +
+          PROGRAM[PROGRAM.index('local function counter'):PROGRAM.index('local step')] +
+          PROGRAM[PROGRAM.index('local count = '):])
 RECORDS = '''local records = {}
 function records.add(record, n) record.total = record.total + n; return record.total end
 function records.many(...) return ... end
@@ -84,6 +88,8 @@ def main():
         assert 'compiled-functions.txt:2: expected a source file' in build('refused', True)
 
         # A linked package brings its own list, so without one everything is interpreted.
+        # The list also serves only programs that never wait: compiled functions that
+        # wait need a larger engine, which a program gets for its own list.
         functions.unlink()
         (work / 'lua').mkdir()
         for file in (ROOT / 'modules/lua').iterdir():
@@ -92,13 +98,20 @@ def main():
         links = work / 'ziran.local.toml'
         links.write_text(f'[links]\n"ziran/lua" = "{work / "lua"}"\n')
         build('plain')
+        (work / 'main.lua').write_text(STEADY)
+        build('steady-plain')
         links.unlink()
+        build('steady-package')
+        (work / 'main.lua').write_text(PROGRAM)
         build('package')
         functions.write_text(HEADER + '\n'.join([*OWN, 'main.lua\tgone', '']))
         said = [line for line in build('listed').splitlines() if 'compiled-functions' in line]
         assert len(said) == 1 and 'main.lua has no function gone' in said[0], said
-        sizes = [(work / folder / 'client.wasm').stat().st_size for folder in FOLDERS]
-        assert sizes == sorted(set(sizes)), sizes
+        plain, package, listed, *steady = [
+            (work / folder / 'client.wasm').stat().st_size
+            for folder in (*FOLDERS, 'steady-plain', 'steady-package')]
+        assert plain == package < listed, (plain, package, listed)
+        assert steady[0] < steady[1], steady
 
         run(COMPILER, 'build', work / 'main.lua', '-o', work / 'app.zx', env=env)
         wanted = run(ROOT / 'build/ziran-run', work / 'app.zx', env=env).stdout

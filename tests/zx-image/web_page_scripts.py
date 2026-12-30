@@ -12,6 +12,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from web_budget import web_workers
+
 ROOT = Path(__file__).resolve().parents[2]
 MATH = '''const list = [3, 1, 2].map((n) => n * 1.5);
 console.log([Math.sqrt(2), Math.max(...list), Math.round(-2.5), 7 % 4, 2 ** 10,
@@ -48,7 +50,7 @@ PAGES = {
 }
 
 
-def build(directory, name):
+def build(directory, name, env):
     source = directory / name
     source.mkdir()
     for file, text in PAGES[name][0].items():
@@ -58,7 +60,7 @@ def build(directory, name):
     result = subprocess.run(
         [os.environ.get("ZIRAN_COMPILER", ROOT / "build/ziran-compile"), "build",
          source / "index.html", "--target", "web", "-o", source / "web/index"],
-        env={**os.environ, "ZIRAN_ROOT": str(ROOT)}, text=True, timeout=300,
+        env=env, text=True, timeout=300,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     assert result.returncode == 0, f"{name}: {result.stdout}"
 
@@ -67,8 +69,9 @@ def main():
     chromium = os.environ.get("CHROMIUM") or shutil.which("chromium")
     with tempfile.TemporaryDirectory() as scratch:
         directory = Path(scratch)
-        with ThreadPoolExecutor(3) as pool:
-            list(pool.map(lambda name: build(directory, name), PAGES))
+        workers, env = web_workers(len(PAGES), dict(os.environ, ZIRAN_ROOT=str(ROOT)))
+        with ThreadPoolExecutor(workers) as pool:
+            list(pool.map(lambda name: build(directory, name, env), PAGES))
         for name, (_, lines, calculates) in PAGES.items():
             web = directory / name / "web"
             expected = ["--text=#out=after", "--text=title=page!"] if name == "quiet" else lines

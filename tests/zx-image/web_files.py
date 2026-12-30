@@ -17,13 +17,13 @@ reason; a file that is new there or no longer belongs there fails the run.
 import argparse
 from concurrent.futures import Future, ThreadPoolExecutor
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import threading
 
+from web_budget import web_workers
 from web_programs import ENVIRONMENT, ROOT, tool
 
 FRONTENDS = tuple(sorted((ROOT / "src/compiler/frontends").glob("*/tests/sdk")))
@@ -62,23 +62,6 @@ class Browser:
     def close(self):
         self.process.stdin.close()
         self.process.wait()
-
-
-def web_workers(files, cpus, environment):
-    """Budget parallelism across files and within each web tool invocation."""
-    def limit(name, default):
-        value = environment.get(name, str(default))
-        if not value.isdecimal() or int(value) < 1:
-            raise SystemExit(f"{name} must be a positive integer")
-        return int(value)
-
-    budget = min(4, cpus)
-    workers = min(max(1, files), budget, limit("ZIRAN_TEST_JOBS", 2))
-    share = budget // workers
-    web = environment.copy()
-    for name in ("EMCC_CORES", "BINARYEN_CORES"):
-        web[name] = str(min(share, limit(name, share)))
-    return workers, web
 
 
 def execute(*command, seconds=60, env=ENVIRONMENT):
@@ -150,8 +133,7 @@ def main():
     files = files[::options.n]
     known = dict(line.split("\t", 1) for line in KNOWN.read_text().splitlines()
                  if line and not line.startswith("#"))
-    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
-    workers, web_env = web_workers(len(files), cpus, ENVIRONMENT)
+    workers, web_env = web_workers(len(files), ENVIRONMENT)
     with tempfile.TemporaryDirectory(prefix="web-files-") as folder:
         work = Path(folder).resolve()
         browser = Browser(work)

@@ -24,6 +24,8 @@ import subprocess
 import sys
 import tempfile
 
+from web_budget import web_workers
+
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = Path(os.environ.get("BUILD_DIR", ROOT / "build"))
 DRIVER = Path(__file__).with_name("web_browser.mjs")
@@ -187,7 +189,7 @@ def byte_string_sources():
     return "" if found == known else f"byte strings are created in {found}, expected {known}"
 
 
-def check(name, source, work, env=None):
+def check(name, source, work, env, *, preview=False):
     page = work / name
     page.mkdir()
     image = work / f"{name}.zx"
@@ -200,11 +202,11 @@ def check(name, source, work, env=None):
     if native.stdout != OUTPUT.get(name, native.stdout):
         return f"printed {native.stdout!r}"
     built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o", page / "index"],
-                env=env or ENVIRONMENT)
+                env=env)
     if built.returncode:
         return f"web build failed:\n{built.stderr[-600:]}"
     # A preview keeps its engine in the cache instead of the output folder.
-    if not env and not (page / "index.wasm").is_file():
+    if not preview and not (page / "index.wasm").is_file():
         return "selected the browser runner"
     shutil.copy(page / "index.html", page / "client.html")
     (work / f"{name}.txt").write_text(native.stdout)
@@ -465,9 +467,9 @@ show([...steps()].length + "");
 }
 
 
-def construct_page(work, name, env=None):
+def construct_page(work, name, env, *, preview=False):
     text, expected = PAGES[name]
-    label = ("preview" if env else "") + "page" + name
+    label = ("preview" if preview else "") + "page" + name
     source = work / f"{label}.ts"
     source.write_text("""const list = document.createElement("ul");
 function show(text: string) {
@@ -478,7 +480,7 @@ function show(text: string) {
 }
 """ + text)
     built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
-                 work / label / "client"], env=env or ENVIRONMENT)
+                 work / label / "client"], env=env)
     if built.returncode:
         return f"{name}: web build failed:\n{built.stderr[-600:]}"
     (work / f"{label}.txt").write_text(expected)
@@ -509,8 +511,9 @@ def parser_previews(work):
 
 
 def construct_pages(work):
-    with ThreadPoolExecutor(3) as pool:
-        failures = pool.map(lambda name: construct_page(work, name), PAGES)
+    workers, env = web_workers(len(PAGES), ENVIRONMENT)
+    with ThreadPoolExecutor(workers) as pool:
+        failures = pool.map(lambda name: construct_page(work, name, env), PAGES)
         return "\n".join(filter(None, failures))
 
 
@@ -535,8 +538,9 @@ def main():
             if not chosen or name in chosen:
                 jobs.append((name, source, work))
         # The first build of each executor fills the shared cache.
-        with ThreadPoolExecutor(3) as pool:
-            results = [(job[0], pool.submit(check, *job)) for job in jobs]
+        workers, env = web_workers(len(jobs), ENVIRONMENT)
+        with ThreadPoolExecutor(workers) as pool:
+            results = [(job[0], pool.submit(check, *job, env)) for job in jobs]
             failures = [(name, result.result()) for name, result in results if result.result()]
         if not chosen:
             for label, failure in (("operation lists", browser_operations(work)),
@@ -557,10 +561,10 @@ def main():
                 kind, text = programs[name]
                 source = work / f"preview{name}.{kind}"
                 source.write_text(text)
-                failure = check("preview" + name, source, work, preview)
+                failure = check("preview" + name, source, work, preview, preview=True)
                 if failure:
                     failures.append(("preview of " + name, failure))
-            failure = construct_page(work, "generator", preview)
+            failure = construct_page(work, "generator", preview, preview=True)
             if failure:
                 failures.append(("preview of a page", failure))
             env = dict(ENVIRONMENT, EMCC=str(work / "missing-emcc"), ZIRAN_WEB_ENGINE="build")

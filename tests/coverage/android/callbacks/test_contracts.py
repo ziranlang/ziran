@@ -527,6 +527,28 @@ public class Click implements TransformFilter {
     }
 }''', 'Matcher', 'MatchResult')
 
+    def test_generic_lambda_targets_in_callback_signatures(self):
+        # The SDK also uses both interfaces as raw callback parameter types.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'Functions.java'
+            source.write_text("""import java.util.function.Function;
+public class Functions {
+    public static void main(String[] args) {
+        java.util.Comparator<String> order = (a, b) -> b.length() - a.length();
+        Function<String, Integer> length = s -> s.length();
+        System.out.println(order.compare("ki", "peach"));
+        System.out.println(length.apply("lime"));
+    }
+}
+""")
+            subprocess.run(['javac', '--release', '21', '-d', root, source], check=True)
+            expected = subprocess.check_output(['java', '-cp', root, source.stem], text=True)
+            self.assertEqual(expected.splitlines(), ['3', '4'])
+            for profile in ('android-37.0', 'android-37.0-source', 'jdk-21'):
+                with self.subTest(profile=profile):
+                    dispatch_reference.check_zx(root, source.stem, expected, profile)
+
     def test_linkify_live_matcher(self):
         # The pinned SDK supplies both interfaces. java.* runs on the host JVM.
         with tempfile.TemporaryDirectory() as tmp:

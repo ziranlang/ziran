@@ -315,7 +315,7 @@ public class ShapeTrace {
 TS = '''
 const near=(value:number)=>Math.abs(value)>1e9 ? "huge" : ""+Math.round(value*1000);
 export class ShapeTrace {
-    log=""; only=false; fail=false;
+    log=""; only=false; fail=false; debug=false;
     next=5; data:number[]=[]; indices:number[]=[]; colorAt=-1; stride=4;
     attributes:string[]=[]; uniforms:string[]=[];
     gl:any=null; gl20:any=null; gl30:any=null; driver:any=null;
@@ -349,6 +349,7 @@ export class ShapeTrace {
     begin(){
         const view=new ViewTrace(); view.prepare();
         createSize();
+        this.debug=(Stage as any).debug;
         this.gl=Gdx.gl; this.gl20=Gdx.gl20; this.gl30=Gdx.gl30;
         ShaderProgram.pedantic=true; ShaderProgram.prependVertexCode=""; ShaderProgram.prependFragmentCode="";
         const g=this;
@@ -364,7 +365,7 @@ METHODS
         this.install();
     }
     install(){ Gdx.gl=this.driver; Gdx.gl20=this.driver; Gdx.gl30=null as any; }
-    end(){ Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
+    end(){ (Stage as any).debug=this.debug; Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
 }
 '''
 REPLIES = {
@@ -389,7 +390,7 @@ def imports(directory):
     methods = ''.join(f'            {name}(...a:any[]):any{{ g.record("{name}",a); {REPLIES.get(name, "")} }},\n' for name in (*REPLIES, *SILENT))
     source = TS.replace('METHODS\n', methods).replace('        createSize();\n', '')
     M = f'"{ROOT}/modules/gdx/'
-    (directory/'shapes.ts').write_text(f'import {{Gdx}} from {M}game.c";\nimport {{ShaderProgram}} from {M}contracts.c";\nimport {{NumberUtils}} from {M}color.c";\nimport {{ViewTrace}} from "./views.ts";\n' + source)
+    (directory/'shapes.ts').write_text(f'import {{Stage}} from {M}scene.c";\nimport {{Gdx}} from {M}game.c";\nimport {{ShaderProgram}} from {M}contracts.c";\nimport {{NumberUtils}} from {M}color.c";\nimport {{ViewTrace}} from "./views.ts";\n' + source)
     with (directory/'java.bindings').open('a') as bindings:
         bindings.write('probes.ShapeTrace shapes.ts\n')
     java = 'import probes.ShapeTrace;\n' + ''.join(f'import {owner};\n' for owner in IMPORTS)

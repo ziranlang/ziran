@@ -22,6 +22,7 @@ def applications():
     for frame in (0, 1, 3):
         yield APP, 'exit()', run(f'trace.add("f"+frame); if(frame=={frame}) {{ Gdx.app.exit(); trace.add("later"); }}')
     yield APP, 'exit()', run('if(frame==1) { Runnable a=()->trace.add("before"); Runnable b=()->trace.add("after"); Gdx.app.postRunnable(a); Gdx.app.exit(); Gdx.app.postRunnable(b); } trace.add("f"+frame);')
+    yield LIFE, 'resume()', run('if(frame==0) { var a=trace.watcher("a"); Gdx.app.addLifecycleListener(a); a.resume(); Gdx.app.exit(); }')
     add, remove = f'addLifecycleListener({LIFE})', f'removeLifecycleListener({LIFE})'
     both = 'if(frame==0) { var a=trace.watcher("a"); var b=trace.watcher("b"); Gdx.app.addLifecycleListener(a); Gdx.app.addLifecycleListener(b); '
     for method, extra in ((add, ''), (add, 'Gdx.app.addLifecycleListener(a); '), (remove, 'Gdx.app.removeLifecycleListener(a); '),

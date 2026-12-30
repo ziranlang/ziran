@@ -562,6 +562,7 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   zx_ui.editor_runs = rich.items;
   view->runs = rich.items;
   view->run_count = rich.count;
+  view->radius = style->radius;
   view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
   view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
   view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
@@ -572,7 +573,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
     if (*padding[side] < 0) {
       *padding[side] = 0;
     }
-    *padding[side] += css_border_width(style, side);
+    view->border[side] = css_border_width(style, side);
+    *padding[side] += view->border[side];
   }
   if (style->align_content) {
     /* The text stands where it does without the focus; what is left counts as padding.

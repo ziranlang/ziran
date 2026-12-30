@@ -35,6 +35,9 @@ def applications():
                          ('getApplicationListener()', 'Gdx.app.getApplicationListener()==trace.listener()'), ('getLogLevel()', 'Gdx.app.getLogLevel()'),
                          ('getType()', 'Gdx.app.getType().toString()'), ('getApplicationLogger()', 'Gdx.app.getApplicationLogger()!=null')):
         yield APP, method, run(f'trace.add(""+({expr})); Gdx.app.exit();')
+    yield APP, 'getFiles()', run('trace.add(""+(Gdx.app.getFiles()==Gdx.files)); Gdx.app.exit();')
+    # Not flushed, so nothing is stored in the user's own preference folder.
+    yield APP, 'getPreferences(java.lang.String)', run('var p=Gdx.app.getPreferences("gdx-probe-none"); trace.add(p.getString("a","none")); p.putString("a","1"); trace.add(p.getString("a")+(Gdx.app.getPreferences("gdx-probe-none")==p)); Gdx.app.exit();')
     yield APP, 'getApplicationLogger()', run('var logger=trace.logger(); Gdx.app.setApplicationLogger(logger); trace.add(""+(Gdx.app.getApplicationLogger()==logger)); Gdx.app.exit();')
     logs = 'Gdx.app.setApplicationLogger(trace.logger()); '
     names = ('error', 'log', 'debug')

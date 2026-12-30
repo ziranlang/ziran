@@ -1490,3 +1490,19 @@ protected events, and a second parse with the same reader after the first one fa
 A failed parse leaves its open elements behind, and the next document then nests inside
 them. Attributes print in sorted order, because upstream's hash order is not reproduced.
 `XmlWriter` does not escape text on either side.
+
+### Screens, resolvers, preferences and streams
+
+`service_cases.py` gives both sides the same graphics object, so `Game` and
+`ResolutionFileResolver` see fixed sizes. On ZX a program can put its own object in
+`Gdx.graphics`, and `Game` reads it.
+
+`Preferences` reads and writes the XML file of `java.util.Properties`; the cases compare
+the written text and load several hand-written files. Keys keep insertion order, where a
+JVM uses hash order, so written files hold one entry. `Gdx.app.getPreferences` keeps its
+files in `~/.prefs`, as the desktop backend does, and needs `ziran/gdx/files`. A JVM
+stores `3f` as `3.0` and an Integer as `3`. `put(Map)` cannot tell them apart on ZX and
+stores a whole number as an integer.
+
+A `long` beyond 2^53 is rounded by `readLong()`. The `StreamUtils` overloads that copy
+into a `ByteBuffer` are not covered.

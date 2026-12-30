@@ -34,7 +34,7 @@
     "symbol frontend_library_type": 1,
     "symbol python_module": 2
   },
-  "core/languages.c": {
+  "core/language_registry.h": {
     "ending .c": 1,
     "ending .go": 1,
     "ending .java": 1,

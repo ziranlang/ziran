@@ -69,6 +69,8 @@ def main():
     if args.regressions and args.list:
         parser.error('--list needs a change range or a frontend')
     if not args.list and not args.regressions:
+        subprocess.run([sys.executable, '-B', 'src/compiler/tools/language_registry.py'],
+                       cwd=ROOT, check=True)
         comparison = ROOT / 'tests/benchmarks/platform-runners/compiler-comparison'
         subprocess.run([sys.executable, '-B', comparison / 'frontend_links.py'], cwd=ROOT, check=True)
     if args.regressions:

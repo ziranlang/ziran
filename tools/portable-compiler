@@ -8,14 +8,7 @@ esac
 command=$1
 source=${2:?expected a source path}
 shift 2
-case $source in
-    *.c|*.s|*.asm) language=c99 ;;
-    *.kt|*.kts) language=kotlin ;;
-    *.[Pp][Ss]|*.[Ss][Cc][Rr][Ii][Pp][Tt]) language=pascalscript ;;
-    *.py) language=python ;;
-    *.lua|*.go|*.java) language=${source##*.} ;;
-    *) language=typescript ;;
-esac
+. "$ZIRAN_ROOT/src/compiler/tools/language_registry.sh"
 IFS= read -r version < "$ZIRAN_ROOT/VERSION"
 images=${ZIRAN_COMPILER_IMAGES:-$BUILD_DIR/compilers}
 small=$images/$language.zx

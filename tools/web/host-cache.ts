@@ -79,6 +79,23 @@ export class IncludeDirectories {
   }
 }
 
+// ccache can rewrite prerequisites relative to the compiler's working directory.
+// Resolve them before combining batches or moving rules into a reusable cache.
+export function dependencyRules(dependencies: string, cwd: string): string[][] {
+  const rules = dependencies
+    .replace(/\\\r?\n/g, " ")
+    .trim()
+    .split(/\r?\n/);
+  return rules.map((line) => {
+    if (!line.startsWith("zx: ")) {
+      throw Error("Invalid native dependency list");
+    }
+    return (line.slice(4).match(/(?:\\.|[^\s\\])+/g) ?? []).map((file) =>
+      path.resolve(cwd, file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
+    );
+  });
+}
+
 /** Cache final browser hosts independently of the app's changing ZX image. */
 export function hostCache(
   root: string | undefined,
@@ -167,7 +184,7 @@ export function hostCache(
       const cache = entry(
         snapshot,
         cwd,
-        { stage: "wasm-object-v1", tool, flags, dependencyMode, source },
+        { stage: "wasm-object-v2", tool, flags, dependencyMode, source },
         new Set([source, ...systemHeaders]),
         []
       );
@@ -185,15 +202,17 @@ export function hostCache(
         );
       }
     }
-    const dependencies = jobs
-      .map(({ source, cwd, object, rule, cache, hit }) => {
-        const text = fs.readFileSync(path.join(cwd, rule), "utf8");
-        if (!hit) {
-          cache.save([object, rule], text, [source]);
-        }
-        return text.trim();
-      })
-      .join("\n");
+    const dependencies = jobs.flatMap(({ source, cwd, object, rule, cache, hit }) => {
+      const manifest = rule + ".json";
+      const file = path.join(cwd, manifest);
+      if (hit) {
+        return JSON.parse(fs.readFileSync(file, "utf8")) as string[][];
+      }
+      const paths = dependencyRules(fs.readFileSync(path.join(cwd, rule), "utf8"), cwd);
+      fs.writeFileSync(file, JSON.stringify(paths));
+      cache.save([object, manifest], paths, [source]);
+      return paths;
+    });
     return { objects: jobs.map((job) => path.join(job.cwd, job.object)), dependencies };
   }
 }
@@ -289,19 +308,11 @@ function entry(
       trackHeaders(saved.dependencies);
       return true;
     },
-    save(names: string[], dependencies: string, units: string[] = []) {
-      const rules = dependencies
-        .replace(/\\\r?\n/g, " ")
-        .trim()
-        .split(/\r?\n/);
-      const paths = rules.map((line) => {
-        if (!line.startsWith("zx: ")) {
-          throw Error("Invalid native dependency list");
-        }
-        return (line.slice(4).match(/(?:\\.|[^\s\\])+/g) ?? []).map((file) =>
-          path.resolve(file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
-        );
-      });
+    save(names: string[], dependencies: string | string[][], units: string[] = []) {
+      const paths =
+        typeof dependencies === "string"
+          ? dependencyRules(dependencies, process.cwd())
+          : dependencies;
       const reported = new Set(paths.map(([source]) => source));
       for (const unit of units) {
         if (!reported.has(path.resolve(unit))) {

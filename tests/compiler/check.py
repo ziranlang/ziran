@@ -24,7 +24,9 @@ def select(base=None, head=None):
         else:
             base, head = 'HEAD^', 'HEAD'
             paths = changes(ROOT, base, head)
-    if set(paths) - {'CHANGELOG.md'} != {'src/compiler'}:
+    code = {p for p in paths if p not in {'README.md', 'CHANGELOG.md'}
+            and not (p.startswith('docs/') and p.endswith('.md'))}
+    if code != {'src/compiler'}:
         return None
     previous = git(ROOT, 'rev-parse', f'{base}:src/compiler')
     current = git(ROOT, 'rev-parse', f'{head}:src/compiler') if head else None

@@ -15,6 +15,15 @@ class Selection(TestCase):
         self.assertEqual(changes.call_args_list, [call(check.ROOT, 'before', 'HEAD'),
                                                   call(check.COMPILER, 'old-pin', 'new-pin')])
 
+    @patch('check.git', side_effect=['old-pin', 'new-pin'])
+    @patch('check.changes', side_effect=[['docs/cli.md', 'src/compiler'], ['frontends/go']])
+    def test_frontend_with_documentation(self, changes, git):
+        self.assertEqual(check.select('before', 'HEAD'), ['go'])
+
+    @patch('check.changes', return_value=['docs/tools.py', 'src/compiler'])
+    def test_documentation_tool_is_shared_code(self, changes):
+        self.assertIsNone(check.select('before', 'HEAD'))
+
     @patch('check.git', return_value='old-pin')
     @patch('check.changes', side_effect=[['src/compiler'], ['frontends/c99']])
     def test_working_tree(self, changes, git):

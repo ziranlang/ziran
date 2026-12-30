@@ -51,6 +51,7 @@ def drawing():
         (f'circle({floats(3, "int")})', ['s.circle(5,6,20,5);', 's.circle(5,6,20,1);', 's.circle(5,6,20,-1);']),
         (f'ellipse({floats(4)})', ['s.ellipse(5,6,20,10);', 's.ellipse(5,6,2,30);']),
         (f'ellipse({floats(4, "int")})', ['s.ellipse(5,6,20,10,5);', 's.ellipse(5,6,20,10,0);']),
+        (f'ellipse({floats(5)})', ['s.ellipse(5,6,20,10,30.5f);', 's.ellipse(5,6,2,30,-15.25f);']),
         (f'ellipse({floats(5, "int")})', ['s.ellipse(5,6,20,10,30,5);', 's.ellipse(5,6,20,10,-90.5f,3);', 's.ellipse(5,6,20,10,0,0);']),
         (f'cone({floats(5)})', ['s.cone(1,2,3,9,20);']),
         (f'cone({floats(5, "int")})', ['s.cone(1,2,3,9,20,4);', 's.cone(1,2,3,9,20,0);']),

@@ -608,6 +608,14 @@
     "unexercised": "Holds direct buffers for a graphics driver; tested by tests/coverage/libgdx/buffer_cases.py."
   },
   {
+    "module": "gdx/rendering",
+    "source": "gdx/rendering.c",
+    "package": "ziran/gdx",
+    "entry": "rendering",
+    "example": false,
+    "unexercised": "Draws 3D models through a graphics driver; tested by tests/coverage/libgdx/model_draw_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

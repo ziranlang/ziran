@@ -16,6 +16,7 @@ UNEXERCISED = {
     'gdx/compression': 'Packs and unpacks byte streams; tested by tests/coverage/libgdx/lzma_cases.py.',
     'gdx/rangecoder': 'Codes single bits; tested by tests/coverage/libgdx/lzma_cases.py.',
     'gdx/buffers': 'Holds direct buffers for a graphics driver; tested by tests/coverage/libgdx/buffer_cases.py.',
+    'gdx/rendering': 'Draws 3D models through a graphics driver; tested by tests/coverage/libgdx/model_draw_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }
 

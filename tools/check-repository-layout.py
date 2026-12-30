@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INFRA = {'src/compiler': 'ziran-compiler', 'spec/zx-spec': 'zx-spec',
          'zx-runtime': 'zx-runtime', 'zx-runner': 'zx-runner',
          'tools/vscode': 'ziran-vscode'}
+FRONTENDS = ('c99', 'go', 'java', 'kotlin', 'lua', 'pascalscript', 'python', 'typescript')
 BASE = 'https://git.waozi.xyz/ziran/'
 
 
@@ -56,6 +57,15 @@ def configuration(records):
     return unique((fields['path'], fields['url']) for fields in sections.values())
 
 
+def require_commit(root, path, pin, context):
+    mount = root / path
+    if (mount.resolve() != mount or not (mount / '.git').exists() or
+            subprocess.run(['git', '-C', mount, 'cat-file', '-t', pin],
+                           capture_output=True).stdout != b'commit\n'):
+        raise ValueError(f'{context}: missing object. Restore the recorded commit in {path} '
+                         'with git submodule update --init --recursive in a clean SDK checkout')
+
+
 def audit(root, revision):
     revision = git(root, 'rev-parse', '--verify', '--end-of-options', revision + '^{tree}').strip()
     sdk = tree(root, revision)
@@ -74,6 +84,23 @@ def audit(root, revision):
     # Before extraction the SDK owned the runner profiles directly.
     if 'tools/runner/providers.tsx' in sdk:
         del expected['zx-runner']
+    # Read nested mounts from the compiler revision selected by this SDK.
+    # Older compiler trees contain the sources directly.
+    compiler = 'src/compiler'
+    trees = {'': sdk}
+    if compiler in pins:
+        pin = pins[compiler]
+        require_commit(root, compiler, pin, f'{compiler} pin={pin}')
+        entries = tree(root / compiler, pin)
+        trees[compiler] = entries
+        nested = {p: oid for p, (mode, oid) in entries.items() if mode == '160000'}
+        if nested or '.gitmodules' in entries:
+            urls = configuration(git(root / compiler, 'config', '--null', '--blob',
+                                     pin + ':.gitmodules', '--list'))
+            pins.update({f'{compiler}/{p}': oid for p, oid in nested.items()})
+            config.update({f'{compiler}/{p}': url for p, url in urls.items()})
+            expected.update({f'{compiler}/frontends/{name}': f'ziran-compiler-{name}'
+                             for name in FRONTENDS})
     rows = git(root, 'show', revision + ':modules/repositories.md')
     docs = unique((path, (label, url)) for path, label, url in re.findall(
         r'^\| `([^`]+)` \| \[([^]]+)\]\(([^)]+)\)', rows, re.M))
@@ -88,15 +115,10 @@ def audit(root, revision):
             raise ValueError(f'{context}: URL mismatch in .gitmodules')
         if docs.get(path) != ('ziran/' + owner, BASE + owner):
             raise ValueError(f'{context}: stale modules/repositories.md entry')
-        mount = root / path
-        if (mount.resolve() != mount or not (mount / '.git').exists() or
-                subprocess.run(['git', '-C', mount, 'cat-file', '-t', pins[path]],
-                               capture_output=True).stdout != b'commit\n'):
-            raise ValueError(f'{context}: missing object. Restore the recorded commit in {path} '
-                             'with git submodule update --init in a clean SDK checkout')
+        if path != compiler:
+            require_commit(root, path, pins[path], context)
     unique((owner, path) for path, owner in expected.items())
 
-    trees = {'': sdk}
     links = 0
     for source, (mode, _) in sdk.items():
         if mode != '120000':
@@ -115,7 +137,7 @@ def audit(root, revision):
                     raise ValueError(f'{context}: target escapes SDK root')
                 parts.pop()
                 if mount and len(parts) < len(mount.split('/')):
-                    mount = ''
+                    mount = compiler if mount.startswith(compiler + '/') else ''
                 continue
             path = '/'.join([*parts, part])
             if path in pins:

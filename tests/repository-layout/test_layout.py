@@ -65,6 +65,38 @@ class Layout(unittest.TestCase):
         git(self.root, 'add', 'modules/catalog.json', 'modules/sample')
         self.assertEqual(audit(self.root, 'HEAD'), (6, 1, 1))
 
+    def test_nested_frontend_pins(self):
+        compiler = self.root / 'src/compiler'
+        repositories = self.root / 'modules/repositories.md'
+        with (compiler / '.gitmodules').open('w') as config, repositories.open('a') as docs:
+            for name in layout['FRONTENDS']:
+                path = f'frontends/{name}'
+                mount = compiler / path
+                initialize(mount)
+                (mount / 'file').symlink_to('../../file')
+                git(mount, 'add', 'file')
+                git(mount, 'commit', '-qm', 'frontend')
+                pin = git(mount, 'rev-parse', 'HEAD').strip()
+                git(compiler, 'update-index', '--add', '--cacheinfo', f'160000,{pin},{path}')
+                owner = f'ziran-compiler-{name}'
+                url = layout['BASE'] + owner
+                config.write(f'[submodule "{path}"]\n path = {path}\n url = {url}.git\n')
+                docs.write(f'| `src/compiler/{path}` | [ziran/{owner}]({url}) |\n')
+        git(compiler, 'add', '.gitmodules')
+        git(compiler, 'commit', '-qm', 'split')
+        self.link.unlink()
+        self.link.symlink_to('compiler/frontends/go/file')
+        git(self.root, 'add', 'src/compiler', 'src/link', 'modules/repositories.md')
+        git(self.root, 'commit', '-qm', 'pin split compiler')
+        git(compiler, 'update-index', '--cacheinfo', '160000,' + '1' * 40 + ',frontends/go')
+        git(compiler, 'commit', '-qm', 'missing object')
+        self.assertEqual(audit(self.root, 'HEAD^'), (6, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD'), (14, 1, 1))
+        git(self.root, 'add', 'src/compiler')
+        git(self.root, 'commit', '-qm', 'broken pin')
+        with self.assertRaisesRegex(ValueError, 'frontends/go.*missing object'):
+            audit(self.root, 'HEAD')
+
     def test_missing_runner_pin(self):
         git(self.root, 'update-index', '--force-remove', 'zx-runner')
         self.reject('zx-runner.*missing gitlink')

@@ -197,14 +197,58 @@ enum {
   TOUCH_MANIPULATION = 64
 };
 
+/* The keywords of the CSS cursor property, in the order of their values; "default"
+ * is CURSOR_AUTO too. */
 enum {
   CURSOR_AUTO,
   CURSOR_POINTER,
   CURSOR_TEXT,
   CURSOR_COL_RESIZE,
   CURSOR_NOT_ALLOWED,
-  CURSOR_NONE
+  CURSOR_NONE,
+  CURSOR_CONTEXT_MENU,
+  CURSOR_HELP,
+  CURSOR_PROGRESS,
+  CURSOR_WAIT,
+  CURSOR_CELL,
+  CURSOR_CROSSHAIR,
+  CURSOR_VERTICAL_TEXT,
+  CURSOR_ALIAS,
+  CURSOR_COPY,
+  CURSOR_MOVE,
+  CURSOR_NO_DROP,
+  CURSOR_GRAB,
+  CURSOR_GRABBING,
+  CURSOR_E_RESIZE,
+  CURSOR_N_RESIZE,
+  CURSOR_NE_RESIZE,
+  CURSOR_NW_RESIZE,
+  CURSOR_S_RESIZE,
+  CURSOR_SE_RESIZE,
+  CURSOR_SW_RESIZE,
+  CURSOR_W_RESIZE,
+  CURSOR_EW_RESIZE,
+  CURSOR_NS_RESIZE,
+  CURSOR_NESW_RESIZE,
+  CURSOR_NWSE_RESIZE,
+  CURSOR_ROW_RESIZE,
+  CURSOR_ALL_SCROLL,
+  CURSOR_ZOOM_IN,
+  CURSOR_ZOOM_OUT,
+  CURSOR_KINDS
 };
+
+static inline const char *style_cursor_name(int cursor) {
+  static const char *const names[CURSOR_KINDS] = {
+      "auto",        "pointer",      "text",          "col-resize", "not-allowed",
+      "none",        "context-menu", "help",          "progress",   "wait",
+      "cell",        "crosshair",    "vertical-text", "alias",      "copy",
+      "move",        "no-drop",      "grab",          "grabbing",   "e-resize",
+      "n-resize",    "ne-resize",    "nw-resize",     "s-resize",   "se-resize",
+      "sw-resize",   "w-resize",     "ew-resize",     "ns-resize",  "nesw-resize",
+      "nwse-resize", "row-resize",   "all-scroll",    "zoom-in",    "zoom-out"};
+  return cursor >= 0 && cursor < CURSOR_KINDS ? names[cursor] : "auto";
+}
 
 enum {
   STYLE_AUTO = 0,

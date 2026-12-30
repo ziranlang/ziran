@@ -85,7 +85,7 @@ native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` type-checks the programs, collects their direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
 must pass for a function or method to earn credit. A method call through an
-interface earns none. The 736 checks exercise 649 distinct standard library entries.
+interface earns none. The 742 checks exercise 650 distinct standard library entries.
 The logging example checks caller depth, file names, line numbers and prefix
 placement for both package functions and individual loggers.
 Binary and hexadecimal float checks include signed zero, exponent carry,
@@ -102,8 +102,9 @@ These examples sample behavior. In particular the path checks use Unix
 separators, the text checks use valid UTF-8, and the formatting tests use
 scalar values and basic verbs. JSON cases cover scalar values, maps, slices,
 mixed token and value reads, byte offsets, exact number text, indented output
-and boolean option queries. Struct tags and the wider JSON v2 API
-are outside these examples. They do not establish arbitrary byte-string
+and boolean option queries. Struct examples cover embedded fields, name conflicts,
+`omitempty`, `string`, duplicate keys and strict decoding. The wider JSON v2 API
+remains untested. The examples do not establish arbitrary byte-string
 round trips, all Unicode case mappings, all format flags or complete packages.
 
 The Linux filesystem cases create private temporary trees. The portable

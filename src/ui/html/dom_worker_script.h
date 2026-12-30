@@ -509,6 +509,14 @@ static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source
 
 /* The value that NAME, one of language_names, has in a script of DOCUMENT. */
 static ZxValue language_value(ZxRuntime *r, ZxValue document, ZxValue name) {
+  /* The program gives the values that it names in its texts. */
+  ZxValue known = field(r, document, "[[language]]");
+  if (known.type == ZX_FUNCTION) {
+    known = zx_call(r, known, &name, 1);
+    if (known.type != ZX_VOID) {
+      return known;
+    }
+  }
   ZxValue result, source = zx_binary(r, 0, zx_utf8(r, "return "), name);
   if (!run_script(r, document, source, 0, &result)) {
     zx_throw(r, result);

@@ -222,11 +222,13 @@ export class AppTrace {
     app:any=null;
     script:ApplicationListener|null=null;
     add(text:string){ this.log+=text+";"; this.count++; }
-    begin(){ this.app=Gdx.app; closeViewHost(); createApplication(new ApplicationAdapter()).dispose(); }
-    end(){ Gdx.app=this.app; }
+    graphics:any=null; input:any=null;
+    hold(){ this.app=Gdx.app; this.graphics=Gdx.graphics; this.input=Gdx.input; }
+    begin(){ this.hold(); closeViewHost(); createApplication(new ApplicationAdapter()).dispose(); }
+    end(){ Gdx.app=this.app; Gdx.graphics=this.graphics; Gdx.input=this.input; }
     finish(value:boolean){ this.end(); return value; }
     host(listener:ApplicationListener){
-        this.app=Gdx.app;
+        this.hold();
         closeViewHost();
         const host=createApplication(listener,ApplicationType.HeadlessDesktop);
         while(host.frame(Date.now(),640,360)) {}

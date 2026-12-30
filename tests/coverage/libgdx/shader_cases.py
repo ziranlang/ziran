@@ -37,11 +37,11 @@ def lifecycle():
     two=START+'var q=new ShaderProgram("v2","f2"); '
     for setup in (START,two,two+'p.dispose(); ',START+'p.dispose(); '):
         for op in ('getManagedStatus','getNumManagedShaderPrograms'):
-            yield op+'()',setup+f'return ShaderProgram.{op}();'
-    yield 'dispose()',two+'q.dispose(); return ShaderProgram.getManagedStatus();'
-    yield f'clearAllShaderPrograms({APP})',two+'ShaderProgram.clearAllShaderPrograms(trace.app()); return ShaderProgram.getManagedStatus();'
+            yield op+'()',setup+('return trace.status();' if op=='getManagedStatus' else f'return ShaderProgram.{op}();')
+    yield 'dispose()',two+'q.dispose(); return trace.status();'
+    yield f'clearAllShaderPrograms({APP})',two+'ShaderProgram.clearAllShaderPrograms(trace.app()); return trace.status();'
     for expr in ('p.getHandle()', 'q.getHandle()', 'ShaderProgram.getManagedStatus()', 'trace.log'):
-        yield f'invalidateAllShaderPrograms({APP})',two+'trace.log=""; ShaderProgram.invalidateAllShaderPrograms(trace.app()); return '+expr+';'
+        yield f'invalidateAllShaderPrograms({APP})',two+'trace.log=""; ShaderProgram.invalidateAllShaderPrograms(trace.app()); return '+expr.replace('ShaderProgram.getManagedStatus()', 'trace.status()')+';'
 
 
 def symbols():
@@ -164,6 +164,9 @@ export class ShaderTrace {
     stage=40;
     program=70;
     app(){return Gdx.app;}
+    held=0;
+    sum():number{ let n=0; for(const word of ShaderProgram.getManagedStatus().split(' ')) if(word!=='' && !isNaN(Number(word))) n+=Number(word); return n; }
+    status():string{ return ShaderProgram.getManagedStatus().startsWith('Managed shaders/app: { ')+'/'+(this.sum()-this.held); }
     line(s:string){return s.split("\n").join("|");}
     record(name:string,args:any[],floatStart:number,factor:number){
         this.log+=name;
@@ -178,7 +181,7 @@ export class ShaderTrace {
     }
     prepare(failure:number){
         if(Gdx.app==null) Gdx.app={error(tag:string,message:string){throw new Error(message);}} as any;
-        ShaderProgram.clearAllShaderPrograms(Gdx.app);
+        ShaderProgram.clearAllShaderPrograms(Gdx.app); this.held=this.sum();
         ShaderProgram.pedantic=true;
         ShaderProgram.prependVertexCode="";
         ShaderProgram.prependFragmentCode="";

@@ -16,6 +16,19 @@ public final class ShaderTrace {
     public Application app() {
         return Gdx.app;
     }
+    private int held;
+    private static int sum() {
+        int n = 0;
+        for (String word : ShaderProgram.getManagedStatus().split(" "))
+            if (word.matches("[0-9]+"))
+                n += Integer.parseInt(word);
+        return n;
+    }
+    /** The programs made since prepare; other cases leave applications with some. */
+    public String status() {
+        return ShaderProgram.getManagedStatus().startsWith("Managed shaders/app: { ")
+            + "/" + (sum() - held);
+    }
     public String line(String s) {
         return s.replace('\n', '|');
     }
@@ -45,6 +58,7 @@ public final class ShaderTrace {
 
     public void prepare(int failure) {
         ShaderProgram.clearAllShaderPrograms(Gdx.app);
+        held = sum();
         ShaderProgram.pedantic = true;
         ShaderProgram.prependVertexCode = "";
         ShaderProgram.prependFragmentCode = "";

@@ -392,9 +392,9 @@ const p=(value:Point)=>n(value.x)+","+n(value.y);
 export class GestureTrace {
     log=""; accept=true; held=false; time=1;
     install(){
-        const input=Gdx.input as any, trace=this;
-        input.getCurrentEventTime=()=>trace.time;
-        input.isTouched=(pointer?:number)=>pointer===1 && trace.held;
+        const trace=this;
+        Gdx.input={...(Gdx.input as any), getCurrentEventTime:()=>trace.time,
+            isTouched:(pointer?:number)=>pointer===1 && trace.held} as any;
     }
     at(millis:number){ this.time=millis*1000000+1; }
     add(value:boolean){ this.log+=value?"+":"-"; }

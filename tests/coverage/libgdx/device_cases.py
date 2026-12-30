@@ -24,7 +24,8 @@ def safe(body):
 
 
 def ask(expression, before=''):
-    return run(f'if(frame==1) {{ {before}trace.add(""+({expression})); Gdx.app.exit(); }}')
+    # Other cases leave a driver behind, and these answers must not come from it.
+    return 'var bare=new DeviceTrace(); bare.undress(); '+run(f'if(frame==1) {{ {before}trace.add(""+({expression})); bare.dress(); Gdx.app.exit(); }}')
 
 
 def services():
@@ -209,6 +210,9 @@ public class DeviceTrace extends SkinTrace {
     public Input.OnscreenKeyboardType typing() { return Input.OnscreenKeyboardType.Email; }
     public Input.VibrationType light() { return Input.VibrationType.LIGHT; }
     public Input.Peripheral device(int i) { return Input.Peripheral.values()[i]; }
+    private GL20 oldGl, old20; private GL30 old30; private GL31 old31; private GL32 old32;
+    public void undress() { oldGl = Gdx.gl; old20 = Gdx.gl20; old30 = Gdx.gl30; old31 = Gdx.gl31; old32 = Gdx.gl32; Gdx.gl = Gdx.gl20 = null; Gdx.gl30 = null; Gdx.gl31 = null; Gdx.gl32 = null; }
+    public void dress() { Gdx.gl = oldGl; Gdx.gl20 = old20; Gdx.gl30 = old30; Gdx.gl31 = old31; Gdx.gl32 = old32; }
     public boolean empty(int i) { Object v = i == 0 ? new Input.Keys() : i == 1 ? new Input.Buttons() : i == 2 ? new VertexAttributes.Usage() : new Version(); return v != null; }
     @Override public String family(int i) { return new Class[] {%CLASSES%}[i].getSimpleName(); }
 }
@@ -245,6 +249,9 @@ export class DeviceTrace extends SkinTrace {
     typing():any { return OnscreenKeyboardType.Email; }
     light():any { return VibrationType.LIGHT; }
     device(i:number):any { return Peripheral.values()[i]; }
+    drivers:any[]=[];
+    undress():void { const G:any=Gdx; for(const name of ["gl","gl20","gl30","gl31","gl32"]) { this.drivers.push(G[name]); G[name]=null; } }
+    dress():void { const G:any=Gdx; for(const name of ["gl","gl20","gl30","gl31","gl32"]) G[name]=this.drivers.shift(); }
     empty(i:number):boolean { const T:any=[KeyCodes,MouseButtons,VertexUsage,VersionType][i]; return new T()!==null; }
     family(i:number):string { return ClassReflection.getSimpleName(([%CLASSES%] as any[])[i]); }
 }

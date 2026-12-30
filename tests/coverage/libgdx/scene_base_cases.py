@@ -175,7 +175,7 @@ def small():
 
 
 def panes():
-    make = ('var host=new AppTrace(); host.begin(); var touch=new GestureTrace(); touch.install(); var trace=new TextureTrace(); trace.prepare(); var view=new ViewTrace(); view.prepare(); ' + START +
+    make = ('var host=new AppTrace(); host.begin(); var touch=new GestureTrace(); var trace=new TextureTrace(); trace.prepare(); var view=new ViewTrace(); view.prepare(); touch.install(); ' + START +
             'a.setBounds(0,0,300,400); var batch=trace.batch(new Color()); var s=new Stage(new FitViewport(640,360),batch); var pane=new ScrollPane(a); pane.setBounds(0,0,100,100); s.addActor(pane); pane.validate(); a.addListener(t.input(true)); ')
     end = 'var out=t.log+Math.round(pane.getScrollX())+"/"+Math.round(pane.getScrollY())+pane.isPanning()+pane.isFlinging()+(s.getScrollFocus()==pane); host.end(); return out;'
     start = 'touch.at(0); s.touchDown(50,310,0,0); '

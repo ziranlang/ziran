@@ -937,8 +937,9 @@ def main():
         expected = lines(*jvm_command(jar, upstream, native=True, headless=True))
         ts_image = client_image(Path(tmp), client)
         java_image = client_image(Path(tmp), upstream)
-        actual = lines(ROOT / 'ziran', 'run', ts_image)
-        java_client = lines(ROOT / 'ziran', 'run', java_image)
+        # A client of 81,000 probes runs for about five minutes on a busy computer.
+        actual = lines(ROOT / 'ziran', 'run', ts_image, timeout=1800)
+        java_client = lines(ROOT / 'ziran', 'run', java_image, timeout=1800)
         targets = {}
         if args.targets:
             for name, image in [('Java', java_image), ('TypeScript', ts_image)]:

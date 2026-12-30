@@ -1359,5 +1359,24 @@ one. The pane takes velocity from `Gdx.input.getCurrentEventTime()`.
 Java class literals are separate objects from the constructors a skin returns,
 so the class tag probes compare types through `ClassReflection`. Mixed array
 initializers cast each element because ZX Java takes the element type from the
-first one. `ParticleEffectActor`, `drawDebug`, skin JSON loading, stages that
-create their own batch and the `UIUtils` platform flags are not covered.
+first one. `ParticleEffectActor`, skin JSON loading, stages that create their
+own batch and the `UIUtils` platform flags are not covered.
+
+### Shapes and debug outlines
+
+`shape_cases.py` gives both runtimes a GL20 driver that records every call and
+reads the uploaded vertices back with the layout the shader received. It prints
+positions in thousandths and packed colors as integer bits. Each shape runs as
+points, lines and fills, with automatic type changes and with a full buffer.
+libGDX closes an offset polygon on the first point of the whole array, and ZX
+does the same.
+
+`ellipse(x, y, width, height, number)` takes a segment count. Compiled Java and
+TypeScript calls carry no int or float marker, so the overload with a rotation
+and no segment count cannot be told apart and stays uncovered. Pass the segment
+count together with the rotation.
+
+Debug probes call `drawDebug` on actors, groups, containers, tables and scroll
+panes, and through `Stage.draw`. `Stage.debug` is static in libGDX, so the
+fixture saves and restores it. A ZX stage skips the outlines when the host has
+no GL20 driver. `setDebugInvisible` only stores a value, as in libGDX.

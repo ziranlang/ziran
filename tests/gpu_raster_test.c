@@ -325,6 +325,23 @@ static void card_list_test(GpuRenderer *renderer) {
   GpuScene *s = card_list_scene(135, gamma);
   assert(gpu_raster_draw(raster, s, 0) == 1);
   assert(gpu_raster_draw(raster, s, 0) == 0);
+  /* An idle window releases its frame. The same scene then draws whole, as an
+   * expose needs, and the next one in part again, onto what that left. */
+  gpu_raster_release(raster);
+  int w, h, rect[4];
+  assert(!gpu_raster_pixels(raster, &w, &h));
+  assert(gpu_raster_draw(raster, s, 0) == 1 && !gpu_raster_damage(raster, rect));
+  for (int step = 0; step < 2; step++) {
+    if (step) {
+      gpu_scene_destroy(s);
+      s = card_list_scene(142, gamma);
+      assert(gpu_raster_draw(raster, s, 0) == 1 && gpu_raster_damage(raster, rect));
+    }
+    assert(gpu_raster_draw(whole, s, 1) == 1);
+    const uint32_t *a = gpu_raster_pixels(raster, &w, &h),
+                   *b = gpu_raster_pixels(whole, &w, &h);
+    assert(a && !memcmp(a, b, (size_t)w * h * 4));
+  }
   gpu_scene_destroy(s);
   gpu_raster_destroy(whole);
   gpu_raster_destroy(raster);

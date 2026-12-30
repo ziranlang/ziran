@@ -178,16 +178,12 @@
       "rule": "language-spelling",
       "path": "src/zx/function_members.h",
       "statements": {
-        "1953b9f82a1dbb7eaf5011febc5302c74a728df3311b9f83a27ca8b47b0de7fa": 1,
         "22de4abb6e4ed06b5760c25c2f0144ce6c4a54ff8840739a8505352acde854ea": 1,
         "23d698bac35b2a1565d0b5bbf61ec44b54f9954c099466a7cc159dd2a4d14c37": 1,
         "23f91657bd00ec4a5ebe7e9ce0295a16f3d6a6c9e10f8a6137c3ec124220ceb5": 1,
-        "33adf720f606a1b2630cc37d68b14388aec654e2da5a36e97cd789c3fd66e421": 1,
         "60f201e6a1a97a8f8c05da5e689e98000a44209db68d72a39b9de7a4a7161263": 1,
-        "ab048ad317e006c9187d6c1c2f5c304d0458d70bbfccbba700ff7b89e343c27f": 1,
         "bd183bfc021af8d1990adb59e513c7a45d8d2fe517255d938be81dd7178432b9": 1,
-        "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1,
-        "db37eb40beb7b7636e5dbdf11bdecab049ef115b98b752f87ac0ad69b838a630": 1
+        "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1
       }
     },
     {

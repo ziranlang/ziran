@@ -172,6 +172,12 @@ void zx_ui_text_press(int hit, int x, int y);
 void zx_ui_text_drag(int x, int y);
 void zx_ui_text_release(void);
 int zx_ui_text_key(unsigned long key);
+#ifdef PLATFORM_MENUS
+/* The menus that a right click at X and Y gives: that of the focused field, and that of
+ * the selection or of the text of element HIT. */
+void zx_ui_input_menu(int x, int y);
+void zx_ui_text_menu(int hit, int x, int y);
+#endif
 /* A finger tapped at X and Y: the selection goes, unless this ends the long press that
  * made it. In a React Native program only a tap on a text does that, as on Android. */
 void zx_ui_text_tap(int x, int y);

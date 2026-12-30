@@ -178,3 +178,26 @@ int zx_ui_text_key(unsigned long key) {
   free(text);
   return used;
 }
+
+#ifdef PLATFORM_MENUS
+/* As in browsers, Copy and Select all over a selection or text that can be selected. */
+void zx_ui_text_menu(int hit, int x, int y) {
+  char *text = ui_selection_text();
+  if (!text && (hit < 0 || !ui_selectable(zx_ui.bundle, hit))) {
+    return;
+  }
+  const PlatformMenuItem items[] = {{"Copy", "Ctrl+C", !text},
+                                    {"Select all", "Ctrl+A", 0}};
+  int chosen = platform_menu(x, y, items, 2);
+  if (chosen == 0) {
+    platform_clipboard_write(text);
+  } else if (chosen == 1) {
+    if (!ui_selection_active()) {
+      ui_selection_open(zx_ui.bundle, hit);
+    }
+    ui_selection_all();
+    show();
+  }
+  free(text);
+}
+#endif

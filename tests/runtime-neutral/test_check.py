@@ -59,6 +59,17 @@ class PolicyGateTests(unittest.TestCase):
         self.assertEqual(self.scan(), Counter())
         self.assertTrue(POLICY.result(self.scan(), Counter(), True)[0])
 
+    def test_provider_and_numeric_boundaries(self):
+        paths = {"src/ui/layout/rules.c", "src/platform/android/reader.h", "src/numeric_text.h"}
+        for path in paths:
+            self.source(path, 'const char *key = "__proto__";\n')
+        self.source("src/ui/tests/example.c", 'const char *key = "__proto__";\n')
+        self.source("src/platform/.git/hooks/example.py", 'print("fixture")\n')
+        hits, _, _ = POLICY.inspect_sources(self.root, {}, providers=True)
+        self.assertEqual({key[1] for key in hits}, paths)
+        linked = self.scan({"ZX_PORTABLE": ["src/platform/android/reader.h"]})
+        self.assertEqual({key[1] for key in linked}, paths - {"src/ui/layout/rules.c"})
+
     def test_comments_do_not_create_debt_but_literals_do(self):
         self.source("src/zx/test.c", '// Python attribution only\n/* lua compatible input supplied by caller */\nconst char *policy = "None";\n')
         hits = self.scan()

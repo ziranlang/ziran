@@ -161,10 +161,20 @@ def build_inputs(root):
     return result
 
 
-def source_files(root, inputs):
-    paths = {p.relative_to(root) for base in ("src/zx", "src/platform/web") for p in (root / base).rglob("*") if p.suffix in SUFFIXES}
+def source_files(root, inputs, *, providers=False):
+    paths = set()
+    # The normal gate follows every compiled input and its includes. Strict
+    # review also inspects optional providers, even on platforms not built here.
+    roots = ("src/zx", "src/ui", "src/platform") if providers else ("src/zx", "src/platform/web")
+    for base in roots:
+        directory = root / base
+        for source in directory.rglob("*"):
+            if base in {"src/ui", "src/platform"} and source.relative_to(directory).parts[0] in {".git", "build", "tests"}:
+                continue
+            if source.suffix in SUFFIXES:
+                paths.add(source.relative_to(root))
     paths.update(Path(p) for values in inputs.values() for p in values if Path(p).suffix in SUFFIXES)
-    paths.update(Path(p) for p in ("tools/web/reader.c",) + BACKENDS if (root / p).is_file())
+    paths.update(Path(p) for p in ("tools/web/reader.c", "src/numeric_text.h") + BACKENDS if (root / p).is_file())
     paths.update(p.relative_to(root) for p in (root / "modules/math").rglob("*") if p.suffix in {".c", ".h"} and not {".git", "build"}.intersection(p.relative_to(root / "modules/math").parts))
     return paths
 
@@ -232,9 +242,9 @@ def language_functions(root, sources):
             yield number, "ZX_BUILTIN_" + name
 
 
-def inspect_sources(root, inputs):
+def inspect_sources(root, inputs, *, providers=False):
     hits, locations = Counter(), {}
-    pending = list(source_files(root, inputs))
+    pending = list(source_files(root, inputs, providers=providers))
     # Preserve the SDK spelling when the include walk resolves a linked source
     # to its external source. Scan its contents once under the original path.
     linked = {
@@ -428,7 +438,7 @@ def main():
     args = parser.parse_args()
     try:
         inputs = build_inputs(ROOT)
-        hits, locations, visited = inspect_sources(ROOT, inputs)
+        hits, locations, visited = inspect_sources(ROOT, inputs, providers=args.strict)
         linked, linked_locations = inspect_archive(args.archive.resolve())
         hits.update(linked)
         locations.update(linked_locations)

@@ -89,6 +89,12 @@ It inspects the current runtime archive and verifies named errors for a missing
 compatibility module and legacy Lua native bindings. This functional boundary
 check requires no per-application LLVM compilation.
 
+Both modes inspect `src/numeric_text.h` through the SDK link. Strict mode also
+scans `src/ui` and all of `src/platform`, including optional providers for
+other operating systems. Review matches in host APIs such as Android JNI
+individually. The regular gate includes provider code whenever the runtime
+build or an include selects it.
+
 The scanner covers all C/header/instruction and web execution sources, native
 and AOT helper/backend roots, Make-expanded core/portable/runner/header lists,
 compiler-selected portable dependencies (`-MM`), their local include closure

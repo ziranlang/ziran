@@ -17,7 +17,7 @@ PROGRAMS = {
 }
 ZIRAN = ['sh', str(ROOT / 'tools/native-env'), str(ROOT / 'build/ziran-compile')]
 
-env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0', LIBGL_ALWAYS_SOFTWARE='1',
+env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0', NO_AT_BRIDGE='1', GTK_A11Y='none', LIBGL_ALWAYS_SOFTWARE='1',
            ZIRAN_ROOT=str(ROOT))
 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
     env.pop(key, None)

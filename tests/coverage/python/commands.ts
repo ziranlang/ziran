@@ -14,7 +14,6 @@ export function freezePageInputs(
 ) {
   const pageRoot = path.join(directory, "page-sdk");
   fs.mkdirSync(pageRoot);
-  fs.symlinkSync(path.join(sdk, "modules"), path.join(pageRoot, "modules"), "dir");
   fs.symlinkSync(
     path.join(root, "node_modules"),
     path.join(pageRoot, "node_modules"),
@@ -42,9 +41,13 @@ export function freezePageInputs(
       ].includes(file)
   );
   for (const { path: file } of pageInputs) {
-    if (!file.startsWith("modules/")) {
-      const target = path.join(pageRoot, file);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
+    const target = path.join(pageRoot, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    if (file.startsWith("modules/")) {
+      // Native sources must resolve inside the page module directory.
+      // Share the measured bytes without linking back to the live checkout.
+      fs.linkSync(path.join(sdk, file), target);
+    } else {
       fs.copyFileSync(path.join(root, file), target);
     }
   }

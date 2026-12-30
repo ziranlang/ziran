@@ -623,7 +623,10 @@ def python_library_sources():
     named = set()
     for file in (ROOT / "src/compiler").rglob("*.[ch]"):
         if not {"build", "tests"} & set(file.relative_to(ROOT).parts):
-            named.update(re.findall(r'"([\w-]+)/[\w./-]+"', file.read_text()))
+            text = file.read_text()
+            named.update(re.findall(r'"([\w-]+)/[\w./-]+"', text))
+            # SDK headers also include module headers by relative path.
+            named.update(re.findall(r'#include\s+"(?:\.\./)+modules/([\w-]+)/', text))
     pending = [name for name in named if (modules / name / "zx-package.json").is_file()]
     if "python" not in pending:
         raise ValueError("The compiler sources name no Python library package")

@@ -1622,6 +1622,16 @@ class CoverageEvidenceTest(unittest.TestCase):
             self.assertEqual(set(site.directory_inputs(root, 'src')),
                              {'src/compiler/parser.h', 'src/compiler/.config', 'src/compiler/kanban.c'})
 
+    def test_go_capture_follows_compiler_and_shared_codecs(self):
+        paths = {item['path'] for item in site.capture('go-stdlib')['inputs']}
+        self.assertTrue({'src/compiler/frontends/go/parser.c', 'src/compiler/frontends/go/hex_calls.h',
+                         'src/compiler/frontends/go/hex_helpers.h', 'src/compiler/frontends/c99/include/ziran_value.h',
+                         'src/ui/html/document.c', 'modules/text/html/document.c', 'modules/bytes/bytes.c',
+                         'modules/bytes/ziran_bytes.h', 'modules/javascript/operators.c',
+                         'tests/coverage/go-stdlib/programs/hex.go', 'tests/coverage/grammar.ts'} <= paths)
+        self.assertTrue({'src/compiler/frontends/go/native/gen.go', 'src/compiler/frontends/python/tests/main.py',
+                         'src/compiler/frontends/go/tests/bytes.go', 'src/ui/html/dom.c'}.isdisjoint(paths))
+
     def test_c_capture_includes_frozen_runner_inputs(self):
         paths = {item['path'] for item in site.capture('c')['inputs']}
         self.assertNotIn('src/compiler/frontends/pascalscript/tests/check.py', paths)

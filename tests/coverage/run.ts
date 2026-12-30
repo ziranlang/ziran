@@ -1531,10 +1531,11 @@ try {
   // A single language measurement belongs to the revision captured when
   // its tools were frozen. Other commits can land during process startup.
   // Multi-suite publication still requires the original clean checkout.
-  const measuredCommit =
-    selected === "typescript" || selected === "javascript"
-      ? suites[0].measurement.capture.commit
-      : commit;
+  const measuredCommit = ["typescript", "javascript", "go", "go-stdlib"].includes(
+    selected
+  )
+    ? suites[0].measurement.capture.commit
+    : commit;
   const report = {
     format: 1,
     standards_conformance: "not established",

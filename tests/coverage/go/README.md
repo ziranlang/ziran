@@ -22,7 +22,8 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
 - Concurrency, maps, flags, time, structured logging, logger panics and fatal
   exits, arbitrary-precision numbers, pinning, panic recovery and type errors
 - Buffered I/O, file transfers, pipe deadlines and raw descriptor callbacks,
-  descriptor metadata, rooted filesystem operations,
+  descriptor metadata, directory records, rooted filesystem operations,
+  syscall argument vectors, timestamps, error codes and signal descriptions,
   `//go:embed` strings, byte slices and filesystems, SQL nullable values and
   conversions, subprocess pipes, process control, signals and memory mapping
 - Network interfaces, numeric IP and port resolution, network errors, Unix

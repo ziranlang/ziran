@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
                  'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',
                  'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
                  'radix', 'random', 'regexp', 'rsa_keys', 'socket_control', 'socket_files', 'sockets', 'sql_values',
-                 'standard_packages', 'structured', 'synchronization', 'unix_network', 'url')
+                 'standard_packages', 'structured', 'synchronization', 'syscall_values', 'unix_network', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name
             if key in sources:
@@ -118,10 +118,21 @@ with tempfile.TemporaryDirectory() as tmp:
         command = [root / runner, image]
         if 'runtime.Breakpoint' in ids:
             command = ['python3', here / 'trap.py', runner, image]
-        result = subprocess.run(command, input=stdin, cwd=run_dir, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT if combined else subprocess.PIPE, timeout=30)
+        # Generating a fresh 2048-bit RSA key takes a variable number of trials.
+        timeout = 180 if name == 'rsa_keys' else 30
+        try:
+            result = subprocess.run(command, input=stdin, cwd=run_dir, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT if combined else subprocess.PIPE, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            print(name, 'execution timed out after', timeout, 'seconds')
+            failed.update(ids)
+            continue
         if result.returncode != status or result.stdout != expected or (status and result.stderr):
-            print(name, 'expected', status, expected[:350], 'got', result.returncode, result.stdout[:350], (result.stderr or b'')[:250])
+            at = next((i for i, (a, b) in enumerate(zip(expected, result.stdout)) if a != b),
+                      min(len(expected), len(result.stdout)))
+            sample = slice(max(0, at - 60), at + 180)
+            print(name, 'at byte', at, 'expected', status, expected[sample], 'got', result.returncode,
+                  result.stdout[sample], (result.stderr or b'')[:250])
             failed.update(ids)
         else:
             passed.update(ids)

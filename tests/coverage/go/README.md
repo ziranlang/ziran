@@ -11,14 +11,16 @@ Third-party packages remain in the [package evidence](https://ziran.run/coverage
 Run `python3 tests/coverage/go-stdlib/check.py --typed` from the SDK root to
 compare the shared standard library examples through the typed compiler and
 C99 frontend on ZX. The typed suite adds programs from the Go frontend for
-JSON, Ed25519, random bytes, binary and text encodings, regular expressions,
+JSON, Ed25519, HMAC, HKDF, PEM, random numbers, the `crypto/subtle` API,
+binary and text encodings, regular expressions,
 URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
 I/O, file operations, subprocess pipes, process control, signals, memory mapping,
 network interfaces, IP addresses, network errors, local sockets, HTTP message
 parsing and serialization, cookies, form data, routing, origin checks, range
 requests and arbitrary-precision numbers. Runtime checks include pinning, panic
 recovery and type assertion diagnostics. The HTTP examples run locally without
-opening a listener or contacting a remote server.
+opening a listener or contacting a remote server. The `crypto/subtle` checks
+compare results only. ZX has no hardware data-independent timing mode.
 
 Append example names such as `files json_stream` for a focused check. Use
 `native_files` and `native_process` for the frontend's own `files.go` and

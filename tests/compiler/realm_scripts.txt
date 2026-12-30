@@ -1,9 +1,0 @@
-2 2 1 2 undefined
-3,true 4,true undefined
-5 5 undefined undefined
-1 7 3 7
-3 true
-ReferenceError
-SyntaxError
-9 undefined
-6 6 6

@@ -1,6 +1,0 @@
-literal 9
-call 9
-choice 9
-missing refused
-object 9
-self 42

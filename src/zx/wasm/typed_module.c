@@ -5,7 +5,8 @@
 
 static const char *const helpers[] = {
     "zx_ir_typed_trap", "zx_ir_missing_return", "zx_wasm_word", "zx_wasm_remainder",
-    "zx_wasm_power",    "zx_wasm_fmodf",        "zx_wasm_fmod"};
+    "zx_wasm_power",    "zx_wasm_fmodf",        "zx_wasm_fmod", "zx_memory_base",
+    "zx_memory_size",   "zx_wasm_memory_check", "zx_ir_memory"};
 
 static uint32_t helper_id(const char *name) {
   for (uint32_t i = 0; i < sizeof helpers / sizeof *helpers; i++) {
@@ -33,9 +34,6 @@ unsigned char *zx_wasm_typed_module(ZxRuntime *runtime, uint32_t id, size_t *siz
       switch (f->code[pc].op) {
       case ZX_OP_GLOBAL_GET:
       case ZX_OP_GLOBAL_SET:
-      case ZX_OP_TYPED_LOAD:
-      case ZX_OP_TYPED_STORE:
-      case ZX_OP_TYPED_MEMORY:
         good = 0;
         break;
       }

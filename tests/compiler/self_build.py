@@ -2,18 +2,17 @@
 """Ziran builds its own compiler with `ziran cc`, and that compiler builds itself again.
 
     python3 tests/compiler/self_build.py            # three generations, images, tools
-    python3 tests/compiler/self_build.py --time 5   # and times against FTLC and GCC, in turns
 
 The second and third generation must be the same bytes. The builds run with an empty
 PATH, so that no other compiler, assembler or linker can help. ZIRAN_COMPILER names the
-first compiler; the default is build/ziran-compile.
+first compiler; the default is build/ziran-compile. For speed against other compilers see
+tests/benchmarks/c-compilers.
 """
 
 import argparse
 import os
 from pathlib import Path
 import resource
-import statistics
 import subprocess
 import tempfile
 import time
@@ -95,40 +94,8 @@ def small_tools(compiler, jobs, folder):
             assert answers[0] == answers[1], f"{name} {arguments}: {answers}"
 
 
-def compare_times(compiler, sources, jobs, rounds, folder):
-    """How long the build takes with ziran cc, with the installed FTLC and with GCC, which
-    gets one file after the other, and what the results take to work."""
-    version = subprocess.run(["ftlc", "--version"], check=True, capture_output=True, text=True)
-    print(version.stdout.strip())
-    ftlc = ["ftlc", "-j", str(jobs), "-march=x86-64", "-w", "-include", "tests/compiler/ftlc.h"]
-    builds = {"FTLC": (ftlc, os.environ["PATH"]), "GCC": (["gcc", "-w"], os.environ["PATH"]),
-              "ziran cc": (own(compiler, jobs), "")}
-    # A program that FTLC builds cannot load the Vulkan library, so all leave the GPU out.
-    flags = [*COMPILER_FLAGS, "-DZIRAN_NO_GPU"]
-    outputs = {name: folder / f"time-{index}" for index, name in enumerate(builds)}
-    times = {(name, what): [] for name in builds for what in ("build", "compile")}
-    for _ in range(rounds):
-        for name, (command, path) in builds.items():
-            times[name, "build"].append(build(command, flags, sources, outputs[name], ["-lm"], path))
-        for name, output in outputs.items():
-            before = resource.getrusage(resource.RUSAGE_CHILDREN)
-            start = time.perf_counter()
-            subprocess.run([output, "build", "examples/react/main.tsx", "-o", folder / "time.zx"],
-                           cwd=ROOT, check=True, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
-                           stdout=subprocess.DEVNULL)
-            after = resource.getrusage(resource.RUSAGE_CHILDREN)
-            times[name, "compile"].append((time.perf_counter() - start, after.ru_utime + after.ru_stime
-                                           - before.ru_utime - before.ru_stime))
-    for (name, what), pairs in times.items():
-        clock, processor = (statistics.median(column) for column in zip(*pairs))
-        task = "builds ziran-compile" if what == "build" else "'s ziran-compile builds examples/react"
-        print(f"{name}{'' if what == 'compile' else ' '}{task}: {processor:.2f} s of processor time, "
-              f"{clock:.2f} s on the clock (median of {rounds})")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--time", type=int, default=0, metavar="ROUNDS")
     parser.add_argument("--jobs", type=int, default=4)
     options = parser.parse_args()
     current = Path(os.environ.get("ZIRAN_COMPILER", ROOT / "build/ziran-compile")).resolve()
@@ -138,8 +105,6 @@ def main():
         compiler = generations(current, sources, options.jobs, folder)
         same_images(current, compiler, folder)
         small_tools(compiler, options.jobs, folder)
-        if options.time:
-            compare_times(compiler, sources, options.jobs, options.time, folder)
     print(f"PASS {len(sources)} C files: generations 2 and 3 are the same bytes, "
           f"{len(PROGRAMS)} images match")
 

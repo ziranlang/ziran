@@ -1,0 +1,232 @@
+{
+  "date": "2026-12-30",
+  "machine": "omega",
+  "load": [
+    29.3,
+    21.7
+  ],
+  "rounds": 5,
+  "versions": {
+    "Ziran": "ziran-compiler 144709f",
+    "FTLC": "ftlc 0.5.6 (x64-linux)",
+    "Clang": "Debian clang version 19.1.7 (3+b1)",
+    "GCC": "gcc (Debian 14.2.0-19) 14.2.0",
+    "TCC": "tcc version 0.9.28rc (x86_64 Linux)"
+  },
+  "seconds": {
+    "build": {
+      "ziran-compile": {
+        "clock": {
+          "Ziran": 1.9464,
+          "FTLC": 6.4052,
+          "Clang": 24.4993,
+          "GCC": 29.2586,
+          "TCC": 0.7714
+        },
+        "processor": {
+          "Ziran": 5.5207,
+          "FTLC": 15.8883,
+          "Clang": 80.9851,
+          "GCC": 99.047,
+          "TCC": 2.2615
+        }
+      }
+    },
+    "compiler": {
+      "python-libs": {
+        "clock": {
+          "Ziran": 3.8765,
+          "FTLC": 5.9035,
+          "Clang": 3.4991,
+          "GCC": 3.8142,
+          "TCC": 4.8147
+        },
+        "processor": {
+          "Ziran": 3.8558,
+          "FTLC": 5.7764,
+          "Clang": 3.4051,
+          "GCC": 3.7135,
+          "TCC": 4.8091
+        }
+      },
+      "react": {
+        "clock": {
+          "Ziran": 0.1344,
+          "FTLC": 0.1415,
+          "Clang": 0.1262,
+          "GCC": 0.1473,
+          "TCC": 0.1721
+        },
+        "processor": {
+          "Ziran": 0.1339,
+          "FTLC": 0.1411,
+          "Clang": 0.1258,
+          "GCC": 0.1196,
+          "TCC": 0.1717
+        }
+      },
+      "gdx": {
+        "clock": {
+          "Ziran": 0.0611,
+          "FTLC": 0.0616,
+          "Clang": 0.0511,
+          "GCC": 0.048,
+          "TCC": 0.0747
+        },
+        "processor": {
+          "Ziran": 0.0605,
+          "FTLC": 0.0611,
+          "Clang": 0.0503,
+          "GCC": 0.0476,
+          "TCC": 0.074
+        }
+      }
+    },
+    "programs": {
+      "nbody": {
+        "clock": {
+          "Ziran": 0.1459,
+          "FTLC": 0.1236,
+          "Clang": 0.1358,
+          "GCC": 0.1294,
+          "TCC": 0.3143
+        },
+        "processor": {
+          "Ziran": 0.1452,
+          "FTLC": 0.1232,
+          "Clang": 0.1353,
+          "GCC": 0.1288,
+          "TCC": 0.3136
+        }
+      },
+      "mandelbrot": {
+        "clock": {
+          "Ziran": 0.1692,
+          "FTLC": 0.1553,
+          "Clang": 0.1439,
+          "GCC": 0.1386,
+          "TCC": 0.3704
+        },
+        "processor": {
+          "Ziran": 0.1688,
+          "FTLC": 0.1546,
+          "Clang": 0.1431,
+          "GCC": 0.138,
+          "TCC": 0.3695
+        }
+      },
+      "matrix": {
+        "clock": {
+          "Ziran": 0.3429,
+          "FTLC": 0.074,
+          "Clang": 0.1046,
+          "GCC": 0.096,
+          "TCC": 0.818
+        },
+        "processor": {
+          "Ziran": 0.3415,
+          "FTLC": 0.0735,
+          "Clang": 0.104,
+          "GCC": 0.0954,
+          "TCC": 0.8162
+        }
+      },
+      "sieve": {
+        "clock": {
+          "Ziran": 0.1188,
+          "FTLC": 0.1249,
+          "Clang": 0.1126,
+          "GCC": 0.1162,
+          "TCC": 0.2285
+        },
+        "processor": {
+          "Ziran": 0.1183,
+          "FTLC": 0.1246,
+          "Clang": 0.1122,
+          "GCC": 0.1144,
+          "TCC": 0.2282
+        }
+      },
+      "sort": {
+        "clock": {
+          "Ziran": 0.1483,
+          "FTLC": 0.1676,
+          "Clang": 0.1506,
+          "GCC": 0.1542,
+          "TCC": 0.1951
+        },
+        "processor": {
+          "Ziran": 0.1479,
+          "FTLC": 0.1673,
+          "Clang": 0.15,
+          "GCC": 0.1536,
+          "TCC": 0.1943
+        }
+      },
+      "words": {
+        "clock": {
+          "Ziran": 0.0838,
+          "FTLC": 0.0726,
+          "Clang": 0.0816,
+          "GCC": 0.0851,
+          "TCC": 0.1174
+        },
+        "processor": {
+          "Ziran": 0.0832,
+          "FTLC": 0.0721,
+          "Clang": 0.0813,
+          "GCC": 0.0843,
+          "TCC": 0.1166
+        }
+      },
+      "bits": {
+        "clock": {
+          "Ziran": 0.1717,
+          "FTLC": 0.1357,
+          "Clang": 0.1364,
+          "GCC": 0.1342,
+          "TCC": 0.4642
+        },
+        "processor": {
+          "Ziran": 0.1712,
+          "FTLC": 0.1353,
+          "Clang": 0.1359,
+          "GCC": 0.1338,
+          "TCC": 0.4637
+        }
+      },
+      "machine": {
+        "clock": {
+          "Ziran": 0.2688,
+          "FTLC": 0.1147,
+          "Clang": 0.1352,
+          "GCC": 0.1297,
+          "TCC": 0.455
+        },
+        "processor": {
+          "Ziran": 0.2685,
+          "FTLC": 0.1142,
+          "Clang": 0.1349,
+          "GCC": 0.1291,
+          "TCC": 0.4546
+        }
+      }
+    }
+  },
+  "against_gcc": {
+    "compiler": {
+      "Ziran": 1.139,
+      "FTLC": 1.331,
+      "Clang": 1.007,
+      "GCC": 1.0,
+      "TCC": 1.425
+    },
+    "programs": {
+      "Ziran": 1.377,
+      "FTLC": 0.964,
+      "Clang": 1.019,
+      "GCC": 1.0,
+      "TCC": 2.642
+    }
+  }
+}

@@ -1,5 +1,5 @@
-#ifndef ZIRAN_TESTS_COMPILER_FTLC_H
-#define ZIRAN_TESTS_COMPILER_FTLC_H
+#ifndef ZIRAN_BENCHMARKS_FTLC_H
+#define ZIRAN_BENCHMARKS_FTLC_H
 
 /* Linux calls that FTLC's C library does not declare (rysana-os/ftlc issues
  * 51, 598 and 600). Include this before every source of an FTLC build. The

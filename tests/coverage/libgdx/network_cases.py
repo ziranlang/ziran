@@ -223,7 +223,7 @@ public class NetTrace extends DeviceTrace {
     static final int WEB = %WEB%, OPEN = %OPEN%, CLOSED = %CLOSED%, SEND = %SEND%; static final int[] REMOTES = {%REMOTES%};
     static {
         System.setProperty("java.awt.headless", "true");
-        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true) { @Override public void println(String text) { if (!text.startsWith("listening, port")) super.println(text); } });
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true) { @Override public void println(String text) { if (text == null || !text.startsWith("listening, port")) super.println(text); } });
     }
     interface Answer { Object give(String name, Object[] args); }
     /** An interface whose methods all go to one place. */

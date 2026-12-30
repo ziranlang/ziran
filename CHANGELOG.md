@@ -4,6 +4,7 @@
 - Typed Go supports reflection calls and callbacks, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
 - Typed Go preserves deferred receivers and overlapping append arguments, and clears maps with NaN keys.
 - Typed Go handles overlapping assignments, invalid map keys, long conditionals and timers during busy loops.
+- Typed Go preserves zero-sized array and slice addresses and reports bounds errors with the original index.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.

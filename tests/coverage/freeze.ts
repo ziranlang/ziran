@@ -566,7 +566,9 @@ export function freeze(
     ...before.inputs.filter(
       (item) =>
         (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
-        /\.(h|inc|def|generic)$/.test(item.path)
+        // modules/host/x11_device.h includes this C file as a private implementation.
+        (/\.(h|inc|def|generic)$/.test(item.path) ||
+          item.path === "src/platform/x11/gpu.c")
     ),
     ...declared
       .filter(

@@ -1389,6 +1389,12 @@ class CoverageEvidenceTest(unittest.TestCase):
                     self.assertIn('node_modules/playwright-core/browsers.json', paths)
                     self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
 
+    def test_raylib_window_provider_inputs(self):
+        paths = {item['path'] for item in site.capture('raylib')['inputs']}
+        required = {'modules/host/window.c', 'modules/host/x11_device.h', 'src/platform/x11/gpu.c',
+                    'src/platform/x11/gpu.h', 'src/platform/x11/present.h'}
+        self.assertFalse(required - paths)
+
     def test_typescript_browser_and_provider_inputs(self):
         paths = {item['path'] for item in site.capture('typescript')['inputs']}
         required = {'tests/coverage/console.ts', 'tests/coverage/web-engine.ts',

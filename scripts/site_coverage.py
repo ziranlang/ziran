@@ -713,6 +713,8 @@ def capture(name):
         paths.add("node_modules/playwright-core/index.js")
     if name == "raylib":
         directories += ["modules/audio", "modules/files"]
+        # The window provider includes the X11 device implementation directly.
+        paths.update({"src/platform/x11/gpu.c", "src/platform/x11/gpu.h", "src/platform/x11/present.h"})
     if name == "raygui":
         paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py",
                       "tests/coverage/raylib/browser.ts"})

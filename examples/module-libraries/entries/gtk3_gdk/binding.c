@@ -69,6 +69,28 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/gdk", "gdk_events_get_distance");
   zx_set(api, "gdk_events_get_distance", v_gdk_events_get_distance);
   zxv_export("gdk_events_get_distance", v_gdk_events_get_distance);
+  Value v_gdk_keyval_convert_case =
+      zx_import("ziran/gtk3/gdk", "gdk_keyval_convert_case");
+  zx_set(api, "gdk_keyval_convert_case", v_gdk_keyval_convert_case);
+  zxv_export("gdk_keyval_convert_case", v_gdk_keyval_convert_case);
+  Value v_gdk_keyval_is_lower = zx_import("ziran/gtk3/gdk", "gdk_keyval_is_lower");
+  zx_set(api, "gdk_keyval_is_lower", v_gdk_keyval_is_lower);
+  zxv_export("gdk_keyval_is_lower", v_gdk_keyval_is_lower);
+  Value v_gdk_keyval_is_upper = zx_import("ziran/gtk3/gdk", "gdk_keyval_is_upper");
+  zx_set(api, "gdk_keyval_is_upper", v_gdk_keyval_is_upper);
+  zxv_export("gdk_keyval_is_upper", v_gdk_keyval_is_upper);
+  Value v_gdk_keyval_to_lower = zx_import("ziran/gtk3/gdk", "gdk_keyval_to_lower");
+  zx_set(api, "gdk_keyval_to_lower", v_gdk_keyval_to_lower);
+  zxv_export("gdk_keyval_to_lower", v_gdk_keyval_to_lower);
+  Value v_gdk_keyval_to_unicode = zx_import("ziran/gtk3/gdk", "gdk_keyval_to_unicode");
+  zx_set(api, "gdk_keyval_to_unicode", v_gdk_keyval_to_unicode);
+  zxv_export("gdk_keyval_to_unicode", v_gdk_keyval_to_unicode);
+  Value v_gdk_keyval_to_upper = zx_import("ziran/gtk3/gdk", "gdk_keyval_to_upper");
+  zx_set(api, "gdk_keyval_to_upper", v_gdk_keyval_to_upper);
+  zxv_export("gdk_keyval_to_upper", v_gdk_keyval_to_upper);
+  Value v_gdk_unicode_to_keyval = zx_import("ziran/gtk3/gdk", "gdk_unicode_to_keyval");
+  zx_set(api, "gdk_unicode_to_keyval", v_gdk_unicode_to_keyval);
+  zxv_export("gdk_unicode_to_keyval", v_gdk_unicode_to_keyval);
   Value v_gdk_window_constrain_size =
       zx_import("ziran/gtk3/gdk", "gdk_window_constrain_size");
   zx_set(api, "gdk_window_constrain_size", v_gdk_window_constrain_size);

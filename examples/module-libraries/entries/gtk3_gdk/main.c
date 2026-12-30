@@ -33,6 +33,43 @@ int main(void) {
   Value key = zx_props("type", 8, "hardware_keycode", 38, "keyval", 65);
   Value smooth = zx_props("type", 31, "direction", 4, "is_stop", zx_bool(1), "delta_x",
                           2, "delta_y", 3);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_to_unicode"), 65293),
+                13)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_unicode_to_keyval"), 913),
+                1985)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_to_lower"), 1985),
+                2017)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_to_upper"), 2017),
+                1985)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_convert_case"), 65),
+                 "lower"),
+          97)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_is_lower"), 97),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_keyval_is_upper"), 97),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_event_type"), press),
                 5)) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));

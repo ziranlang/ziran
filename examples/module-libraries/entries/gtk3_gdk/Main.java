@@ -24,6 +24,28 @@ public class Main {
         var key = Values.record("type", 8, "hardware_keycode", 38, "keyval", 65);
         var smooth = Values.record(
             "type", 31, "direction", 4, "is_stop", true, "delta_x", 2, "delta_y", 3);
+        if (!(Values.equal(Library.gdk_keyval_to_unicode(65293), 13))) {
+            throw new RuntimeException("m.gdk_keyval_to_unicode(65293)");
+        };
+        if (!(Values.equal(Library.gdk_unicode_to_keyval(913), 1985))) {
+            throw new RuntimeException("m.gdk_unicode_to_keyval(913)");
+        };
+        if (!(Values.equal(Library.gdk_keyval_to_lower(1985), 2017))) {
+            throw new RuntimeException("m.gdk_keyval_to_lower(1985)");
+        };
+        if (!(Values.equal(Library.gdk_keyval_to_upper(2017), 1985))) {
+            throw new RuntimeException("m.gdk_keyval_to_upper(2017)");
+        };
+        if (!(Values.equal(Library.gdk_keyval_convert_case(65).lower, 97))) {
+            throw new RuntimeException(("m.gdk_keyval_convert_case(65)."
+                + "lower"));
+        };
+        if (!(Values.equal(Library.gdk_keyval_is_lower(97), true))) {
+            throw new RuntimeException("m.gdk_keyval_is_lower(97)");
+        };
+        if (!(Values.equal(Library.gdk_keyval_is_upper(97), false))) {
+            throw new RuntimeException("m.gdk_keyval_is_upper(97)");
+        };
         if (!(Values.equal(Library.gdk_event_get_event_type(press), 5))) {
             throw new RuntimeException(("m.gdk_event_get_event_type(pre"
                 + "ss)"));

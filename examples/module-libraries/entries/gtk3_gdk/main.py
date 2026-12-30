@@ -13,6 +13,13 @@ press = _record("type", 5, "button", 1, "x", 3, "y", 4, "x_root", 23, "y_root", 
 origin = _record("type", 3, "x", 0, "y", 0)
 key = _record("type", 8, "hardware_keycode", 38, "keyval", 65)
 smooth = _record("type", 31, "direction", 4, "is_stop", True, "delta_x", 2, "delta_y", 3)
+assert m.gdk_keyval_to_unicode(65293) == 13, "m.gdk_keyval_to_unicode(65293)"
+assert m.gdk_unicode_to_keyval(913) == 1985, "m.gdk_unicode_to_keyval(913)"
+assert m.gdk_keyval_to_lower(1985) == 2017, "m.gdk_keyval_to_lower(1985)"
+assert m.gdk_keyval_to_upper(2017) == 1985, "m.gdk_keyval_to_upper(2017)"
+assert m.gdk_keyval_convert_case(65).lower == 97, "m.gdk_keyval_convert_case(65).lower"
+assert m.gdk_keyval_is_lower(97) == True, "m.gdk_keyval_is_lower(97)"
+assert m.gdk_keyval_is_upper(97) == False, "m.gdk_keyval_is_upper(97)"
 assert m.gdk_event_get_event_type(press) == 5, "m.gdk_event_get_event_type(press)"
 assert m.gdk_event_get_window(press) == 7, "m.gdk_event_get_window(press)"
 assert m.gdk_event_get_event_sequence(_record("type", 37, "sequence", 9)) == 9, "m.gdk_event_get_event_sequence({\"type\":37,\"sequence\":9})"

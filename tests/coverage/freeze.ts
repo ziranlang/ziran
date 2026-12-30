@@ -495,7 +495,7 @@ export function freeze(
     // Temporal also loads the native module provider through the ZX runner.
     providers.push("zx-html.so", "zx-modules.so");
   }
-  if (suite === "python" || suite === "go-stdlib") {
+  if (suite === "c" || suite === "python" || suite === "go-stdlib") {
     providers.push("zx-process.so");
   }
   if (suite === "python" || suite === "requests") {
@@ -681,7 +681,7 @@ export function freeze(
     ]);
   }
   // Path operations consult the process identity even for local files.
-  const pathServices = ["pathlib", "numpy", "argparse"].includes(suite);
+  const pathServices = ["c", "pathlib", "numpy", "argparse"].includes(suite);
   const buildRuntime = freezeNativeRuntime(
     root,
     dir,

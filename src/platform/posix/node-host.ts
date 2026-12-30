@@ -425,6 +425,9 @@ function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
 
 // Match the process service snapshot used by native command-line images.
 export function nodeValueService(name: string, request: unknown) {
+  if (name === "process" && request === null) {
+    return process.argv.slice();
+  }
   if (
     name === "process" &&
     request !== null &&

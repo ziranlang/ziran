@@ -756,10 +756,9 @@ def capture(name):
         # probes also pull in operators and the RegExp implementation.
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))
         paths.update("modules/javascript/" + source for source in (
-            "zx-package.json", "parents.c", "string-number.c", "builtins.h", "common.h", "engine.h",
-            "function_methods.h", "number.h", "plain_methods.h", "record_methods.h", "constructor.h",
-            "operands.c", "operators.c", "regexp.c", "regexp-pattern.c", "regexp_behind.h",
-            "regexp_emoji.h", "regexp_escape.h", "regexp_pattern.h", "regexp_protocol.h", "regexp_shape.h"))
+            "zx-package.json", "parents.c", "string-number.c", "operands.c", "operators.c",
+            "regexp.c", "regexp-pattern.c"))
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/javascript").glob("*.h"))
         paths.update("modules/math/" + header for header in (
             "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
     if name == "python":
@@ -817,6 +816,12 @@ def capture(name):
     if name in {"c", "java", "go", "go-stdlib", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
+    if name == "c":
+        paths.update({"tests/coverage/python/providers.c", "tools/native-env",
+                      "tools/runner/register.c", "tools/runner/sources.py"})
+        for module in ("process", "host", "time"):
+            paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
+                         if p.suffix in {".c", ".h"} or p.name == "native.json")
     if name == "html":
         paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts", "modules/ip/ip.h",
                       "tools/runner/register.c", "tools/runner/sources.py"})
@@ -2554,6 +2559,9 @@ def validated_capture(suite):
     if suite["name"] in {"javascript", "typescript", "java"} and any(
             row["path"] == "tools/web/reader.mjs" for row in measurement.get("capture", {}).get("inputs", [])):
         expected_artifacts.add("image_reader")
+    if suite["name"] == "c" and any(item["path"] == "tests/coverage/python/providers.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("zx-process.so")
     if suite["name"] == "python":
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.

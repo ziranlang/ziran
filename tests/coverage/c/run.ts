@@ -38,7 +38,10 @@ export function c() {
         stdio: [fd, "pipe", "pipe"],
         env,
         encoding: "utf8",
-        timeout: executable === "make" ? 600000 : 60000,
+        timeout:
+          executable === "make" || (executable === "sh" && args[1] === "make")
+            ? 600000
+            : 60000,
         maxBuffer: 4 * 1024 * 1024
       });
       if (result.error) {

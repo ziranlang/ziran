@@ -11,6 +11,8 @@ UNEXERCISED = {
     'gdx/shapes': 'Draws through a GL20 driver; tested by tests/coverage/libgdx/shape_cases.py.',
     'gdx/batches': 'Draws through a GL20 driver; tested by tests/coverage/libgdx/batch_cases.py.',
     'gdx/files': 'Reads and writes real files; tested by tests/coverage/libgdx/file_cases.py.',
+    'gdx/compression': 'Packs and unpacks byte streams; tested by tests/coverage/libgdx/lzma_cases.py.',
+    'gdx/rangecoder': 'Codes single bits; tested by tests/coverage/libgdx/lzma_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }
 

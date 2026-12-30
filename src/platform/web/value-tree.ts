@@ -150,7 +150,8 @@ export function writeTree(
         return -1;
       }
       if (Array.isArray(value)) {
-        const count = value.length;
+        const items = value as unknown[];
+        const count = items.length;
         // Holes, further fields and changed items all show in the own names.
         if (
           count > COUNT ||
@@ -166,7 +167,7 @@ export function writeTree(
           }
         }
         put(LIST + count * 8);
-        open.push({ value, next: 0, count });
+        open.push({ value: items, next: 0, count });
       } else {
         const names = plainNames(value, realm);
         if (!names) {

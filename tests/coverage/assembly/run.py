@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 import iced_x86 as x86
@@ -233,6 +234,33 @@ def probe(bits, name, reference, syntax):
     return dict(id=f'{name}/{syntax}', status='pass' if ok else 'fail', detail=detail)
 
 
+def check_selectors():
+    """Register results alone cannot distinguish the two ModRM directions."""
+    from scalar import carry_vectors, direction_vectors, ins
+
+    targets = [v.target for v in direction_vectors()]
+    targets.extend(v.target for v in carry_vectors() if v.target[0].startswith('{load} '))
+    # Put each extension bit on a different side of ModRM, including REX-only
+    # byte register spellings. The portable probes use low registers.
+    for suffix, high, low in [('b', 'r9b', 'dil'), ('w', 'r10w', 'cx'),
+                              ('l', 'r11d', 'edx'), ('q', 'r12', 'rax')]:
+        for dest, src in [(high, low), (low, high)]:
+            for op in ('add', 'mov', 'cmp'):
+                targets.append(tuple('{load} ' + text for text in ins(op, suffix, dest, src)))
+    with TemporaryDirectory(prefix='assembly-selectors-') as tmp:
+        obj = Path(tmp) / 'reference.o'
+        for pair in targets:
+            for prefix, line in zip(('', '.intel_syntax noprefix\n'), pair):
+                source = f'.text\n{prefix}{line}\n'
+                subprocess.run(['as', '--64', '-o', obj, '-'], input=source.encode(), check=True, timeout=5)
+                expected = ELFFile(BytesIO(obj.read_bytes())).get_section_by_name('.text').data()
+                actual, error = assemble(source)
+                if actual != expected:
+                    got = error if actual is None else actual.hex()
+                    raise ValueError(f'{line}: expected GNU bytes {expected.hex()}, got {got}')
+    print(f'x86-64: verified {2 * len(targets)} GNU selector encodings')
+
+
 def check_decorators():
     """Exercise every 64-bit EVEX rounding and SAE form independently of the inventory."""
     registers = {'XMM': x86.Register.XMM1, 'YMM': x86.Register.YMM1, 'ZMM': x86.Register.ZMM1,
@@ -413,6 +441,7 @@ def main():
     digest = sha256(binary.read_bytes()).hexdigest() if not args.inventory_only else None
     if args.check_current or args.check_decorators:
         if args.check_current:
+            check_selectors()
             for key, bits in site_assembly.MODES.items():
                 check_saved(key, bits, replay=True)
         else:

@@ -201,12 +201,15 @@ def direction_vectors():
             target = tuple('{load} ' + text for text in ins(op, suffix, acc, other))
             observe = [ins('seta', '', 'al')] if op == 'cmp' else []
             yield Vector([mov('eax', 45), mov('edx', 23)], target, observe, expected)
+    yield Vector([mov('eax', 39)], ('rex.W nop',) * 2, [], 39)
+
+
+def store_vectors():
     # The immediate-to-r/m opcodes use a real stack slot. Avoid spills across
     # putchar and restore RSP before the next call.
     for suffix, size in [('b', 'byte'), ('w', 'word'), ('l', 'dword')]:
         target = (f'mov{suffix} $43, (%rsp)', f'mov {size} ptr [rsp], 43')
         yield Vector([ins('push', 'q', 0)], target, [ins('pop', 'q', 'rax')], 43)
-    yield Vector([mov('eax', 39)], ('rex.W nop',) * 2, [], 39)
 
 
 def carry_vectors():

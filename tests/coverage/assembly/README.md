@@ -41,12 +41,15 @@ These tests do not assert equivalence of all registers, flags or possible operan
 
 The GNU `{load}` selector tests the opposite ModRM direction for register pairs.
 Immediate stores use an allocated stack slot, and `rex.W nop` selects the 64-bit
-no-op. Carry and borrow tests set CF with CMP. Rotates use a width-sized ring,
+no-op. The encoding suite's `--check-current` also compares GNU and Ziran
+object bytes for the register direction selectors and `rex.W nop`, including
+ADC and SBB. Carry and borrow tests set CF with CMP. Rotates use a width-sized ring,
 including an extra carry bit for RCL and RCR. Separate integer probes check
 bit scans and updates, double shifts, byte swaps, exchange, the high product
 half, and a sum of quotient and remainder. Division uses small double-width
-dividends and a fixed nonzero divisor. Each of these cases builds separately
-so a rejection only affects that form.
+dividends and a fixed nonzero divisor. Store, carry, rotate and extended integer
+probes each build separately so a rejection only affects that form.
+
 `packed.py` computes each integer lane in Python, with signed conversion, wrap,
 saturation or rounding as required by the operation. The GNU program loads two
 registers from temporary stack slots. It stores the result and combines all

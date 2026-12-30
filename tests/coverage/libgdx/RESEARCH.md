@@ -1396,3 +1396,16 @@ itself. libGDX's `CpuSpriteBatch` maps a whole texture to one texel while a
 transform is pending; ZX keeps that. With a GL30 driver libGDX uses a vertex
 array object and ZX uses plain buffers. That path, and the two buffer types
 other than `VertexArray` and `VertexBufferObject`, are not covered.
+
+### Particle effects
+
+`particle_effect_cases.py` seeds `MathUtils.random` and compares emitters frame by
+frame: active counts, bounds, completion and the quads a `SpriteBatch` submits. Each
+of its 38 emitter setups changes one feature, such as a curve, a spawn shape or a
+sprite mode. Effect files are written, read back and played, including the older
+layouts with a single scale section or without the later options. Numbers are
+rounded before they are printed.
+
+A timed `draw(batch, delta)` counts particles from before that frame's spawns, so it
+can start more than `update(delta)` would. ZX keeps that. Loading an effect or its
+images through `FileHandle` is not covered, because ZX has no `FileHandle` yet.

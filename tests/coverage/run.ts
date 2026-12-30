@@ -393,6 +393,7 @@ function css(): Result[] {
     "src/ui/css/computed.c",
     "src/ui/css/selectors.c",
     "src/ui/css/values.c",
+    "src/ui/css/effect.c",
     "src/ui/css/logical.c",
     "src/ui/css/color.c",
     "src/ui/css/supports.c",

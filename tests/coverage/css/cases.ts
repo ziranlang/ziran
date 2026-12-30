@@ -436,6 +436,10 @@ export const cases = [
   ["shrink-zero", "properties/flex-shrink", "flex-shrink:0", { shrink: 0 }],
   ["shrink-fraction", "properties/flex-shrink", "flex-shrink:0.5", { shrink: 0.5 }],
   ["resize-cursor", "properties/cursor", "cursor:col-resize", { cursor: 3 }],
+  ["sizing-cursor", "properties/cursor", "cursor:ew-resize", { cursor: 27 }],
+  ["row-cursor", "properties/cursor", "cursor:row-resize", { cursor: 31 }],
+  ["zoom-cursor", "properties/cursor", "cursor:zoom-in", { cursor: 33 }],
+  ["default-cursor", "properties/cursor", "cursor:grab;cursor:default", { cursor: 0 }],
   [
     "focus-outline",
     "properties/outline",

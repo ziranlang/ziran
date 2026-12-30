@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Web pages pass a `Date` to the browser's own interfaces, such as IndexedDB and `input.valueAsDate`, and get one back.
 - Pages show an uncaught error by its own kind, such as `ValueError: odd`, and go on when a program removes or replaces built-ins such as `Array` or `Math`.
 - Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.

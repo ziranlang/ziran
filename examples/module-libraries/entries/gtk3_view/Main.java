@@ -4,6 +4,62 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var store = Library.gtk_list_store_newv(2, Values.array("string", "int"));
+        var first = Library.gtk_list_store_append(store);
+        Library.gtk_list_store_set_value(store, first, 0, "café 😀");
+        if (!(Values.equal(
+                Library.gtk_tree_model_get_value(store, first, 0), "café 😀"))) {
+            throw new RuntimeException(("m.gtk_tree_model_get_value(sto"
+                + "re, first, 0)"));
+        };
+        var grid = Library.gtk_icon_view_new_with_model(store);
+        var peer = Library.gtk_icon_view_new_with_model(store);
+        var start = Library.gtk_tree_path_new_first();
+        Library.gtk_icon_view_select_path(grid, start);
+        var ref = Library.gtk_tree_row_reference_new(store, start);
+        var front = Library.gtk_list_store_prepend(store);
+        if (!(Values.equal(
+                Library.gtk_tree_model_get_string_from_iter(store, first), "1"))) {
+            throw new RuntimeException(("m.gtk_tree_model_get_string_fr"
+                + "om_iter(store, first)"));
+        };
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(grid, 1), true))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(grid, 1)"));
+        };
+        if (!(Values.equal(Library.gtk_icon_view_path_is_selected(peer, 1), false))) {
+            throw new RuntimeException(("m.gtk_icon_view_path_is_select"
+                + "ed(peer, 1)"));
+        };
+        Library.gtk_list_store_swap(store, first, front);
+        if (!(Values.equal(Library.gtk_tree_path_to_string(
+                               Library.gtk_tree_row_reference_get_path(ref)),
+                "0"))) {
+            throw new RuntimeException((("m.gtk_tree_path_to_string(m.gt"
+                                            + "k_tree_ro")
+                + "w_reference_get_path(ref))"));
+        };
+        if (!(Values.equal(Library.gtk_list_store_remove(store, first), true))) {
+            throw new RuntimeException(("m.gtk_list_store_remove(store,"
+                + " first)"));
+        };
+        if (!(Values.equal(Library.gtk_tree_row_reference_valid(ref), false))) {
+            throw new RuntimeException(("m.gtk_tree_row_reference_valid"
+                + "(ref)"));
+        };
+        if (!(Values.equal(
+                Library.gtk_tree_model_get_string_from_iter(store, first), "0"))) {
+            throw new RuntimeException(("m.gtk_tree_model_get_string_fr"
+                + "om_iter(store, first)"));
+        };
+        var nested = Library.gtk_tree_path_new_from_string("4:2:7");
+        if (!(Values.equal(Library.gtk_tree_path_up(nested), true))) {
+            throw new RuntimeException("m.gtk_tree_path_up(nested)");
+        };
+        if (!(Values.equal(Library.gtk_tree_path_to_string(nested), "4:2"))) {
+            throw new RuntimeException(("m.gtk_tree_path_to_string(nest"
+                + "ed)"));
+        };
         var panel = Library.gtk_box_new(1, 7);
         var label = Library.gtk_label_new("café 😀");
         Library.gtk_container_add(panel, label);

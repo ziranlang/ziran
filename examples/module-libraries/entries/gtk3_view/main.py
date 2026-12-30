@@ -4,6 +4,27 @@ from binding import _record
 def add(a, b):
     return a + b
 
+store = m.gtk_list_store_newv(2, ["string", "int"])
+first = m.gtk_list_store_append(store)
+m.gtk_list_store_set_value(store, first, 0, "café 😀")
+assert m.gtk_tree_model_get_value(store, first, 0) == "café 😀", "m.gtk_tree_model_get_value(store, first, 0)"
+grid = m.gtk_icon_view_new_with_model(store)
+peer = m.gtk_icon_view_new_with_model(store)
+start = m.gtk_tree_path_new_first()
+m.gtk_icon_view_select_path(grid, start)
+ref = m.gtk_tree_row_reference_new(store, start)
+front = m.gtk_list_store_prepend(store)
+assert m.gtk_tree_model_get_string_from_iter(store, first) == "1", "m.gtk_tree_model_get_string_from_iter(store, first)"
+assert m.gtk_icon_view_path_is_selected(grid, 1) == True, "m.gtk_icon_view_path_is_selected(grid, 1)"
+assert m.gtk_icon_view_path_is_selected(peer, 1) == False, "m.gtk_icon_view_path_is_selected(peer, 1)"
+m.gtk_list_store_swap(store, first, front)
+assert m.gtk_tree_path_to_string(m.gtk_tree_row_reference_get_path(ref)) == "0", "m.gtk_tree_path_to_string(m.gtk_tree_row_reference_get_path(ref))"
+assert m.gtk_list_store_remove(store, first) == True, "m.gtk_list_store_remove(store, first)"
+assert m.gtk_tree_row_reference_valid(ref) == False, "m.gtk_tree_row_reference_valid(ref)"
+assert m.gtk_tree_model_get_string_from_iter(store, first) == "0", "m.gtk_tree_model_get_string_from_iter(store, first)"
+nested = m.gtk_tree_path_new_from_string("4:2:7")
+assert m.gtk_tree_path_up(nested) == True, "m.gtk_tree_path_up(nested)"
+assert m.gtk_tree_path_to_string(nested) == "4:2", "m.gtk_tree_path_to_string(nested)"
 panel = m.gtk_box_new(1, 7)
 label = m.gtk_label_new("café 😀")
 m.gtk_container_add(panel, label)

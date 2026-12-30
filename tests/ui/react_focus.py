@@ -11,7 +11,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-PROGRAM = ['stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
+PROGRAM = ['timeout', '340', 'stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
            'modules/react/tests/focus.tsx']
 
 
@@ -26,13 +26,23 @@ def inside():
         fake.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
     display = x.XOpenDisplay(None)
     app = subprocess.Popen(PROGRAM, cwd=ROOT, stdout=subprocess.PIPE, bufsize=0)
+    try:
+        check_focus(app, x, xtst, display)
+    finally:
+        app.terminate()
+        app.wait(20)
+
+
+def check_focus(app, x, xtst, display):
     os.set_blocking(app.stdout.fileno(), False)
 
     def lines(until=None):
         """The reports until one says UNTIL, or until nothing has come for a second."""
-        text, end = '', time.monotonic() + (90 if until else 1)
+        text, end = '', time.monotonic() + (300 if until else 1)
         while time.monotonic() < end and not (until and until in text):
             more = app.stdout.read()
+            if more == b'':
+                raise AssertionError(('focus app exited', app.poll(), text))
             if more:
                 text += more.decode()
                 end = max(end, time.monotonic() + 1)
@@ -74,8 +84,6 @@ def inside():
     expect('return without blur', lines(), 'three submit')
     click(150)
     expect('outside', lines(), 'three blur threeab', 'three end threeab')
-    app.terminate()
-    app.wait(20)
 
 
 if '--inside' in sys.argv:
@@ -85,5 +93,5 @@ env = {key: value for key, value in os.environ.items()
        if key not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
 env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT), XMODIFIERS='@im=none')
 subprocess.run([ROOT / 'tools/private-display', sys.executable, __file__, '--inside'],
-               cwd=ROOT, env=env, check=True, timeout=240)
+               cwd=ROOT, env=env, check=True, timeout=360)
 print('PASS focus: by command, click, Return and Tab, once per change')

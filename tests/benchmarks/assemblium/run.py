@@ -1,5 +1,6 @@
 """Compare Assemblium scalar routines with their saved ZX translations."""
 import argparse
+import math
 import sys
 sys.dont_write_bytecode = True
 import os
@@ -14,6 +15,10 @@ from sources import fetch
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = {
+    'tab-width': ('src/render/layout.asm', 'chrome_tab_width'),
+    'round-inset': ('src/render/fb.asm', '_fb_round_inset'),
+    'floor': ('src/render/ttf.asm', '_ttf_floor'),
+    'ceil': ('src/render/ttf.asm', '_ttf_ceil'),
     'css': ('src/dom/css.asm', 'hex_nibble'),
     'base64': ('src/dom/html.asm', '_b64_val'),
     'framebuffer': ('src/render/fb.asm', '_fb_byte_to_cp'),
@@ -34,7 +39,8 @@ CASES = {
     'neutral': ('src/render/ttf.asm', '_ttf_is_bidi_neutral'),
     'vp8-encode': ('src/net/vp8_enc.asm', 'vp8e_clamp_u8'),
 }
-LIMITS = {'png': 2048, 'paeth': 4096, 'opacity': 65536, 'median': 32768,
+LIMITS = {'tab-width': 65536, 'round-inset': 8192, 'floor': 4096, 'ceil': 4096,
+          'png': 2048, 'paeth': 4096, 'opacity': 65536, 'median': 32768,
           'min-ref': 32768, 'vp8': 512, 'vp8-encode': 1024,
           'ttf-size': 512, 'rtl': 65536, 'neutral': 65536}
 SHORT = 2**22
@@ -48,6 +54,19 @@ def counts(case):
 
 
 def reference(case, i):
+    if case == 'tab-width':
+        tabs, width = divmod(i, 4096)
+        return min(210, max(64, (width - 60) // max(1, tabs - 1)))
+    if case == 'round-inset':
+        radius, row = divmod(i, 128)
+        edge = min(row, 127 - row)
+        if edge >= radius:
+            return 0
+        span = math.isqrt((2 * radius)**2 - (2 * (radius - edge) - 1)**2)
+        return (2 * radius - span) // 2
+    if case in ('floor', 'ceil'):
+        value = (i - 2048) / 16
+        return math.floor(value) if case == 'floor' else math.ceil(value)
     if case == 'css':
         return '0123456789abcdef'.find(chr(i + 32 if 65 <= i <= 70 else i))
     if case == 'base64':
@@ -121,7 +140,29 @@ def program(case, body, nasm, count):
     edi_cases = ('framebuffer', 'ttf-byte', 'ttf-size', 'rtl', 'neutral', 'ulaw', 'alaw')
     dest = 'edi' if case in edi_cases else 'eax'
     setup = f'mov {dest}, {index}'
-    if case == 'png':
+    if case == 'tab-width':
+        setup = f'''mov edi, {index}
+    and edi, 4095
+    mov esi, {index}
+    shr esi, 12
+    and esi, 15
+    dec esi'''
+    elif case == 'round-inset':
+        setup = f'''mov edi, {index}
+    and edi, 127
+    mov esi, 128
+    mov edx, {index}
+    shr edx, 7
+    and edx, 63'''
+    elif case in ('floor', 'ceil'):
+        setup += '''
+    and eax, 4095
+    sub eax, 2048
+    cvtsi2sd xmm0, eax
+    mov ecx, 16
+    cvtsi2sd xmm2, ecx
+    divsd xmm0, xmm2'''
+    elif case == 'png':
         setup += f'\n    mov ecx, {index}\n    shr ecx, 9\n    and ecx, 3\n    add ecx, 5'
         setup += "\n    cmp ecx, 5\n    je .width\n    inc ecx\n.width:"
     elif case in ('paeth', 'median', 'min-ref'):

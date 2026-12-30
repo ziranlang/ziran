@@ -13,7 +13,7 @@ reassembles it with `clang -c` and links the object with the same runtime and
 host providers. Both checks run on that executable too. Temporary inputs and outputs are removed.
 
 Use `--case` to select a routine. Repeat it to select several. The default
-runs all 19. Add `--check-only` to verify every output without timing.
+runs all 23. Add `--check-only` to verify every output without timing.
 For example, compare the original layout predictor and opacity blend without the hybrid decoder’s Linux-specific host bindings.
 
 ```sh
@@ -22,6 +22,10 @@ python3 tests/benchmarks/assemblium/run.py --case paeth --case opacity
 
 | Case | Original routine | Checked inputs |
 | --- | --- | --- |
+| `tab-width` | `chrome_tab_width` | Widths 0–4,095 with tab counts −1 through 14 |
+| `round-inset` | `_fb_round_inset` | All 128 rows at corner radii 0–63 |
+| `floor` | `_ttf_floor` | 4,096 signed sixteenth-pixel positions from −128 to 127.9375 |
+| `ceil` | `_ttf_ceil` | Same positions, including exact integers |
 | `css` | `hex_nibble` | All 256 bytes |
 | `base64` | `_b64_val` | All 256 bytes |
 | `framebuffer` | `_fb_byte_to_cp` | All 256 bytes |
@@ -77,19 +81,16 @@ for code before host linking, including the caller and any generated helpers.
 include startup and linked runtime code. `output.o` measures the Clang
 reassembly separately.
 
-## Additional NASM compatibility probes
+## Division and scalar floating-point checks
 
 ```sh
-python3 tests/benchmarks/assemblium/probe.py
+python3 tests/benchmarks/assemblium/run.py --case tab-width --case round-inset --case floor --case ceil
 ```
 
-This separate compile-only check assembles each original routine with NASM
-before trying the portable frontend. It reports all ZX diagnostics and exits
-nonzero if any routine fails. The pinned `chrome_tab_width` uses `div`,
-`_fb_round_inset` uses `cvtsi2sd`, and `_ttf_floor` and `_ttf_ceil` use
-`cvttsd2si`. These four are outside the timed set until the frontend supports
-them and their outputs have been checked. The probes never run the routines
-with uninitialized arguments.
+These four routines exercise unsigned division, scalar integer conversions,
+square root and floating-point comparisons. Python computes corner spans
+with integer square root and checks both rounding directions independently.
+`probe.py` is the shorter compile-only check for the same four routines.
 
 ## Earlier CSS measurements on Linux x86-64 (unrolled output)
 

@@ -8,6 +8,8 @@ its useful behavior. These integrations are not replaced with fake providers.
 UNEXERCISED = {
     'wasm4/index': 'Its cartridge event loop and save I/O have no bounded standalone example yet.',
     'gdx/audio': 'Requires a real imported audio Resource; no playable audio fixture is authored yet.',
+    'gdx/shapes': 'Draws through a GL20 driver; tested by tests/coverage/libgdx/shape_cases.py.',
+    'gdx/batches': 'Draws through a GL20 driver; tested by tests/coverage/libgdx/batch_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }
 

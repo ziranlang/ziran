@@ -16,6 +16,14 @@ export function storageLocks(p: Probes) {
     "Storage.removeItem": `s.removeItem('missing');print(s.length);s.removeItem('probe');print(s.getItem('probe'),s.length);`
   })) {
     p.run(key, store + body + `}finally{s.clear();}`);
+    if (key === "Storage") {
+      // Node gives this class no toStringTag, which Web IDL requires. Chromium is the
+      // reference instead.
+      Object.assign(p.programs[p.programs.length - 1], {
+        browser: true,
+        secureContext: true
+      });
+    }
   }
   const run = (key: string, body: string) =>
     p.run(key, setup + body, undefined, "", true);

@@ -60,11 +60,12 @@ export async function runPrograms(
           new Promise<void>((resolve, reject) => {
             const batch = programs
               .filter((_, i) => i % count === index)
-              .map(({ id, feature, tsx, secureContext }) => ({
+              .map(({ id, feature, tsx, secureContext, securePage }) => ({
                 id,
                 feature,
                 tsx,
-                secureContext
+                secureContext,
+                securePage
               }));
             const task = new Worker(artifacts.program ?? new URL(import.meta.url), {
               // Native programs run in per-worker subdirectories. Dynamic scripts
@@ -187,7 +188,8 @@ if (!isMainThread) {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  for (const { id, feature, tsx, secureContext } of programs) {
+  for (const { id, feature, tsx, secureContext, securePage } of programs) {
+    const secure = secureContext || securePage;
     const source = javascript
       ? path.join(javascript.sources, id + ".js")
       : path.join(directory, id + (tsx ? ".tsx" : ".ts"));
@@ -223,8 +225,8 @@ if (!isMainThread) {
     observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
     observe("portable", () =>
       requireCommand(process.execPath, [
-        ...webArguments(image, [worker], engine, true, secureContext),
-        ...(secureContext ? ["--secure-window"] : [])
+        ...webArguments(image, [worker], engine, true, secure),
+        ...(secure ? ["--secure-window"] : [])
       ]).replace(/\n$/, "")
     );
     observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));

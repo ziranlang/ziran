@@ -776,6 +776,7 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_form_data.h"
 #include "dom_custom.h"
 #include "dom_transfer.h"
+#include "dom_locks.h"
 #include "dom_navigator.h"
 #include "dom_network.h"
 #include "dom_workers.h"
@@ -2063,6 +2064,12 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_FONT_SET_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_HIGHLIGHT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_HIGHLIGHT_REGISTRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_CRYPTO_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_LOCKS] = zx_void(),
+                       [HOST_LOCKS_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_LOCK_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_SUBTLE_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_CRYPTO_KEY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SANITIZER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),

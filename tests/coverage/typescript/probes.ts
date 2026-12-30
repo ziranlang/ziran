@@ -7,6 +7,8 @@ export type Program = {
   expected?: string;
   browser?: boolean;
   secureContext?: boolean;
+  // Node is the reference, but a page has these APIs only at a trustworthy origin.
+  securePage?: boolean;
   dependency?: string;
   tsx?: boolean;
 };
@@ -53,6 +55,15 @@ export class Probes {
       source: `${declarations}\nexport ${async ? "async " : ""}function main() {\n${body}\n}`,
       expected
     });
+  }
+
+  // Gives the programs that REGISTER adds a page with a trustworthy origin.
+  onSecurePage(register: (probes: Probes) => void) {
+    const first = this.programs.length;
+    register(this);
+    for (const program of this.programs.slice(first)) {
+      program.securePage = true;
+    }
   }
 
   // Each expression has to type-check against its intended result and fail

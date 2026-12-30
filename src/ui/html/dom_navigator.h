@@ -155,29 +155,15 @@ static ZxValue preferred_languages(ZxRuntime *, ZxValue, const char *);
 static const struct {
   const char *name;
   int window_only;
-} navigator_properties[] = {{"appCodeName", 0},
-                            {"appName", 0},
-                            {"appVersion", 0},
-                            {"platform", 0},
-                            {"product", 0},
-                            {"userAgent", 0},
-                            {"language", 0},
-                            {"languages", 0},
-                            {"hardwareConcurrency", 0},
-                            {"onLine", 0},
-                            {"productSub", 1},
-                            {"vendor", 1},
-                            {"vendorSub", 1},
-                            {"maxTouchPoints", 1},
-                            {"userActivation", 1},
-                            {"webdriver", 1},
-                            {"doNotTrack", 1},
-                            {"cookieEnabled", 1},
-                            {"mimeTypes", 1},
-                            {"plugins", 1},
-                            {"pdfViewerEnabled", 1},
-                            {"oscpu", 1},
-                            {NULL, 0}};
+} navigator_properties[] = {
+    {"appCodeName", 0},      {"appName", 0},   {"appVersion", 0},
+    {"platform", 0},         {"product", 0},   {"userAgent", 0},
+    {"language", 0},         {"languages", 0}, {"hardwareConcurrency", 0},
+    {"onLine", 0},           {"locks", 0},     {"productSub", 1},
+    {"vendor", 1},           {"vendorSub", 1}, {"maxTouchPoints", 1},
+    {"userActivation", 1},   {"webdriver", 1}, {"doNotTrack", 1},
+    {"cookieEnabled", 1},    {"mimeTypes", 1}, {"plugins", 1},
+    {"pdfViewerEnabled", 1}, {"oscpu", 1},     {NULL, 0}};
 
 static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
@@ -285,6 +271,7 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
   put(r, fields, "language", language);
   put(r, fields, "languages", frozen_list(r, zx_array(r, &language, 1)));
   put(r, fields, "generation", zx_number(0));
+  put(r, fields, "locks", lock_manager(r, scope));
   if (doc) {
     put(r, fields, "maxTouchPoints", zx_number(DOM_MAX_TOUCH_POINTS));
     put(r, fields, "productSub", zx_utf8(r, "20100101"));

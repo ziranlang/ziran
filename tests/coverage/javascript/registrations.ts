@@ -244,9 +244,9 @@ export function registerLibrary(probes: Probes) {
   mediaCapabilityQueries(browser);
   notificationEvents(browser);
   performanceReports(browser);
-  webCrypto(probes);
-  keyParameters(probes);
-  storageLocks(probes);
+  probes.onSecurePage(webCrypto);
+  probes.onSecurePage(keyParameters);
+  probes.onSecurePage(storageLocks);
   fetchValues(probes);
   xmlTransforms(browser);
   historyNavigation(browser);

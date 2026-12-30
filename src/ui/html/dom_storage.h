@@ -102,9 +102,31 @@ static ZxValue storage_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* The members of Storage.prototype. ARGS[0] is a name, and the first item of ARGS[1] is
+ * the object. */
+static ZxValue storage_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue self = args[1].heap->items[0];
+  if (self.type != ZX_USERDATA || self.heap->userdata_class != &web_storage_class) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  ZxValue *area = self.heap->items[0].heap->items;
+  if (zx_same_value(args[0], zx_utf8(r, "length"))) {
+    return zx_number((double)area[0].heap->items[0].heap->length);
+  }
+  ZxValue captures[] = {area[0], args[0], area[2], area[3]};
+  return storage_method(r, zx_native_closure(r, storage_method, captures, 4),
+                        args[1].heap->items + 1, args[1].heap->length - 1);
+}
+
 static ZxValue storage_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   ZxValue data = fn.heap->items[0].heap->items[0];
+  if (zx_is_symbol(args[1])) {
+    return zx_void(); /* The class has it. */
+  }
   ZxValue key = zx_text(r, args[1]);
   if (count == 3) {
     storage_change(r, fn, key, zx_text(r, args[2]));
@@ -113,6 +135,7 @@ static ZxValue storage_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (zx_same_value(key, zx_utf8(r, "length"))) {
     return zx_number((double)data.heap->length);
   }
+  /* The members of the class come before a stored value of the same name. */
   ZxValue method = zx_get(r, fn.heap->items[1], key);
   return method.type == ZX_VOID ? zx_get(r, data, key) : method;
 }
@@ -137,14 +160,19 @@ static void init_storage(ZxRuntime *r, Node *doc, ZxValue fields, const char *na
     ZxValue values = zx_object(r, NULL, NULL, 0);
     shared = zx_array(r, &values, 1);
   }
-  ZxValue methods = zx_object(r, NULL, NULL, 0);
-  const char *const names[] = {"getItem", "setItem", "removeItem", "clear", "key"};
-  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    ZxValue pair[] = {shared, zx_utf8(r, names[i]), doc->self, zx_utf8(r, name)};
-    zx_set(r, methods, pair[1], zx_native_closure(r, storage_method, pair, 4));
+  ZxValue proto = class_prototype(r, fields, "Storage");
+  if (proto.type != ZX_OBJECT) {
+    proto = webidl_interface(r, fields, "Storage");
+    const char *const names[] = {"getItem", "removeItem", "key", "clear", "setItem"};
+    for (int i = 0; i < 5; i++) {
+      om_method(r, proto, names[i], storage_member, zx_utf8(r, names[i]),
+                i == 4 ? 2 : i != 3);
+    }
+    webidl_accessor(r, proto, "length", storage_member, zx_utf8(r, "length"));
   }
-  ZxValue captures[] = {shared, methods, doc->self, zx_utf8(r, name)};
-  put(r, fields, name,
-      zx_userdata(r, &web_storage_class, NULL,
-                  zx_native_closure(r, storage_access, captures, 4)));
+  ZxValue captures[] = {shared, proto, doc->self, zx_utf8(r, name)};
+  ZxValue area = zx_userdata(r, &web_storage_class, NULL,
+                             zx_native_closure(r, storage_access, captures, 4));
+  link_parent(r, area, proto);
+  put(r, fields, name, area);
 }

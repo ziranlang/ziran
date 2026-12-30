@@ -245,7 +245,7 @@ static ZxValue connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
   return port;
 }
 
-static ZxValue window_crypto(ZxRuntime *);
+static ZxValue window_crypto(ZxRuntime *, ZxValue);
 
 static int load_worker(WorkerRealm *w, int worklet) {
   ZxRuntime *r = &w->runtime;
@@ -286,7 +286,7 @@ static int load_worker(WorkerRealm *w, int worklet) {
     put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
     put(r, scope, "origin", url_part(r, url, "origin"));
     put(r, scope, "navigator", navigator_object(r, scope, NULL));
-    put(r, scope, "crypto", window_crypto(r));
+    put(r, scope, "crypto", window_crypto(r, scope));
     error_globals(r, scope);
     put(r, scope, "close", zx_native_closure(r, worker_close, NULL, 0));
     if (!w->shared) {

@@ -43,21 +43,70 @@ static void capture(void *host, const char *bytes, size_t length) {
   result = (unsigned char)bytes[0];
 }
 
+/* A second, explicitly measured host for the same compiled image. Only the
+ * two byte stream functions change. Keep all decoder arithmetic in ZX. */
+static int memory_io;
+static unsigned char bytes_in[1 + 2 * ROW_BYTES];
+static size_t pending;
+
+static ZxValue read_byte(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  require(!n && pending, "memory input underflow");
+  return zx_number(bytes_in[--pending]);
+}
+
+static ZxValue write_byte(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  require(n == 1 && args[0].type == ZX_NUMBER, "memory output argument");
+  unsigned char byte = (uint32_t)args[0].number;
+  capture(NULL, (const char *)&byte, 1);
+  return zx_number(byte);
+}
+
+static void bind_memory_io(ZxRuntime *r) {
+  unsigned reads = 0, writes = 0;
+  for (unsigned i = 0; i < r->program.function_count; i++) {
+    ZxFunction *f = &r->program.functions[i];
+    char *name = zx_to_utf8(r, r->program.strings[f->name]);
+    if (!strcmp(name, "__c_getchar_direct") && !f->arity) {
+      f->native = read_byte;
+      reads++;
+    } else if (!strcmp(name, "__c_putchar_direct") && f->arity == 1) {
+      f->native = write_byte;
+      writes++;
+    }
+    free(name);
+  }
+  require(reads == 1 && writes == 1, "memory stream bindings");
+  memory_io = 1;
+}
+
+static void supply(unsigned char byte) {
+  if (memory_io) {
+    require(pending < sizeof bytes_in, "memory input overflow");
+    bytes_in[pending++] = byte;
+  } else {
+    require(ungetc(byte, stdin) != EOF, "console input");
+  }
+}
+
+static void invoke(void) {
+  ZxProgram *p = &runtime->program;
+  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  require(!pending, "unconsumed memory input");
+}
+
 /* The pinned RGBA image has four bytes per pixel. Feed the residual and
  * prior scanline in pairs. ZX retains the left and upper-left pixels. */
 void browser_row(unsigned char *current, const unsigned char *above, size_t size,
                  unsigned bpp) {
   require(size == ROW_BYTES && bpp == 4 && browser_rows, "RGBA scanline");
   for (size_t i = size; i-- > 0;) {
-    require(ungetc(above ? above[i] : 0, stdin) != EOF &&
-                ungetc(current[i], stdin) != EOF,
-            "scanline input");
+    supply(above ? above[i] : 0);
+    supply(current[i]);
   }
-  require(ungetc(3, stdin) != EOF, "scanline selector");
+  supply(3);
   row = current;
   emitted = 0;
-  ZxProgram *p = &runtime->program;
-  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  invoke();
   require(emitted == size, "incomplete scanline");
   row = NULL;
   calls++;
@@ -66,12 +115,13 @@ void browser_row(unsigned char *current, const unsigned char *above, size_t size
 /* Supply each live block's input bytes to the portable console in read order. */
 int browser_scalar(int kind, int a, int b, int c) {
   if (kind == 2) {
-    require(ungetc(c, stdin) != EOF && ungetc(b, stdin) != EOF, "PNG arguments");
+    supply(c);
+    supply(b);
   }
-  require(ungetc(a, stdin) != EOF && ungetc(kind, stdin) != EOF, "scalar arguments");
-  ZxProgram *p = &runtime->program;
+  supply(a);
+  supply(kind);
   result = -1;
-  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  invoke();
   require(result >= 0, "missing scalar output");
   if (kind == active) {
     calls++;
@@ -214,6 +264,9 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   browser_rows = !strcmp(name, "png-row");
   active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
+  if (!strcmp(getenv("BROWSER_IO"), "memory")) {
+    bind_memory_io(r);
+  }
   require(r->program.entry >= 0, "ZX entry");
   benchmark();
   r->exit_status = 0;

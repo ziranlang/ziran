@@ -8,6 +8,8 @@
 - WebGL has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
 - Apps have the Streams standard: `ReadableStream`, `WritableStream`, `TransformStream`, their readers, writers, controllers and queuing strategies, `TextEncoderStream` and `TextDecoderStream`. `CompressionStream` and `DecompressionStream` use the system's zlib.
 - Apps have IndexedDB, with indexes, cursors, key ranges and version upgrades. The databases last as long as the session, like `localStorage`.
+- Apps have `URLPattern`, `IntersectionObserver`, `ResizeObserver`, `scheduler` with `TaskController`, `cookieStore` and `caches`. Cookies and caches last as long as the session.
+- Setting `protocol`, `host`, `hostname`, `port` or `pathname` of a `URL`, a link or `location` changes the address. Setting them did nothing before.
 - `Request`, `Response` and `Blob` give their content as a stream and take one as a body. New are `formData()`, `Response.json`, `Response.redirect` and `Response.error`.
 - JavaScript accepts any symbol at the start of the text of an element, such as `<b>⌄</b>`.
 - Apps have `navigator.locks`, and `Storage` is a class with its methods on the prototype.

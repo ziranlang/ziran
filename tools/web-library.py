@@ -2,8 +2,9 @@
 
 web-library.py COMPILER OUTPUT.inc SCRIPT.js ...
 
-kit.js comes before the text of each other script, which ends with `return web({ names })`. The result is a C table with the names and
-the ZX image of every script, which src/ui/html/dom_library.h loads.
+kit.js comes before the text of each other script, which ends with `return web({ names })`. The two
+are the body of a function, because the scripts of a page share their top-level names. The result is
+a C table with the names and the ZX image of every script, which src/ui/html/dom_library.h loads.
 """
 import re
 import subprocess
@@ -29,7 +30,7 @@ def main():
             if not names:
                 raise SystemExit(f'{script}: expected a last line of the form return web({{ names }}), one name in a line')
             source, image = Path(folder, 'library.web.js'), Path(folder, 'library.zx')
-            source.write_text(shared + text)
+            source.write_text('return (() => {' + shared + text + '})();\n')
             subprocess.run([compiler, 'encode', source, '-o', image], check=True)
             name, data = script.stem.replace('-', '_'), image.read_bytes()
             lines = (','.join(map(str, data[i:i + 32])) for i in range(0, len(data), 32))

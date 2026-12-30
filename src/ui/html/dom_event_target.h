@@ -563,6 +563,7 @@ static int dispatch_along(ZxRuntime *r, ZxValue target, ZxValue event,
       seen_from(related, target).heap == target.heap) {
     return 1; /* It happens inside of the target. */
   }
+  layout_touched(r);
   values[EVENT_RUNNING] = zx_boolean(1);
   ZxValue path = event_path(r, target, state, related), lost = zx_void();
   for (size_t i = 0; parents.type == ZX_ARRAY && i < parents.heap->length; i++) {

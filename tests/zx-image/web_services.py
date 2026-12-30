@@ -35,3 +35,7 @@ if __name__ == '__main__':
     check('web_streams')
     check('web_bodies')
     check('web_indexed_db')
+    check('web_observers')
+    check('web_scheduler')
+    check('web_addresses')
+    check('web_caches')

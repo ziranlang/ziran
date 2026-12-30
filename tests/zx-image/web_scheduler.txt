@@ -1,0 +1,5 @@
+ub,sig,yield,uv,uv2,bg
+prioritychange user-blocking background true
+RangeError
+AbortError true
+5 [object Scheduler]

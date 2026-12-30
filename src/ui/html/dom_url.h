@@ -85,7 +85,11 @@ static ZxValue url_part(ZxRuntime *r, ZxValue address, const char *name) {
   if (at) {
     host = at + 1;
   }
-  const char *port = authority ? host + strcspn(host, ":/?#") : host;
+  const char *port = host;
+  if (authority) {
+    port += *host == '[' ? strcspn(host, "]/?#") : 0;
+    port += strcspn(port, ":/?#");
+  }
   const char *query = path + strcspn(path, "?#");
   const char *hash = query + strcspn(query, "#");
   const char *first = url, *end = url;
@@ -229,6 +233,143 @@ static ZxValue url_query(ZxRuntime *r, ZxValue url, ZxValue search) {
   return zx_join_strings(r, zx_join_strings(r, head, search), tail);
 }
 
+static int special_scheme(const char *scheme, size_t length) {
+  static const char *const names[] = {"http", "https", "ws", "wss", "ftp", "file"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    if (strlen(names[i]) == length && !strncasecmp(scheme, names[i], length)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* The port at the start of TEXT, -1 without digits or -2 when it is too large. */
+static long url_port(const char *text) {
+  if (*text < '0' || *text > '9') {
+    return -1;
+  }
+  long port = strtol(text, NULL, 10);
+  return port > 65535 ? -2 : port;
+}
+
+/* The bytes of the part NAME of URL. The caller frees them. */
+static char *url_piece(ZxRuntime *r, ZxValue url, const char *name) {
+  return zx_to_utf8(r, url_part(r, url, name));
+}
+
+static const char url_members[] = "protocol host hostname port pathname search hash";
+
+/* URL with VALUE as the part KEY, one of url_members. A value that is not valid there
+ * leaves the address as it is. */
+static ZxValue url_change(ZxRuntime *r, ZxValue url, const char *key, ZxValue value) {
+  if (!strcmp(key, "search")) {
+    return resolve_url(r, url_query(r, url, value), zx_void());
+  }
+  char *address = zx_to_utf8(r, url);
+  if (!strcmp(key, "hash")) {
+    ZxValue head = zx_utf8_bytes(r, address, strcspn(address, "#"));
+    free(address);
+    if (value.heap->length && value.heap->text[0] != '#') {
+      head = zx_join_strings(r, head, zx_utf8(r, "#"));
+    }
+    return zx_join_strings(r, head, value);
+  }
+  char *text = zx_to_utf8(r, value), *scheme = address;
+  char *rest = strchr(address, ':');
+  size_t kept = 0;
+  for (char *at = text; *at; at++) {
+    if (!strchr("\t\n\r", *at)) {
+      text[kept++] = *at;
+    }
+  }
+  text[kept] = 0;
+  int ok = rest && rest[1] == '/',
+      special = rest && special_scheme(scheme, rest - scheme);
+  int file = rest && rest - scheme == 4 && !strncmp(scheme, "file", 4);
+  int network = rest && !strncmp(rest, "://", 3);
+  char *user = network ? rest + 3 : rest;
+  char *path = network ? user + strcspn(user, "/?#") : rest ? rest + 1 : address;
+  char *at = network ? memchr(user, '@', path - user) : NULL;
+  char *host = at ? at + 1 : user;
+  char *old_name = url_piece(r, url, "hostname"), *old_port = url_piece(r, url, "port");
+  int credentials = at != NULL;
+  char port[16] = "";
+  snprintf(port, sizeof port, "%s%s", *old_port ? ":" : "", old_port);
+  const char *name = old_name;
+  ZxValue result = url, head = zx_void(), tail = zx_void();
+  if (!strcmp(key, "protocol")) {
+    size_t length = strcspn(text, ":");
+    ok = rest && length && ((*text | 32) >= 'a' && (*text | 32) <= 'z');
+    for (size_t i = 0; i < length; i++) {
+      ok &= isalnum((unsigned char)text[i]) || strchr("+-.", text[i]) != NULL;
+    }
+    int next_file = length == 4 && !strncasecmp(text, "file", 4);
+    ok = ok && special_scheme(text, length) == special &&
+         !(next_file && (credentials || *port)) && !(file && !*old_name);
+    if (ok) {
+      head = zx_utf8_bytes(r, text, length);
+      tail = zx_utf8(r, rest);
+    }
+  } else if (!strcmp(key, "pathname")) {
+    if (ok) {
+      size_t length = strcspn(path, "?#");
+      head = zx_utf8_bytes(r, address, path - address);
+      if (*text != '/' && !(special && *text == '\\') && (*text || special)) {
+        head = zx_join_strings(r, head, zx_utf8(r, "/"));
+      }
+      for (const char *from = text; *from;) {
+        size_t n = strcspn(from, "?#");
+        head = zx_join_strings(r, head, zx_utf8_bytes(r, from, n));
+        from += n;
+        if (*from) {
+          head = zx_join_strings(r, head, zx_utf8(r, *from++ == '?' ? "%3F" : "%23"));
+        }
+      }
+      tail = zx_utf8(r, path + length);
+    }
+  } else {
+    ok = ok && network;
+    if (!strcmp(key, "port")) {
+      long number = url_port(text);
+      ok = ok && *old_name && !file && (number >= 0 || !*text);
+      port[0] = 0;
+      if (*text) {
+        snprintf(port, sizeof port, ":%ld", number);
+      }
+    } else {
+      text[strcspn(text, special ? "/?#\\" : "/?#")] = 0;
+      char *colon = text + (*text == '[' ? strcspn(text, "]") : 0);
+      colon += strcspn(colon, ":");
+      if (*colon) {
+        long number = url_port(colon + 1);
+        ok = ok && colon != text && !file && !strcmp(key, "host");
+        if (number >= 0) {
+          snprintf(port, sizeof port, ":%ld", number);
+        }
+        *colon = 0;
+      }
+      name = text;
+      ok = ok && !strchr(text, '@') &&
+           (*text || (!special && !credentials && !*port) || file);
+    }
+    if (ok) {
+      head = zx_utf8_bytes(r, address, host - address);
+      head = zx_join_strings(r, head, zx_utf8(r, name));
+      head = zx_join_strings(r, head, zx_utf8(r, port));
+      tail = zx_utf8(r, path);
+    }
+  }
+  free(old_name);
+  free(old_port);
+  free(text);
+  free(address);
+  if (ok) {
+    ZxValue changed = try_url(r, zx_join_strings(r, head, tail), zx_void());
+    result = changed.type == ZX_STRING ? changed : url;
+  }
+  return result;
+}
+
 static int session_leaves(ZxRuntime *, Node *, ZxValue, int);
 
 static void location_navigate(ZxRuntime *r, Node *doc, ZxValue url, int replace) {
@@ -277,20 +418,10 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return zx_get(r, fn.heap->items[1], args[1]);
   }
   if (count == 3) {
-    if (!strcmp(key, "hash")) {
-      char *text = zx_to_utf8(r, url);
-      text[strcspn(text, "#")] = 0;
-      url = zx_utf8(r, text);
-      free(text);
-      ZxValue fragment = zx_text(r, args[2]);
-      if (fragment.heap->length && fragment.heap->text[0] != '#') {
-        url = zx_join_strings(r, url, zx_utf8(r, "#"));
-      }
-      url = zx_join_strings(r, url, fragment);
+    if (token_in(url_members, key)) {
+      url = url_change(r, url, key, zx_text(r, args[2]));
     } else if (!strcmp(key, "href")) {
       url = resolve_url(r, args[2], doc ? url : zx_void());
-    } else if (!doc && !strcmp(key, "search")) {
-      url = resolve_url(r, url_query(r, url, zx_text(r, args[2])), zx_void());
     } else if (!doc && token_in("username password", key)) {
       ZxValue value = zx_text(r, args[2]);
       ZxValue changed = url_userinfo(r, state.heap->items[0], key, value);

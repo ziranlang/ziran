@@ -1,0 +1,103 @@
+pathname "/books/" https://u:p@ex.com:8080/books/?q#h
+pathname "x y" https://u:p@ex.com:8080/x%20y?q#h
+pathname "" https://u:p@ex.com:8080/?q#h
+pathname "a?b#c" https://u:p@ex.com:8080/a%3Fb%23c?q#h
+pathname "../z" https://u:p@ex.com:8080/z?q#h
+pathname "\\w" https://u:p@ex.com:8080/w?q#h
+pathname "/%7Ea/é" https://u:p@ex.com:8080/%7Ea/%C3%A9?q#h
+port "8081" https://u:p@ex.com:8081/a/b?q#h
+port "443" https://u:p@ex.com/a/b?q#h
+port "" https://u:p@ex.com/a/b?q#h
+port "99999" https://u:p@ex.com:8080/a/b?q#h
+port "80x" https://u:p@ex.com:80/a/b?q#h
+port "x" https://u:p@ex.com:8080/a/b?q#h
+port "0" https://u:p@ex.com:0/a/b?q#h
+port "00080" https://u:p@ex.com:80/a/b?q#h
+hostname "new.org" https://u:p@new.org:8080/a/b?q#h
+hostname "new.org:90" https://u:p@ex.com:8080/a/b?q#h
+hostname "" https://u:p@ex.com:8080/a/b?q#h
+hostname "new.org/x" https://u:p@new.org:8080/a/b?q#h
+hostname "EXAMPLE.net" https://u:p@example.net:8080/a/b?q#h
+host "new.org" https://u:p@new.org:8080/a/b?q#h
+host "new.org:90" https://u:p@new.org:90/a/b?q#h
+host "new.org:443" https://u:p@new.org/a/b?q#h
+host "new.org:" https://u:p@new.org:8080/a/b?q#h
+host "" https://u:p@ex.com:8080/a/b?q#h
+host "new.org:9/x" https://u:p@new.org:9/a/b?q#h
+protocol "http" http://u:p@ex.com:8080/a/b?q#h
+protocol "http:" http://u:p@ex.com:8080/a/b?q#h
+protocol "ftp:x" ftp://u:p@ex.com:8080/a/b?q#h
+protocol "foo" https://u:p@ex.com:8080/a/b?q#h
+protocol "ws:" ws://u:p@ex.com:8080/a/b?q#h
+protocol "file" https://u:p@ex.com:8080/a/b?q#h
+protocol "1a" https://u:p@ex.com:8080/a/b?q#h
+protocol "" https://u:p@ex.com:8080/a/b?q#h
+protocol "HTTP" http://u:p@ex.com:8080/a/b?q#h
+protocol "https" https://e.com/
+pathname "x" data:abc
+host "x" data:abc
+port "1" data:abc
+protocol "bar" bar:abc
+pathname "" foo://h
+hostname "" foo:///p
+port "443" foo://h:443/p
+host "h" file://h/a/b
+port "8" file:///a/b
+pathname "c" file:///c
+protocol "http" file:///a/b
+["https://example.com/books/:id"] https | * | * | example.com |  | /books/:id | * | * false
+   ["https://example.com/books/1"] {"hash":{"0":""},"password":{"0":""},"pathname":{"id":"1"},"search":{"0":""},"username":{"0":""}}
+   ["https://example.com/books/"] null
+["https://*.example.com/:a/:b?"] https | * | * | *.example.com |  | /:a/:b? | * | * false
+   ["https://x.y.example.com/q"] {"hash":{"0":""},"hostname":{"0":"x.y"},"password":{"0":""},"pathname":{"a":"q"},"search":{"0":""},"username":{"0":""}}
+   ["https://x.example.com/q/r"] {"hash":{"0":""},"hostname":{"0":"x"},"password":{"0":""},"pathname":{"a":"q","b":"r"},"search":{"0":""},"username":{"0":""}}
+["/foo/*","https://a.b:8080/x?y#z"] https | * | * | a.b | 8080 | /foo/* | * | * false
+   ["https://a.b:8080/foo/bar/baz"] {"hash":{"0":""},"password":{"0":""},"pathname":{"0":"bar/baz"},"search":{"0":""},"username":{"0":""}}
+["data\\:text/*"] data | * | * |  |  | text/* | * | * false
+   ["data:text/plain"] {"hash":{"0":""},"password":{"0":""},"pathname":{"0":"plain"},"search":{"0":""},"username":{"0":""}}
+["data:foobar"] TypeError
+["https://a.com:(80|8080)/{x/}*y+?q=:v#:h"] TypeError
+[{"pathname":"/{:a}-{:b}.html"}] * | * | * | * | * | /{:a}-:b.html | * | * false
+   [{"pathname":"/x-y.html"}] {"hash":{"0":""},"hostname":{"0":""},"password":{"0":""},"pathname":{"a":"x","b":"y"},"port":{"0":""},"protocol":{"0":""},"search":{"0":""},"username":{"0":""}}
+[{"pathname":"/:a(\\d+){.:ext}?"}] * | * | * | * | * | /:a(\d+){.:ext}? | * | * true
+   [{"pathname":"/12.png"}] {"hash":{"0":""},"hostname":{"0":""},"password":{"0":""},"pathname":{"a":"12","ext":"png"},"port":{"0":""},"protocol":{"0":""},"search":{"0":""},"username":{"0":""}}
+   [{"pathname":"/12"}] {"hash":{"0":""},"hostname":{"0":""},"password":{"0":""},"pathname":{"a":"12"},"port":{"0":""},"protocol":{"0":""},"search":{"0":""},"username":{"0":""}}
+[{"pathname":"{/:x}+"}] * | * | * | * | * | /:x+ | * | * false
+   [{"pathname":"/a/b/c"}] {"hash":{"0":""},"hostname":{"0":""},"password":{"0":""},"pathname":{"x":"a/b/c"},"port":{"0":""},"protocol":{"0":""},"search":{"0":""},"username":{"0":""}}
+[{"pathname":"/a{b}c"}] * | * | * | * | * | /abc | * | * false
+[{"pathname":":a:b"}] * | * | * | * | * | :a:b | * | * false
+[{"pathname":"/(.*)/([^\\/]+?)"}] * | * | * | * | * | /*/([^\/]+?) | * | * false
+[{"pathname":"/:a*x"}] * | * | * | * | * | /:a*x | * | * false
+[{"pathname":"/café/ x"}] * | * | * | * | * | /caf%C3%A9/%20x | * | * false
+[{"hostname":"xn--caf-dma.com"}] * | * | * | xn--caf-dma.com | * | * | * | * false
+[{"port":"80","protocol":"http"}] http | * | * | * |  | * | * | * false
+[{"port":"x"}] TypeError
+[{"search":"?a=:b","hash":"#:c"}] * | * | * | * | * | * | a=:b | :c false
+   [{"search":"a=1","hash":"z"}] {"hash":{"c":"z"},"hostname":{"0":""},"password":{"0":""},"pathname":{"0":""},"port":{"0":""},"protocol":{"0":""},"search":{"b":"1"},"username":{"0":""}}
+["http{s}?://:user::pass@host.com"] http{s}? | :user | :pass | host.com |  | * | * | * false
+   ["https://u:p@host.com/"] {"hash":{"0":""},"password":{"pass":"p"},"pathname":{"0":"/"},"search":{"0":""},"username":{"user":"u"}}
+[{"pathname":"/:a/:a"}] TypeError
+[{"pathname":"/("}] TypeError
+[{"pathname":"{a"}] TypeError
+[""] TypeError
+[] * | * | * | * | * | * | * | * false
+[{}] * | * | * | * | * | * | * | * false
+["https://[\\:\\:1]/x"] https | * | * | [\:\:1] |  | /x | * | * false
+[{"hostname":"[::1]"}] TypeError
+[{"pathname":"a/b","baseURL":"https://h.com/c/d?e"}] https | * | * | h.com |  | /c/a/b | * | * false
+[{"search":"x","baseURL":"https://h.com/c/d?e#f"}] https | * | * | h.com |  | /c/d | x | * false
+["?q=1","https://h.com/c"] https | * | * | h.com |  | /c | q=1 | * false
+["#x","https://h.com/c?d"] https | * | * | h.com |  | /c | d | x false
+[{"protocol":"javascript","pathname":"x y"}] javascript | * | * | * | * | x y | * | * false
+["https://h.com/A",{"ignoreCase":true}] https | * | * | h.com |  | /A | * | * false
+   ["https://h.com/a"] {"hash":{"0":""},"password":{"0":""},"search":{"0":""},"username":{"0":""}}
+["https://h.com",null] https | * | * | h.com |  | * | * | * false
+[{"pathname":"*"}] * | * | * | * | * | * | * | * false
+[{"pathname":"/*?"}] * | * | * | * | * | /*? | * | * false
+[{"pathname":"/x**"}] * | * | * | * | * | /x** | * | * false
+["https://example.com/?a"] https | * | * | example.com |  | / | a | * false
+["https://example.com?a"] https | * | * | example.com |  | / | a | * false
+["https://example.com#b"] https | * | * | example.com |  | / |  | b false
+["foo://bar/x"] foo | * | * | bar |  | /x | * | * false
+["https://example.com:8080"] https | * | * | example.com | 8080 | * | * | * false
+["https://example.com/:id?x"] https | * | * | example.com |  | /:id?x | * | * false

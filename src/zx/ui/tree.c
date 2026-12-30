@@ -1849,11 +1849,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       }
     }
     static const char *const options[] = {"decorated",   "maximized", "fullscreen",
-                                          "alwaysOnTop", "minimized", "utility"};
+                                          "alwaysOnTop", "minimized", "utility",
+                                          "maximizable"};
     int *values[] = {
         &zx_ui.window_options.decorated,  &zx_ui.window_options.maximized,
         &zx_ui.window_options.fullscreen, &zx_ui.window_options.always_on_top,
-        &zx_ui.window_options.minimized,  &zx_ui.window_options.utility};
+        &zx_ui.window_options.minimized,  &zx_ui.window_options.utility,
+        &zx_ui.window_options.maximizable};
     for (size_t i = 0; i < sizeof options / sizeof *options; i++) {
       ZxValue option = zx_ui_evaluate(zx_ui_get(props, options[i]));
       if (option.type != ZX_VOID) {

@@ -9,7 +9,9 @@
  *     layout units, takes the place Windows suggests and draws at the new scale;
  *   - a resize and platform_window_bounds use layout units;
  *   - a font the page names after the window opened is measured and used;
- *   - the view opens with the renderer that the window options bring from the image.
+ *   - the view opens with the renderer that the window options bring from the image;
+ *   - the theme and animation settings of the desktop reach platform_media, and a
+ *     change of them that Windows announces reaches the UI as PlatformMedia.
  * All input is sent as window messages, so no real pointer moves.
  */
 #include "platform.h"
@@ -90,6 +92,45 @@ static int drain(int *width, int *height) {
     draws |= mask & (PlatformExpose | PlatformResize);
   }
   return draws != 0;
+}
+
+/* Whether an event that asks for a new media answer is waiting. */
+static int media_event(void) {
+  int x, y, seen = 0, mask;
+  unsigned long key;
+  char text[256];
+  while ((mask = platform_poll(0, &x, &y, &key, text, sizeof text))) {
+    seen |= mask & PlatformMedia;
+  }
+  return seen != 0;
+}
+
+/* The window has not been asked for its media answers yet, so it knows light and
+ * no-preference. A desktop that says dark or reduced motion differs from that, and its
+ * announcement must wake the UI; one that says the same has nothing to report. Once
+ * asked, an announcement of settings that did not change is silent. The settings
+ * themselves are only read, never set. */
+static void check_media(int dpi) {
+  int differs = zx_windows_prefers_dark(NULL) || zx_windows_prefers_reduced_motion();
+  SendMessageW(window, WM_SETTINGCHANGE, 0, (LPARAM)L"ImmersiveColorSet");
+  if (differs) {
+    check(media_event(), "a changed theme or animation setting reaches the UI", dpi);
+  } else {
+    printf(
+        "skip a changed setting reaches the UI (the desktop is light, no reduction)\n");
+    media_event();
+  }
+  const char *scheme = platform_media("prefers-color-scheme");
+  const char *motion = platform_media("prefers-reduced-motion");
+  check(scheme && !strcmp(scheme, zx_windows_prefers_dark(NULL) ? "dark" : "light"),
+        "prefers-color-scheme follows the theme", dpi);
+  check(motion &&
+            !strcmp(motion,
+                    zx_windows_prefers_reduced_motion() ? "reduce" : "no-preference"),
+        "prefers-reduced-motion follows the animation setting", dpi);
+  check(!platform_media("hover"), "other features keep their defaults", dpi);
+  SendMessageW(window, WM_SETTINGCHANGE, 0, (LPARAM)L"ImmersiveColorSet");
+  check(!media_event(), "an announcement without a change is silent", dpi);
 }
 
 static int next_pointer_event(int event, int *x, int *y) {
@@ -220,12 +261,24 @@ int main(int argc, char **argv) {
   }
   check(own == dpi && size_is(dpi, WIDTH, HEIGHT) && width == WIDTH && height == HEIGHT,
         "a new framed window has its layout size", dpi);
+  check(!(GetWindowLongW(window, GWL_STYLE) & WS_MAXIMIZEBOX),
+        "the default window has no maximize button", dpi);
   check_pointer(dpi);
+  check_media(dpi);
   check(wheel(-WHEEL_DELTA, 48), "wheel down advances content", dpi);
   check(wheel(WHEEL_DELTA, -48), "wheel up returns toward the start", dpi);
   check_late_font(app, dpi);
   check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
         "platform_window_bounds takes layout units", dpi);
+  platform_apply(app);
+  check(size_is(dpi, 300, 200), "a stale frame preserves the pending resize", dpi);
+  drain(&width, &height);
+  app->w = 320;
+  app->h = 240;
+  platform_apply(app);
+  check(size_is(dpi, 320, 240), "a new scene size resizes a normal window", dpi);
+  app->w = WIDTH;
+  app->h = HEIGHT;
   platform_close();
 
   open_window(app, 0, 0);

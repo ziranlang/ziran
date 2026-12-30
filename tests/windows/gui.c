@@ -3,7 +3,8 @@
  * One driver run covers one app flavor: it spawns the app, waits for its
  * window by process and title, then walks the fixture's scripted checks —
  * click +1 twice, a click outside the button, a resize, a cover/uncover
- * round trip and a clean close — printing one progress marker per line so
+ * round trip, a maximize that holds across a re-render and its restore,
+ * and a clean close — printing one progress marker per line so
  * tests/windows/gui.py can capture pixels between steps. All input is
  * posted as window messages, so no real pointer ever moves. The app path
  * goes straight to CreateProcessW and is passed as a Windows path (Z:/...
@@ -93,8 +94,7 @@ static void post_click(HWND window, int x, int y) {
   PostMessageW(window, WM_LBUTTONUP, 0, at);
 }
 
-static LRESULT CALLBACK overlay_proc(HWND window, UINT message, WPARAM w,
-                                     LPARAM l) {
+static LRESULT CALLBACK overlay_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
   return DefWindowProcW(window, message, w, l);
 }
 
@@ -112,11 +112,10 @@ static void cover_round(HWND app) {
   if (!RegisterClassW(&overlay_class)) {
     fail("RegisterClassW");
   }
-  HWND overlay = CreateWindowExW(WS_EX_TOPMOST, L"ziran-gui-cover",
-                                 L"cover", WS_POPUP | WS_VISIBLE, rect.left,
-                                 rect.top, rect.right - rect.left,
-                                 rect.bottom - rect.top, NULL, NULL,
-                                 overlay_class.hInstance, NULL);
+  HWND overlay = CreateWindowExW(WS_EX_TOPMOST, L"ziran-gui-cover", L"cover",
+                                 WS_POPUP | WS_VISIBLE, rect.left, rect.top,
+                                 rect.right - rect.left, rect.bottom - rect.top, NULL,
+                                 NULL, overlay_class.hInstance, NULL);
   if (!overlay) {
     fail("CreateWindowExW overlay");
   }
@@ -126,11 +125,75 @@ static void cover_round(HWND app) {
   pump(900);
 }
 
+static void client_on_screen(HWND window, RECT *client) {
+  GetClientRect(window, client);
+  MapWindowPoints(window, NULL, (POINT *)client, 2);
+}
+
+/* A maximized client spans the work area of its monitor below the title bar;
+ * the frame's borders hang outside it. Both are read in device pixels: the
+ * scaled coordinates of a driver unaware of the display scale round apart. */
+static void check_maximized(HWND window, const char *marker) {
+  DPI_AWARENESS_CONTEXT awareness =
+      SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+  MONITORINFO monitor = {.cbSize = sizeof monitor};
+  if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
+    fail("GetMonitorInfoW");
+  }
+  RECT work = monitor.rcWork, client;
+  client_on_screen(window, &client);
+  char detail[160];
+  snprintf(detail, sizeof detail, "client %ld,%ld-%ld,%ld work %ld,%ld-%ld,%ld",
+           (long)client.left, (long)client.top, (long)client.right, (long)client.bottom,
+           (long)work.left, (long)work.top, (long)work.right, (long)work.bottom);
+  SetThreadDpiAwarenessContext(awareness);
+  if (!IsZoomed(window) || client.left != work.left || client.right != work.right ||
+      client.bottom != work.bottom || client.top < work.top ||
+      client.top >= work.top + 100) {
+    fprintf(stderr, "gui: %s window does not fill the work area: %s%s\n", marker,
+            detail, IsZoomed(window) ? "" : " (not maximized)");
+    exit(8);
+  }
+  emit(marker, detail);
+}
+
+/* The maximize box is what the button, a title-bar double-click and Win+Up
+ * need; all of them end in SC_MAXIMIZE. The frames laid out after the state
+ * change and after the resize, and a re-render after a click, must leave the
+ * window filling the work area; restoring returns to the size it had. */
+static void maximize_round(HWND app) {
+  if (!(GetWindowLongW(app, GWL_STYLE) & WS_MAXIMIZEBOX)) {
+    fprintf(stderr, "gui: the maximizable window has no maximize box\n");
+    exit(8);
+  }
+  RECT before, after;
+  GetWindowRect(app, &before);
+  PostMessageW(app, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
+  pump(1200);
+  check_maximized(app, "maximized");
+  post_click(app, click_x, click_y);
+  wait_title(app, "count: 3", 5000);
+  pump(600);
+  check_maximized(app, "rerendered");
+  PostMessageW(app, WM_SYSCOMMAND, SC_RESTORE, 0);
+  pump(1200);
+  GetWindowRect(app, &after);
+  char detail[128];
+  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)after.left, (long)after.top,
+           (long)(after.right - after.left), (long)(after.bottom - after.top));
+  if (IsZoomed(app) || after.right - after.left != before.right - before.left ||
+      after.bottom - after.top != before.bottom - before.top) {
+    fprintf(stderr, "gui: restored to %s, wanted %ldx%ld\n", detail,
+            (long)(before.right - before.left), (long)(before.bottom - before.top));
+    exit(8);
+  }
+  emit("restored", detail);
+}
+
 int wmain(int argc, wchar_t **argv) {
   if (argc < 10) {
-    fprintf(stderr,
-            "usage: gui.exe <initW> <initH> <resizeW> <resizeH> <clickX> "
-            "<clickY> <outX> <outY> <app.exe> [args...]\n");
+    fprintf(stderr, "usage: gui.exe <initW> <initH> <resizeW> <resizeH> <clickX> "
+                    "<clickY> <outX> <outY> <app.exe> [args...]\n");
     return 64;
   }
   app_width = _wtoi(argv[1]);
@@ -181,8 +244,7 @@ int wmain(int argc, wchar_t **argv) {
   }
 
   /* Fix the window at (40,40) so captures land at known screen coords. */
-  if (!SetWindowPos(app_window, NULL, 40, 40, app_width, app_height,
-                    SWP_NOZORDER)) {
+  if (!SetWindowPos(app_window, NULL, 40, 40, app_width, app_height, SWP_NOZORDER)) {
     fail("SetWindowPos");
   }
   RECT rect, client;
@@ -191,13 +253,11 @@ int wmain(int argc, wchar_t **argv) {
   POINT origin = {client.left, client.top};
   ClientToScreen(app_window, &origin);
   char detail[128];
-  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)rect.left,
-           (long)rect.top, (long)(rect.right - rect.left),
-           (long)(rect.bottom - rect.top));
+  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)rect.left, (long)rect.top,
+           (long)(rect.right - rect.left), (long)(rect.bottom - rect.top));
   emit("ready", detail);
-  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)origin.x,
-           (long)origin.y, (long)(client.right - client.left),
-           (long)(client.bottom - client.top));
+  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)origin.x, (long)origin.y,
+           (long)(client.right - client.left), (long)(client.bottom - client.top));
   emit("client", detail);
   pump(800);
 
@@ -227,9 +287,8 @@ int wmain(int argc, wchar_t **argv) {
   origin.x = client.left;
   origin.y = client.top;
   ClientToScreen(app_window, &origin);
-  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)origin.x,
-           (long)origin.y, (long)(client.right - client.left),
-           (long)(client.bottom - client.top));
+  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)origin.x, (long)origin.y,
+           (long)(client.right - client.left), (long)(client.bottom - client.top));
   emit("client", detail);
   emit("resized", NULL);
   /* The harness captures content between this marker and the cover, and
@@ -240,6 +299,8 @@ int wmain(int argc, wchar_t **argv) {
   cover_round(app_window);
   emit("exposed", NULL);
   pump(1200);
+
+  maximize_round(app_window);
 
   PostMessageW(app_window, WM_CLOSE, 0, 0);
   if (WaitForSingleObject(process.hProcess, 10000) != WAIT_OBJECT_0) {

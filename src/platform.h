@@ -22,8 +22,9 @@ enum {
   PlatformPictureClose = 32768,
   PlatformVisibility = 262144,  /* x is nonzero while hidden. */
   PlatformWindowState = 524288, /* x holds the PlatformState bits. */
+  PlatformMedia = 1048576,      /* platform_media now answers something else. */
   /* Keep last. Host queues allocate internal event bits starting here. */
-  PlatformFirstPrivate = PlatformWindowState << 1,
+  PlatformFirstPrivate = PlatformMedia << 1,
 };
 
 enum {
@@ -43,6 +44,7 @@ typedef struct {
   int renderer; /* PlatformRendererGpu, PlatformRendererCpu or 0. */
   /* Borrowed through platform_open. */
   char *window_class, *role, *startup_id, *display;
+  int maximizable; /* Offer the maximize control without starting maximized. */
 } PlatformWindowOptions;
 
 /* Initial desktop window options; mobile hosts retain their window policy. */
@@ -54,6 +56,13 @@ int platform_monitor_bounds(int *x, int *y, int *width, int *height);
 double platform_display_scale(void);
 #endif
 int platform_window_bounds(int x, int y, int width, int height);
+#ifdef _WIN32
+/* What the desktop says for the CSS media feature FEATURE: "dark" or "light" for
+ * prefers-color-scheme, "reduce" or "no-preference" for prefers-reduced-motion; NULL
+ * for any other feature, which keeps its default. Works before a window opens. When
+ * the answer later changes, the window reports PlatformMedia. */
+const char *platform_media(const char *feature);
+#endif
 int platform_open(const App *a);
 #ifndef __ANDROID__
 void platform_raise_window(void);

@@ -24,6 +24,7 @@ CONTRACTS = {
     'process_test': ['tests/windows/process.c', 'src/platform/files.c',
                      'src/platform/windows/files.c', 'src/platform/windows/process.c',
                      'src/platform/windows/host.c'],
+    'media_test': ['tests/windows/media.c', 'src/platform/windows/host.c'],
 }
 CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
 
@@ -261,6 +262,11 @@ def main():
             invalid.write_bytes(b'not a ZX image\r\n\x1a\0')
             run(runner, path(invalid), success=False)
             run(windowless, path(invalid), success=False)
+            # A double click has no console: a fatal error ends in a box, on a
+            # desktop of its own here. The pipes above never get one.
+            if not wine:
+                from errorbox import run_error_box_tests
+                run_error_box_tests(args.build_dir, work, cc, path, env, wine)
             # Both invocations use a Windows compiler, not the Linux cross compiler.
             native = source_dir / 'native.exe'
             run(compiler, 'build', path(source), '--target', 'native', '-o', path(native))

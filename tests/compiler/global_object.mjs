@@ -89,3 +89,25 @@ t("poly", () => {
     delete globalThis.Foo
   ].join();
 });
+// Bare names of sloppy code that only the global object has.
+Function(
+  "print",
+  `
+var out;
+out = [];
+(function () { u = 4; var got = u; u++; out.push(got, u, typeof u, globalThis.u, delete u, typeof u); })();
+print("bare", out.join());
+out = [];
+(function () { try { nope; } catch (e) { out.push(e.name); } out.push(typeof nope); globalThis.p1 = 1; out.push(p1); p1 = 2; out.push(globalThis.p1); delete globalThis.p1; out.push(typeof p1); })();
+print("bare", out.join());
+out = [];
+(function () { "use strict"; try { zz = 1; } catch (e) { out.push(e.name); } globalThis.zz = 1; zz = 5; out.push(zz); })();
+print("bare", out.join());
+out = [];
+(function () { [m1, m2] = [1, 2]; out.push(m1 + m2); for (k of [7]); out.push(k); })();
+print("bare", out.join());
+out = [];
+(function () { with ({ a: 1 }) { a = 2; b9 = 3; } out.push(b9); })();
+print("bare", out.join());
+`
+)(console.log);

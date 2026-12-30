@@ -188,7 +188,9 @@ Standalone programs can use `eval` and `Function` with literal source strings.
 The compiler parses those strings when it builds the program. It cannot compile
 source assembled at runtime. In sloppy JavaScript a direct `eval` declares its
 variables and functions in the function that calls it, and a function declared in
-a block is also a variable of its function. Other limits include delegation through `yield*`,
+a block is also a variable of its function. It can also use `with`, except
+that `eval` and `Function` always mean the global functions there. Assigning an
+undeclared name adds it to the global object. Other limits include delegation through `yield*`,
 destructured generator locals and some implicit type conversions.
 Declarations alone do not supply runtime implementations.
 

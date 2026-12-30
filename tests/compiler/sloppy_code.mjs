@@ -1,4 +1,5 @@
-// Sloppy code: functions in blocks (Annex B) and variables that a direct eval declares.
+// Sloppy code: functions in blocks (Annex B) and variables that a direct eval declares,
+// and with statements.
 // Each line runs alone and prints what it collected.
 Function(
   "print",
@@ -114,6 +115,57 @@ out = [];
 print(out.join());
 out = [];
 (function () { try { throw 1; } catch (err) { eval('var err;'); eval('for (var err in []) {}'); } out.push(typeof err); })();
+print(out.join());
+out = [];
+(function () { var o = { a: 1, f() { return this === o; } }; var b = 2; with (o) { out.push(a, b, f()); a = 5; b = 6; c = 7; var a; } var c; out.push(o.a, b, c, o.c); })();
+print(out.join());
+out = [];
+(function () { with ({ x: 1 }) { x += 2; x++; ++x; out.push(x, typeof x, typeof nope, delete x, typeof x); } })();
+print(out.join());
+out = [];
+(function () { var o = { x: 1, y: 2 }; with (o) { var x = 3, z = 4; for (var y = 7; y < 8; y++); } out.push(o.x, o.y, x, y, z); })();
+print(out.join());
+out = [];
+(function () { var o = { x: 1 }; with (o) { var g = function () { return x; }; let x2 = x; (function (x) { out.push(x); })(9); } o.x = 4; out.push(g()); })();
+print(out.join());
+out = [];
+(function () { with ({ a: 1 }) with ({ b: 2, a: 3 }) { out.push(a, b); a = 8; out.push(a); } })();
+print(out.join());
+out = [];
+(function () { var h = { x: 5 }; h[Symbol.unscopables] = { x: true }; var x = 1; with (h) { out.push(x); } })();
+print(out.join());
+out = [];
+(function () { try { with (null) {} } catch (e) { out.push(e.name); } try { with (undefined) {} } catch (e) { out.push(e.name); } with (5) out.push(toFixed(1)); })();
+print(out.join());
+out = [];
+(function () { with (Math) out.push(max(1, ...[4, 2]), PI > 3); })();
+print(out.join());
+out = [];
+(function () { l: for (var i = 0; i < 3; i++) { with ({ i2: i }) { if (i2 === 1) continue l; out.push(i2); } } })();
+print(out.join());
+out = [];
+(function () { function r() { with ({ v: 1 }) { return v; } } out.push(r()); })();
+print(out.join());
+out = [];
+(function () { var o = { x: null, y: 0, z: 1 }; with (o) { x ??= 3; y ||= 4; z &&= 5; } out.push(o.x, o.y, o.z); })();
+print(out.join());
+out = [];
+(function () { var o = { f: null }; with (o) { f = function () {}; } out.push(o.f.name); })();
+print(out.join());
+out = [];
+(function () { var o = { a: 1, b: 2 }; with (o) { [a, b] = [b, a]; ({ a } = { a: a + 10 }); } out.push(o.a, o.b); })();
+print(out.join());
+out = [];
+(function () { var o = { x: 1 }; with (o) { eval("x = 2; var q = x"); } out.push(o.x, q); })();
+print(out.join());
+out = [];
+(function () { function fact(n) { with ({ m: n }) { var p = m < 2 ? 1 : m * fact(m - 1); return p; } } out.push(fact(5)); })();
+print(out.join());
+out = [];
+(function () { var s = 0; with ({ n: 0 }) { while (n < 4) { s += n; n++; } } out.push(s); })();
+print(out.join());
+out = [];
+(function () { with ({ s: 1 }) { switch (s) { case 1: out.push("one"); } try { throw s; } catch (s) { out.push(s); } } })();
 print(out.join());
 `
 )(console.log);

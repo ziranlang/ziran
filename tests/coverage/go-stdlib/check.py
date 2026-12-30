@@ -1,4 +1,4 @@
-"""Quick local differential check for the same programs as the frozen report."""
+"""Compare Go examples on the default SDK or typed ZX against the Go toolchain."""
 import argparse
 import json
 import os
@@ -13,23 +13,41 @@ parser.add_argument('--typed', action='store_true', help='compile with gonative 
 parser.add_argument('programs', nargs='*', help='example names without .go (default: every example)')
 args = parser.parse_args()
 frontend = root / 'src/compiler/frontends/go'
+os.environ['ZIRAN_ROOT'] = str(root)
 os.environ['GOROOT'] = subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip()
 if not args.typed:
     subprocess.check_call(['python3', frontend / 'tests/sdk/go_modules.py'])
 passed = set()
 failed = set()
 with tempfile.TemporaryDirectory() as tmp:
-    calls = json.loads(subprocess.check_output(['go', 'run', here / 'calls.go'], cwd=root))
+    files = sorted((here / 'programs').glob('*.go'))
+    if args.typed:
+        files.extend(frontend / 'native/tests' / name for name in ('json_api.go', 'ed25519_verify.go', 'atomic.go'))
+    sources = {file.stem: file for file in files}
+    if len(sources) != len(files):
+        parser.error('duplicate program names')
     if args.programs:
-        unknown = set(args.programs) - calls.keys()
+        unknown = set(args.programs) - sources.keys()
         if unknown:
             parser.error('unknown programs: ' + ', '.join(sorted(unknown)))
-        calls = {name: calls[name] for name in args.programs}
+        files = [sources[name] for name in dict.fromkeys(args.programs)]
+    calls = json.loads(subprocess.check_output(['go', 'run', here / 'calls.go', '--', *files], cwd=root))
+    # The independent typed examples also exercise packages outside the pinned inventory.
+    inventory = json.loads((here / 'inventory.json').read_text())
+    selected = {row['id'] for row in inventory['features'] if '.' not in row['category'].split('/')[0]}
+    # Build the SDK tools once. Waiting for a shared provider to rebuild is
+    # independent of the program's execution timeout.
+    directory = Path(os.environ.get('BUILD_DIR', 'build'))
+    compiler, runner = directory / 'ziran-compile', directory / 'ziran-run'
+    subprocess.run(['make', '-s', compiler, runner, directory / 'zx-process.so'], cwd=root, check=True)
     if args.typed:
         tool = Path(tmp) / 'gonative'
         subprocess.run(['go', 'build', '-o', tool, '.'], cwd=frontend / 'native', check=True, timeout=120)
     for name, ids in calls.items():
-        file = here / 'programs' / (name + '.go')
+        file = sources[name]
+        ids = selected.intersection(ids)
+        if not ids:
+            parser.error(f'{name} has no calls in the pinned standard library inventory')
         fixture = file.with_suffix('.stdin')
         stdin = fixture.read_bytes() if fixture.exists() else b''
         status = 0
@@ -55,17 +73,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 print(file.name, 'typed lowering:', build.stderr.decode(errors='replace')[:400])
                 failed.update(ids)
                 continue
-        build = subprocess.run(['./ziran', 'build', source, '-o', image], cwd=root, capture_output=True, timeout=120)
+        build = subprocess.run([compiler, 'build', source, '-o', image], cwd=root, capture_output=True, timeout=120)
         if args.typed:
             source.unlink()
         if build.returncode:
             print(file.name, build.stderr.decode(errors='replace')[:400])
             failed.update(ids)
             continue
-        command = ['./ziran', 'run', image]
+        command = [runner, image]
         if 'runtime.Breakpoint' in ids:
-            runner = Path(os.environ.get('BUILD_DIR', 'build')) / 'ziran-run'
-            subprocess.run(['make', '-s', runner, runner.parent / 'zx-process.so'], cwd=root, check=True, timeout=120)
             command = ['python3', here / 'trap.py', runner, image]
         result = subprocess.run(command, input=stdin, cwd=root, capture_output=True, timeout=30)
         if result.returncode != status or result.stdout != expected or (status and result.stderr):
@@ -74,6 +90,7 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             passed.update(ids)
             print('pass', file.name, len(ids))
-print('typed ZX' if args.typed else 'SDK ZX', len(calls), 'programs,', len(passed - failed), 'passed,', len(failed), 'failed')
+print('typed ZX' if args.typed else 'SDK ZX', len(calls), 'programs,', len(passed - failed), 'passed,', len(failed), 'failed,',
+      len(selected - passed - failed), 'untested in this run')
 if failed:
     raise SystemExit(1)

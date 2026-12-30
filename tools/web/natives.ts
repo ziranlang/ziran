@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -6,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { zoneFiles } from "./zoneinfo.ts";
-import { hostCache, IncludeDirectories } from "./host-cache.ts";
+import { compilerVersion, hostCache, IncludeDirectories } from "./host-cache.ts";
 import { join, TABLE_BASES } from "./parts.ts";
 
 export interface PreparedNative {
@@ -169,22 +170,115 @@ export const nativeArtifacts = [
   deriveWorker
 ];
 
-export function emscriptenCompiler(reason = ""): {
-  command: string;
-  version: string;
-} {
+function executable(command: string) {
+  const paths = command.includes("/")
+    ? [path.resolve(command)]
+    : (process.env.PATH ?? "/usr/bin:/bin")
+        .split(path.delimiter)
+        .map((dir) => path.resolve(dir, command));
+  return paths.find((file) => {
+    try {
+      fs.accessSync(file, fs.constants.X_OK);
+      return fs.statSync(file).isFile();
+    } catch (error) {
+      if (
+        !["ENOENT", "ENOTDIR", "EACCES"].includes(
+          (error as NodeJS.ErrnoException).code ?? ""
+        )
+      ) {
+        throw error;
+      }
+      return false;
+    }
+  });
+}
+
+function compilerInputs(command: string) {
+  const files = new Set([command]);
+  let directory = path.dirname(fs.realpathSync(command));
+  // A logging wrapper may forward to an installed SDK. Follow a simple final
+  // exec only, without evaluating shell code. Probe opaque drivers every time.
+  if (
+    !fs.existsSync(path.join(directory, "emcc.py")) &&
+    fs.statSync(command).size < 65536
+  ) {
+    const line = fs.readFileSync(command, "utf8").trimEnd().split("\n").at(-1);
+    const match = line?.match(
+      /^exec (?:"\$([A-Za-z_]\w*)"|"([^"$`]+)"|([\w./+-]+)) "\$@"$/
+    );
+    const target = match && (match[1] ? process.env[match[1]] : match[2] || match[3]);
+    const driver = target && executable(target);
+    if (driver) {
+      files.add(driver);
+      directory = path.dirname(fs.realpathSync(driver));
+    }
+  }
+  for (const name of [
+    "emcc.py",
+    "emscripten-version.txt",
+    "emscripten-revision.txt",
+    "tools/config.py",
+    "tools/cmdline.py",
+    "tools/utils.py"
+  ]) {
+    const file = path.join(directory, name);
+    if (fs.existsSync(file)) {
+      files.add(file);
+    }
+  }
+  const config = process.env.EM_CONFIG;
+  const configs =
+    config !== undefined
+      ? [path.resolve(config.replace(/^~\//, os.homedir() + "/"))]
+      : [directory, path.resolve(directory, "../.."), os.homedir()].map((dir) =>
+          path.join(dir, ".emscripten")
+        );
+  const active = configs.find((file) =>
+    fs.statSync(file, { throwIfNoEntry: false })?.isFile()
+  );
+  if (active) {
+    files.add(active);
+  }
+  const environment = Object.keys(process.env)
+    .filter((key) => /^(EM_|EMCC_|EMSDK|PATH$|CPATH$|C_INCLUDE_PATH$)/.test(key))
+    .sort()
+    .map((key) => [key, process.env[key]]);
+  const hash = createHash("sha256").update(JSON.stringify(environment));
+  for (const file of files) {
+    const stat = fs.statSync(file, { bigint: true });
+    hash.update(
+      JSON.stringify([
+        file,
+        fs.realpathSync(file),
+        String(stat.ctimeNs),
+        String(stat.size)
+      ])
+    );
+    if (stat.size < 1048576n) {
+      hash.update(fs.readFileSync(file));
+    }
+  }
+  // Source checkouts derive their version from live Git state.
+  const reusable =
+    files.has(path.join(directory, "emcc.py")) &&
+    files.has(path.join(directory, "emscripten-version.txt")) &&
+    !fs.existsSync(path.join(directory, ".git")) &&
+    (config === undefined || !!active);
+  return { files, identity: hash.digest("hex"), reusable };
+}
+
+export function emscriptenCompiler(reason = "") {
   const candidates = process.env.EMCC
     ? [process.env.EMCC]
     : ["emcc", path.join(os.homedir(), "emsdk/upstream/emscripten/emcc")];
-  for (const compiler of candidates) {
-    try {
-      const version = execFileSync(compiler, ["--version"], { encoding: "utf8" });
-      return { command: compiler, version };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw error;
-      }
+  for (const candidate of candidates) {
+    const command = executable(candidate);
+    if (!command) {
+      continue;
     }
+    const { files, identity, reusable } = compilerInputs(command);
+    const version = compilerVersion(command, identity, reusable);
+    return { command, version, identity, files };
   }
   throw Error(
     `Emscripten compiler not found: ${candidates.join(", ")}. ${reason && reason + ". "}` +
@@ -241,29 +335,15 @@ export function buildNatives(
   }
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
-    const { command: compiler, version } = emscriptenCompiler(reason);
+    const {
+      command: compiler,
+      version,
+      identity: toolchain,
+      files: toolFiles
+    } = emscriptenCompiler(reason);
     if (inputs) {
-      const executable = compiler.includes("/")
-        ? path.resolve(compiler)
-        : (process.env.PATH || "")
-            .split(path.delimiter)
-            .map((dir) => path.resolve(dir, compiler))
-            .find((file) => fs.existsSync(file));
-      if (!executable) {
-        throw Error(`Cannot locate compiler: ${compiler}`);
-      }
-      inputs.tools.add(executable);
-      const directory = path.dirname(fs.realpathSync(executable));
-      for (const name of ["emcc.py", "emscripten-version.txt", ".emscripten"]) {
-        const file = path.join(directory, name);
-        if (fs.existsSync(file)) {
-          inputs.tools.add(file);
-        }
-      }
-      if (process.env.EM_CONFIG) {
-        inputs.tools.add(path.resolve(process.env.EM_CONFIG));
-      }
-      for (const file of inputs.tools) {
+      for (const file of toolFiles) {
+        inputs.tools.add(file);
         inputs.add(file);
       }
     }
@@ -547,6 +627,7 @@ export function buildNatives(
     const tool = {
       compiler,
       version,
+      toolchain,
       flags: process.env.EMCC_CFLAGS,
       config: process.env.EM_CONFIG,
       cpath: process.env.CPATH,

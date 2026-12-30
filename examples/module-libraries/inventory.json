@@ -672,6 +672,14 @@
     "unexercised": "Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py."
   },
   {
+    "module": "gdx/particlebatches",
+    "source": "gdx/particlebatches.c",
+    "package": "ziran/gdx",
+    "entry": "particlebatches",
+    "example": false,
+    "unexercised": "Draws through a graphics driver; tested by tests/coverage/libgdx/particle_batch_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

@@ -129,6 +129,6 @@ int main(void) {
   check(memcmp(one, other, 32 * 32 * sizeof *one) && one[10 * 32 + 12] == 0xff000000 &&
             other[10 * 32 + 12] == 0xffffffff,
         "zoom-in has a plus where zoom-out has none");
-  printf(failures ? "%d checks failed\n" : "all cursor checks passed\n", failures);
+  printf(failures ? "%d checks failed\n" : "PASSED\n", failures);
   return failures != 0;
 }

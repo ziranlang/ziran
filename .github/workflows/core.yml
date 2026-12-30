@@ -71,10 +71,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           set -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
-          git submodule update --init --depth 1 --jobs 4 -- "$@" || {
+          git submodule update --init --recursive --depth 1 --jobs 4 -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
             # Without --force, a module that was cloned but not checked out yet stays empty.
-            git submodule update --init --force --depth 1 --jobs 4 -- "$@"
+            git submodule update --init --recursive --force --depth 1 --jobs 4 -- "$@"
           }
       - uses: actions/setup-node@v4
         with:

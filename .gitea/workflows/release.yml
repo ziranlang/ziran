@@ -33,7 +33,7 @@ jobs:
           git sparse-checkout set scripts src tools modules spec examples/gdx
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           engines=$(python3 scripts/check_web_engines.py --modules)
-          git submodule update --init --depth 1 --jobs 4 -- \
+          git submodule update --init --recursive --depth 1 --jobs 4 -- \
             spec/zx-spec zx-runtime zx-runner src/compiler $engines \
             modules/crypto modules/gdx modules/host modules/ip modules/javascript \
             modules/lua modules/math modules/time modules/ui modules/zip

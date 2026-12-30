@@ -115,8 +115,13 @@ def load(root, commit="HEAD"):
 def refuse_newer_operations(root, sdk, modules, commits):
     """Every zxv_ operation a module calls must be in the compiler that SDK commit SDK pins."""
     compiler = git(root, "rev-parse", sdk + ":src/compiler").strip()
-    header = git(os.path.join(root, "src/compiler"), "show",
-                 compiler + ":frontends/c99/include/ziran_value.h")
+    source = os.path.join(root, "src/compiler")
+    entry = git(source, "ls-tree", compiler, "--", "frontends/c99")
+    if entry.startswith("160000 commit "):
+        header = git(os.path.join(source, "frontends/c99"), "show",
+                     entry.split()[2] + ":include/ziran_value.h")
+    else:
+        header = git(source, "show", compiler + ":frontends/c99/include/ziran_value.h")
     known = set(re.findall(r"\bzxv_\w+", header))
     missing = []
     for name, commit in commits.items():

@@ -128,6 +128,26 @@ def main():
         (sdk / 'Makefile').write_text('UI := src/ui/pan.c src/ui/pan.c src/ui/old.c\n')
         commit(sdk, 'Makefile', 'src/compiler')
         check(1, 'pan.c is listed twice', 'old.c does not exist', 'Makefile: src/ui/glide.c')
+        # Only the frontend pin moves. An uncommitted fix must not mask the error.
+        compiler = sdk / 'src/compiler'
+        frontend = compiler / 'frontends/go'
+        frontend.mkdir(parents=True)
+        git(frontend, 'init', '-q', '-b', 'master')
+        unit = frontend / 'parser.c'
+        unit.write_text('int parse(void) { return 0; }\n')
+        commit(frontend, 'parser.c')
+        commit(compiler, 'frontends/go')
+        base = commit(sdk, 'src/compiler')
+        unit.write_text('int parse(void) { return bad_parse; }\n')
+        commit(frontend, 'parser.c')
+        tip = commit(compiler, 'frontends/go')
+        unit.write_text('int parse(void) { return 0; }\n')
+        check(1, 'frontends/go/parser.c', 'bad_parse', args=['--pin', f'src/compiler={tip}'])
+        commit(sdk, 'src/compiler')
+        check(1, 'frontends/go/parser.c', 'bad_parse')
+        commit(frontend, 'parser.c')
+        commit(compiler, 'frontends/go')
+        commit(sdk, 'src/compiler')
         assert not git(sdk, 'status', '--porcelain'), 'the check left something behind'
     print('PASS staged and committed sources: open header, missing link, moved pin, source lists, older errors')
 

@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
+        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
+        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -123,7 +123,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process modules/image-folders modules/react modules/scroll modules/ui modules/websocket
+        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process modules/image-folders modules/react modules/scroll modules/ui modules/websocket
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran

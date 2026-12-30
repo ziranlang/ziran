@@ -21,3 +21,8 @@ acc 7,true,function,false,true,false,true,false
 acc2 TypeError,1
 back undefined,4,true
 poly true,false,true
+bare 4,5,number,5,true,undefined
+bare ReferenceError,undefined,1,2,undefined
+bare ReferenceError,5
+bare 3,7
+bare 3

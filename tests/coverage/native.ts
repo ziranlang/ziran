@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -140,13 +141,62 @@ export function nativeLinker(
     "-o",
     entry
   ]);
+  const cache = path.join(runtimeDirectory, "native-units");
+  fs.mkdirSync(cache, { recursive: true });
   return (image: string) => {
-    const ir = path.join(directory, "program.ll");
-    const object = path.join(directory, "program.o");
     const binary = path.join(directory, "program");
-    run(compiler, ["emit-native", image, "-o", ir]);
-    run("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", object]);
-    run(cc, [...flags, object, entry, runtime, ...libraries, "-lm", "-o", binary]);
+    const objects = compileUnits(image, directory, cache, compiler, run);
+    run(cc, [...flags, ...objects, entry, runtime, ...libraries, "-lm", "-o", binary]);
     return binary;
   };
+}
+
+// Compiles IMAGE as `ziran build` does, one unit for each module. The libraries give the
+// same units in many programs, so CACHE keeps their objects by content.
+function compileUnits(
+  image: string,
+  directory: string,
+  cache: string,
+  compiler: string,
+  run: (executable: string, args: string[]) => string
+) {
+  const units = path.join(directory, "units");
+  fs.rmSync(units, { recursive: true, force: true });
+  fs.mkdirSync(units);
+  run(compiler, ["emit-native", image, "--units", "-o", units]);
+  const compile = (unit: string, object: string) =>
+    run("clang", ["-c", "-O2", "-Wno-override-module", unit, "-o", object]);
+  const names = fs
+    .readFileSync(path.join(units, "units.list"), "utf8")
+    .trim()
+    .split("\n");
+  const objects = names
+    .filter((name) => name.startsWith("module-"))
+    .map((name) => {
+      const unit = path.join(units, name);
+      const digest = createHash("sha256").update(fs.readFileSync(unit)).digest("hex");
+      const object = path.join(cache, digest + ".o");
+      if (!fs.existsSync(object)) {
+        const staged = path.join(units, name + ".o");
+        compile(unit, staged);
+        fs.renameSync(staged, object);
+      }
+      return object;
+    });
+  // The numbers that join the units belong to this program only.
+  const own = path.join(units, "program.ll");
+  const lines = new Set<string>();
+  const header = /^(source_filename|%Value = type|!)/;
+  const text = names
+    .filter((name) => name.startsWith("bindings-"))
+    .flatMap((name) => fs.readFileSync(path.join(units, name), "utf8").split("\n"))
+    .filter((line) => !header.test(line) || (!lines.has(line) && lines.add(line)))
+    .filter((line) => !line.startsWith("source_filename"));
+  fs.writeFileSync(own, text.join("\n"));
+  for (const name of ["program.ll", "app.ll"]) {
+    const object = path.join(units, name + ".o");
+    compile(path.join(units, name), object);
+    objects.push(object);
+  }
+  return objects;
 }

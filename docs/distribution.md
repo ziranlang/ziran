@@ -67,6 +67,23 @@ the exclusion. `ZIRAN_DISTRIBUTION_TEST_WEB=1` additionally builds a WebZX host
 for browser verification. It does not publish, test payment, activate a merchant,
 or verify a released APK or device installation.
 
+## Stock web builds without child tools
+
+From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`
+to prepare eight engine packs and four browser shells. This SDK production
+step uses Node, esbuild and Emscripten. Ship `build/web-stock` alongside the
+matching SDK sources or point `ZIRAN_WEB_STOCK` at the pack directory.
+
+For a stock console or view application the compiler checks the selected
+packs, their input hashes and ABI, fits the engine and writes the HTML,
+JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
+pack stops the build. Rebuild the packs after changing their inputs.
+Applications with custom providers, compiled units, DOM graphs, or special
+build options still use the script packager. `ZIRAN_WEB_ENGINE=build`
+requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
+compares outputs against that build, traces process launches and connections,
+and exercises the pages in Chromium.
+
 ## Web engines at a release
 
 An offline SDK can include the generated `api/` package tree under

@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -48,9 +49,79 @@ def package_files(folder):
             for path in folder.rglob("*") if path.is_file()}
 
 
-def pinned_packages(folder):
+def extract_inputs(source, revision, target, *paths, prefix=""):
+    target.mkdir(parents=True, exist_ok=True)
+    with subprocess.Popen(["git", "-C", source, "archive", "--prefix=" + prefix,
+                           revision, "--", *paths],
+                          stdout=subprocess.PIPE) as git:
+        with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
+            archive.extractall(target, filter="data")
+        if git.wait():
+            raise RuntimeError(f"cannot read {source} at {revision}")
+
+
+def freeze_sdk(work, revision):
+    """Stage the launcher, provider inputs and completed tools once per registry.
+
+    The checkout Makefile belongs to the build step only. In this installed SDK
+    Make can check existing binaries, but a missing target must fail immediately.
+    """
+    tools = ("ziran-compile", "ziran-run", "ziran-ui", "zx-html.so", "zx-data.so")
+    subprocess.run(["sh", "tools/native-env", "make", "-s", "-j1", "BUILD_DIR=build",
+                    *("build/" + name for name in tools)], cwd=SDK, check=True)
+    sdk = work / "sdk"
+    extract_inputs(SDK, revision, sdk, "ziran", "tools/native-env", "tools/compiler-cache.py",
+                   "tools/packages/*.py", "src/*.h", "src/*.def", "src/zx/provider_abi.c")
+    # Keep relative links into sibling directories inside the SDK extraction root.
+    for name, paths in (("src/ui", ["*.h", "*.inc"]), ("src/platform", ["*.h", "x11/gpu.c"])):
+        pin = zxpm.git(SDK, "rev-parse", revision + ":" + name)
+        extract_inputs(SDK / name, pin, sdk, *paths, prefix=name + "/")
+    for name in ("zx-runtime", "zx-runner", "spec/zx-spec"):
+        pin = zxpm.git(SDK, "rev-parse", revision + ":" + name)
+        extract_inputs(SDK / name, pin, sdk / name, "src")
+    compiler = SDK / "src/compiler"
+    commit = zxpm.git(SDK, "rev-parse", revision + ":src/compiler")
+    extract_inputs(compiler, commit, sdk / "src/compiler", "*.h", "core/*.c", "codegen/zx01.c")
+    for name, paths in (("c99", ["include"]), ("lua", ["runtime-package.json", "*.c", "*.h"])):
+        frontend = "frontends/" + name
+        pin = zxpm.git(compiler, "rev-parse", commit + ":" + frontend)
+        extract_inputs(compiler / frontend, pin, sdk / "src/compiler" / frontend, *paths)
+    binaries = sdk / "build"
+    binaries.mkdir()
+    for name in tools:
+        shutil.copy2(SDK / "build" / name, binaries / name)
+    hashes = package_files(binaries)
+    provenance = {"repository": zxpm.CORE_REPOSITORY, "commit": revision,
+                  "ziran_sha256": zxpm.pkg_manifest.sha256_file(sdk / "ziran"),
+                  "compiler_sha256": hashes[Path("ziran-compile")],
+                  "dirty": zxpm.toolchain_source_dirty(SDK)}
+    return sdk, provenance, hashes
+
+
+def stage_dependencies(work, sdk):
+    """Take the prepared C includes named by the pinned packages into the private cache."""
+    def project(cache, root):
+        return cache / "ziran/projects" / hashlib.sha256(os.fsencode(root.resolve())).hexdigest()
+
+    home = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    source = project(home if home.is_absolute() else Path.home() / ".cache", SDK)
+    cache = work / "cache"
+    target = project(cache, sdk)
+    names = set()
+    for file in (sdk / "modules").glob("*/*.c"):
+        names.update(re.findall(rb'^\s*#include\s*<ziran/(dependencies/[^>]+)>',
+                                file.read_bytes(), re.MULTILINE))
+    for name in names:
+        path = Path(os.fsdecode(name))
+        if ".." in path.parts:
+            raise RuntimeError(f"invalid dependency include: {path}")
+        (target / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / path, target / path)
+    os.environ["XDG_CACHE_HOME"] = str(cache)
+
+
+def pinned_packages(folder, revision):
     """Use only Git objects named by one SDK revision, including for sibling imports."""
-    revision = zxpm.repository_commit(SDK)
     pins, packages = {}, {}
     for row in zxpm.git(SDK, "ls-tree", revision + ":modules").splitlines():
         mode, _, commit, name = row.split(maxsplit=3)
@@ -62,12 +133,7 @@ def pinned_packages(folder):
         if not zxpm.git(source, "ls-tree", commit, "zx-package.json"):
             continue
         target = folder / name
-        target.mkdir(parents=True)
-        with subprocess.Popen(["git", "-C", source, "archive", commit], stdout=subprocess.PIPE) as git:
-            with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
-                archive.extractall(target, filter="data")
-            if git.wait():
-                raise RuntimeError(f"cannot read {source} at {commit}")
+        extract_inputs(source, commit, target)
         pins[name] = commit
         packages[name] = zxpm.pkg_manifest.load_package(str(target))
     for name, package in packages.items():
@@ -78,25 +144,16 @@ def pinned_packages(folder):
     return pins, packages, {name: package_files(folder / name) for name in pins}
 
 
-def stage(package, registry, pins, manifests, originals):
-    folder = registry.parent / "modules" / package
+def stage(package, registry, pins, manifests, originals, sdk, toolchain):
+    folder = sdk / "modules" / package
     commit = pins[package]
-    launcher = str(SDK / "ziran")
-    toolchain = zxpm.toolchain_info(launcher)
+    launcher = str(sdk / "ziran")
     build = toolchain["commit"]
-    core_dirty = zxpm.toolchain_source_dirty(SDK)
     staged = registry / OWNER / package / f"{commit}+{build}"
     manifest = manifests[package]
     peers = {name: {"commit": value, "source": "sibling:" + name.split("/")[1]}
              for name, value in manifest.get("dependencies", {}).items()}
     publication, _ = zxpm.build_artifacts(str(folder), manifest, launcher, str(staged), commit, peers)
-    # SDK HEAD may advance for other packages while these pinned inputs stay
-    # unchanged. Check the actual launcher and compiler used by this build.
-    after = zxpm.toolchain_info(launcher)
-    if any(toolchain.get(key) != after.get(key) for key in ("ziran_sha256", "compiler_sha256")):
-        raise RuntimeError(f"toolchain changed while building {package}")
-    if core_dirty or zxpm.toolchain_source_dirty(SDK):
-        toolchain["dirty"] = True
     changed = any(package_files(folder.parent / name) != originals[name]
                   for name in [package, *(peer.split("/")[1] for peer in peers)])
     publication.update(toolchain=toolchain, dirty=changed)
@@ -105,7 +162,7 @@ def stage(package, registry, pins, manifests, originals):
     return {"commit": commit, "build": build, "manifest_sha256": hashlib.sha256(data).hexdigest()}
 
 
-def build_registry(manifests, registry, pins, originals):
+def build_registry(manifests, registry, pins, originals, sdk, toolchain):
     """Build each package after the packages it uses."""
     left = {name: {used.split("/")[1] for used in manifest.get("dependencies", {})}
             for name, manifest in manifests.items()}
@@ -114,7 +171,7 @@ def build_registry(manifests, registry, pins, originals):
         while left or running:
             for name in [name for name, uses in left.items() if uses <= index.keys()]:
                 del left[name]
-                running[pool.submit(stage, name, registry, pins, manifests, originals)] = name
+                running[pool.submit(stage, name, registry, pins, manifests, originals, sdk, toolchain)] = name
             if not running:
                 sys.exit(f"packages that use each other: {', '.join(sorted(left))}")
             for future in wait(running, return_when=FIRST_COMPLETED).done:
@@ -173,7 +230,7 @@ def check(job, work, index, environment):
     result = None
     for step in (["update"], ["install"], ["build", source, "-o", "app.zx"], ["run", "app.zx"]):
         try:
-            result = subprocess.run([str(SDK / "ziran"), *step], cwd=folder, env=environment,
+            result = subprocess.run([str(work / "sdk/ziran"), *step], cwd=folder, env=environment,
                                     capture_output=True, text=True, timeout=300)
         except subprocess.TimeoutExpired:
             return name, f"{step[0]} timed out"
@@ -196,8 +253,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ziran-round-") as directory:
         work = Path(directory)
         registry = work / "registry"
-        pins, manifests, originals = pinned_packages(work / "modules")
-        index = build_registry(manifests, registry, pins, originals)
+        revision = zxpm.repository_commit(SDK)
+        os.environ.pop("BUILD_DIR", None)
+        sdk, toolchain, hashes = freeze_sdk(work, revision)
+        pins, manifests, originals = pinned_packages(sdk / "modules", revision)
+        stage_dependencies(work, sdk)
+        index = build_registry(manifests, registry, pins, originals, sdk, toolchain)
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=registry)
         handler.func.log_message = lambda *_: None
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -217,6 +278,9 @@ def main():
                 if fault:
                     print(f"FAIL {name}: {fault}", flush=True)
         server.shutdown()
+        for name, digest in hashes.items():
+            if zxpm.pkg_manifest.sha256_file(sdk / "build" / name) != digest:
+                raise RuntimeError(f"installed tool changed during round: {name}")
     print(f"{results[True]} of {sum(results.values())} installed programs run")
     return 1 if results[False] else 0
 

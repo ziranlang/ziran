@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A portable compiler made for one language compiles it like the native compiler, and
 names any language that it was made without. Run after building build/ziran-compile."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -39,7 +40,7 @@ def compile_with(command, source, output):
                           cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=100)
 
 
-def check(work, name):
+def check(work, name, selected=None):
     tool = ROOT / 'src/compiler/tools/bootstrap.py'
     paths = subprocess.check_output(['python3', tool, '--languages', name, '--sources'],
                                     cwd=ROOT, text=True).splitlines()
@@ -51,6 +52,8 @@ def check(work, name):
                     '-o', image], cwd=ROOT, env=ENV, check=True, stdout=subprocess.DEVNULL)
     compiler = [HOST, 'run', image, '--']
     for language, (file, _, title) in PROGRAMS.items():
+        if selected and language != selected:
+            continue
         has = language in NEEDS[name] | {name}
         output = work / f'{name}-{language}.zx'
         result = compile_with(compiler, work / file, output)
@@ -72,10 +75,16 @@ def check(work, name):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--frontend', choices=PROGRAMS)
+    selected = parser.parse_args().frontend
+    names = [selected] if selected else list(PROGRAMS)
     with tempfile.TemporaryDirectory(prefix='ziran-languages-') as directory:
         work = Path(directory)
-        programs = [(language, *program[:2]) for language, program in PROGRAMS.items()]
-        programs += [(f'print-{language}', *program) for language, program in PRINTS.items()]
+        programs = [(language, *program[:2]) for language, program in PROGRAMS.items()
+                    if language in names]
+        programs += [(f'print-{language}', *program) for language, program in PRINTS.items()
+                     if language in names]
         for language, file, text in programs:
             (work / file).write_text(text)
             image = work / f'native-{language}.zx'
@@ -83,8 +92,9 @@ def main():
             assert not result.returncode, (language, result.stderr)
             shown = subprocess.check_output([HOST, 'run', image], env=ENV, text=True)
             assert shown == 'hi 2\n', (language, shown)
-        sizes = {name: check(work, name) for name in PROGRAMS}
-    assert sizes['c99'] < sizes['typescript'], sizes
+        sizes = {name: check(work, name, selected) for name in names}
+    if not selected:
+        assert sizes['c99'] < sizes['typescript'], sizes
     print('PASS each language has its own compiler:', sizes)
 
 

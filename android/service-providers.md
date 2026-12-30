@@ -115,7 +115,7 @@ exports lack type descriptors. Packaging does not prove Kotlin class dispatch,
 new intent delivery or saved state restoration.
 Run `sh tests/android/zx-activities.sh`
 to check generation with the existing compiler. Run
-`python3 -B tests/compiler/kotlin_compose/check.py` to exercise the generated
+`python3 -B src/compiler/frontends/kotlin/tests/sdk/kotlin_compose/check.py` to exercise the generated
 window through three native lifecycle cycles with a test intent. The probe
 also renders between destruction and recreation to catch stale owners.
 

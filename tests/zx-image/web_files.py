@@ -22,7 +22,9 @@ import threading
 
 from web_programs import ENVIRONMENT, ROOT, tool
 
-FOLDERS = ("tests/compiler/", "tests/zx-image/", "tests/coverage/python/programs/")
+FRONTENDS = tuple(sorted((ROOT / "src/compiler/frontends").glob("*/tests/sdk")))
+FOLDERS = (*(str(folder.relative_to(ROOT)) + "/" for folder in FRONTENDS),
+           "tests/compiler/", "tests/zx-image/", "tests/coverage/python/programs/")
 LANGUAGES = (".ts", ".tsx", ".js", ".mjs", ".lua", ".py", ".java", ".c")
 KNOWN = Path(__file__).with_suffix(".txt")
 
@@ -120,6 +122,9 @@ def main():
     new = ["--cached", "--others", "--exclude-standard"] if options.path else []
     listed = subprocess.run(["git", "ls-files", *new], cwd=ROOT, capture_output=True, text=True,
                             check=True).stdout.splitlines()
+    for folder in FRONTENDS:
+        nested = subprocess.check_output(["git", "ls-files", *new, "--", "."], cwd=folder, text=True)
+        listed.extend(str(folder.relative_to(ROOT) / path) for path in nested.splitlines())
     files = [file for file in listed if file.startswith(chosen) and file.endswith(LANGUAGES)]
     files = files[::options.n]
     known = dict(line.split("\t", 1) for line in KNOWN.read_text().splitlines()

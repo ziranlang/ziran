@@ -1,6 +1,6 @@
 # Lua library reachability
 
-Run `ZIRAN_BUILD_JOBS=1 ZIRAN_TEST_JOBS=1 python3 tests/compiler/lua_reachability.py`
+Run `ZIRAN_BUILD_JOBS=1 ZIRAN_TEST_JOBS=1 python3 src/compiler/frontends/lua/tests/sdk/lua_reachability.py`
 with the current shared compiler and runtime already built. Inputs live in that
 test and in the existing `lua-total`, `core/math` and `hello.tsx` examples.
 Images use the normal SDK `build/` directory. Gzip uses Python's default level

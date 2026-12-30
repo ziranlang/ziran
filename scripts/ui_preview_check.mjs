@@ -63,9 +63,10 @@ async function checkPage(path) {
     }
   });
   try {
-    await page.goto(`${base}/${path}`, { waitUntil: "networkidle", timeout: 30000 });
-    await page.waitForSelector(".preview iframe.ready", { timeout: 15000 });
-    page.setDefaultTimeout(10000);
+    // A busy build server draws 3D pages without a graphics card, many times slower.
+    page.setDefaultTimeout(60000);
+    await page.goto(`${base}/${path}`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".preview iframe.ready");
     await checkLanguages(page, path);
     console.log(`READY ${path}`);
   } catch (error) {

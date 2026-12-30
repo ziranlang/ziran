@@ -100,6 +100,55 @@ static double margins(const LayoutBox *box, int horizontal) {
          or_zero(box->margin[horizontal ? RIGHT : BOTTOM]);
 }
 
+/* The children that a page shows: those of the shadow tree instead of the element's
+ * own, and what a slot is given, or else what is in it, in the place of the slot. */
+static int page_slot(Node *node) {
+  return element_in(node, "slot") && tree_root(node)->shadow_host.type == ZX_USERDATA;
+}
+
+/* What follows NODE, which can be a slot. */
+static Node *shown_step(Node *node) {
+  while (node) {
+    Node *slot = assigned_slot(node);
+    if (slot) {
+      ZxValue list = slot->assigned_nodes;
+      size_t i = 0, count = slot_count(list);
+      while (i < count && list.heap->items[i].heap != node->self.heap) {
+        i++;
+      }
+      if (i + 1 < count) {
+        return unwrap(list.heap->items[i + 1]);
+      }
+      node = slot;
+      continue;
+    }
+    if (next(node)) {
+      return next(node);
+    }
+    node = parent(node) && page_slot(parent(node)) ? parent(node) : NULL;
+  }
+  return NULL;
+}
+
+static Node *shown_enter(Node *node) {
+  while (node && page_slot(node)) {
+    Node *within = slot_count(node->assigned_nodes)
+                       ? unwrap(node->assigned_nodes.heap->items[0])
+                       : first(node);
+    node = within ? within : shown_step(node);
+  }
+  return node;
+}
+
+static Node *shown_first(Node *node) {
+  return shown_enter(
+      first(node->shadow.type == ZX_USERDATA ? unwrap(node->shadow) : node));
+}
+
+static Node *shown_next(Node *node) {
+  return shown_enter(shown_step(node));
+}
+
 static int replaced(Node *node) {
   return element_in(node, "button canvas embed iframe img input meter object progress "
                           "select textarea video");
@@ -444,7 +493,7 @@ static double top_margin(ZxRuntime *r, Node *node, double base, unsigned depth) 
       !style_is(r, node, "overflow-x", "visible")) {
     return margin;
   }
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     if (child->html.type == HTML_TEXT) {
       if (collapsed_text(r, child).heap->length &&
           strspn(child->html.data, " \t\r\n\f") < child->html.data_length) {
@@ -566,7 +615,7 @@ static void flow_inline(ZxRuntime *r, Node *node, Flow *flow, unsigned depth) {
   double size = font_size_of(r, node, NULL), above = round(size * 0.891),
          below = round(size * 0.216), up, down;
   text_reach(r, node, &up, &down);
-  if (first(node) || edges(&box, 1)) {
+  if (shown_first(node) || edges(&box, 1)) {
     in_line(r, flow, left + box.border[LEFT] + box.padding[LEFT], up, down, 0);
   }
   double top = flow->top,
@@ -584,7 +633,7 @@ static void flow_inline(ZxRuntime *r, Node *node, Flow *flow, unsigned depth) {
   made->y = flow->y + top + (several ? made->y : 0);
   made->width = several ? flow->widest : fmax(0, flow->run - right - start);
   made->height = above + below + edges(&box, 0) + flow->top - top;
-  if (!first(node) && !edges(&box, 1)) {
+  if (!shown_first(node) && !edges(&box, 1)) {
     made->height = 0;
     made->width = 0;
   }
@@ -638,7 +687,7 @@ static void flow_box(ZxRuntime *r, Node *child, Node *node, Flow *flow,
 
 static void flow_children(ZxRuntime *r, Node *node, Flow *flow, unsigned depth) {
   char display[CSS_VALUE];
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     if (child->html.type == HTML_TEXT) {
       flow_text(r, child, node, flow);
       continue;
@@ -727,7 +776,7 @@ static double natural_width(ZxRuntime *r, Node *node, double base, int least,
   int breaks = least && (!flex || !style_is(r, node, "flex-wrap", "nowrap"));
   double run = 0, widest = 0,
          gap = flex ? above_zero(style_length(r, node, "column-gap", 0), 0) : 0;
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     if (child->html.type == HTML_TEXT) {
       double width = text_width(r, child, node, least);
       widest = breaks ? fmax(widest, width) : widest;
@@ -886,7 +935,9 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
   box.bottom = flow.y + flow.top + box.padding[BOTTOM];
   for (size_t i = slot + 1; i < box.last; i++) {
     const LayoutBox *inner = &page.boxes[i];
-    box.right = fmax(box.right, inner->x + inner->width);
+    int flows = !inner->positioned && inner->node && parent(inner->node) == node;
+    box.right =
+        fmax(box.right, inner->x + inner->width + (flows ? box.padding[RIGHT] : 0));
     box.bottom = fmax(box.bottom, inner->y + inner->height);
   }
   page.boxes[slot] = box;
@@ -922,8 +973,8 @@ static void lay_out_later(ZxRuntime *r, Node *document, struct Later later) {
   int fixed = style_is(r, node, "position", "fixed");
   double x = 0, y = fixed ? document->scroll_y : 0,
          width = viewport_size(r, document, 1), height = viewport_size(r, document, 0);
-  for (Node *p = parent(node); !fixed && p && p->html.type == HTML_ELEMENT;
-       p = parent(p)) {
+  for (Node *p = shown_parent(node); !fixed && p && p->html.type == HTML_ELEMENT;
+       p = shown_parent(p)) {
     const LayoutBox *around = box_of(p);
     if (around && around->positioned) {
       x = around->x + around->border[LEFT];
@@ -983,7 +1034,7 @@ static void lay_out_later(ZxRuntime *r, Node *document, struct Later later) {
 /* Lays out the document of NODE unless that has happened since page_open(). Returns the
  * box of NODE, or NULL if it has none. */
 static LayoutBox *layout(ZxRuntime *r, Node *node) {
-  Node *document = tree_root(node);
+  Node *document = shown_root(node);
   if (document->html.type != HTML_DOCUMENT) {
     return NULL;
   }

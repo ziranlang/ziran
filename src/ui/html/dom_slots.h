@@ -43,6 +43,25 @@ static Node *assigned_slot(Node *node) {
   return named_slot(root, slot_name(node, "slot"));
 }
 
+/* The element around NODE on the page: what it is in, its slot, or the host of its
+ * tree. */
+static Node *shown_parent(Node *node) {
+  Node *slot = node->html.type == HTML_ELEMENT ? assigned_slot(node) : NULL,
+       *at = parent(node);
+  return slot                                        ? slot
+         : at && at->shadow_host.type == ZX_USERDATA ? unwrap(at->shadow_host)
+                                                     : at;
+}
+
+/* The document or loose tree that shows NODE, also from within a shadow tree. */
+static Node *shown_root(Node *node) {
+  Node *root = tree_root(node);
+  while (root->shadow_host.type == ZX_USERDATA) {
+    root = tree_root(unwrap(root->shadow_host));
+  }
+  return root;
+}
+
 static size_t slot_count(ZxValue list) {
   return list.type == ZX_ARRAY ? list.heap->length : 0;
 }

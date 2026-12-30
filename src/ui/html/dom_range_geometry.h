@@ -127,6 +127,7 @@ static ZxValue caret_from_point(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
   }
   page_close();
+  best = composed_point(r, best, !range && count > 2 ? args[2] : zx_void(), 0);
   if (range) {
     return make_range(r, best, best);
   }

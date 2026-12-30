@@ -196,18 +196,18 @@ static ZxValue new_blob(ZxRuntime *r, ZxValue type, BlobData **content) {
   return result;
 }
 
-static ZxValue canvas_blob(ZxRuntime *r, Canvas *c) {
+static ZxValue canvas_blob(ZxRuntime *r, Canvas *c, ZxValue type, ZxValue quality) {
   if (!c->width || !c->height) {
     return zx_null();
   }
   webgl_snapshot(r, c);
   CanvasPng png = {0};
-  if (raster.surface_write_to_png_stream(c->surface, canvas_png_write, &png)) {
-    free(png.data);
+  const char *format = canvas_encode(r, c, type, quality, &png);
+  if (!format) {
     return zx_null();
   }
   BlobData *data;
-  ZxValue blob = new_blob(r, zx_utf8(r, "image/png"), &data);
+  ZxValue blob = new_blob(r, zx_utf8(r, format), &data);
   memcpy(extend_blob(data, png.size), png.data, png.size);
   free(png.data);
   return blob;

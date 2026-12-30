@@ -21,6 +21,7 @@ int css_supports_matches(const char *, CssSupportsTest, void *);
 int css_supports_value_valid(const char *, int *);
 int css_supports_font_family(const char *);
 int css_value_matches(const char *, const char *);
+int css_syntax_accepts(const char *, const char *);
 int css_property_grammar(const char *, const char *);
 int css_supports_declaration(const char *, const char *);
 int css_selector_supported(const char *);

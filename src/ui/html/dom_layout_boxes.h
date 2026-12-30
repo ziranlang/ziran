@@ -191,14 +191,14 @@ static double flex_children(ZxRuntime *r, Node *node, double x, double y, double
                         0);
   char display[CSS_VALUE], align[CSS_VALUE], justify[CSS_VALUE], word[CSS_VALUE];
   size_t count = 0, size = 0;
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     size++;
   }
   FlexItem *items = calloc(size + 1, sizeof *items);
   if (!items) {
     page_error("out of memory");
   }
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     if (child->html.type == HTML_TEXT && collapsed_text(r, child).heap->length > 1) {
       double up, down, length = text_width(r, child, node, 0);
       text_reach(r, node, &up, &down);
@@ -639,14 +639,14 @@ static double grid_children(ZxRuntime *r, Node *node, double x, double y, double
       }
     }
   }
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     size++;
   }
   GridItem *items = calloc(size + 1, sizeof *items);
   if (!items) {
     page_error("out of memory");
   }
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     if (child->html.type != HTML_ELEMENT) {
       continue;
     }
@@ -755,14 +755,14 @@ static size_t cell_span(Node *cell) {
 
 static size_t read_columns(ZxRuntime *r, Node *node, double room, double spacing,
                            Track *columns, size_t count, unsigned depth) {
-  for (Node *row = first(node); row; row = next(row)) {
+  for (Node *row = shown_first(node); row; row = shown_next(row)) {
     int kind = is_row(r, row);
     if (kind == 2) {
       count = read_columns(r, row, room, spacing, columns, count, depth);
     }
     size_t at = 0;
-    for (Node *cell = kind == 1 ? first(row) : NULL; cell && at < TRACKS;
-         cell = next(cell)) {
+    for (Node *cell = kind == 1 ? shown_first(row) : NULL; cell && at < TRACKS;
+         cell = shown_next(cell)) {
       if (cell->html.type != HTML_ELEMENT || style_is(r, cell, "display", "none")) {
         continue;
       }
@@ -819,7 +819,7 @@ static double table_row(ZxRuntime *r, Node *row, double x, double y, double widt
   LayoutBox box;
   read_edges(r, row, &box, width);
   double height = or_zero(given_size(r, row, &box, 0, NAN));
-  for (Node *cell = first(row); cell && at < count; cell = next(cell)) {
+  for (Node *cell = shown_first(row); cell && at < count; cell = shown_next(cell)) {
     if (cell->html.type != HTML_ELEMENT || style_is(r, cell, "display", "none")) {
       continue;
     }
@@ -860,7 +860,7 @@ static double table_rows(ZxRuntime *r, Node *node, double x, double y, double wi
                          const Track *columns, size_t count, const double spacing[2],
                          unsigned depth) {
   double top = y;
-  for (Node *child = first(node); child; child = next(child)) {
+  for (Node *child = shown_first(node); child; child = shown_next(child)) {
     int kind = is_row(r, child);
     if (kind == 1) {
       y += table_row(r, child, x, y, width, columns, count, spacing[0], depth + 1) +

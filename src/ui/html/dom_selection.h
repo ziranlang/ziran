@@ -264,6 +264,26 @@ static ZxValue range_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* The point P as a program sees it that knows only the shadow trees in OPTIONS: inside
+ * of any other one it is the place of the host, or the one AFTER it. */
+static Boundary composed_point(ZxRuntime *r, Boundary p, ZxValue options, int after) {
+  ZxValue known = init_field(r, options, "shadowRoots", zx_void());
+  for (Node *root = tree_root(p.node); root->shadow_host.type == ZX_USERDATA;
+       root = tree_root(p.node)) {
+    for (size_t i = 0; known.type == ZX_ARRAY && i < known.heap->length; i++) {
+      if (zx_same_value(known.heap->items[i], root->self)) {
+        return p;
+      }
+    }
+    Node *host = unwrap(root->shadow_host);
+    if (!parent(host)) {
+      break;
+    }
+    p = (Boundary){parent(host), sibling_index(host) + after};
+  }
+  return p;
+}
+
 /* StaticRange records the supplied points verbatim, even across trees. */
 static ZxValue static_range(ZxRuntime *r, ZxValue *points) {
   return zx_userdata(r, &list_classes[STATIC_RANGE], NULL,
@@ -713,7 +733,12 @@ static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
     if (!state) {
       return zx_array(r, NULL, 0);
     }
-    ZxValue snapshot = static_range(r, state);
+    ZxValue options = count ? args[0] : zx_void();
+    Boundary from = composed_point(r, endpoint(state, 0), options, 0),
+             to = composed_point(r, endpoint(state, 1), options, 1);
+    ZxValue points[] = {from.node->self, zx_number(from.offset), to.node->self,
+                        zx_number(to.offset)};
+    ZxValue snapshot = static_range(r, points);
     return zx_array(r, &snapshot, 1);
   }
   if (!strcmp(name, "getRangeAt")) {
@@ -773,7 +798,7 @@ static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
         partial ? compare_points(a, after) < 0 && compare_points(b, before) > 0
                 : compare_points(a, before) <= 0 && compare_points(b, after) >= 0);
   }
-  if (tree_root(node) != doc) {
+  if (tree_root(node) != doc && !(both && in_page(node))) {
     return zx_void();
   }
   int all = !strcmp(name, "selectAllChildren");
@@ -785,7 +810,7 @@ static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
   }
   if (both) {
     Node *other = node_argument(r, args, 3, "Selection", name);
-    if (tree_root(other) != doc) {
+    if (tree_root(other) != tree_root(node)) {
       return zx_void();
     }
     b = checked_point(r, other, collection_index(r, args[3]));

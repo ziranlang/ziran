@@ -886,6 +886,10 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
     copy->content = content->self;
     copy->html.template_content = &content->html;
   }
+  if (copy->registry.type == ZX_VOID && source->html.type == HTML_ELEMENT &&
+      custom_registry(source).type == ZX_USERDATA) {
+    copy->registry = custom_registry(source);
+  }
   return copy;
 }
 
@@ -1030,6 +1034,11 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   if (!strcmp(name, "customElementRegistry")) {
     return custom_registry(node);
   }
+  if ((node->html.type == HTML_DOCUMENT || node->shadow_host.type == ZX_USERDATA) &&
+      token_in("elementFromPoint elementsFromPoint", name)) {
+    ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "elementsFromPoint"))};
+    return zx_native_closure(r, geometry_method, pair, 2);
+  }
   if (!strcmp(name, "ownerDocument")) {
     if (node->html.type == HTML_DOCUMENT) {
       return zx_null();
@@ -1159,10 +1168,6 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (token_in("caretPositionFromPoint caretRangeFromPoint", name)) {
       ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "caretRangeFromPoint"))};
       return zx_native_closure(r, caret_from_point, pair, 2);
-    }
-    if (token_in("elementFromPoint elementsFromPoint", name)) {
-      ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "elementsFromPoint"))};
-      return zx_native_closure(r, geometry_method, pair, 2);
     }
 
     static const struct {
@@ -1340,7 +1345,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return text_or_null(r, node->prefix);
     }
     if (!strcmp(name, "currentCSSZoom")) {
-      return zx_number(1);
+      double zoom = 1;
+      for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+        char value[CSS_VALUE];
+        page_open(); /* The styles may have changed. */
+        computed_text(r, p, NULL, "zoom", value);
+        page_close();
+        double own = strtod(value, NULL);
+        zoom *= own > 0 ? own / (strchr(value, '%') ? 100 : 1) : 1;
+      }
+      return zx_number(zoom);
     }
     ZxValue overlay = read_overlay(r, node, name);
     if (overlay.type != ZX_VOID) {
@@ -1428,9 +1442,6 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return !strcmp(name, "contentWindow") ? doc->window
              : doc->isolated                ? zx_null()
                                             : doc->self;
-    }
-    if (element_in(node, "iframe object embed") && !strcmp(name, "getSVGDocument")) {
-      return method(r, node, key);
     }
     if (element_in(node, "iframe frame") &&
         token_in("contentWindow contentDocument", name)) {
@@ -1593,7 +1604,13 @@ static int reflect_value(ZxRuntime *r, Node *node, const char *name, ZxValue val
   }
   if (!strcmp(name, "loop") && element_in(node, "marquee")) {
     int32_t count = (int32_t)webidl_uint32(r, value);
-    if (count != current.number && (count > 0 || count == -1)) {
+    if (!count || count < -1) {
+      char why[96];
+      snprintf(why, sizeof why, "The value provided (%d) is neither positive nor -1.",
+               count);
+      throw_dom_exception(r, "IndexSizeError", why);
+    }
+    if (count != current.number) {
       write_attribute(r, node, name, zx_text(r, zx_number(count)), 0);
     }
     return 1;
@@ -1852,6 +1869,14 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     if (!attr && !strcmp(name, "type") && element_in(node, "input button")) {
       write_attribute(r, node, name, args[2], 0);
+      return zx_void();
+    }
+    if (!attr && library_reference(name)) {
+      char setter[64];
+      ZxValue given[] = {node->self, args[2]};
+      snprintf(setter, sizeof setter, "set %s", name);
+      ZxValue members = library_value(r, active_document(r), "_members");
+      zx_call(r, field(r, members, setter), given, 2);
       return zx_void();
     }
     if (!attr) {

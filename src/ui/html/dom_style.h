@@ -10,6 +10,7 @@
 #include "dom_computed.h"
 
 static double viewport_size(ZxRuntime *r, Node *doc, int horizontal) {
+  doc = shown_root(doc);
   if (doc->frame.type == ZX_USERDATA) {
     Node *frame = unwrap(doc->frame);
     if (element_in(frame, "frame") && element_in(parent(frame), "frameset")) {
@@ -114,6 +115,9 @@ static const char *direction_of(ZxRuntime *r, Node *node) {
 
 /* Resolve explicit sizes, percentage containing blocks, replaced elements
  * and intrinsic form controls without creating a graphical host. */
+static void image_size(ZxRuntime *, Node *, double[2]);
+static double style_length(ZxRuntime *, Node *, const char *, double);
+
 /* The size that an element has by itself, or NAN: by its attribute, as a control or as
  * the cell of a table. */
 static double own_size(ZxRuntime *r, Node *node, int horizontal, double base) {
@@ -131,7 +135,15 @@ static double own_size(ZxRuntime *r, Node *node, int horizontal, double base) {
     return horizontal ? 300 : 150;
   }
   if (element_in(node, "img")) {
-    return 0;
+    double size[2]; /* In proportion to a height or width that is given. */
+    image_size(r, node, size);
+    double other = style_length(r, node, horizontal ? "height" : "width", NAN);
+    if (!isfinite(other)) {
+      other = number_attr(node, horizontal ? "height" : "width", NAN);
+    }
+    return isfinite(other) && size[horizontal] > 0
+               ? other * size[!horizontal] / size[horizontal]
+               : size[!horizontal];
   }
   if (element_in(node, "meter progress")) {
     return horizontal ? element_in(node, "meter") ? 80 : 160 : 16;
@@ -217,7 +229,7 @@ static double length_at(ZxRuntime *r, Node *node, const char *text, double base,
     unit += length;
     at = unit;
   }
-  Node *root = tree_root(node), *top = first(root);
+  Node *root = shown_root(node), *top = first(root);
   while (top && top->html.type != HTML_ELEMENT) {
     top = next(top);
   }
@@ -257,7 +269,7 @@ static double font_size_of(ZxRuntime *r, Node *node, const char *pseudo) {
   if (!pseudo && (!*value || !strcmp(value, "revert"))) {
     agent_style(r, node, "font-size", value);
   }
-  double outer = font_size_of(r, pseudo ? node : parent(node), NULL), size = NAN;
+  double outer = font_size_of(r, pseudo ? node : shown_parent(node), NULL), size = NAN;
   for (size_t i = 0; i < sizeof words / sizeof *words; i++) {
     size = strcmp(value, words[i].word) ? size : words[i].size;
   }
@@ -323,7 +335,8 @@ static Node *cascaded_style(ZxRuntime *r, Node *node, const char *pseudo,
   int inherited = property_facts(key)->inherits;
   Node *p = node;
   /* A part of an element inherits from that element. */
-  for (; p && p->html.type == HTML_ELEMENT; p = pseudo ? p : parent(p), pseudo = NULL) {
+  for (; p && p->html.type == HTML_ELEMENT;
+       p = pseudo ? p : shown_parent(p), pseudo = NULL) {
     find_style(r, p, pseudo, key, value, 0);
     if (!strncasecmp(value, "revert", 6) || (!*value && !pseudo)) {
       agent_style(r, p, key, value);
@@ -458,7 +471,7 @@ static size_t new_box(ZxRuntime *r, Node *node) {
   box->positioned = *value && strcmp(value, "static");
   cascaded_style(r, node, NULL, "z-index", value);
   long level = strtol(value, &end, 10);
-  Node *outer = parent(node);
+  Node *outer = shown_parent(node);
   box->level =
       box->positioned ? 1 + (end == value ? 0 : (int)level)
       : outer && outer->box_slot < slot && page.boxes[outer->box_slot].node == outer

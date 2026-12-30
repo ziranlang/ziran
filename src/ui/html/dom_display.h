@@ -152,6 +152,28 @@ static ZxValue external_search(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* screen.orientation.lock() and unlock(). A desktop window cannot turn its screen. */
+static ZxValue turn_screen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state =
+      webidl_state(r, hidden_state(r, args[1].heap->items[0]), HOST_DISPLAY_KEY);
+  if (!zx_truth(args[0])) {
+    return zx_void();
+  }
+  Node *doc = unwrap(state.heap->items[DISPLAY_DOCUMENT]);
+  const char *sandbox =
+      doc->frame.type == ZX_USERDATA ? attribute(unwrap(doc->frame), "sandbox") : NULL;
+  int refused = sandbox && !token_in(sandbox, "allow-orientation-lock");
+  return zx_promise_reject(
+      r, zx_promise_new(r),
+      dom_error(r, refused ? "SecurityError" : "NotSupportedError",
+                refused
+                    ? "The window is in a sandbox without orientation locks"
+                    : "screen.orientation.lock() is not available on this device."));
+}
+
 static void display_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   ZxValue external = webidl_interface(r, fields, "External");
   const char *methods[] = {"AddSearchProvider", "IsSearchProviderInstalled"};
@@ -182,6 +204,10 @@ static void display_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
     put(r, desc, "configurable", zx_boolean(1));
     define_with(r, proto, zx_utf8(r, member.name), desc);
   }
+  put(r, protos[DISPLAY_ORIENTATION], "lock",
+      receiver_function(r, turn_screen, zx_boolean(1), "lock", 1));
+  put(r, protos[DISPLAY_ORIENTATION], "unlock",
+      receiver_function(r, turn_screen, zx_boolean(0), "unlock", 0));
   const char *bars[] = {"locationbar", "menubar",   "personalbar",
                         "scrollbars",  "statusbar", "toolbar"};
   for (size_t i = 0; i < sizeof bars / sizeof *bars; i++) {

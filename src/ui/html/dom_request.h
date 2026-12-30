@@ -127,10 +127,6 @@ static ZxValue build_request(ZxRuntime *r, ZxValue document, ZxValue input,
   } else if (!webidl_object(init)) {
     dom_exception(r, "TypeError", "invalid RequestInit");
   }
-  ZxValue window = field(r, init, "window");
-  if (window.type != ZX_VOID && window.type != ZX_NULL) {
-    dom_exception(r, "TypeError", "the window of a request can only be null");
-  }
   Node *doc = unwrap(document);
   ZxValue *old = is_request(input) ? input.heap->items[0].heap->items : NULL;
   ZxValue prior = old ? old[REQUEST_PROPERTIES] : zx_void();

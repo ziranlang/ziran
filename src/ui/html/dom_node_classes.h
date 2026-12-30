@@ -60,7 +60,7 @@ static const struct {
     {"HTMLDirectoryElement", "HTMLElement", "dir", ""},
     {"HTMLDivElement", "HTMLElement", "div", ""},
     {"HTMLDListElement", "HTMLElement", "dl", ""},
-    {"HTMLEmbedElement", "HTMLElement", "embed", ""},
+    {"HTMLEmbedElement", "HTMLElement", "embed", "getSVGDocument"},
     {"HTMLFieldSetElement", "HTMLElement", "fieldset",
      "checkValidity reportValidity setCustomValidity"},
     {"HTMLFontElement", "HTMLElement", "font", ""},
@@ -72,7 +72,7 @@ static const struct {
     {"HTMLHeadingElement", "HTMLElement", "h1 h2 h3 h4 h5 h6", ""},
     {"HTMLHRElement", "HTMLElement", "hr", ""},
     {"HTMLHtmlElement", "HTMLElement", "html", ""},
-    {"HTMLIFrameElement", "HTMLElement", "iframe", ""},
+    {"HTMLIFrameElement", "HTMLElement", "iframe", "getSVGDocument"},
     {"HTMLImageElement", "HTMLElement", "img", "decode"},
     {"HTMLInputElement", "HTMLElement", "input",
      "checkValidity reportValidity select setCustomValidity setRangeText "
@@ -89,7 +89,7 @@ static const struct {
     {"HTMLMeterElement", "HTMLElement", "meter", ""},
     {"HTMLModElement", "HTMLElement", "del ins", ""},
     {"HTMLObjectElement", "HTMLElement", "object",
-     "checkValidity reportValidity setCustomValidity"},
+     "checkValidity getSVGDocument reportValidity setCustomValidity"},
     {"HTMLOListElement", "HTMLElement", "ol", ""},
     {"HTMLOptGroupElement", "HTMLElement", "optgroup", ""},
     {"HTMLOptionElement", "HTMLElement", "option", ""},
@@ -228,7 +228,8 @@ static const struct {
     {"DocumentFragment", "Node", "",
      "append getElementById moveBefore prepend querySelector querySelectorAll "
      "replaceChildren"},
-    {"ShadowRoot", "DocumentFragment", "", "getHTML " HTML_CONTENT_METHODS},
+    {"ShadowRoot", "DocumentFragment", "",
+     "elementFromPoint elementsFromPoint getHTML " HTML_CONTENT_METHODS},
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
     {"DOMPointReadOnly", "", "", ""},
     {"DOMPoint", "DOMPointReadOnly", "", ""},
@@ -265,6 +266,7 @@ static const struct {
     {"DOMRect", "DOMRectReadOnly", "", ""},
     {"NodeRange", "AbstractRange", "", ""},
     {"FragmentDirective", "", "", ""},
+    {"CSSPositionTryDescriptors", "CSSStyleDeclaration", "", ""},
     /* This suffix is indexed from NODE_CLASSES - LIST_CLASSES. Only entries
      * from list_classes belong here, in exactly that order. */
     {"HTMLCollection", "", "", "item namedItem"},
@@ -333,7 +335,8 @@ static const struct {
     {"CSSCounterStyleRule", "CSSRule", "", ""},
     {"CSSFontPaletteValuesRule", "CSSRule", "", ""},
     {"CSSViewTransitionRule", "CSSRule", "", ""},
-    {"CSSPositionTryRule", "CSSRule", "", ""}};
+    {"CSSPositionTryRule", "CSSRule", "", ""},
+    {"CSSFontFeatureValuesRule", "CSSRule", "", ""}};
 
 enum { NODE_CLASSES = sizeof node_classes / sizeof *node_classes };
 
@@ -551,6 +554,12 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                     1, 0)};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
   }
+  if (token_in("HTMLFormElement HTMLSelectElement", name)) { /* That of arrays. */
+    ZxValue walk[] = {
+        proto, well_known(r, "iterator"),
+        property_of(r, zx_get(r, zx_array(r, NULL, 0), zx_utf8(r, "values")), 1, 0)};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
+  }
   if (svg < 0 && geometry < 0 && !strncmp(name, "SVG", 3)) {
     svg_element_members(r, type, proto, name);
   }
@@ -682,7 +691,13 @@ static ZxValue window_class(ZxRuntime *r, Node *document, const char *name) {
   return proto.type == ZX_OBJECT ? field(r, proto, "constructor") : zx_void();
 }
 
+static int style_of_position(ZxValue);
+
 static ZxValue list_prototype(ZxRuntime *r, ZxValue list) {
+  if (style_of_position(list)) {
+    return node_prototype(r, active_document(r),
+                          node_class_named("CSSPositionTryDescriptors"));
+  }
   return node_prototype(r, active_document(r),
                         NODE_CLASSES - LIST_CLASSES + list_class(list));
 }

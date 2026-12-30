@@ -1,0 +1,17 @@
+8,8,500,20 8,8,50,20 58,8,60,20 0,0,0,0
+118,8,9,20 rgb(1, 2, 3) 30px
+true true
+150 90
+30
+13500 true true
+2 2
+true true
+rgb(4, 5, 6) 1
+3px
+InvalidModificationError
+image/png 20 10
+image/jpeg 20 10
+image/webp 20 10
+TypeError
+false true
+true true

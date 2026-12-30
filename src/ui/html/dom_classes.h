@@ -1,3 +1,4 @@
+static ZxValue method(ZxRuntime *, Node *, ZxValue);
 static ZxValue read_node(ZxRuntime *, Node *, const char *, ZxValue);
 static int call_node(ZxRuntime *, Node *, const char *, const ZxValue *, size_t,
                      ZxValue *);
@@ -108,7 +109,7 @@ static ZxValue own_function(ZxRuntime *r, ZxValue object, ZxValue key) {
 static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)count;
-  ZxValue key = args[0], object = args[1].heap->items[0], method = zx_void();
+  ZxValue key = args[0], object = args[1].heap->items[0], found = zx_void();
   Node *node = zx_userdata_data(object, &node_class);
   char name[64];
   member_name(key, name);
@@ -144,22 +145,23 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                   &result)) {
       return result;
     }
-    method = read_node(r, node, name, key);
+    found = strcmp(name, "getSVGDocument")            ? read_node(r, node, name, key)
+            : element_in(node, "iframe object embed") ? method(r, node, key)
+                                                      : zx_void();
   } else if (object.type == ZX_OBJECT) {
     ZxValue state = hidden_state(r, object);
     if (state.type == ZX_ARRAY) {
       return event_method(r, state, name, args[1].heap->items + 1,
                           args[1].heap->length - 1);
     }
-    method =
-        state.type == ZX_OBJECT &&
-                token_in("addEventListener removeEventListener dispatchEvent", name)
-            ? listener_method(r, object, name)
-            : own_function(r, object, key);
+    found = state.type == ZX_OBJECT &&
+                    token_in("addEventListener removeEventListener dispatchEvent", name)
+                ? listener_method(r, object, name)
+                : own_function(r, object, key);
   } else if (object.type == ZX_USERDATA) {
-    method = field(r, object, name);
+    found = field(r, object, name);
   }
-  if (method.type != ZX_FUNCTION) {
+  if (found.type != ZX_FUNCTION) {
     /* EventTarget operations belong to their defining window, even when
      * borrowed by a receiver in another frame. The child error constructor
      * is installed after the shared prototypes. */
@@ -172,7 +174,7 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     dom_exception(r, "TypeError", "Illegal invocation");
   }
-  return zx_call(r, method, args[1].heap->items + 1, args[1].heap->length - 1);
+  return zx_call(r, found, args[1].heap->items + 1, args[1].heap->length - 1);
 }
 
 /* The function NAME for the prototype of a class of the host. */

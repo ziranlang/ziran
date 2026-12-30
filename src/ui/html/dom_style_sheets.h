@@ -9,7 +9,9 @@ enum {
   SHEET_SOURCE, /* the text that the rules were read from */
   SHEET_TEXT,   /* the text of the rules as they are now, or nothing if not known */
   SHEET_DISABLED,
-  SHEET_BUILT, /* whether a script made it */
+  SHEET_BUILT,  /* whether a script made it */
+  SHEET_HREF,   /* the address of an imported sheet */
+  SHEET_IMPORT, /* and its rule */
   SHEET_PARTS
 };
 
@@ -24,7 +26,8 @@ enum {
   RULE_PARENT,
   RULE_SHEET,
   RULE_STYLE,
-  RULE_FACTS, /* the parts of the head that are members of their own */
+  RULE_FACTS,  /* the parts of the head that are members of their own */
+  RULE_LOADED, /* the sheet of @import */
   RULE_PARTS
 };
 
@@ -70,7 +73,8 @@ static const struct {
     {"font-palette-values", PALETTE_RULE, 0, 0,
      "font-family base-palette override-colors"},
     {"view-transition", TRANSITION_RULE, 0, 0, "navigation types"},
-    {"position-try", POSITION_RULE, 0, HAS_STYLE, NULL}};
+    {"position-try", POSITION_RULE, 0, HAS_STYLE, NULL},
+    {"font-feature-values", FEATURE_RULE, 14, 0, NULL}};
 
 /* Where rules are read. */
 enum { IN_SHEET, IN_GROUP, IN_STYLE, IN_KEYFRAMES };
@@ -662,6 +666,52 @@ static ZxValue sheet_rules(ZxRuntime *r, ZxValue sheet) {
   return state[SHEET_RULES];
 }
 
+static char *sheet_css(ZxRuntime *, ZxValue, Node *);
+
+/* The rules of what a sheet imports, inside of the layer and conditions of each import,
+ * or NULL. */
+static char *imported_css(ZxRuntime *r, ZxValue sheet, Node *root) {
+  ZxValue *state = list_state(sheet);
+  if (state[SHEET_RULES].type == ZX_VOID) {
+    return NULL; /* Loading imports makes the rules. */
+  }
+  ZxValue items = list_state(state[SHEET_RULES])[LIST_ITEMS];
+  RenderedText out = {0};
+  for (size_t i = 0; i < items.heap->length; i++) {
+    ZxValue *rule = list_state(items.heap->items[i]);
+    if (list_class(items.heap->items[i]) != IMPORT_RULE ||
+        list_class(rule[RULE_LOADED]) != CSS_SHEET) {
+      continue;
+    }
+    ZxValue media = list_state(rule[RULE_MEDIA])[MEDIA_TEXT];
+    char *query = media.type == ZX_STRING ? zx_to_utf8(r, media) : NULL;
+    int applies = !query || !*query || media_matches(r, root, query);
+    free(query);
+    char *css = applies ? sheet_css(r, rule[RULE_LOADED], root) : NULL;
+    if (!css) {
+      continue;
+    }
+    const char *const before[] = {"@layer ", "@supports ("}, *const after[] = {" {\n",
+                                                                               ") {\n"};
+    int open = 0;
+    for (int k = 0; k < 2; k++) { /* The facts: href, layerName, supportsText. */
+      ZxValue fact = rule[RULE_FACTS].heap->items[k + 1];
+      if (fact.type == ZX_STRING) {
+        char *text = zx_to_utf8(r, fact);
+        text_put(&out, before[k]);
+        text_put(&out, text);
+        text_put(&out, after[k]);
+        free(text);
+        open++;
+      }
+    }
+    text_put(&out, css);
+    text_put(&out, open == 2 ? "}}\n" : open ? "}\n" : "\n");
+    free(css);
+  }
+  return out.bytes;
+}
+
 /* The text that the cascade reads for a sheet, or nothing if it doesn't apply. */
 static char *sheet_css(ZxRuntime *r, ZxValue sheet, Node *root) {
   ZxValue *state = list_state(sheet);
@@ -677,6 +727,7 @@ static char *sheet_css(ZxRuntime *r, ZxValue sheet, Node *root) {
   if (!applies) {
     return NULL;
   }
+  char *imported = imported_css(r, sheet, root);
   if (state[SHEET_TEXT].type == ZX_VOID) {
     ZxValue items = list_state(sheet_rules(r, sheet))[LIST_ITEMS];
     RenderedText out = {0};
@@ -686,7 +737,17 @@ static char *sheet_css(ZxRuntime *r, ZxValue sheet, Node *root) {
     }
     state[SHEET_TEXT] = text_done(r, &out);
   }
-  return zx_to_utf8(r, state[SHEET_TEXT]);
+  char *own = zx_to_utf8(r, state[SHEET_TEXT]);
+  if (!imported) {
+    return own;
+  }
+  imported = realloc(imported, strlen(imported) + strlen(own) + 1);
+  if (!imported) {
+    zx_error("out of memory");
+  }
+  strcat(imported, own);
+  free(own);
+  return imported;
 }
 
 /* The sheet of a style or link element in a page, or null. */
@@ -973,8 +1034,14 @@ static void delete_rule(ZxValue sheet, ZxValue items, size_t index) {
 static void replace_rules(ZxRuntime *r, ZxValue sheet, ZxValue given) {
   ZxValue *state = list_state(sheet);
   state[SHEET_SOURCE] = zx_text(r, given);
+  ZxValue known = state[SHEET_RULES];
   state[SHEET_RULES] = zx_void();
   ZxValue items = list_state(sheet_rules(r, sheet))[LIST_ITEMS];
+  if (known.type != ZX_VOID) { /* The list that a program has shows the new rules. */
+    list_state(known)[LIST_ITEMS] = items;
+    state = list_state(sheet);
+    state[SHEET_RULES] = known;
+  }
   while (items.heap->length &&
          rule_kinds[rule_kind(items.heap->items[0])].class_number == IMPORT_RULE) {
     remove_index(items, 0);
@@ -1126,7 +1193,10 @@ static ZxValue sheet_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_utf8(r, "text/css");
   }
   if (token_in("ownerRule parentStyleSheet", name)) {
-    return zx_null();
+    ZxValue rule = state[SHEET_IMPORT];
+    return rule.type == ZX_VOID         ? zx_null()
+           : !strcmp(name, "ownerRule") ? rule
+                                        : list_state(rule)[RULE_SHEET];
   }
   if (!token_in("disabled href ownerNode title", name)) {
     return zx_void();
@@ -1136,7 +1206,9 @@ static ZxValue sheet_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return node ? zx_boolean(node->sheet_disabled) : state[SHEET_DISABLED];
   }
   if (!strcmp(name, "href")) {
-    return node && element_in(node, "link") ? link_part(r, node, "href") : zx_null();
+    return state[SHEET_HREF].type == ZX_STRING ? state[SHEET_HREF]
+           : node && element_in(node, "link")  ? link_part(r, node, "href")
+                                               : zx_null();
   }
   if (!strcmp(name, "title")) {
     const char *title = node ? attribute(node, "title") : NULL;
@@ -1184,7 +1256,15 @@ static ZxValue rule_field(ZxRuntime *r, ZxValue rule, const char *name) {
 
 /* The members that some rules have besides those of all. The number is that of the
  * fact, or says what else it is. */
-enum { THE_HEAD = -1, THE_FIELD = -2, THE_NAMES = -3, THE_LENGTH = -4, THE_NULL = -5 };
+enum {
+  THE_HEAD = -1,
+  THE_FIELD = -2,
+  THE_NAMES = -3,
+  THE_LENGTH = -4,
+  THE_NULL = -5,
+  THE_WORDS = -6,
+  THE_SHEET = -7
+};
 
 static const struct {
   int class_number;
@@ -1202,7 +1282,7 @@ static const struct {
                     {IMPORT_RULE, "href", 0},
                     {IMPORT_RULE, "layerName", 1},
                     {IMPORT_RULE, "supportsText", 2},
-                    {IMPORT_RULE, "styleSheet", THE_NULL},
+                    {IMPORT_RULE, "styleSheet", THE_SHEET},
                     {NAMESPACE_RULE, "namespaceURI", 0},
                     {NAMESPACE_RULE, "prefix", 1},
                     {KEYFRAMES_RULE, "name", 0},
@@ -1216,7 +1296,9 @@ static const struct {
                      THE_FIELD},
                     {PALETTE_RULE, "name", 0},
                     {PALETTE_RULE, "fontFamily basePalette overrideColors", THE_FIELD},
-                    {TRANSITION_RULE, "navigation types", THE_FIELD},
+                    {FEATURE_RULE, "fontFamily", THE_HEAD},
+                    {TRANSITION_RULE, "navigation", THE_FIELD},
+                    {TRANSITION_RULE, "types", THE_WORDS},
                     {POSITION_RULE, "name", 0}};
 
 static ZxValue rule_member(ZxRuntime *r, ZxValue rule, const char *name) {
@@ -1239,8 +1321,20 @@ static ZxValue rule_member(ZxRuntime *r, ZxValue rule, const char *name) {
   if (fact == THE_LENGTH) {
     return zx_number((double)rule_items(rule).heap->length);
   }
-  if (fact == THE_NULL) {
+  if (fact == THE_SHEET && list_class(state[RULE_LOADED]) == CSS_SHEET) {
+    return state[RULE_LOADED];
+  }
+  if (fact == THE_NULL || fact == THE_SHEET) {
     return zx_null();
+  }
+  if (fact == THE_WORDS) {
+    char *text = zx_to_utf8(r, rule_field(r, rule, name));
+    ZxValue words = zx_array(r, NULL, 0);
+    for (char *at = strtok(text, " \t\n"); at; at = strtok(NULL, " \t\n")) {
+      push(r, words, zx_utf8(r, at));
+    }
+    free(text);
+    return frozen_list(r, words);
   }
   if (fact == THE_NAMES) {
     char *text = zx_to_utf8(r, state[RULE_HEAD]);
@@ -1356,9 +1450,33 @@ static void store_rule(ZxValue rule, ZxValue text) {
   sheet_changed(list_state(rule)[RULE_SHEET]);
 }
 
-/* `NAME in object` for sheets, rules and lists of media. */
+/* Whether the member KEY of a sheet or rule cannot be written. */
+static int sheet_fixed(ZxRuntime *r, ZxValue object, ZxValue key) {
+  char name[64];
+  member_name(key, name);
+  if (list_class(object) == CSS_SHEET) {
+    return token_in(
+        "cssRules href ownerNode ownerRule parentStyleSheet rules title type", name);
+  }
+  if (!is_rule(object)) {
+    return 0;
+  }
+  if (token_in("cssRules parentRule parentStyleSheet type", name)) {
+    return 1;
+  }
+  int own = token_in("selectorText keyText", name) ||
+            (list_class(object) == KEYFRAMES_RULE && !strcmp(name, "name"));
+  return !own && rule_member(r, object, name).type != ZX_VOID;
+}
+
+/* `NAME in object` for sheets, rules and lists of media, and writing to them. */
 static int sheets_operation(ZxRuntime *r, int operation, const ZxValue *args,
                             size_t count, ZxValue *result) {
+  if (operation == ZX_OPERATION_SET && args[1].type == ZX_STRING &&
+      sheet_fixed(r, args[0], args[1])) {
+    *result = zx_boolean(0);
+    return 1;
+  }
   if (operation != ZX_OPERATION_HAS || count < 2 || args[1].type != ZX_STRING) {
     return 0;
   }
@@ -2122,7 +2240,16 @@ static ZxValue om_element_map(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)fn;
   (void)count;
-  Node *node = zx_userdata_data(args[1].heap->items[0], &node_class);
+  ZxValue owner = args[1].heap->items[0];
+  if (list_class(owner) == STYLE_RULE) {
+    ZxValue *slot =
+        list_state(zx_get(r, owner, zx_utf8(r, "style"))) + STYLE_INLINE_MAP;
+    if (slot->type == ZX_VOID) {
+      *slot = om_create(r, OM_MAP, zx_get(r, owner, zx_utf8(r, "style")), zx_void());
+    }
+    return *slot;
+  }
+  Node *node = zx_userdata_data(owner, &node_class);
   if (!node || node->html.type != HTML_ELEMENT) {
     om_error(r);
   }
@@ -2234,6 +2361,8 @@ static void typed_style_globals(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue
   ZxValue element = node_prototype(r, doc, node_class_named("Element"));
   om_accessor(r, element, "attributeStyleMap", om_element_map, 0, 0);
   om_method(r, element, "computedStyleMap", om_element_map, zx_boolean(1), 0);
+  om_accessor(r, node_prototype(r, doc, node_class_named("CSSStyleRule")), "styleMap",
+              om_element_map, 0, 0);
   define_with(r, css, well_known(r, "toStringTag"),
               property_of(r, zx_utf8(r, "CSS"), 0, 0));
   for (size_t i = 0; i < OM_UNITS; i++) {

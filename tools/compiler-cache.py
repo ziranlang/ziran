@@ -579,9 +579,10 @@ def providers(cache, plan):
             except FileNotFoundError:
                 pass
             else:
-                if not stat.S_ISREG(existing.st_mode) or not existing.st_size:
+                if not stat.S_ISREG(existing.st_mode):
                     raise ValueError(f"invalid native cache entry {path}")
-                continue
+                if existing.st_size:
+                    continue
             key = hashlib.sha256(json.dumps([cc, sources]).encode()).hexdigest()
             groups[key] = (cc, sources)
             work.append((path, key, flags))
@@ -596,6 +597,8 @@ def providers(cache, plan):
             for path, key, flags in work:
                 staged = Path(tmp) / path.name
                 link(archives[key], staged, flags)
+                if not staged.stat().st_size:
+                    raise ValueError(f"empty native library {path}")
                 os.replace(staged, path)
 
 

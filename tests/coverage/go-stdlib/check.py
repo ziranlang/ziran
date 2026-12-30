@@ -24,10 +24,11 @@ with tempfile.TemporaryDirectory() as tmp:
     native = frontend / 'native/tests'
     sources = {file.stem: file for file in sorted(shared.glob('*.go'))}
     if args.typed:
-        typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
+        typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'cipher_api', 'codecs',
                  'commands', 'crypto_api', 'ed25519_verify', 'embedded', 'faults', 'files', 'flags',
                  'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
-                 'json_records', 'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
+                 'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',
+                 'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
                  'radix', 'random', 'regexp', 'sockets', 'sql_values', 'standard_packages', 'structured',
                  'synchronization', 'url')
         for name in typed:
@@ -83,7 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
             binary = Path(tmp) / 'reference'
             subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
             expected = subprocess.check_output(['python3', here / 'trap.py', binary], cwd=root, timeout=30)
-        elif any(key == 'os.Exit' or key.startswith('log.Fatal') for key in ids):
+        elif any(key == 'os.Exit' or key.startswith(('log.Fatal', 'log.Logger.Fatal')) for key in ids):
             binary = Path(tmp) / 'reference'
             subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
             ref = subprocess.run([binary], input=stdin, cwd=root, capture_output=True, timeout=60)

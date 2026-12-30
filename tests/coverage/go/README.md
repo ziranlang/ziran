@@ -11,9 +11,10 @@ Third-party packages remain in the [package evidence](https://ziran.run/coverage
 Run `python3 tests/coverage/go-stdlib/check.py --typed` from the SDK root to
 compare the shared standard library examples through the typed compiler and
 C99 frontend on ZX. The typed suite adds programs from the Go frontend for
-JSON, Ed25519, HMAC, HKDF, PEM, random numbers, the `crypto/subtle` API,
+JSON, Ed25519, HMAC, HKDF, PEM, random numbers, `crypto/subtle`,
+block and stream ciphers, authenticated encryption,
 binary and text encodings, regular expressions,
-URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
+URLs, images, gzip, concurrency, maps, flags, time, structured logging, logger panics and fatal exits, buffered
 I/O, file operations, `//go:embed` strings, byte slices and filesystems,
 SQL nullable values and conversions, subprocess pipes, process control,
 signal-driven context cancellation, memory mapping,

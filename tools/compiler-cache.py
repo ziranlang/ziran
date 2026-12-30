@@ -417,11 +417,17 @@ def native_units(cache, plan):
         # Cache the relocatable link, never the final executable. The host,
         # providers and application metadata are still linked independently.
         linker_digest = checksum(linker)
-        lto = cache / ('thinlto-' + linker_digest)
+        # clang gives -mllvm options to its own code generation only, and the cache of
+        # the linker does not know about them.
+        passed = [value for flag, value in zip(compiler, compiler[1:]) if flag == '-mllvm']
+        linking = [flag for before, flag in zip([None, *compiler], compiler)
+                   if '-mllvm' not in (before, flag)]
+        linking += ['-Wl,-mllvm,' + value for value in passed]
+        lto = cache / '-'.join(['thinlto', linker_digest, *(value.strip('-') for value in passed)])
         lto.mkdir(exist_ok=True)
         objects = [obj for _, obj, _, _ in compiled]
         def link_command(jobs):
-            return [*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
+            return [*linking, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
                     '-Wl,--threads=' + str(jobs), '-Wl,--thinlto-jobs=' + str(jobs),
                     '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
                     '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',

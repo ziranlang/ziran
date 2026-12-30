@@ -75,6 +75,14 @@ export function scriptHarness(
       if (name === "assert.js") {
         return countedAssertions(source);
       }
+      // It takes the source text or a native function. Either is one assertion.
+      if (name === "nativeFunctionMatcher.js") {
+        const accepted = "assertNativeFunction(fn, expected);";
+        if (source.split(accepted).length !== 2) {
+          throw Error("Unexpected Test262 native function helper");
+        }
+        return source.replace(accepted, `${accepted}\n    __checks++;`);
+      }
       // The upstream helper reads this.setTimeout at script scope. A
       // compiled main has no receiver. Preserve the helper's global this.
       if (target === "ziran" && name === "atomicsHelper.js") {

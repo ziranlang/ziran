@@ -1429,10 +1429,6 @@ export class Runtime extends PageHost<ZxProgram> {
               : Symbol[args[0]];
         case 134:
           return (globalThis as any).Iterator.from(this.iteratorSource(args[0]));
-        case 178:
-          return isNaN(args[0]);
-        case 179:
-          return isFinite(args[0]);
         case 188:
           return Reflect.apply(String.raw, String, args);
         case 189:

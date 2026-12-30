@@ -117,6 +117,13 @@ from a clean name search, a baseline, a build or API registration alone.
 
 ## Existing semantic inventory
 
+Run `python3 tests/runtime-neutral/global_predicates.py` with fresh `ziran-compile`
+and `zx-core` binaries. It compares global `isNaN` and `isFinite` with Node on
+both saved-image readers, checks that only the consuming image links
+`javascript/number-predicates.c` and verifies web rejection of slots 178 and
+179. The ZX01 intrinsic fixtures check those holes and their neighbors. The
+separate `Number` static methods remain runtime policy.
+
 `object_accessors.py --simple-baseline build/runtime-simple-before.zx` checks
 the four legacy Object accessor methods against Node using saved images on the
 native core and web reader. Build that baseline from `examples/greetings/main.ts`

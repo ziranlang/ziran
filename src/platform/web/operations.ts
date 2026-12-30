@@ -69,5 +69,5 @@ export function browserBuiltin(id: number) {
     value.LOCALE,
     value.INSTANCE
   ];
-  return id < 197 || available.includes(id);
+  return (id < 197 && id !== 178 && id !== 179) || available.includes(id);
 }

@@ -389,13 +389,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', action='append', choices=CASES)
     args = parser.parse_args()
-    # The probe and sidecar compile current headers. Bring the linked host
-    # archive to the same revision before exchanging their runtime pointers.
-    run("make", "-s", "-j1", "build/libzx.a", "build/zx-core")
+    # A native sidecar uses the desktop fiber and memory ABI. The portable
+    # archive deliberately omits those entry points.
+    sources = run("make", "-s", "-j1", "--no-print-directory",
+                  "--eval=lua-probe-sources:;@echo $(ZX_CORE) $(ZX_JSON_HOST) $(ZX_POSIX_HOST)",
+                  "lua-probe-sources").decode().split()
+    run("make", "-s", "-j1", "build/zx-core")
     run(os.environ.get("CC", "cc"), "-std=gnu11", "-O1", "-Isrc",
-        "tests/compiler/lua_reachability.c", "src/zx/context.c", "-Wl,--export-dynamic",
-        "-Wl,--whole-archive", "build/libzx.a", "-Wl,--no-whole-archive",
-        "-lm", "-ldl", "-o", ROOT / "build/lua-reachability-values")
+        "tests/compiler/lua_reachability.c", "src/zx/execute.c", *sources,
+        "-Wl,--export-dynamic", "-lm", "-ldl", "-o", ROOT / "build/lua-reachability-values")
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
         work = Path(directory)
         sizes = {}

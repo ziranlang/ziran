@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from app import CONSOLE, WINDOW, run_app_tests, subsystem
+from errorbox import run_error_box_tests
 from objects import run_object_tests
 from providers import run_link_option_tests, run_provider_tests
 
@@ -261,6 +262,10 @@ def main():
             invalid.write_bytes(b'not a ZX image\r\n\x1a\0')
             run(runner, path(invalid), success=False)
             run(windowless, path(invalid), success=False)
+            # A double click has no console: a fatal error ends in a box, on a
+            # desktop of its own here. The pipes above never get one.
+            if not wine:
+                run_error_box_tests(args.build_dir, work, invalid)
             # Both invocations use a Windows compiler, not the Linux cross compiler.
             native = source_dir / 'native.exe'
             run(compiler, 'build', path(source), '--target', 'native', '-o', path(native))

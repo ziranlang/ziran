@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Compile scalar x86-64 assembly to ZX. Run the saved image directly or export it with `zx2native`, `zx2wasm` and `zx2apk`.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, view selection and callbacks.
 - Go adds hexadecimal encoding and decoding, typed sort methods and reader fixes. Coverage combines grammar and standard library APIs. Compiler tests run by language.
 - Typed Go supports `testing.Main`, `debug.SetTraceback`, execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
@@ -10,8 +11,7 @@
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
-- On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time.
-- On web pages, `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
+- On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time. `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
 - WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again and has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.

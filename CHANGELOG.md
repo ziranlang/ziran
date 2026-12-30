@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
-- Compile scalar x86-64 assembly to ZX. Select native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
+- Compile scalar x86-64 assembly to ZX. Inspect optimized assembly with `zx2asm`. Select assembly, native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, model-backed icon and tree views, drag selection, keyboard navigation, in-place text editing and GDK window sizing.
 - Go JSON supports tagged structs, strict decoding, streaming tokens, byte offsets and exact number text. Go also adds hexadecimal conversion and typed sort methods. Coverage combines grammar and standard library APIs. Compiler tests run by language.
 - Typed Go supports IANA time zones, temporary files, `os.DirFS`, file ownership and timestamps, user directories, environment expansion, debugger breakpoints, forced GC counts, `testing.Main`, `debug.SetTraceback`, execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
@@ -9,7 +9,7 @@
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - CSS adds balanced line wrapping, filters except `url()`, `mix-blend-mode` and `isolation`.
 - Text decorations support double, dotted, dashed and wavy lines and keep their color across child elements. Dotted and dashed borders fit each side and rounded edges look smoother.
-- Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.
+- Checkboxes and radio buttons show their accent color. Windows adds text menus, CSS cursors, drag selection and scrollbars. Grid items align with rounded track edges. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time. `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.

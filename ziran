@@ -11,7 +11,7 @@ export ZIRAN_ROOT
 # Target commands are pinned ZX programs. Explicit compiler targets and file
 # builds never re-enter a project's configured conversion pipeline.
 case "${1:-}" in
-    zx2native|zx2wasm|zx2apk|zx2exe)
+    zx2asm|zx2native|zx2wasm|zx2apk|zx2exe)
         exec python3 -B "$ZIRAN_ROOT/tools/converters/main.py" "$@" ;;
     ''|build)
         project=${2:-.}

@@ -469,7 +469,7 @@ install-cli: ziran
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
 	if ! test -L "$(BINDIR)/zx"; then install -Dm755 "$$launcher" "$(BINDIR)/zx"; fi; \
-	for command in zx2exe zx2native zx2wasm zx2apk; do \
+	for command in zx2asm zx2exe zx2native zx2wasm zx2apk; do \
 		printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/'"$$command"'" "$$@"' > "$$launcher"; \
 		install -Dm755 "$$launcher" "$(BINDIR)/$$command"; \
 	done

@@ -29,6 +29,7 @@ to use another absolute directory. Each target still needs its host toolchain.
 App libraries remain separate and use `ziran.lock`.
 
 Each converter has its own source, tests and runnable image in
+[`zx2asm`](https://git.waozi.xyz/ziran/zx2asm),
 [`zx2native`](https://git.waozi.xyz/ziran/zx2native),
 [`zx2exe`](https://git.waozi.xyz/ziran/zx2exe),
 [`zx2wasm`](https://git.waozi.xyz/ziran/zx2wasm) or
@@ -40,6 +41,7 @@ image, start with the converter commands.
 
 ```sh
 ZIRAN_DISTRIBUTION=direct ./ziran build examples/counter/main.tsx -o build/counter.zx
+./ziran zx2asm build/counter.zx -o build/counter.s
 ./ziran zx2native build/counter.zx -o build/counter
 ./ziran zx2wasm build/counter.zx -o build/counter.wasm
 ./ziran zx2apk build/counter.zx -o build/counter.apk
@@ -49,10 +51,11 @@ ZIRAN_DISTRIBUTION=direct ./ziran build examples/counter/main.tsx -o build/count
 Use `ziran run build/counter.zx` to run the image directly. Each converter is
 also available as a standalone command after `make install-cli`.
 
-`zx2native`, `zx2wasm` and `zx2apk` take one saved `.zx` and an optional
+`zx2asm`, `zx2native`, `zx2wasm` and `zx2apk` take one saved `.zx` and an optional
 `-o OUTPUT`. Relative paths start in the caller’s directory. Omit `-o` for the
 packager’s default name under `build/`.
 
+- `zx2asm` emits the optimized assembly for the application on Linux with Clang and LLD.
 - `zx2native` uses `ziran build --target native` for the current host.
 - `zx2wasm` uses `ziran build --target web` with `ZIRAN_WEB_AOT=1`. It compiles
   the saved program into the WebAssembly engine. Serve the generated HTML,

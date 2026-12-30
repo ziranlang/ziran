@@ -177,6 +177,32 @@ public class Main {
             throw new RuntimeException(("m.gtk_tree_selection_count_sel"
                 + "ected_rows(s)"));
         };
+        var col = Library.gtk_tree_view_column_new();
+        if (!(Values.equal(Library.gtk_tree_view_append_column(t, col), 1))) {
+            throw new RuntimeException(("m.gtk_tree_view_append_column("
+                + "t, col)"));
+        };
+        Library.gtk_tree_view_column_set_title(col, "Name");
+        if (!(Values.equal(Library.gtk_tree_view_column_get_title(
+                               Library.gtk_tree_view_get_column(t, 0)),
+                "Name"))) {
+            throw new RuntimeException((("m.gtk_tree_view_column_get_tit"
+                                            + "le(m.gtk_")
+                + "tree_view_get_column(t, 0))"));
+        };
+        Library.gtk_tree_view_set_cursor(t, 0, col, false);
+        if (!(Values.equal(Library.gtk_tree_view_get_cursor(t).path, 0))) {
+            throw new RuntimeException(("m.gtk_tree_view_get_cursor(t)."
+                + "path"));
+        };
+        if (!(Values.equal(Library.gtk_tree_selection_path_is_selected(s, 0), true))) {
+            throw new RuntimeException(("m.gtk_tree_selection_path_is_s"
+                + "elected(s, 0)"));
+        };
+        if (!(Values.equal(Library.gtk_tree_view_remove_column(t, col), 0))) {
+            throw new RuntimeException(("m.gtk_tree_view_remove_column("
+                + "t, col)"));
+        };
         Library.gtk3_clear_rows(t);
         if (!(Values.equal(Library.gtk_tree_selection_count_selected_rows(s), 0))) {
             throw new RuntimeException(("m.gtk_tree_selection_count_sel"

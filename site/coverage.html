@@ -407,9 +407,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>121</strong><span>entries</span></div>
+            <div><strong>122</strong><span>entries</span></div>
             <div><strong>14</strong><span>categories</span></div>
-            <div><strong>75</strong><span>references</span></div>
+            <div><strong>76</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -447,6 +447,7 @@
               <option>ECMA-402</option>
               <option>ECMAScript</option>
               <option>GFM</option>
+              <option>GNU as</option>
               <option>Gnumeric</option>
               <option>Go</option>
               <option>HTML</option>
@@ -507,7 +508,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >121 entries</output
+            >122 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -10203,15 +10204,95 @@
         </section>
         <section class="catalog-group" id="assembly">
           <h2 class="coverage-category">
-            Assembly<span aria-label="3 entries">3</span>
+            Assembly<span aria-label="4 entries">4</span>
           </h2>
           <div class="catalog-grid">
+            <article
+              id="x86-zx-card"
+              class="standard-card catalog-card"
+              data-category="Assembly"
+              data-tags="GNU as"
+              data-search="x86-zx x86-64 → zx assembly execution · zx and native gnu as"
+            >
+              <div class="card-heading">
+                <h3 id="x86-zx-card-title">x86-64 → ZX</h3>
+                <a
+                  class="card-tag"
+                  href="https://sourceware.org/binutils/docs/as/i386_002dVariations.html"
+                  title="reference: GNU as · x86-64 → ZX"
+                  aria-label="reference: GNU as · x86-64 → ZX"
+                  ><span class="tag-prefix">reference:</span> GNU as<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="x86-zx-diagram-title"
+              >
+                <title id="x86-zx-diagram-title">
+                  x86-64 → ZX · 0 passed, 11 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="276.46015 276.46015"
+                  stroke-dashoffset="-0.00000"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="x86-64 → ZX">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    ><a href="/coverage/x86-zx?state=fail#x86-zx-features"
+                      >11</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Execution · ZX and native</small
+                ><a
+                  class="card-link"
+                  href="/coverage/x86-zx"
+                  aria-label="x86-64 → ZX details"
+                  >Details</a
+                >
+              </div>
+            </article>
             <article
               id="x86-64-card"
               class="standard-card catalog-card"
               data-category="Assembly"
               data-tags="iced-x86 1.21.0"
-              data-search="x86-64 x86 · 64-bit assembly instruction forms iced-x86 1.21.0"
+              data-search="x86-64 x86 · 64-bit assembly instruction encoding iced-x86 1.21.0"
             >
               <div class="card-heading">
                 <h3 id="x86-64-card-title">x86 · 64-bit</h3>
@@ -10279,7 +10360,7 @@
                 </li>
               </ul>
               <div class="card-actions">
-                <small>Instruction forms</small
+                <small>Instruction encoding</small
                 ><a
                   class="card-details"
                   href="/coverage/x86-64"
@@ -10299,7 +10380,7 @@
               class="standard-card catalog-card"
               data-category="Assembly"
               data-tags="iced-x86 1.21.0"
-              data-search="x86-32 x86 · 32-bit assembly instruction forms iced-x86 1.21.0"
+              data-search="x86-32 x86 · 32-bit assembly instruction encoding iced-x86 1.21.0"
             >
               <div class="card-heading">
                 <h3 id="x86-32-card-title">x86 · 32-bit</h3>
@@ -10367,7 +10448,7 @@
                 </li>
               </ul>
               <div class="card-actions">
-                <small>Instruction forms</small
+                <small>Instruction encoding</small
                 ><a
                   class="card-details"
                   href="/coverage/x86-32"
@@ -10387,7 +10468,7 @@
               class="standard-card catalog-card"
               data-category="Assembly"
               data-tags="iced-x86 1.21.0"
-              data-search="x86-16 x86 · 16-bit assembly instruction forms iced-x86 1.21.0"
+              data-search="x86-16 x86 · 16-bit assembly instruction encoding iced-x86 1.21.0"
             >
               <div class="card-heading">
                 <h3 id="x86-16-card-title">x86 · 16-bit</h3>
@@ -10455,7 +10536,7 @@
                 </li>
               </ul>
               <div class="card-actions">
-                <small>Instruction forms</small
+                <small>Instruction encoding</small
                 ><a
                   class="card-details"
                   href="/coverage/x86-16"

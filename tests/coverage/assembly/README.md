@@ -1,5 +1,42 @@
 # x86 instruction coverage
 
+## Execution through ZX
+
+From the SDK root on Linux x86-64 with GNU `as` and `cc`, run
+
+```sh
+python3 -B tests/coverage/assembly/execution.py
+```
+
+Each row of `probes.json` contains an ID, group, description, expected exit
+status, AT&T body and Intel body. The harness adds the syntax directive for
+Intel, a global `main` in `.text` and a final `ret`. Each dialect goes through
+these steps in a fresh temporary directory.
+
+```sh
+as --64 input.s -o main.o
+cc -Wl,-z,noexecstack main.o -o reference
+./reference
+./ziran build input.s --target zx -o image.zx
+./ziran run image.zx
+./ziran build image.zx --target native -o native
+./native
+```
+
+The GNU executable must produce the pinned value. A routine passes only when
+both dialects build and both runs for each match the reference silently. The
+observable result is the low eight bits of `main`. A failed build, timeout or
+mismatch fails that routine. An invalid reference aborts measurement. These
+small 32-bit register and branch programs do not establish instruction-wide
+coverage, equivalence of machine state or results on other backends.
+
+Use `--publish` to regenerate the Assembly reports and catalog, including
+observed failures. `--check-saved` audits the saved sources, statuses and
+per-dialect results against the current probes without running the compiler.
+Both modes exit nonzero for incomplete results.
+
+## Instruction encoding
+
 Run from the SDK root with `uv` and a C99 compiler.
 
 ```sh

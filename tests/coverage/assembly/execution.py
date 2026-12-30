@@ -1,0 +1,96 @@
+"""Compare GNU x86-64 main routines with saved ZX images and native exports."""
+import argparse
+import datetime
+import platform
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import site_assembly as assembly
+import site_coverage as site
+
+
+def run(*command):
+    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
+
+
+def probe(source, expected):
+    with TemporaryDirectory(prefix='assembly-zx-') as directory:
+        work = Path(directory)
+        path = work / 'input.s'
+        reference = work / 'reference'
+        image = work / 'image.zx'
+        native = work / 'native'
+        path.write_text(source)
+        subprocess.run(['as', '--64', path, '-o', work / 'main.o'], check=True, timeout=30)
+        subprocess.run(['cc', '-Wl,-z,noexecstack', work / 'main.o', '-o', reference], check=True, timeout=30)
+        result = run(reference)
+        if result.returncode != expected or result.stdout or result.stderr:
+            raise ValueError(f'Unexpected system reference result {result} for {source}')
+        evidence = {'source': source, 'reference': result.returncode}
+        for stage, command in (
+            ('build', ['./ziran', 'build', path, '--target', 'zx', '-o', image]),
+            ('zx', ['./ziran', 'run', image]),
+            ('export', ['./ziran', 'build', image, '--target', 'native', '-o', native]),
+            ('native', [native]),
+        ):
+            try:
+                result = run(*command)
+            except subprocess.TimeoutExpired:
+                evidence[stage] = 'timeout'
+                if stage == 'zx':
+                    continue
+                break
+            evidence[stage] = result.returncode
+            if stage in ('build', 'export') and result.returncode:
+                print(stage, result.stderr[:500], file=sys.stderr)
+                break
+            if stage == 'build':
+                path.unlink()
+                saved = image.read_bytes()
+                if not saved:
+                    raise ValueError('Empty ZX image')
+            if stage in ('zx', 'native') and (result.stdout or result.stderr):
+                evidence[stage] = f'{result.returncode} with unexpected output'
+                print(stage, result.stdout[:250], result.stderr[:250], file=sys.stderr)
+        if evidence.get('build') == 0 and image.read_bytes() != saved:
+            raise ValueError('Saved image changed during execution or export')
+        return evidence
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--publish', action='store_true', help='Refresh the report and Assembly cards')
+    parser.add_argument('--check-saved', action='store_true', help='Audit saved results without running programs')
+    args = parser.parse_args()
+    key = assembly.EXECUTION
+    if args.check_saved:
+        saved = site.read_snapshot(key)[key]
+        suite = assembly.execution_suite(saved['observations'], saved['utc'])
+        if suite != saved:
+            raise ValueError('Saved execution report differs from the probe inventory or observations')
+    else:
+        if sys.platform != 'linux' or platform.machine() != 'x86_64':
+            raise SystemExit('Requires Linux x86-64')
+        observations = {}
+        for case, source, expected, _, _ in assembly.programs():
+            observations[case] = probe(source, expected)
+            print(case, {k: v for k, v in observations[case].items() if k != 'source'}, flush=True)
+        suite = assembly.execution_suite(observations, datetime.datetime.now(datetime.UTC).date().isoformat())
+    if args.publish:
+        catalog = site.saved_cards()
+        for mode in assembly.MODES:
+            assembly.render(site, catalog, mode, site.read_snapshot(mode)[mode])
+        assembly.render_execution(site, catalog, suite)
+        site.format_catalog(catalog, assembly.KEYS)
+    counts = site.catalog_counts(key, suite)
+    print(key, 'passed, failing, untested', counts)
+    if any(counts[1:]):
+        raise SystemExit('Incomplete assembly execution coverage')
+
+
+if __name__ == '__main__':
+    main()

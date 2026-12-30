@@ -1,0 +1,83 @@
+[
+  ["move", "Registers", "Move an immediate", 37, "movl $37, %eax", "mov eax, 37"],
+  [
+    "copy",
+    "Registers",
+    "Copy between registers",
+    83,
+    "movl $83, %ecx\nmovl %ecx, %eax",
+    "mov ecx, 83\nmov eax, ecx"
+  ],
+  [
+    "add",
+    "Arithmetic",
+    "Add an immediate",
+    53,
+    "movl $24, %eax\naddl $29, %eax",
+    "mov eax, 24\nadd eax, 29"
+  ],
+  [
+    "subtract",
+    "Arithmetic",
+    "Subtract a register",
+    61,
+    "movl $90, %eax\nmovl $29, %ecx\nsubl %ecx, %eax",
+    "mov eax, 90\nmov ecx, 29\nsub eax, ecx"
+  ],
+  [
+    "multiply",
+    "Arithmetic",
+    "Multiply two registers",
+    77,
+    "movl $7, %eax\nmovl $11, %ecx\nimull %ecx, %eax",
+    "mov eax, 7\nmov ecx, 11\nimul eax, ecx"
+  ],
+  [
+    "xor",
+    "Registers",
+    "Exclusive OR with a register",
+    54,
+    "movl $45, %eax\nmovl $27, %ecx\nxorl %ecx, %eax",
+    "mov eax, 45\nmov ecx, 27\nxor eax, ecx"
+  ],
+  [
+    "jump",
+    "Branches",
+    "Skip an assignment",
+    71,
+    "movl $71, %eax\njmp .Ldone\nmovl $19, %eax\n.Ldone:",
+    "mov eax, 71\njmp .Ldone\nmov eax, 19\n.Ldone:"
+  ],
+  [
+    "equal",
+    "Branches",
+    "Take the equal branch",
+    42,
+    "movl $42, %eax\ncmpl $42, %eax\nje .Ldone\nmovl $17, %eax\n.Ldone:",
+    "mov eax, 42\ncmp eax, 42\nje .Ldone\nmov eax, 17\n.Ldone:"
+  ],
+  [
+    "unequal",
+    "Branches",
+    "Fall through when values differ",
+    59,
+    "movl $42, %eax\ncmpl $41, %eax\nje .Ldone\naddl $17, %eax\n.Ldone:",
+    "mov eax, 42\ncmp eax, 41\nje .Ldone\nadd eax, 17\n.Ldone:"
+  ],
+  [
+    "signed",
+    "Branches",
+    "Compare a negative value with zero",
+    68,
+    "movl $68, %eax\nmovl $-3, %ecx\ncmpl $0, %ecx\njl .Ldone\nmovl $21, %eax\n.Ldone:",
+    "mov eax, 68\nmov ecx, -3\ncmp ecx, 0\njl .Ldone\nmov eax, 21\n.Ldone:"
+  ],
+  [
+    "loop",
+    "Branches",
+    "Repeat until the counter reaches zero",
+    25,
+    "movl $5, %eax\nmovl $4, %ecx\n.Lagain:\naddl $5, %eax\nsubl $1, %ecx\ncmpl $0, %ecx\njne .Lagain",
+    "mov eax, 5\nmov ecx, 4\n.Lagain:\nadd eax, 5\nsub ecx, 1\ncmp ecx, 0\njne .Lagain"
+  ]
+]

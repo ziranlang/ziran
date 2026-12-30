@@ -280,6 +280,7 @@
   <url><loc>https://ziran.run/coverage/x86-16</loc></url>
   <url><loc>https://ziran.run/coverage/x86-32</loc></url>
   <url><loc>https://ziran.run/coverage/x86-64</loc></url>
+  <url><loc>https://ziran.run/coverage/x86-zx</loc></url>
   <url><loc>https://ziran.run/coverage/xlsx</loc></url>
   <url><loc>https://ziran.run/coverage/xml</loc></url>
   <url><loc>https://ziran.run/coverage/xterm</loc></url>

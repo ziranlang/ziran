@@ -92,6 +92,9 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   const int multiline = select_tag(n, "textarea");
   TextLayout text;
   text_layout_init_runs(&text, value, width, multiline, face, rich.items, rich.count);
+  if (multiline && field->balanced) {
+    text_layout_balance(&text, width, TEXT_WRAP);
+  }
   text_layout_direct(&text, css_text_base(field), NULL, 0);
   const int letters =
       platform_text_height(face.font, face.size, face.weight, face.italic);

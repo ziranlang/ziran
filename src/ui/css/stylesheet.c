@@ -2591,6 +2591,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->white_space = parent->white_space;
     style->overflow_wrap = parent->overflow_wrap;
     style->word_break = parent->word_break;
+    style->balanced = parent->balanced;
     style->color = parent->color;
     style->visibility = parent->visibility;
     style->color_scheme = parent->color_scheme;

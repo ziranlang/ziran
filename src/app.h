@@ -240,6 +240,7 @@ typedef struct {
   AppClip clip;
   float transform[6];
   int multiline, scroll_y, upstream;
+  int balanced; /* text-wrap-style: balance */
   int line_height;
   float letter_spacing;
   int padding_top, padding_right, padding_bottom, padding_left;

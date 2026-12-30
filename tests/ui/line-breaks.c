@@ -23,6 +23,29 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
   return width;
 }
 
+/* What Chromium 156 makes of texts with `text-wrap-style: balance` in a box so many
+ * letters wide. */
+static const struct {
+  int width;
+  const char *lines;
+} balanced[] = {{30, "The quick brown fox jumps over \xc2\xa6"
+                     "the lazy dog and runs away"},
+                {24, "one two three four \xc2\xa6"
+                     "five six seven eight \xc2\xa6"
+                     "nine ten eleven twelve"},
+                {18, "aaaa bbbb \xc2\xa6"
+                     "cccccccccccc dd \xc2\xa6"
+                     "e ffffff gggg"},
+                {22, "Short words with a \xc2\xa6"
+                     "verylongwordthatfillsaline \xc2\xa6"
+                     "here"},
+                {14, "Hello balanced \xc2\xa6"
+                     "world"},
+                {9, "a b c d \xc2\xa6"
+                    "e f g h \xc2\xa6"
+                    "i j k l \xc2\xa6"
+                    "m n o p"}};
+
 /* The text with a bar at every line start. */
 static const char *broken(const char *text, int width, TextBreakMode mode) {
   static char shown[4096];
@@ -75,6 +98,20 @@ int main(void) {
   }
   fclose(file);
   const TextBreakMode normal = modes[0];
+  for (size_t i = 0; i < sizeof balanced / sizeof *balanced; i++) {
+    char text[128];
+    size_t used = 0;
+    for (const char *s = balanced[i].lines; *s; s++) {
+      if (!strncmp(s, "\xc2\xa6", 2)) {
+        s++;
+      } else {
+        text[used++] = *s;
+      }
+    }
+    text[used] = 0;
+    wrong += differ(balanced[i].lines,
+                    broken(text, balanced[i].width, normal | TEXT_BALANCE));
+  }
   const TextFont font = {0};
   wrong += differ("a \xc2\xa6Unbreakable \xc2\xa6"
                   "bc",

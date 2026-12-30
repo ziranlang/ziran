@@ -453,6 +453,9 @@ TextBreakMode layout_break_mode(const Style *style, const char *text) {
   } else if (style->word_break == WORD_BREAK_KEEP_ALL) {
     mode |= TEXT_KEEP_ALL;
   }
+  if (style->balanced) {
+    mode |= TEXT_BALANCE;
+  }
   return (TextBreakMode)mode;
 }
 

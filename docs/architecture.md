@@ -16,7 +16,7 @@ numeric calculations with language-independent inputs; providers own host I/O.
 Moving policy between runtime files or into a host callback does not satisfy
 that boundary.
 
-<img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
+<img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image to run directly or package for the native host, Windows, WebAssembly or Android.">
 
 ## Native compilation
 

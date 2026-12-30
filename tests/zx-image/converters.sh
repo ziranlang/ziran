@@ -16,10 +16,11 @@ done
 ZIRAN_DISTRIBUTION=direct "$root/ziran" build probe.ts -o build/app.zx
 rm probe.ts
 sha256sum build/app.zx > image.sha256
-"$root/zx2native" build/app.zx -o build/local
+"$root/ziran" zx2native build/app.zx -o build/local
+test "$("$root/ziran" run build/app.zx)" = 61723
 result=$(build/local)
 test "$result" = 61723
-"$root/zx2wasm" build/app.zx -o build/browser.wasm
+"$root/ziran" zx2wasm build/app.zx -o build/browser.wasm
 cmp build/app.zx build/browser-web.zx
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
@@ -44,7 +45,7 @@ assert.equal(started, 1);
 assert.equal(output.trim(), '61723');
 w._zx_web_dispose();
 JS
-ZIRAN_ANDROID_ABIS=arm64-v8a "$root/zx2apk" build/app.zx -o build/mobile.apk
+ZIRAN_ANDROID_ABIS=arm64-v8a "$root/ziran" zx2apk build/app.zx -o build/mobile.apk
 unzip -p build/mobile.apk assets/app.zx | cmp build/app.zx -
 python3 - <<'PY'
 from zipfile import ZipFile

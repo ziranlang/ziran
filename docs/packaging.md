@@ -9,16 +9,18 @@ image, start with the converter commands.
 
 ```sh
 ZIRAN_DISTRIBUTION=direct ./ziran build examples/counter/main.tsx -o build/counter.zx
-./zx2native build/counter.zx -o build/counter
-./zx2wasm build/counter.zx -o build/counter.wasm
-./zx2apk build/counter.zx -o build/counter.apk
-./zx2exe build/counter.zx -o build/counter.exe
+./ziran zx2native build/counter.zx -o build/counter
+./ziran zx2wasm build/counter.zx -o build/counter.wasm
+./ziran zx2apk build/counter.zx -o build/counter.apk
+./ziran zx2exe build/counter.zx -o build/counter.exe
 ```
+
+Use `ziran run build/counter.zx` to run the image directly. Each converter is
+also available as a standalone command after `make install-cli`.
 
 `zx2native`, `zx2wasm` and `zx2apk` take one saved `.zx` and an optional
 `-o OUTPUT`. Relative paths start in the caller’s directory. Omit `-o` for the
-packager’s default name under `build/`. `make install-cli` includes the three
-commands alongside `zx2exe`. To run the image directly, use `./ziran run build/counter.zx`.
+packager’s default name under `build/`.
 
 - `zx2native` uses `ziran build --target native` for the current host.
 - `zx2wasm` uses `ziran build --target web` with `ZIRAN_WEB_AOT=1`. It compiles
@@ -26,6 +28,8 @@ commands alongside `zx2exe`. To run the image directly, use `./ziran run build/c
   JavaScript, `.wasm`, `-web.zx` and other companion files together. The output
   name can be a stem or end in `.wasm`. Whole-program compilation requires a
   fixed C engine and rejects websites, resumable calls and native profiles.
+- `zx2exe` uses the [Windows toolchain](windows.md) and writes required DLLs
+  beside the executable. It also accepts a source file or project folder.
 - `zx2apk` runs `android/build.sh build` without installing. Keep the image under
   a project with `ziran.toml` or a Git root. The distribution and payment
   capability embedded in the image must match the Android edition and settings.

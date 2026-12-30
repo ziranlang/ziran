@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { zoneFiles } from "./zoneinfo.ts";
-import { hostCache } from "./host-cache.ts";
+import { hostCache, IncludeDirectories } from "./host-cache.ts";
 import { join, TABLE_BASES } from "./parts.ts";
 
 export interface PreparedNative {
@@ -19,6 +19,7 @@ export class PreviewInputs extends Set<string> {
   prepared?: PreparedNative;
   native?: Pick<PreparedNative, "identity" | "sources">;
   readonly generated = new Map<string, bigint>();
+  readonly includeDirectories = new IncludeDirectories();
   /** The compiler's own files, which are inputs but not sources. */
   readonly tools = new Set<string>();
 }

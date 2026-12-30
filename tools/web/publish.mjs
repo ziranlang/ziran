@@ -12,7 +12,7 @@ const sdkHost = path.resolve(
 
 // Both the SDK-wide host and each editor output use the compiler's stat
 // record format. A changed input must still be visible on the next build.
-function stamps(files, started, generated) {
+function stamps(files, started, inputs) {
   const rows = [];
   for (const file of files) {
     const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
@@ -21,7 +21,12 @@ function stamps(files, started, generated) {
       file.includes("\n") ||
       (started &&
         stat.ctimeMs >= BigInt(started) &&
-        generated.get(file) !== stat.ctimeNs)
+        inputs.generated.get(file) !== stat.ctimeNs &&
+        !(
+          stat.isDirectory() &&
+          inputs.includeDirectories.unchanged(file) &&
+          fs.statSync(file, { bigint: true }).ctimeNs === stat.ctimeNs
+        ))
     ) {
       if (started && process.env.ZIRAN_WEB_PREVIEW === "prepare") {
         console.error(`Preview input changed during preparation: ${file}`);
@@ -75,7 +80,7 @@ function packHost(host, staging, inputs, started, packKey) {
   const sources = [...inputs].filter(
     (file) => !inputs.generated.has(file) && !inputs.tools.has(file)
   );
-  const rows = stamps(sources, started, inputs.generated);
+  const rows = stamps(sources, started, inputs);
   if (!rows) {
     return false;
   }
@@ -195,7 +200,7 @@ function saveHost(host, staging, inputs, started, packKey) {
   const bundler = path.join(root, "node_modules/esbuild/package.json");
   inputs.tools.add(bundler);
   inputs.add(bundler);
-  const rows = stamps(inputs, started, inputs.generated);
+  const rows = stamps(inputs, started, inputs);
   if (rows === null) {
     return null;
   }

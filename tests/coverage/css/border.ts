@@ -243,8 +243,11 @@ test(
   "properties/border-top-left-radius",
   "background-color:#123456;border-top-left-radius:20px",
   {
+    // The arc covers 4.03% of pixel (5, 5). The four filtered samples give
+    // alpha 13/255 there. The corner stays clear and the straight edge opaque.
     border_pixels: [
-      0, 0xff123456, 0, 0xff123456, 0xff123456, 0xff123456, 0xff123456, 0xff123456
+      0, 0xff123456, 0x0d123456, 0xff123456, 0xff123456, 0xff123456, 0xff123456,
+      0xff123456
     ]
   }
 );

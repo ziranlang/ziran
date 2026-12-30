@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+for arg do
+    case "$arg" in
+        */app.o) size -A "$arg" > "$ASSEMBLIUM_SECTIONS" ;;
+    esac
+done
+exec "$ASSEMBLIUM_CC" "$@"

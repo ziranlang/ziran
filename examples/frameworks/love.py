@@ -6,7 +6,7 @@ speed = 1
 graphics = Love.graphics
 
 
-def load():
+def load(*args):
     Love.window.setMode(720, 360)
     graphics.setBackgroundColor(0.05, 0.08, 0.18)
 

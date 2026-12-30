@@ -47,6 +47,34 @@ static void ge_canvas_pixel(Canvas *c, const unsigned char *row, unsigned x,
   }
 }
 
+/* Keep the private frame record, so closing the source expires this texture
+ * without invalidating clones that share the same packed pixel storage. */
+static ZxValue gpu_import_frame(ZxRuntime *r, ZxValue device, ZxValue d) {
+  if (!webidl_object(d)) {
+    dom_exception(r, "TypeError", "Expected external texture descriptor");
+  }
+  ZxValue s = own_fields(r);
+  ZxRoots roots = {r->roots, &s, 1};
+  r->roots = &roots;
+  put(r, s, "deviceState", device);
+  ZxValue label = field(r, d, "label");
+  put(r, s, "label", label.type == ZX_VOID ? zx_utf8(r, "") : zx_text(r, label));
+  gr_enum(r, d, s, "colorSpace", "srgb", "srgb display-p3");
+  ZxValue keys[] = {field(r, d, "source"),
+                    host_state(r).heap->items[HOST_VIDEO_FRAME_KEY]};
+  ZxValue frame = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2);
+  if (frame.type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "Expected a VideoFrame");
+  }
+  put(r, s, "frame", frame);
+  if (frame.heap->items[VF_BYTES].type == ZX_VOID || gr_dead(r, s)) {
+    gr_invalid(r, s, "External texture source unavailable");
+  }
+  ZxValue result = gpu_new(r, field(r, device, "scope"), "GPUExternalTexture", s);
+  r->roots = roots.parent;
+  return result;
+}
+
 static ZxValue gpu_external_call(ZxRuntime *r, ZxValue state, const ZxValue *args,
                                  size_t count) {
   if (count < 3 || !webidl_object(args[0]) || !webidl_object(args[1])) {

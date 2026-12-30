@@ -200,9 +200,15 @@ static void gc_record(ZxRuntime *r, ZxValue s, GpuEndpoint a, GpuEndpoint b,
 }
 
 static void gpu_render_execute(ZxRuntime *r, ZxValue *v);
+static void gpu_dispatch_execute(ZxRuntime *, ZxValue *);
+static int gpu_dispatch_available(ZxRuntime *, ZxValue *);
 
 static void gc_execute(ZxRuntime *r, ZxValue cmd) {
   ZxValue *v = cmd.heap->items;
+  if (cmd.heap->length == 6) {
+    gpu_dispatch_execute(r, v);
+    return;
+  }
   if (cmd.heap->length == 3) {
     size_t length;
     unsigned char *data = codec_bytes(r, field(r, v[0], "data"), &length);
@@ -252,7 +258,9 @@ static void gc_submit(ZxRuntime *r, ZxValue device, ZxValue list) {
     put(r, s, "submitted", zx_boolean(1));
     for (size_t j = 0; valid && j < commands.heap->length; j++) {
       ZxValue *v = commands.heap->items[j].heap->items;
-      valid = gc_available(r, v[0]) && gc_available(r, v[1]);
+      valid = commands.heap->items[j].heap->length == 6
+                  ? gpu_dispatch_available(r, v)
+                  : gc_available(r, v[0]) && gc_available(r, v[1]);
     }
   }
   for (size_t i = 0; i < batch.heap->length; i++) {

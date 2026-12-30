@@ -1,6 +1,7 @@
 // Exercise the proposed UI against the saved shards without rewriting any reports.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import os from "node:os";
 import { chromium } from "playwright-core";
 
 const pages = JSON.parse(
@@ -32,7 +33,15 @@ print(json.dumps({
     { maxBuffer: 16 * 1024 * 1024 }
   )
 );
+const root = process.cwd();
+const env = { ...process.env };
+// Chromium creates Unix domain sockets under TMPDIR on Linux.
+if (process.platform === "linux" && Buffer.byteLength(os.tmpdir()) > 55) {
+  process.chdir(os.tmpdir());
+  env.TMPDIR = `/proc/${process.pid}/cwd`;
+}
 const browser = await chromium.launch({
+  env,
   executablePath: process.env.CHROME || "/usr/bin/chromium"
 });
 try {
@@ -51,7 +60,7 @@ try {
       const path = url.pathname;
       return pages[path]
         ? route.fulfill({ body: pages[path], contentType: "text/html" })
-        : route.fulfill({ path: `site${path}` });
+        : route.fulfill({ path: `${root}/site${path}` });
     });
     await page.goto("http://127.0.0.1/coverage");
     await page.locator('.chip[data-category="GPU"]').click();

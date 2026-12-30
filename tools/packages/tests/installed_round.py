@@ -71,9 +71,13 @@ def freeze_sdk(work, revision):
                     *("build/" + name for name in tools)], cwd=SDK, check=True)
     sdk = work / "sdk"
     extract_inputs(SDK, revision, sdk, "ziran", "tools/native-env", "tools/compiler-cache.py",
-                   "tools/packages/*.py", "src/*.h", "src/*.def", "src/zx/provider_abi.c")
+                   "tools/packages/*.py", "src/*.h", "src/*.def", "src/zx/*.c",
+                   "src/accessibility.c")
     # Keep relative links into sibling directories inside the SDK extraction root.
-    for name, paths in (("src/ui", ["*.h", "*.inc"]), ("src/platform", ["*.h", "x11/gpu.c"])):
+    # Loading a UI provider such as love/ui compiles the renderer into the
+    # provider even for a command that never opens a window.
+    for name, paths in (("src/ui", ["*.h", "*.inc", "*.c"]),
+                        ("src/platform", ["*.h", "x11/gpu.c", "posix/zx_data.c", "posix/data.c"])):
         pin = zxpm.git(SDK, "rev-parse", revision + ":" + name)
         extract_inputs(SDK / name, pin, sdk, *paths, prefix=name + "/")
     for name in ("zx-runtime", "zx-runner", "spec/zx-spec"):
@@ -235,7 +239,10 @@ def check(job, work, index, environment):
         except subprocess.TimeoutExpired:
             return name, f"{step[0]} timed out"
         if result.returncode:
-            return name, f"{step[0]}: {(result.stdout + result.stderr).strip()[-400:]}"
+            output = (result.stdout + result.stderr).strip()
+            first = next((line for line in output.splitlines()
+                          if "error:" in line or "undefined reference" in line), None)
+            return name, f"{step[0]}: {first or output[-400:]}"
     shutil.rmtree(folder)
     return name, None if "ok" in result.stdout else f"printed {result.stdout[-100:]!r}"
 

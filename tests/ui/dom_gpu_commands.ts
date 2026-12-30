@@ -11,6 +11,8 @@ export async function main() {
   const first = device.createTexture(desc);
   const second = device.createTexture(desc);
   const encoder = device.createCommandEncoder({ label: "transfers" });
+  encoder.pushDebugGroup("upload");
+  encoder.insertDebugMarker("mip copy");
   const source = { texture: first, mipLevel: 1, origin: [1, 1, 1] };
   const target = { texture: second, origin: [2, 3, 0] };
   encoder.copyBufferToTexture({ buffer: input, bytesPerRow: 256 }, source, [2, 2]);
@@ -19,6 +21,7 @@ export async function main() {
   target.origin[0] = 0;
   encoder.copyBufferToBuffer(input, 0, output, 512, 8);
   encoder.clearBuffer(output, 516, 4);
+  encoder.popDebugGroup();
   const commands = encoder.finish({ label: "recorded" });
   const words = new Uint32Array([90, 91, 11, 12]);
   queue.writeBuffer(input, 0, words.subarray(1), 1, 2);
@@ -83,6 +86,26 @@ export async function main() {
     throw Error("Invalid batch had side effects");
   }
   output.unmap();
+  device.pushErrorScope("validation");
+  const invalidLayout = device.createCommandEncoder();
+  invalidLayout.copyTextureToBuffer(
+    { texture: first },
+    { buffer: output, bytesPerRow: 12 },
+    [2, 2]
+  );
+  invalidLayout.finish();
+  if (!(await device.popErrorScope())) {
+    throw Error("Accepted unaligned rows");
+  }
+  device.pushErrorScope("validation");
+  const pending = device.createCommandEncoder();
+  pending.copyBufferToBuffer(input, 0, output, 0, 4);
+  const saved = pending.finish();
+  input.destroy();
+  queue.submit([saved]);
+  if (!(await device.popErrorScope())) {
+    throw Error("Destroyed source submitted");
+  }
   device.destroy();
   print("CPU GPU command readback passed");
 }

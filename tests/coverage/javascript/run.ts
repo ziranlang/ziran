@@ -375,12 +375,16 @@ export async function javascript(
     capture_sha256: captureHash,
     artifacts: frozen
   });
+  // Each case writes some 16 MB that the next case replaces, which wears out a drive.
+  const memory = env.ZIRAN_COVERAGE_CASES;
+  const cases = memory
+    ? fs.mkdtempSync(path.join(fs.realpathSync.native(memory), "ziran-cases-"))
+    : scratch;
   const runs = Array.from(
     { length: count },
     (_, index) =>
       new Promise<void>((resolve, reject) => {
-        const directory = path.join(scratch, `cases-${index}`);
-        fs.mkdirSync(directory);
+        const directory = fs.mkdtempSync(path.join(cases, `cases-${index}-`));
         const task = new Worker(new URL("./cases.ts", import.meta.url), {
           env: executionEnv,
           workerData: {
@@ -449,6 +453,9 @@ export async function javascript(
       await Promise.all(workers.map((task) => task.terminate()));
     } finally {
       log?.close();
+      if (memory) {
+        fs.rmSync(cases, { recursive: true, force: true });
+      }
     }
   }
   if (library) {

@@ -476,6 +476,9 @@ the frozen runner for scripts that access the document. For images importing
 `html.document`, including through script-level `this`, link the same provider
 on native and run the portable interpreter in a private Chromium page.
 
+Set `ZIRAN_COVERAGE_CASES` to a folder in memory such as `/dev/shm` to keep the files of
+the running cases, about 20 MB for each job, off the drive.
+
 For long runs, set `ZIRAN_TEST262_LOG` to a new file outside the checkout.
 The first JSON line records the seed, selection size and frozen input and artifact
 hashes. Each following line records a Test262 result and its zero-based index in

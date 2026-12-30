@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { threadId } from "node:worker_threads";
 
 // These are standalone, host-free entry points. Compile the common runtime
 // once per suite, then link each production emit-native program independently.
@@ -177,7 +178,8 @@ function compileUnits(
       const digest = createHash("sha256").update(fs.readFileSync(unit)).digest("hex");
       const object = path.join(cache, digest + ".o");
       if (!fs.existsSync(object)) {
-        const staged = path.join(units, name + ".o");
+        // Beside the object, for UNITS can be on another file system.
+        const staged = `${object}.${process.pid}-${threadId}`;
         compile(unit, staged);
         fs.renameSync(staged, object);
       }

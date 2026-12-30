@@ -59,3 +59,24 @@ console.log(
   await import("./live_modules/unlinked.mjs").catch(refused),
   await import("./live_modules/invalid.mjs").catch(refused)
 );
+const failure = () => import("./live_modules/throws.mjs").catch((error) => error);
+const failed = await failure();
+console.log("failed", failed.message, failed === (await failure()));
+
+const meta = import.meta;
+meta.mark = 1;
+console.log(
+  "meta",
+  meta === import.meta,
+  import.meta.mark,
+  Object.getPrototypeOf(meta)
+);
+
+const text =
+  "with ({ more: 4 }) return import('./live_modules/evaluated.mjs').then((m) => m.n + more)";
+console.log(
+  "text",
+  await Function(text)(),
+  (await eval("import('./live_modules/evaluated.mjs')")) ===
+    (await import("./live_modules/evaluated.mjs"))
+);

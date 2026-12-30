@@ -9,3 +9,6 @@ this true undefined
 class function
 import() true 3
 refused SyntaxError SyntaxError
+failed once true
+meta true 1 null
+text 7 true

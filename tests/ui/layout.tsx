@@ -379,6 +379,14 @@ export default (
       <button id="child-button" style="display:flex;padding:0">
         <div style="width:68px;height:25px">Nested</div>
       </button>
+      <div
+        id="field-row"
+        style="display:flex;align-items:center;height:36px;padding:0 10px;border:1px solid #d1d5db"
+      >
+        <input id="field-bare" style="flex:1 1 0;height:30px;border:none" />
+      </div>
+      <input id="field-framed" style="height:30px;border:1px solid #000" />
+      <input id="field-check" type="checkbox" style="border:1px solid #000" />
     </div>
   </window>
 );

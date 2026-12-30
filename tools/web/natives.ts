@@ -270,9 +270,9 @@ export function buildNatives(
     const hostSuspension = natives.features?.includes("host-suspension");
     const asyncTasks = natives.features?.includes("async");
     const noWaits = natives.features?.includes("no-waits");
-    // A call of the program that waits leaves the C stack. Only a service that waits
-    // itself needs Asyncify to keep that stack.
-    const asyncify = hostSuspension;
+    // Resumable bytecode can leave the stack. Linked LLVM bodies, like a host
+    // service that waits, must preserve their stack across coroutine yields.
+    const asyncify = hostSuspension || (compiled.length > 0 && asyncTasks && !noWaits);
     const usesCairo = libraries.includes("cairo");
     const emscriptenPorts = new Set(libraries);
     emscriptenPorts.delete("openssl");

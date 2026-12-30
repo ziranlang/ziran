@@ -1329,10 +1329,58 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing Java SDK imports'):
             site.validated_capture(suite)
 
+    def test_frontend_capture_uses_both_pins_and_detects_local_changes(self):
+        with TemporaryDirectory() as tmp, patch.object(site, 'ROOT', Path(tmp)), \
+                patch.object(evidence, 'ROOT', Path(tmp)):
+            root = Path(tmp)
+            compiler = root / 'src/compiler'
+            frontend = compiler / 'frontends/c99'
+            header = frontend / 'include/math.h'
+            header.parent.mkdir(parents=True)
+            header.write_bytes(b'original')
+
+            def git(repo, *args):
+                return subprocess.check_output(['git', '-c', 'user.name=Waozi', '-c', 'user.email=waozi@proton.me',
+                                                *args], cwd=repo, text=True).strip()
+
+            def commit(repo):
+                git(repo, 'add', '--no-warn-embedded-repo', '--all')
+                git(repo, 'commit', '-qm', 'fixture')
+                return git(repo, 'rev-parse', 'HEAD')
+
+            for repo in (frontend, compiler, root):
+                git(repo, 'init', '-q')
+            origin = 'https://git.waozi.xyz/ziran/frontend-c99'
+            git(frontend, 'remote', 'add', 'origin', origin + '.git')
+            pin = commit(frontend)
+            revision = commit(compiler)
+            commit(root)
+            path = header.relative_to(root).as_posix()
+            row, = site.capture_inputs('c', [path])['inputs']
+            self.assertEqual(row, dict(path=path, sha256=hashlib.sha256(b'original').hexdigest(),
+                                       modified=False, tracked=True, source_url=f'{origin}/src/commit/{pin}/include/math.h'))
+            header.write_bytes(b'changed')
+            extra = header.with_name('new.h')
+            extra.write_bytes(b'new')
+            paths = [path, extra.relative_to(root).as_posix()]
+            for moved in (False, True):
+                if moved:
+                    commit(frontend)
+                    commit(compiler)
+                dirty, new = site.capture_inputs('c', paths)['inputs']
+                self.assertTrue(dirty['tracked'])
+                self.assertFalse(new['tracked'])
+                for item in (dirty, new):
+                    self.assertTrue(item['modified'])
+                    self.assertNotIn('source_url', item)
+                files = evidence.pinned_files('src/compiler', revision, 'frontends/c99/include/')
+                self.assertEqual(set(files), {path})
+                self.assertEqual(evidence.pinned_blob(files, path), b'original')
+
     def test_script_archive_checks_frozen_headers_against_published_revision(self):
         revision = site.git('-C', 'src/compiler', 'rev-parse', 'origin/master')
         path = 'frontends/c99/include/math.h'
-        source = (site.git('-C', 'src/compiler', 'show', revision + ':' + path) + '\n').encode()
+        source = evidence.pinned_blob(evidence.pinned_files('src/compiler', revision, path), 'src/compiler/' + path)
         header = dict(path='src/compiler/' + path, sha256=hashlib.sha256(source).hexdigest())
         module = dict(path='modules/javascript/parents.c', sha256='c' * 64)
         inputs = [module, header]

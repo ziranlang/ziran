@@ -49,18 +49,8 @@ CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/i
 HOST_LDFLAGS := $(LDFLAGS)
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
-HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
-HDRS += src/zx/picture_file.h src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
-HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h src/ui/text_field.h src/ui/bidi.h src/ui/bidi_data.h
-HDRS += src/platform/dpi.h src/platform/x11/scale.h src/platform/x11/icon.h src/platform/x11/icon_pixels.h
-HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/ui/layout/margins.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
 CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/effect.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/corner.c src/ui/css/background.c src/ui/css/font.c src/ui/css/outline.c src/ui/css/shadow_values.c src/ui/css/text_decoration.c
-HDRS += src/ui/css/numeric.h src/ui/css/syntax.h src/ui/css/logical.h src/ui/css/color.h
-HDRS += modules/color/names.h
-HDRS += src/ui/effect.h src/ui/css/effect.h src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h src/ui/css/border.h src/ui/css/corner.h src/ui/css/background.h src/ui/css/font.h src/ui/css/outline.h src/ui/css/shadow_values.h src/ui/css/text_decoration.h src/ui/css/decoration_types.h src/ui/css/background_types.h src/ui/css/border_types.h
-HDRS += src/ui/css/gradient.h
-HDRS += src/ui/css/motion.h
 
 all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
 
@@ -293,14 +283,17 @@ WINDOWS_UI_HOST += src/platform/gpu/three_snapshot.c src/runtime/threading.c
 WINDOWS_UI_HEADERS := src/ui/graphical.mk src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
 WINDOWS_UI_HEADERS += src/ui/css/*.h src/ui/html/*.h src/accessibility.h
 WINDOWS_UI_HEADERS += src/platform/windows/*.h src/platform/gpu/*.h
-HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
-HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
-HDRS += src/platform/x11/gpu.h src/platform/x11/present.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/pace.h src/platform/gpu/jpeg.h src/platform/gpu/pictures.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
+
+# Track headers alongside each graphical translation unit and in header-only
+# dependencies. The layout check verifies this set against the compiler's -MM
+# output without running a preprocessor during unrelated Make invocations.
+VIEW_HEADER_DIRS := $(sort $(dir $(ZX_UI_HOST)) src/ src/platform/ modules/color/ modules/json/ modules/text/)
+HDRS := $(wildcard $(addsuffix *.h,$(VIEW_HEADER_DIRS)))
 
 ZX_VIEW_PACKAGES := freetype2 libxml-2.0 libpng libwebp libavif xft pangocairo xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2 gtk+-3.0
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
-ZX_VIEW_HEADERS := src/platform/x11/capybara.png src/ui/graphical.mk src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h src/platform/x11/access.h
+ZX_VIEW_HEADERS := src/platform/x11/capybara.png src/ui/graphical.mk src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS)
 
 ifneq ($(MASCOT_BYTES),)
 ZX_VIEW_FLAGS += -DZIRAN_MASCOT_BYTES='"$(MASCOT_BYTES)"'

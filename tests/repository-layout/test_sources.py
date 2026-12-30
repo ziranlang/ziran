@@ -2,7 +2,9 @@
 python3 tests/repository-layout/test_sources.py --against <base-commit>.
 Both expansions use this checkout's compiler, headers and mounted dependencies.
 """
+import os
 import re
+import shlex
 import subprocess
 import sys
 import unittest
@@ -48,6 +50,19 @@ class GraphicalSources(unittest.TestCase):
         sets = expand('include Makefile\n', LISTS)
         for name in ('COMPILER_SRCS', 'ZX_RUN_SRCS', 'ZX_HTML_SRCS'):
             self.assertFalse(included.intersection(sets[name]), name)
+
+    def test_view_header_dependencies(self):
+        # The build compiles many units in one command. Ask the preprocessor
+        # for the full include graph, including headers without a matching .c.
+        output = make('include Makefile\nview-deps:\n'
+                      '\t@$(CC) $(ZX_VIEW_FLAGS) -MM -MT view src/zx/provider_abi.c $(ZX_UI_HOST)\n',
+                      'view-deps', 'CC=cc', 'TCC=0', 'SELF=0')
+        paths = {os.path.normpath(path) for path in shlex.split(output.replace('\\\n', ' '))
+                 if not os.path.isabs(path) and path != 'view:'}
+        declared = expand('include Makefile\n', ['ZX_VIEW_HEADERS', 'ZX_UI_HOST'])
+        self.assertIn('src/ui/glide_samples.h', paths)
+        self.assertFalse(paths.difference(declared['ZX_VIEW_HEADERS'], declared['ZX_UI_HOST'],
+                                          ['src/zx/provider_abi.c']))
 
     def test_consumers(self):
         graphical = expand(f'include {FRAGMENT}\n', ['UI_GRAPHICAL_SRCS'])['UI_GRAPHICAL_SRCS']

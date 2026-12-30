@@ -7,6 +7,8 @@ static void offline_state(ZxRuntime *r, ZxValue target, OfflineContext *ctx,
 }
 
 static void audio_render_graph(ZxRuntime *, OfflineContext *, size_t);
+static AudioFormat live_audio_format(ZxRuntime *, ZxValue, double *);
+static void start_live_audio(ZxRuntime *, ZxValue, OfflineContext *);
 
 static ZxValue render_offline(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
@@ -202,7 +204,10 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   }
   const ZxValue *args = list.heap->items;
   size_t count = list.heap->length;
-  AudioFormat spec = audio_format(r, args, count, count == 1);
+  int playing = fn.heap->length > 4;
+  double ahead = 0;
+  AudioFormat spec = playing ? live_audio_format(r, count ? args[0] : zx_void(), &ahead)
+                             : audio_format(r, args, count, count == 1);
   OfflineContext *ctx = calloc(1, sizeof *ctx);
   if (!ctx) {
     zx_error("out of memory");
@@ -211,6 +216,8 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   ctx->length = spec.frames;
   ctx->rate = spec.rate;
   ctx->buffer_proto = fn.heap->items[0];
+  ctx->live = playing;
+  ctx->ahead = ahead;
   ZxValue live[] = {zx_userdata(r, &audio_class, ctx, zx_void()), zx_void(), zx_void()};
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
@@ -224,7 +231,8 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   ZxValue slots[] = {live[1], host_state(r).heap->items[HOST_AUDIO_CONTEXT_KEY],
                      zx_utf8(r, "Object"), live[0]};
   zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), slots, 4);
-  live[2] = with_state(r, "OfflineAudioContext", live[1], field(r, fn, "prototype"));
+  live[2] = with_state(r, playing ? "AudioContext" : "OfflineAudioContext", live[1],
+                       field(r, fn, "prototype"));
   ctx->worklet = zx_object(r, NULL, NULL, 0);
   link_parent(r, ctx->worklet, fn.heap->items[3]);
   put(r, ctx->worklet, "addModule",
@@ -237,7 +245,11 @@ static ZxValue construct_offline_context(ZxRuntime *r, ZxValue fn, ZxValue list)
   put(r, ctx->destination, "numberOfInputs", zx_number(1));
   put(r, ctx->destination, "numberOfOutputs", zx_number(0));
   define_hidden(r, ctx->destination, "context", live[2], 0);
-  put(r, live[2], "oncomplete", zx_null());
+  if (playing) {
+    start_live_audio(r, live[2], ctx);
+  } else {
+    put(r, live[2], "oncomplete", zx_null());
+  }
   put(r, live[2], "onstatechange", zx_null());
   r->roots = roots.parent;
   return live[2];
@@ -293,6 +305,9 @@ enum {
   AU_SCRIPT,
   AU_STEREO,
   AU_SHAPER,
+  AU_ELEMENT,
+  AU_STREAM,
+  AU_SINK,
   AU_WAVE,
   AU_LISTENER,
   AU_PARAM
@@ -316,6 +331,9 @@ static const struct {
                    {"ScriptProcessorNode", "createScriptProcessor"},
                    {"StereoPannerNode", "createStereoPanner"},
                    {"WaveShaperNode", "createWaveShaper"},
+                   {"MediaElementAudioSourceNode", "createMediaElementSource"},
+                   {"MediaStreamAudioSourceNode", "createMediaStreamSource"},
+                   {"MediaStreamAudioDestinationNode", "createMediaStreamDestination"},
                    {"PeriodicWave", "createPeriodicWave"},
                    {"AudioListener", NULL},
                    {"AudioParam", NULL}};
@@ -343,6 +361,9 @@ struct AudioUnit {
   int loop;
   double position, buffer_rate, buffer_duration, loop_start, loop_end;
   uint64_t stamp[32], advanced;
+  ZxValue ring, track;
+  float heard[2];
+  int muted;
   double sample[32];
 };
 
@@ -362,6 +383,8 @@ static void audio_trace_unit(void *data, void (*mark)(ZxValue)) {
   mark(u->real);
   mark(u->imag);
   mark(u->type);
+  mark(u->ring);
+  mark(u->track);
 }
 
 static void audio_free_unit(void *data) {
@@ -411,6 +434,8 @@ static AudioUnit *audio_new_unit(ZxRuntime *r, OfflineContext *ctx, ZxValue cont
   r->roots = roots.parent;
   return u;
 }
+
+static void audio_media_unit(ZxRuntime *, AudioUnit *, double, ZxValue);
 
 static double audio_finite(ZxRuntime *r, ZxValue v) {
   double x = webidl_number(r, v).number;
@@ -578,6 +603,16 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
     dom_exception(r, "TypeError", "Expected an audio context");
   }
   ZxValue opts = !factory && n ? args[0] : zx_void();
+  ZxValue source = zx_void();
+  if (k == AU_ELEMENT || k == AU_STREAM) {
+    source = factory
+                 ? args[0]
+                 : init_field(r, opts, k == AU_ELEMENT ? "mediaElement" : "mediaStream",
+                              zx_void());
+  }
+  if (k >= AU_ELEMENT && k <= AU_SINK && !ctx->live) {
+    dom_exception(r, "TypeError", "Expected an AudioContext");
+  }
   AudioUnit *u = audio_new_unit(r, ctx, context, k);
   ZxValue node = u->self;
 #define OPT(key, initial) init_field(r, opts, key, initial)
@@ -585,8 +620,8 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
 #define NUM(key, x) put(r, node, key, OPT(key, zx_number(x)))
 #define STR(key, x) put(r, node, key, OPT(key, zx_utf8(r, x)))
   if (k < AU_WAVE) {
-    u->inputs = !audio_scheduled(k);
-    u->outputs = 1;
+    u->inputs = !audio_scheduled(k) && k != AU_ELEMENT && k != AU_STREAM;
+    u->outputs = k != AU_SINK;
     if (k == AU_MERGE || k == AU_SPLIT) {
       unsigned ports = webidl_uint32(
           r, factory && n ? args[0]
@@ -612,6 +647,13 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
     }
   }
   switch (k) {
+  case AU_SINK:
+    put(r, node, "channelCountMode", OPT("channelCountMode", zx_utf8(r, "explicit")));
+    /* fall through */
+  case AU_ELEMENT:
+  case AU_STREAM:
+    audio_media_unit(r, u, ctx->rate, source);
+    break;
   case AU_GAIN:
     PARAM(0, "gain", 1, -FLT_MAX, FLT_MAX);
     break;
@@ -1358,7 +1400,17 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
   u->stamp[ch] = clock.frame + 1;
   u->sample[ch] = 0;
   double time = clock.frame / clock.rate, x = 0;
-  if (u->kind == AU_PARAM) {
+  if (u->ring.type != ZX_VOID && u->kind != AU_SINK) {
+    if (u->advanced != clock.frame + 1) {
+      u->advanced = clock.frame + 1;
+      if (!audio_ring_read(zx_userdata_data(u->ring, &audio_ring_class), &u->position,
+                           clock.rate, u->heard) ||
+          u->muted) {
+        u->heard[0] = u->heard[1] = 0;
+      }
+    }
+    x = ch < 2 ? u->heard[ch] : 0;
+  } else if (u->kind == AU_PARAM) {
     double at =
         u->krate ? (clock.frame / RENDER_QUANTUM * RENDER_QUANTUM) / clock.rate : time;
     x = audio_at(u, at) + audio_mix(u->links, clock, -1);
@@ -1464,11 +1516,55 @@ static void audio_script_block(ZxRuntime *r, OfflineContext *ctx, AudioUnit *u) 
   r->roots = roots.parent;
 }
 
+/* What a playing context computes although nothing leads from it to the speakers:
+ * streams that other parts of the page hear, and analysers that a page looks at. */
+static void audio_pull(AudioUnit *u, AudioClock clock) {
+  if (u->kind == AU_SINK) {
+    float frame[2];
+    for (clock.channel = 0; clock.channel < 2; clock.channel++) {
+      frame[clock.channel] = audio_mix(u->links, clock, -1);
+    }
+    audio_ring_write(zx_userdata_data(u->ring, &audio_ring_class), frame);
+  } else {
+    audio_sample(u, clock);
+  }
+}
+
+/* A source that has ended never sounds again. A page that plays for hours would
+ * otherwise walk past every one it ever started. */
+static void audio_forget(OfflineContext *ctx, AudioUnit *gone) {
+  ZxValue handle = gone->handle;
+  audio_unlink(ctx->inputs, handle, -1, -1, 1);
+  for (size_t i = ctx->graph.heap->length; i; i--) {
+    AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i - 1], &audio_unit_class);
+    int own = u == gone;
+    for (size_t p = 0; p < sizeof gone->params / sizeof *gone->params; p++) {
+      own |= u == gone->params[p];
+    }
+    if (own) {
+      remove_index(ctx->graph, i - 1);
+    } else {
+      audio_unlink(u->links, handle, -1, -1, 1);
+    }
+  }
+}
+
 static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames) {
+  AudioUnit *pulled[64];
+  size_t pulls = 0;
   for (size_t i = 0; i < ctx->graph.heap->length; i++) {
     AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
     if (u->kind == AU_IIR || u->kind == AU_BIQUAD) {
       audio_coefficients(r, u, ctx->rate);
+    }
+    if (u->track.type == ZX_OBJECT) {
+      u->muted = !zx_truth(field(r, u->track, "enabled")) ||
+                 zx_truth(field(r, u->track, "ended"));
+    }
+    if (ctx->live && pulls < 64 &&
+        (u->kind == AU_SINK ||
+         ((u->kind == AU_ANALYSER || u->kind == AU_SCRIPT) && u->links.heap->length))) {
+      pulled[pulls++] = u;
     }
     if (u->kind == AU_BUFFER && u->buffer.type != ZX_NULL) {
       ZxValue data = audio_buffer_data(r, u->buffer);
@@ -1490,7 +1586,11 @@ static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames)
     for (unsigned ch = 0; ch < ctx->channels; ch++) {
       AudioClock clock = {ctx->rate, ctx->frame + i, ch, 0};
       double x = audio_mix(ctx->inputs, clock, -1);
-      zx_set(r, ctx->planes.heap->items[ch], zx_number(clock.frame), zx_number(x));
+      zx_set(r, ctx->planes.heap->items[ch], zx_number(clock.frame - ctx->base),
+             zx_number(x));
+    }
+    for (size_t p = 0; p < pulls; p++) {
+      audio_pull(pulled[p], (AudioClock){ctx->rate, ctx->frame + i, 0, 0});
     }
   }
   for (size_t i = 0; i < ctx->graph.heap->length; i++) {
@@ -1509,6 +1609,10 @@ static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames)
     if (end <= (ctx->frame + frames) / ctx->rate) {
       u->ended = 1;
       queue_event(r, u->self, new_event(r, "Event", "ended"));
+      if (ctx->live) {
+        audio_forget(ctx, u);
+        i = 0;
+      }
     }
   }
 }
@@ -1535,12 +1639,17 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
         &id, 1);
     put(r, fields, name, ctor);
     give_prototype(r, ctor, zx_utf8(r, name));
+    int required = k == AU_SCRIPT || k >= AU_LISTENER                 ? 0
+                   : k == AU_IIR || k == AU_ELEMENT || k == AU_STREAM ? 2
+                                                                      : 1;
+    define_with(r, ctor, zx_utf8(r, "length"),
+                property_of(r, zx_number(required), 0, 0));
     ZxValue proto = field(r, ctor, "prototype");
     push(r, protos, proto);
     if (k < AU_WAVE) {
       link_parent(r, proto, audio_scheduled(k) ? scheduled : node);
     }
-    if (method) {
+    if (method && (k < AU_ELEMENT || k > AU_SINK)) {
       put(r, base, method,
           receiver_function(r, audio_factory, id, method,
                             k == AU_IIR || k == AU_WAVE ? 2 : 0));
@@ -1596,6 +1705,8 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
   return protos;
 }
 
+static void live_audio_globals(ZxRuntime *, ZxValue, const ZxValue *, ZxValue);
+
 static void audio_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue buffer = audio_buffer_interface(r, fields);
   ZxValue base = audio_interface(r, fields, "BaseAudioContext");
@@ -1635,5 +1746,6 @@ static void audio_globals(ZxRuntime *r, ZxValue fields) {
                           : i == CTX_SUSPEND ? 1
                                              : 0));
   }
+  live_audio_globals(r, fields, captured, base);
   put(r, fields, "AudioWorkletNode", zx_native_closure(r, audio_node, NULL, 0));
 }

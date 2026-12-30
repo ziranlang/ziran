@@ -239,30 +239,23 @@ static ZxValue capture_fields(ZxRuntime *r, Canvas *canvas) {
              : class_fields(r);
 }
 
-static ZxValue make_canvas_track(ZxRuntime *r, Canvas *canvas, double rate,
-                                 ZxValue original) {
+/* A track of any kind: DATA already holds what its source needs. */
+static ZxValue make_track(ZxRuntime *r, ZxValue fields, const char *name, ZxValue data,
+                          const char *kind, ZxValue original) {
   int clone = original.type == ZX_OBJECT;
-  ZxValue data = own_fields(r);
-  ZxValue fields = capture_fields(r, canvas);
   ZxValue id = media_id(r);
   put(r, data, "id", id);
-  put(r, data, "canvas", canvas->owner);
-  put(r, data, "kind", zx_utf8(r, "video"));
-  put(r, data, "label", clone ? field(r, original, "label") : id);
+  put(r, data, "kind", zx_utf8(r, kind));
+  if (clone || field(r, data, "label").type == ZX_VOID) {
+    put(r, data, "label", clone ? field(r, original, "label") : id);
+  }
   put(r, data, "enabled", clone ? field(r, original, "enabled") : zx_boolean(1));
   put(r, data, "ended", clone ? field(r, original, "ended") : zx_boolean(0));
   put(r, data, "muted", zx_boolean(0));
   put(r, data, "contentHint",
       clone ? field(r, original, "contentHint") : zx_utf8(r, ""));
-  put(r, data, "width", zx_number(canvas->width));
-  put(r, data, "height", zx_number(canvas->height));
-  put(r, data, "rate", zx_number(rate));
-  put(r, data, "settings",
-      clone ? field(r, original, "settings")
-            : canvas_dimensions_record(r, canvas->width, canvas->height, rate, 0));
   put(r, data, "constraints",
       clone ? field(r, original, "constraints") : zx_object(r, NULL, NULL, 0));
-  const char *name = "CanvasCaptureMediaStreamTrack";
   ZxValue track = webidl_target(r, HOST_MEDIA_TRACK_KEY, name, data,
                                 class_prototype(r, fields, name));
   put(r, track, "onended", zx_null());
@@ -271,8 +264,94 @@ static ZxValue make_canvas_track(ZxRuntime *r, Canvas *canvas, double rate,
   return track;
 }
 
+static ZxValue make_canvas_track(ZxRuntime *r, Canvas *canvas, double rate,
+                                 ZxValue original) {
+  ZxValue data = own_fields(r);
+  put(r, data, "canvas", canvas->owner);
+  put(r, data, "width", zx_number(canvas->width));
+  put(r, data, "height", zx_number(canvas->height));
+  put(r, data, "rate", zx_number(rate));
+  put(r, data, "settings",
+      original.type == ZX_OBJECT
+          ? field(r, original, "settings")
+          : canvas_dimensions_record(r, canvas->width, canvas->height, rate, 0));
+  return make_track(r, capture_fields(r, canvas), "CanvasCaptureMediaStreamTrack", data,
+                    "video", original);
+}
+
+/* The sound that SOURCE, an AudioRing, carries. */
+static ZxValue make_audio_track(ZxRuntime *r, ZxValue source, ZxValue label,
+                                ZxValue original) {
+  ZxValue data = own_fields(r);
+  put(r, data, "source", source);
+  put(r, data, "label", label);
+  if (original.type == ZX_OBJECT) {
+    put(r, data, "settings", field(r, original, "settings"));
+  } else {
+    AudioRing *ring = zx_userdata_data(source, &audio_ring_class);
+    char id[64] = "WebAudio-";
+    random_id(id + strlen(id));
+    ZxValue settings = zx_object(r, NULL, NULL, 0);
+    put(r, settings, "channelCount", zx_number(2));
+    put(r, settings, "deviceId", zx_utf8(r, id));
+    put(r, settings, "latency", zx_number(0.01));
+    put(r, settings, "sampleRate", zx_number(ring->rate));
+    put(r, settings, "sampleSize", zx_number(16));
+    put(r, data, "settings", settings);
+  }
+  return make_track(r, class_fields(r), "MediaStreamTrack", data, "audio", original);
+}
+
+static ZxValue audio_track_capabilities(ZxRuntime *r, ZxValue data) {
+  ZxValue out = zx_object(r, NULL, NULL, 0), off = zx_boolean(0);
+  put(r, out, "autoGainControl", zx_array(r, &off, 1));
+  put(r, out, "deviceId", field(r, field(r, data, "settings"), "deviceId"));
+  put(r, out, "echoCancellation", zx_array(r, &off, 1));
+  put(r, out, "noiseSuppression", zx_array(r, &off, 1));
+  put(r, out, "sampleSize", capture_range(r, 16, 16));
+  return out;
+}
+
+/* Sound that a page makes has nothing to set: any constraint fails, as in browsers. */
+static ZxValue apply_audio_options(ZxRuntime *r, ZxValue input) {
+  static const char *const names[] = {
+      "advanced",   "aspectRatio",      "autoGainControl", "channelCount", "deviceId",
+      "facingMode", "echoCancellation", "frameRate",       "groupId",      "height",
+      "latency",    "noiseSuppression", "sampleRate",      "sampleSize",   "width"};
+  ZxValue promise = zx_promise_new(r);
+  int asked = 0;
+  if (input.type != ZX_VOID && input.type != ZX_NULL) {
+    if (!webidl_object(input)) {
+      return zx_promise_reject(
+          r, promise, dom_error(r, "TypeError", "expected a constraint dictionary"));
+    }
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+      ZxValue value = field(r, input, names[i]);
+      if (value.type == ZX_OBJECT) {
+        const char *parts[] = {"exact", "ideal", "max", "min"};
+        for (int j = 0; j < 4; j++) {
+          asked |= field(r, value, parts[j]).type != ZX_VOID;
+        }
+      } else {
+        asked |=
+            value.type == ZX_ARRAY ? value.heap->length > 0 : value.type != ZX_VOID;
+      }
+    }
+  }
+  if (!asked) {
+    return zx_promise_resolve(r, promise, zx_void());
+  }
+  ZxValue ctor = field(r, class_fields(r), "OverconstrainedError");
+  return zx_promise_reject(r, promise,
+                           constraint_error(r, ctor, zx_utf8(r, ""),
+                                            zx_utf8(r, "Cannot satisfy constraints")));
+}
+
 static ZxValue copy_capture_track(ZxRuntime *r, ZxValue track) {
-  ZxValue data = track_data(r, track);
+  ZxValue data = track_data(r, track), sound = field(r, data, "source");
+  if (sound.type != ZX_VOID) {
+    return make_audio_track(r, sound, zx_void(), data);
+  }
   return make_canvas_track(r, canvas_source(r, field(r, data, "canvas")),
                            field(r, data, "rate").number, data);
 }
@@ -286,6 +365,7 @@ static ZxValue capture_track_member(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   (void)count;
   ZxValue *call = args[1].heap->items, data = track_data(r, call[0]);
   size_t n = args[1].heap->length - 1;
+  int sound = field(r, data, "source").type != ZX_VOID;
   if (args[0].type == ZX_NUMBER) {
     const char *name = track_props[(int)args[0].number];
     if (!strcmp(name, "readyState")) {
@@ -296,9 +376,11 @@ static ZxValue capture_track_member(ZxRuntime *r, ZxValue fn, const ZxValue *arg
     }
     if (n && !strcmp(name, "contentHint")) {
       ZxValue hint = zx_text(r, call[1]);
-      if (!hint.heap->length || zx_same_value(hint, zx_utf8(r, "motion")) ||
-          zx_same_value(hint, zx_utf8(r, "detail")) ||
-          zx_same_value(hint, zx_utf8(r, "text"))) {
+      char text[64];
+      member_name(hint, text);
+      if (!*text ||
+          token_in(sound ? "speech speech-recognition music" : "motion detail text",
+                   text)) {
         put(r, data, name, hint);
       }
     }
@@ -311,12 +393,17 @@ static ZxValue capture_track_member(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   }
   if (!strcmp(op, "stop")) {
     put(r, data, "ended", zx_boolean(1));
-    put(r, data, "frame", zx_void());
-    canvas_changed(r, canvas_source(r, field(r, data, "canvas")), data);
+    if (!sound) {
+      put(r, data, "frame", zx_void());
+      canvas_changed(r, canvas_source(r, field(r, data, "canvas")), data);
+    }
   } else if (!strcmp(op, "requestFrame")) {
     canvas_frame(r, data);
     canvas_changed(r, canvas_source(r, field(r, data, "canvas")), data);
   } else if (!strcmp(op, "getCapabilities")) {
+    if (sound) {
+      return audio_track_capabilities(r, data);
+    }
     return canvas_dimensions_record(r, field(r, data, "width").number,
                                     field(r, data, "height").number,
                                     field(r, data, "rate").number, 1);
@@ -326,6 +413,9 @@ static ZxValue capture_track_member(ZxRuntime *r, ZxValue fn, const ZxValue *arg
     return clone_value(r, field(r, data, "constraints"));
   } else if (!strcmp(op, "applyConstraints")) {
     ZxValue input = n ? call[1] : zx_void(), result;
+    if (sound) {
+      return apply_audio_options(r, input);
+    }
     if (!zx_protected_call(r, zx_native_closure(r, apply_capture_options, &data, 1),
                            &input, 1, &result)) {
       return zx_promise_reject(r, zx_promise_new(r), result);

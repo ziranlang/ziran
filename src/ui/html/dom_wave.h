@@ -253,7 +253,8 @@ static void close_wave_output(void *pointer) {
 
 static const ZxClass wave_output_class = {"PCM output", close_wave_output, NULL};
 
-static WaveOutput *wave_output(ZxRuntime *r, ZxValue media) {
+/* The open output of MEDIA, an element's state or what a context keeps. */
+static WaveOutput *wave_output(ZxRuntime *r, ZxValue media, double rate) {
   WaveOutput *out = zx_userdata_data(field(r, media, "output"), &wave_output_class);
   if (out) {
     return out;
@@ -272,7 +273,7 @@ static WaveOutput *wave_output(ZxRuntime *r, ZxValue media) {
     out->write = dlsym(out->library, "pa_simple_write");
     out->drain = dlsym(out->library, "pa_simple_drain");
     if (open_stream && out->close && out->write && out->drain) {
-      pa_sample_spec spec = {PA_SAMPLE_FLOAT32NE, 48000, 2};
+      pa_sample_spec spec = {PA_SAMPLE_FLOAT32NE, (uint32_t)rate, 2};
       pa_buffer_attr attrs = {UINT32_MAX, 38400, 0, UINT32_MAX, UINT32_MAX};
       out->stream = open_stream(NULL, "Ziran", PA_STREAM_PLAYBACK, NULL, "HTML media",
                                 &spec, NULL, &attrs, NULL);
@@ -336,8 +337,15 @@ static ZxValue wave_step(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
             volume * plane[(size_t)fmin(length - 1, offset + i * rate)];
       }
     }
-    WaveOutput *out = wave_output(r, media);
-    if (!out || out->write(out->stream, samples, n * 2 * sizeof(float), NULL) < 0) {
+    AudioRing *ring = zx_userdata_data(field(r, media, "audioNode"), &audio_ring_class);
+    for (size_t i = 0; ring && i < n; i++) {
+      audio_ring_write(ring, samples + 2 * i);
+    }
+    WaveOutput *out = ring ? NULL : wave_output(r, media, 48000);
+    if (ring) {
+      /* An audio graph plays it. */
+    } else if (!out ||
+               out->write(out->stream, samples, n * 2 * sizeof(float), NULL) < 0) {
       settle_play(r, node, "NotSupportedError");
       pause_capture(r, node);
       fire_event(r, node, "onerror", 0, 0);

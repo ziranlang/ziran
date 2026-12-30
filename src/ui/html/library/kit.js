@@ -133,11 +133,18 @@ const { addEventListener: listen, removeEventListener: forget } = EventTarget.pr
 function handlers(Class, ...types) {
   for (const type of types) {
     const records = new WeakMap();
+    const check = (object) => {
+      if (!states.has(object) || !("on" + type in object)) {
+        throw new TypeError(ILLEGAL);
+      }
+    };
     Object.defineProperty(Class.prototype, "on" + type, {
       get() {
+        check(this);
         return records.get(this)?.value ?? null;
       },
       set(value) {
+        check(this);
         const callable =
           typeof value === "function" || (value && typeof value === "object");
         let record = records.get(this);
@@ -199,6 +206,7 @@ function web(classes) {
   }
   classes._host = (value) => {
     host = value;
+    TypeError = host("class", "TypeError"); // a parameter, see tools/web-library.py
     const shared = host("states", states);
     early.forEach((object) => shared.set(object, states.get(object)));
     early.push = () => {};

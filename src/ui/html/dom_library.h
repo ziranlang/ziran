@@ -4,6 +4,12 @@
  * is for this engine only. */
 #include "web-library.inc"
 
+#include <glob.h>
+
+static ZxValue open_media_codec(ZxRuntime *, const ZxValue *);
+static ZxValue run_media_codec(ZxRuntime *, const ZxValue *);
+static ZxValue source_pixels(ZxRuntime *, const ZxValue *);
+
 /* Keeps the screen on for a page, or stops that. X11 does it for as long as the
  * connection is open. Without a display there is no screen to keep on. */
 static void keep_awake(int on) {
@@ -34,6 +40,25 @@ static void keep_awake(int on) {
 #endif
 }
 
+/* The kinds of media device that this computer has, in the order of the standard. */
+static ZxValue media_kinds(ZxRuntime *r) {
+  static const struct {
+    const char *name, *pattern;
+  } kinds[] = {{"audioinput", "/dev/snd/pcmC*D*c"},
+               {"videoinput", "/dev/video*"},
+               {"audiooutput", "/dev/snd/pcmC*D*p"}};
+
+  ZxValue out = zx_array(r, NULL, 0);
+  for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++) {
+    glob_t found;
+    if (!glob(kinds[i].pattern, GLOB_NOSORT, NULL, &found)) {
+      push(r, out, zx_utf8(r, kinds[i].name));
+      globfree(&found);
+    }
+  }
+  return out;
+}
+
 /* What the scripts ask from the engine. The first argument says what. */
 static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -51,6 +76,9 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return *shared;
   }
+  if (!strcmp(action, "class")) { /* A language class of the page's own window. */
+    return zx_get(r, page->window.heap->items[0].heap->items[1], args[1]);
+  }
   if (!strcmp(action, "policy")) {
     char feature[64];
     member_name(args[1], feature);
@@ -59,6 +87,18 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(action, "keep awake")) {
     keep_awake(zx_truth(args[1]));
     return zx_void();
+  }
+  if (!strcmp(action, "media kinds")) {
+    return media_kinds(r);
+  }
+  if (!strcmp(action, "codec")) {
+    return open_media_codec(r, args + 1);
+  }
+  if (!strcmp(action, "frame")) {
+    return run_media_codec(r, args + 1);
+  }
+  if (!strcmp(action, "pixels")) {
+    return source_pixels(r, args + 1);
   }
   if (!strcmp(action, "layout")) { /* Calls the function when the layout may differ. */
     ZxValue *watch = &host_state(r).heap->items[HOST_LAYOUT], self = page->self;

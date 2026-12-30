@@ -13,7 +13,15 @@ const required = (value, name) =>
 
 // ---- Options as JSON
 
+/** Whether the options are of a call, with buffers, or of JSON, with text for them. */
+let binary = false;
+
 function bytesOf(value, name) {
+  if (binary) {
+    return ArrayBuffer.isView(value) || value instanceof ArrayBuffer
+      ? value
+      : refuse(`The '${name}' is not an ArrayBuffer or a view of one.`);
+  }
   const text = String(required(value, name));
   if (!/^[\w-]*$/.test(text) || text.length % 4 === 1) {
     wrong("EncodingError", `'${name}' contains invalid base64url data`);
@@ -341,11 +349,24 @@ function begin(container, options) {
   if (stop !== undefined && !(stop instanceof AbortSignal)) {
     refuse("The signal is not an AbortSignal.");
   }
-  if (stop?.aborted) {
-    throw stop.reason;
-  }
-  return { given, publicKey };
+  return { given, publicKey, stop };
 }
+
+/** Reads VALUE, the public key options of a call, as RULES say. */
+function read(rules, value) {
+  binary = true;
+  try {
+    return rules(value, "publicKey");
+  } finally {
+    binary = false;
+  }
+}
+
+const halt = (signal) => {
+  if (signal?.aborted) {
+    throw signal.reason;
+  }
+};
 
 class CredentialsContainer {
   constructor() {
@@ -353,8 +374,12 @@ class CredentialsContainer {
   }
   create(options) {
     return attempt(() => {
-      const { given, publicKey } = begin(this, options);
+      const { given, publicKey, stop } = begin(this, options);
       const { federated, password } = given;
+      if (publicKey !== undefined) {
+        read(creation, publicKey);
+      }
+      halt(stop);
       if (
         [federated, password, publicKey].filter((value) => value !== undefined)
           .length !== 1
@@ -365,9 +390,6 @@ class CredentialsContainer {
         );
       }
       if (publicKey !== undefined) {
-        for (const name of ["challenge", "pubKeyCredParams", "rp", "user"]) {
-          required(publicKey[name], name);
-        }
         refused();
       }
       return password === undefined
@@ -377,9 +399,12 @@ class CredentialsContainer {
   }
   get(options) {
     return attempt(() => {
-      const { given, publicKey } = begin(this, options);
+      const { given, publicKey, stop } = begin(this, options);
       if (publicKey !== undefined) {
-        required(publicKey.challenge, "challenge");
+        read(request, publicKey);
+      }
+      halt(stop);
+      if (publicKey !== undefined) {
         refused();
       }
       if (!given.password && given.federated === undefined) {

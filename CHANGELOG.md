@@ -15,6 +15,8 @@
 - Apps have IndexedDB, with indexes, cursors, key ranges and version upgrades. The databases last as long as the session, like `localStorage`.
 - Apps have `URLPattern`, `IntersectionObserver`, `ResizeObserver`, `scheduler` with `TaskController`, `cookieStore` and `caches`. Cookies and caches last as long as the session.
 - Apps have private files (`navigator.storage.getDirectory()`), `navigator.mediaSession`, `wakeLock`, `permissions`, `geolocation`, `clipboard`, `credentials`, `mediaDevices`, `mediaCapabilities` and `serviceWorker`, `Notification`, `PaymentRequest` and `speechSynthesis`. Apps have no camera, location, notifications, authenticator, voices or clipboard access yet: asking for them is refused as the standards say. The files last as long as the session.
+- `AudioContext` plays live sound through PulseAudio, and takes sound from media elements and streams.
+- Apps have `AudioEncoder`, `AudioDecoder`, `VideoEncoder` and `VideoDecoder` for Opus, VP8 and VP9, using the system's libopus and libvpx. A canvas draws a `VideoFrame`.
 - `eval` of another window, such as `frame.contentWindow.eval`, runs texts with several statements.
 - Setting `protocol`, `host`, `hostname`, `port` or `pathname` of a `URL`, a link or `location` changes the address. Setting them did nothing before.
 - `Request`, `Response` and `Blob` give their content as a stream and take one as a body. New are `formData()`, `Response.json`, `Response.redirect` and `Response.error`.

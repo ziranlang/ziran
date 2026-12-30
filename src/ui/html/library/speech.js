@@ -146,7 +146,7 @@ class SpeechSynthesis extends Hidden {
     return own(this, "speech").queue.length > 0;
   }
   get speaking() {
-    return own(this, "speech") && false;
+    return own(this, "speech").current !== null;
   }
   get paused() {
     return own(this, "speech").paused;
@@ -155,21 +155,25 @@ class SpeechSynthesis extends Hidden {
     const state = own(this, "speech");
     own(utterance, "utterance");
     state.queue.push(utterance);
-    task(() => next(state));
+    next(state);
   }
   cancel() {
-    const { queue } = own(this, "speech");
-    for (const utterance of queue.splice(0)) {
+    const state = own(this, "speech");
+    const utterances = [state.current, ...state.queue.splice(0)].filter(Boolean);
+    state.current = null;
+    for (const utterance of utterances) {
       task(() => fail(utterance, "canceled"));
     }
   }
   pause() {
-    own(this, "speech").paused = true;
+    const state = own(this, "speech");
+    state.pausing = true;
+    task(() => (state.paused = state.pausing));
   }
   resume() {
     const state = own(this, "speech");
-    state.paused = false;
-    state.queue.forEach(() => task(() => next(state)));
+    state.pausing = state.paused = false;
+    next(state);
   }
   getVoices() {
     return own(this, "speech") && [];
@@ -180,16 +184,27 @@ handlers(SpeechSynthesis, "voiceschanged");
 const fail = (utterance, error) =>
   dispatch(utterance, new SpeechSynthesisErrorEvent("error", { utterance, error }));
 
+/** Begins with the next utterance, which ends at once because there is no voice. */
 function next(state) {
-  if (!state.paused && state.queue.length) {
-    fail(state.queue.shift(), "synthesis-unavailable");
+  if (state.paused || state.current || !state.queue.length) {
+    return;
   }
+  const utterance = (state.current = state.queue.shift());
+  task(() => {
+    if (state.current === utterance) {
+      state.current = null;
+      fail(utterance, "synthesis-unavailable");
+      next(state);
+    }
+  });
 }
 
 const speechSynthesis = create(SpeechSynthesis, {
   kind: "speech",
+  current: null,
   queue: [],
-  paused: false
+  paused: false,
+  pausing: false
 });
 
 return web({

@@ -30,7 +30,7 @@ def main():
             if not names:
                 raise SystemExit(f'{script}: expected a last line of the form return web({{ names }}), one name in a line')
             source, image = Path(folder, 'library.web.js'), Path(folder, 'library.zx')
-            source.write_text('return (() => {' + shared + text + '})();\n')
+            source.write_text('return ((TypeError) => {' + shared + text + '})(TypeError);\n')
             subprocess.run([compiler, 'encode', source, '-o', image], check=True)
             name, data = script.stem.replace('-', '_'), image.read_bytes()
             lines = (','.join(map(str, data[i:i + 32])) for i in range(0, len(data), 32))

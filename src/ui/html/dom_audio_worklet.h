@@ -9,7 +9,62 @@ typedef struct {
   uint64_t frame;
   unsigned output_width;
   ZxValue planes, rendering, pauses, worklet, destination, buffer_proto;
+  /* A context that plays: the first frame in its planes, how many frames it renders
+   * ahead, when its clock started, and the object that holds its open output. */
+  uint64_t base;
+  double epoch, ahead;
+  int live;
+  ZxValue speaker, tick;
 } OfflineContext;
+
+/* Sound on its way from one part of a page to another: stereo frames of the last
+ * second. The reader keeps its own place, so that the two sides need no shared clock.
+ */
+typedef struct {
+  float *data;
+  size_t size;
+  uint64_t written;
+  double rate;
+} AudioRing;
+
+static void free_audio_ring(void *pointer) {
+  free(((AudioRing *)pointer)->data);
+  free(pointer);
+}
+
+static const ZxClass audio_ring_class = {"AudioRing", free_audio_ring, NULL};
+
+static ZxValue audio_ring(ZxRuntime *r, double rate) {
+  AudioRing *ring = calloc(1, sizeof *ring);
+  if (ring) {
+    ring->rate = rate;
+    ring->size = (size_t)rate;
+    ring->data = calloc(ring->size, 2 * sizeof(float));
+  }
+  if (!ring || !ring->data) {
+    zx_error("out of memory");
+  }
+  return zx_userdata(r, &audio_ring_class, ring, zx_void());
+}
+
+static void audio_ring_write(AudioRing *ring, const float *frame) {
+  memcpy(ring->data + ring->written++ % ring->size * 2, frame, 2 * sizeof *frame);
+}
+
+/* Reads the frame at *PLACE and moves it on by what one frame at RATE takes. A reader
+ * that has caught up waits in silence, and one that fell far behind skips. */
+static int audio_ring_read(const AudioRing *ring, double *place, double rate,
+                           float *frame) {
+  if (*place < 0 || ring->written - *place > ring->size / 2.0) {
+    *place = ring->written;
+  }
+  if (*place >= ring->written) {
+    return 0;
+  }
+  memcpy(frame, ring->data + (uint64_t)*place % ring->size * 2, 2 * sizeof *frame);
+  *place += ring->rate / rate;
+  return 1;
+}
 
 static void trace_audio_context(void *data, void (*mark)(ZxValue)) {
   OfflineContext *ctx = data;
@@ -26,6 +81,8 @@ static void trace_audio_context(void *data, void (*mark)(ZxValue)) {
   mark(ctx->worklet);
   mark(ctx->destination);
   mark(ctx->buffer_proto);
+  mark(ctx->speaker);
+  mark(ctx->tick);
 }
 
 static const ZxClass audio_class = {"OfflineAudioContext", free, trace_audio_context};

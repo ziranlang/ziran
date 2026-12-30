@@ -65,6 +65,7 @@ class CoverageCatalog(unittest.TestCase):
         examples = {'sqlite-c': ('sqlite3_bind_parameter_count', 'Parameters'),
                     'postgresql': ('PQgetvalue', 'Results and fields'),
                     'mysql': ('mysql_stmt_execute', 'Prepared statements'),
+                    'mariadb': ('mariadb_rpl_fetch', 'Binary log'),
                     'duckdb': ('duckdb_from_timestamp', 'Date and time')}
         for key, (symbol, group) in examples.items():
             with self.subTest(key=key):
@@ -120,8 +121,8 @@ class CoverageCatalog(unittest.TestCase):
                      'modules/sqlite/session_provider.h', 'modules/sqlite/vtab.h',
                      'modules/duckdb/callback_provider.h', 'modules/duckdb/build-linux.py',
                      'modules/libpq/engine.c', 'modules/libpq/tests/server.py',
-                     'modules/mysql/mysql_charset.h', 'modules/mysql/my_getopt.h',
-                     'modules/mysql/engine.c', 'modules/mysql/tests/service.py'):
+                     'modules/mysql/client/login.h', 'modules/mysql/client/wire.h', 'modules/mysql/host.c',
+                     'modules/mysql/tests/mariadb.py', 'modules/mysql/tests/service.py'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])
                 with patch.dict(calls['inputs'], {path: 'stale'}), self.assertRaisesRegex(ValueError, 'client inputs'):

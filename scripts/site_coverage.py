@@ -257,7 +257,8 @@ C_CLIENT_EXAMPLES = {
 CORE_EXAMPLES = {
     **dict.fromkeys(site_assembly.MODES, '/core/asm'),
     **{name: f'https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/{module}_{module}'
-       for name, module in [('sqlite', 'sqlite'), ('sqlite-extensions', 'sqlite'), ('postgresql', 'libpq'), ('mysql', 'mysql'), ('duckdb', 'duckdb')]},
+       for name, module in [('sqlite', 'sqlite'), ('sqlite-extensions', 'sqlite'), ('postgresql', 'libpq'), ('mysql', 'mysql'),
+                            ('mariadb', 'mysql'), ('duckdb', 'duckdb')]},
     'txt': '/core/text',
     'tcpip': '/core/tcpip', 'ip': '/core/ip',
     'json': '/core/json',

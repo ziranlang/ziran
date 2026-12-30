@@ -1,7 +1,7 @@
 """Record direct C API calls made by successful ZX clients, independently of linking.
 
-Each client runs from a saved ZX image. Where NATIVE names a pinned library, the same
-source also runs as a native C program, and both must print the same text.
+Each client runs from a saved ZX image. For the databases in NATIVE, the same source also
+runs as a native C program, and both must print the same text.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -21,21 +21,25 @@ from tempfile import TemporaryDirectory
 from client import DATA, ENV, ROOT
 from inventory import FIXTURES, call_inputs, headers
 
-# Library names and compiler options for native builds, such as the parts of a header that need a request.
+# MariaDB and MySQL have Ziran's own client, which also builds for this computer.
+CLIENT = ['-DZM_NATIVE', '-I', ROOT / 'modules/mysql', ROOT / 'modules/mysql/host.c', '-lssl', '-lcrypto', '-lz',
+          '-lzstd']
+# Compiler options for native builds: libraries, and the parts of a header that need a request.
 NATIVE = {
-    'sqlite-c': ('sqlite3', ['-DNATIVE_REFERENCE', '-DTEST_SQLITE_REFERENCE', '-DSQLITE_ENABLE_SESSION',
-                             '-DSQLITE_ENABLE_PREUPDATE_HOOK', '-DSQLITE_ENABLE_SNAPSHOT',
-                             '-DSQLITE_ENABLE_NORMALIZE']),
-    'duckdb': ('duckdb', ['-DREFERENCE']),
-    'postgresql': ('pq', ['-DREFERENCE', '--include=libpq-events.h']),
-    # Two headers belong to the library, but only the module has them.
-    'mysql': ('mysqlclient', ['-DREFERENCE', '-idirafter', str(ROOT / 'modules/mysql')]),
+    'sqlite-c': ['-DNATIVE_REFERENCE', '-DTEST_SQLITE_REFERENCE', '-DSQLITE_ENABLE_SESSION',
+                 '-DSQLITE_ENABLE_PREUPDATE_HOOK', '-DSQLITE_ENABLE_SNAPSHOT', '-DSQLITE_ENABLE_NORMALIZE',
+                 '-lsqlite3'],
+    'duckdb': ['-DREFERENCE', '-lduckdb'],
+    'postgresql': ['-DREFERENCE', '--include=libpq-events.h', '-lpq'],
+    'mysql': CLIENT,
+    'mariadb': CLIENT,
 }
 # Clients of the portable reader, which the original library does not have, and clients that need
 # private headers. The reference scripts of the module compare those with a build from source.
 ZX_ONLY = {('duckdb', 'result_errors'), ('postgresql', 'client'), ('postgresql', 'results')}
-# Modules with a tests/server.py that starts a private server for their clients.
-SERVERS = {'postgresql': 'libpq', 'mysql': 'mysql'}
+# Scripts that start a private server for the clients of a database.
+SERVERS = {'postgresql': 'libpq/tests/server.py', 'mysql': 'mysql/tests/server.py',
+           'mariadb': 'mysql/tests/mariadb.py'}
 # Clients that run in the private network of a script or with files that it builds.
 WRAPPERS = {'modules/mysql/tests/service.c': 'modules/mysql/tests/service.py',
             'modules/sqlite/tests/extension.c': 'modules/sqlite/tests/extension.py'}
@@ -52,8 +56,7 @@ def client_environment():
     if not (lib / 'libsqlite3.so.0').is_file():
         raise SystemExit('Build SQLite with python3 -B modules/sqlite/build-linux.py')
     packages = []
-    for module, library, options in (('duckdb', 'duckdb', ''), ('libpq', 'libpq', ' --server'),
-                                     ('mysql', 'mysqlclient', ' --server')):
+    for module, library, options in (('duckdb', 'duckdb', ''), ('libpq', 'libpq', ' --server')):
         packages.append(str(ROOT / 'modules' / module / 'build/linux/lib/pkgconfig'))
         if not Path(packages[-1], library + '.pc').is_file():
             raise SystemExit(f'Get {module} with python3 -B modules/{module}/build-linux.py{options}')
@@ -69,8 +72,10 @@ def servers(env):
     """Run the private servers and yield the environment for the clients of each database."""
     with ExitStack() as stack:
         found = dict.fromkeys(FIXTURES, env)
-        for key, module in SERVERS.items():
-            loader = SourceFileLoader(module + '_server', str(ROOT / 'modules' / module / 'tests/server.py'))
+        # The script for MariaDB imports a part of the one for MySQL.
+        sys.path.append(str(ROOT / 'modules/mysql/tests'))
+        for key, script in SERVERS.items():
+            loader = SourceFileLoader(key + '_server', str(ROOT / 'modules' / script))
             loaded = module_from_spec(spec_from_loader(loader.name, loader))
             loader.exec_module(loaded)
             found[key] = dict(env, **stack.enter_context(loaded.server()))
@@ -128,12 +133,10 @@ int main(void) {{
                    cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL, timeout=90)
     text = output(source, [ROOT / 'ziran', 'run', image], work / 'zx', env)
     if native(key, source):
-        library, options = NATIVE[key]
         home = ROOT / 'modules' / FIXTURES[key][0] / 'build/linux'
         binary = work / 'native'
-        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *options, wrapper, '-I', home / 'include',
-                        '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
-                        '-l' + library, '-lm', '-o', binary], check=True, timeout=90)
+        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', wrapper, '-I', home / 'include', '-L', home / 'lib',
+                        f'-Wl,-rpath,{home / "lib"}', *NATIVE[key], '-lm', '-o', binary], check=True, timeout=90)
         reference = output(source, [binary], work / 'reference', env)
         # A test can call more on the native side, for example to check the library version.
         if reference.partition(TRACE)[0] != text.partition(TRACE)[0]:

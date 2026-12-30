@@ -407,9 +407,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>119</strong><span>entries</span></div>
+            <div><strong>120</strong><span>entries</span></div>
             <div><strong>13</strong><span>categories</span></div>
-            <div><strong>73</strong><span>references</span></div>
+            <div><strong>74</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -465,6 +465,7 @@
               <option>LÖVE</option>
               <option>MUI</option>
               <option>MUI X</option>
+              <option>MariaDB client API, December 2026</option>
               <option>Marked</option>
               <option>NumPy</option>
               <option>ODF</option>
@@ -505,7 +506,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >119 entries</output
+            >120 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -6835,7 +6836,7 @@
         </section>
         <section class="catalog-group" id="databases">
           <h2 class="coverage-category">
-            Databases<span aria-label="7 entries">7</span>
+            Databases<span aria-label="8 entries">8</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -7228,7 +7229,7 @@
                 aria-labelledby="mysql-diagram-title"
               >
                 <title id="mysql-diagram-title">
-                  MySQL · 135 passed, 0 failing, 2 untested
+                  MySQL · 130 passed, 0 failing, 7 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -7236,7 +7237,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="272.42424 276.46015"
+                  stroke-dasharray="262.33445 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -7245,10 +7246,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-272.42424"
+                  stroke-dashoffset="-262.33445"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">98.5%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">94.9%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -7256,7 +7257,7 @@
               <ul class="chart-key" aria-label="MySQL">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/mysql?state=pass#mysql-features">135</a></strong
+                    ><a href="/coverage/mysql?state=pass#mysql-features">130</a></strong
                   >
                 </li>
                 <li>
@@ -7267,7 +7268,7 @@
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                     ><a href="/coverage/mysql?state=untested#mysql-features"
-                      >2</a
+                      >7</a
                     ></strong
                   >
                 </li>
@@ -7284,6 +7285,93 @@
                   href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/mysql_mysql"
                   title="Runnable examples in six languages"
                   aria-label="MySQL examples in six languages"
+                  >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="mariadb-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="MariaDB client API, December 2026"
+              data-search="mariadb mariadb databases c api build checks mariadb client api, december 2026"
+            >
+              <div class="card-heading">
+                <h3 id="mariadb-card-title">MariaDB</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/mariadb-corporation/mariadb-docs/blob/a6d603eebfd4bc1ef4657732ae3d945bce5a9ba1/connectors/SUMMARY.md"
+                  title="reference: MariaDB client API, December 2026 · MariaDB"
+                  aria-label="reference: MariaDB client API, December 2026 · MariaDB"
+                  ><span class="tag-prefix">reference:</span> MariaDB client API,
+                  December 2026<span class="tag-arrow" aria-hidden="true">↗</span></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="mariadb-diagram-title"
+              >
+                <title id="mariadb-diagram-title">
+                  MariaDB · 103 passed, 3 failing, 0 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="268.63581 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="7.82434 276.46015"
+                  stroke-dashoffset="-268.63581"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">97.2%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="MariaDB">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/mariadb?state=pass#mariadb-features"
+                      >103</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    ><a href="/coverage/mariadb?state=fail#mariadb-features"
+                      >3</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    >0</strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C API build checks</small
+                ><a
+                  class="card-details"
+                  href="/coverage/mariadb"
+                  aria-label="MariaDB details"
+                  >Details</a
+                ><a
+                  class="card-link"
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/mysql_mysql"
+                  title="Runnable examples in six languages"
+                  aria-label="MariaDB examples in six languages"
                   >Examples</a
                 >
               </div>
@@ -7404,7 +7492,7 @@
                 aria-labelledby="database-calls-diagram-title"
               >
                 <title id="database-calls-diagram-title">
-                  Database client calls · 1,087 passed, 0 failing, 12 untested
+                  Database client calls · 1,185 passed, 0 failing, 20 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -7412,7 +7500,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="273.44148 276.46015"
+                  stroke-dasharray="271.87160 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -7421,10 +7509,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-273.44148"
+                  stroke-dashoffset="-271.87160"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">98.9%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">98.3%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -7434,7 +7522,7 @@
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a
                       href="/coverage/database-calls?state=pass#database-calls-features"
-                      >1,087</a
+                      >1,185</a
                     ></strong
                   >
                 </li>
@@ -7447,7 +7535,7 @@
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                     ><a
                       href="/coverage/database-calls?state=untested#database-calls-features"
-                      >12</a
+                      >20</a
                     ></strong
                   >
                 </li>

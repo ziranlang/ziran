@@ -162,11 +162,11 @@
         <div class="suite-overview">
           <div>
             <h1>DuckDB</h1>
-            <p><strong>408 / 408 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>408 / 408 passed</strong> · C API build checks · 2026-12-30</p>
             <p>
               This report checks whether a ZX application can include &lt;duckdb.h&gt;
-              and link each function from DuckDB 1.2.2. It does not execute calls or
-              verify their signatures.
+              and link each function in the list of DuckDB 1.2.2. It does not execute
+              calls or verify their signatures.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -444,7 +444,7 @@ python3 tests/coverage/databases/client.py
 python3 -B modules/sqlite/build-linux.py
 python3 -B modules/duckdb/build-linux.py
 python3 -B modules/libpq/build-linux.py --server
-python3 -B modules/mysql/build-linux.py --server
+python3 -B modules/mysql/tests/download.py
 python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
@@ -456,7 +456,7 @@ python3 -B scripts/site_databases.py</code></pre>
     <script type="application/json" id="snapshot-data">
       {
         "duckdb": {
-          "utc": "2026-12-29",
+          "utc": "2026-12-30",
           "source_sha256": "0ee9d5f57be00e0965fa5f0d35a4bb32b8c634a286f3709c33a8cf76100582c2",
           "categories": [
             "Appenders",

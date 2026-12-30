@@ -75,7 +75,7 @@ jobs:
             printf '%s\n' "$SDK_OBJECTS" > .git/objects/info/alternates
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git submodule update --init --depth 1 --jobs 4 -- \
+          git submodule update --init --recursive --depth 1 --jobs 4 -- \
             spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
       - uses: actions/setup-node@v4
         with:

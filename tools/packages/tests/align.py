@@ -127,6 +127,23 @@ with tempfile.TemporaryDirectory(prefix="ziran-align-") as directory:
     assert not result["ready"], result["ready"]
     expect_error(lambda: align.rewrite(str(sdk), ["mid"]), "not ready")
 
+    # Keep both historical compiler layouts readable, even with a newer C99 checkout.
+    legacy = git(sdk, "rev-parse", "HEAD")
+    frontend = compiler / "frontends/c99"
+    git(compiler, "rm", "--cached", "-r", "frontends/c99")
+    git(frontend, "init", "-q", "-b", "master")
+    header = frontend / "include/ziran_value.h"
+    header.write_text("void zxv_pinned(void);")
+    commit(frontend, "frontend")
+    git(sdk, "update-index", "--cacheinfo", "160000,%s,src/compiler" % commit(compiler, "split"))
+    cohort(sdk, "split compiler")
+    header.write_text("")
+    commit(frontend, "newer checkout")
+    (loose / "use.c").write_text("void use(void) { zxv_pinned(); }")
+    calls = {"t/loose": commit(loose, "use pinned operation")}
+    align.refuse_newer_operations(sdk, "HEAD", modules, calls)
+    expect_error(lambda: align.refuse_newer_operations(sdk, legacy, modules, calls), "zxv_pinned")
+
     # Missing ziran siblings, self pins and cycles are named errors.
     write(loose, {"t/absent": base0})
     link(sdk, "loose", commit(loose, "missing"))

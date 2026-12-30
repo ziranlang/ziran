@@ -50,24 +50,34 @@ def git(folder, *args, text=True):
     return done.stdout
 
 
-def pins(commit):
-    rows = git(ROOT, 'ls-tree', '-r', commit).splitlines()
+def gitlinks(folder, commit):
+    rows = git(folder, 'ls-tree', '-r', commit).splitlines()
     return {path: meta.split()[2] for meta, path in (row.split('\t', 1) for row in rows)
             if meta.startswith('160000')}
+
+
+def pins(commit, moved):
+    result = gitlinks(ROOT, commit) | moved
+    compiler = 'src/compiler'
+    if compiler in result:
+        for path, pin in gitlinks(ROOT / compiler, result[compiler]).items():
+            result.setdefault(f'{compiler}/{path}', pin)
+    return result
 
 
 def changed(base, head, moved):
     """Every changed path, with the paths inside a submodule whose pin moved."""
     files = set(git(ROOT, 'diff', '--name-only', '--no-renames', base, head).splitlines())
-    old, new = pins(base), pins(head) | moved
-    for path in sorted((files | moved.keys()) & (old.keys() | new.keys())):
-        files.discard(path)
+    old, new = pins(base, {}), pins(head, moved)
+    for path in sorted(old.keys() | new.keys()):
+        if old.get(path) == new.get(path):
+            continue
         if path not in new:
             continue
         inside = (git(ROOT / path, 'diff', '--name-only', '--no-renames', old[path], new[path])
                   if path in old else git(ROOT / path, 'ls-tree', '-r', '--name-only', new[path]))
         files.update(f'{path}/{name}' for name in inside.splitlines())
-    return files
+    return files - old.keys() - new.keys()
 
 
 def listed(commit, moved):
@@ -77,7 +87,7 @@ def listed(commit, moved):
     found = set()
     for repository, name in LISTS:
         label = f'{repository}/{name}'.lstrip('/')
-        revision = (pins(commit) | moved).get(repository) if repository else commit
+        revision = pins(commit, moved).get(repository) if repository else commit
         if not revision or not git(ROOT / repository, 'ls-tree', '--name-only', revision, name):
             continue
         text = git(ROOT / repository, 'show', f'{revision}:{name}')
@@ -123,7 +133,7 @@ def export(commit, folder, moved):
             archive.extractall(target, filter='tar')
 
     with ThreadPoolExecutor(JOBS) as pool:
-        list(pool.map(unpack, [('', commit), *(pins(commit) | moved).items()]))
+        list(pool.map(unpack, [('', commit), *pins(commit, moved).items()]))
 
 
 def including(folder, files):

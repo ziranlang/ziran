@@ -138,6 +138,30 @@ static const void *webgl_sequence(ZxRuntime *r, ZxValue value, int kind,
   return data;
 }
 
+static const struct {
+  const char *name;
+  GLenum internal, format, type;
+  int channels;
+} webgl_norm16[] = {
+    {"R16_EXT", GL_R16_EXT, GL_RED, GL_UNSIGNED_SHORT, 1},
+    {"R16_SNORM_EXT", GL_R16_SNORM_EXT, GL_RED, GL_SHORT, 1},
+    {"RG16_EXT", GL_RG16_EXT, GL_RG, GL_UNSIGNED_SHORT, 2},
+    {"RG16_SNORM_EXT", GL_RG16_SNORM_EXT, GL_RG, GL_SHORT, 2},
+    {"RGB16_EXT", GL_RGB16_EXT, GL_RGB, GL_UNSIGNED_SHORT, 3},
+    {"RGB16_SNORM_EXT", GL_RGB16_SNORM_EXT, GL_RGB, GL_SHORT, 3},
+    {"RGBA16_EXT", GL_RGBA16_EXT, GL_RGBA, GL_UNSIGNED_SHORT, 4},
+    {"RGBA16_SNORM_EXT", GL_RGBA16_SNORM_EXT, GL_RGBA, GL_SHORT, 4},
+};
+
+static int webgl_norm16_format(GLenum internal) {
+  for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
+    if (webgl_norm16[i].internal == internal) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* WebGL texture uploads take element offsets, while GLES consumes an aligned
  * byte span. No unpack row skips or PBOs are allowed for client pointers. */
 static void webgl_upload_pixels(WebGLDevice *d, const GLint *a, int volume, int sub,
@@ -149,7 +173,20 @@ static void webgl_upload_pixels(WebGLDevice *d, const GLint *a, int volume, int 
     webgl_error(d, GL_INVALID_VALUE);
     return;
   }
-  if (format != GL_RGBA || type != GL_UNSIGNED_BYTE) {
+  int pixel = format == GL_RGBA && type == GL_UNSIGNED_BYTE ? 4 : 0;
+  if (d->norm16 && (type == GL_SHORT || type == GL_UNSIGNED_SHORT)) {
+    for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
+      if (format == webgl_norm16[i].format && type == webgl_norm16[i].type) {
+        if (!sub && (GLenum)a[2] != webgl_norm16[i].internal) {
+          webgl_error(d, GL_INVALID_OPERATION);
+          return;
+        }
+        pixel = 2 * webgl_norm16[i].channels;
+        break;
+      }
+    }
+  }
+  if (!pixel || (!sub && !d->norm16 && webgl_norm16_format(a[2]))) {
     webgl_error(d, GL_INVALID_ENUM);
     return;
   }
@@ -162,7 +199,11 @@ static void webgl_upload_pixels(WebGLDevice *d, const GLint *a, int volume, int 
     return;
   }
   dom_gl.GetIntegerv(GL_UNPACK_ALIGNMENT, &align);
-  size_t row = (size_t)w * 4, stride = (row + align - 1) & ~(size_t)(align - 1),
+  if (w > INT_MAX / pixel || (depth && h > INT_MAX / depth)) {
+    webgl_error(d, GL_INVALID_VALUE);
+    return;
+  }
+  size_t row = (size_t)w * pixel, stride = (row + align - 1) & ~(size_t)(align - 1),
          rows = (size_t)h * depth;
   if (rows && stride > INT_MAX / rows) {
     webgl_error(d, GL_INVALID_VALUE);
@@ -383,15 +424,19 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!empty) {
       int kind = 0;
       data = zx_numeric_elements(call[n], &kind, &length);
-      if (kind != ZX_TA_U8 || !zx_buffer_fixed_private(zx_view_storage(call[n])) ||
+      GLenum type = a[n - 2];
+      int expected = type == GL_SHORT            ? ZX_TA_I16
+                     : type == GL_UNSIGNED_SHORT ? ZX_TA_U16
+                                                 : ZX_TA_U8;
+      if (kind != expected || !zx_buffer_fixed_private(zx_view_storage(call[n])) ||
           !zx_buffer_attached(zx_view_storage(call[n])) || offset > length) {
         webgl_error(d, GL_INVALID_OPERATION);
         return zx_void();
       }
       if (offset) {
-        data = (const unsigned char *)data + offset;
-        length -= offset;
+        data = (const unsigned char *)data + offset * zx_typed_bytes(kind);
       }
+      length = (length - offset) * zx_typed_bytes(kind);
     }
   } else if (op >= WI_CLEAR_F && op <= WI_CLEAR_U) {
     size_t offset = argc > n ? webidl_uint32(r, call[n + 1]) : 0;
@@ -533,14 +578,19 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     d->dirty = 1;
     break;
   case WI_STORAGE:
-    dom_gl.TexStorage2D(a[0], a[1], a[2], a[3], a[4]);
+  case WI_STORAGE3:
+    if (!d->norm16 && webgl_norm16_format(a[2])) {
+      webgl_error(d, GL_INVALID_ENUM);
+    } else if (op == WI_STORAGE) {
+      dom_gl.TexStorage2D(a[0], a[1], a[2], a[3], a[4]);
+    } else {
+      dom_gl.TexStorage3D(a[0], a[1], a[2], a[3], a[4], a[5]);
+    }
     break;
   case WI_LAYER:
     dom_gl.FramebufferTextureLayer(a[0], a[1], a[2], a[3], a[4]);
     break;
-  case WI_STORAGE3:
-    dom_gl.TexStorage3D(a[0], a[1], a[2], a[3], a[4], a[5]);
-    break;
+
   case WI_COPY_SUB3:
     dom_gl.CopyTexSubImage3D(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]);
     break;

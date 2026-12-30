@@ -12,7 +12,7 @@
   X(CreatePbufferSurface) X(DestroySurface) X(MakeCurrent) \
   X(GetCurrentContext) X(GetCurrentSurface) X(GetCurrentDisplay)
 #define DOM_GLES(X) \
-  X(GetError) X(GetBooleanv) X(GetFloatv) X(GetIntegerv) X(IsEnabled) \
+  X(GetStringi) X(GetError) X(GetBooleanv) X(GetFloatv) X(GetIntegerv) X(IsEnabled) \
   X(ClearColor) X(ClearDepthf) X(ClearStencil) X(Clear) X(Enable) X(Disable) \
   X(ColorMask) X(DepthMask) X(StencilMaskSeparate) X(Scissor) X(Viewport) \
   X(ReadPixels) X(Flush) X(Finish) X(DepthFunc) X(DepthRangef) X(FrontFace) \
@@ -134,6 +134,7 @@ typedef struct {
   EGLSurface surface;
   WebGLOptions options;
   int second;
+  int has_norm16, norm16;
   int width, height, lost, dirty, p3, unpack_p3;
   GLint attribute_count;
   int *attribute_kinds;
@@ -212,6 +213,17 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
     return 0;
   }
   if (!d->attribute_kinds) {
+    if (d->second) {
+      GLint count = 0;
+      dom_gl.GetIntegerv(GL_NUM_EXTENSIONS, &count);
+      for (GLint i = 0; i < count; i++) {
+        const char *name = (const char *)dom_gl.GetStringi(GL_EXTENSIONS, i);
+        if (name && !strcmp(name, "GL_EXT_texture_norm16")) {
+          d->has_norm16 = 1;
+          break;
+        }
+      }
+    }
     dom_gl.GetIntegerv(GL_MAX_VERTEX_ATTRIBS, &d->attribute_count);
     if (d->attribute_count <= 0 ||
         !(d->attribute_kinds =

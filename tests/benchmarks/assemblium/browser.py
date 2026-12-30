@@ -141,7 +141,7 @@ def build(work):
 
 def measure(paths, case):
     expected = None
-    expected_calls = None
+    calls_per_op = None
     samples = {p: [] for p in paths}
     for i in range(12):
         for path in paths[i % 3:] + paths[:i % 3]:
@@ -156,17 +156,23 @@ def measure(paths, case):
                     raise ValueError(f'{case} reference output changed')
                 print(case, len(expected), 'verified bytes', flush=True)
             if path != paths[0]:
-                if expected_calls is None:
-                    expected_calls = calls
-                    print(f'{calls // (count + 1)} ZX block calls per operation')
-                if calls != expected_calls or calls % (count + 1):
+                if calls_per_op is None:
+                    calls_per_op = calls // (count + 1)
+                    print(f'{calls_per_op} ZX block calls per operation')
+                if calls != calls_per_op * (count + 1):
                     raise ValueError(f'{case} inconsistent block count: {calls}')
             if proc.stdout != expected or (path != paths[0] and not calls):
                 raise ValueError((case, path.name, 'wrong output or no ZX calls', calls))
             if i:
                 samples[path].append(elapsed / count / 1000)
     for path, times in samples.items():
-        print(case, path.name, f'{statistics.median(times):.3f} us/operation', flush=True)
+        cost = ''
+        if path != paths[0]:
+            # Pair each run with its reference in the same round. This includes
+            # the replacement block itself as well as crossing the runtime.
+            delta = statistics.median(t - ref for t, ref in zip(times, samples[paths[0]]))
+            cost = f', {1000 * delta / calls_per_op:+.1f} ns/block vs NASM'
+        print(case, path.name, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
 
 
 if __name__ == '__main__':

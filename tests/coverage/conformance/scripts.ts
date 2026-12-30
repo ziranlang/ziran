@@ -235,15 +235,14 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const script =
     item.strict === false &&
     !item.module &&
-    !item.dependencies &&
     !item.throws &&
     !directive.test(item.source) &&
     /\b(?:eval|evalScript|Function|this|globalThis)\b/.test(item.source);
   const program = `${before}${host}\n${item.workerAgent ? targetAgentHost : ""}${documentCheck}${done}\n${helpers}\n${script ? item.source : scriptBody(item)}\n${after}${item.async ? "" : finish + "print(__checks);"}`;
   // A module entry would impose strict grammar on every nested function.
   // Compile the complete noStrict program as a literal Function with its own
-  // directive prologue. Graph entries need the module loader's import context.
-  if (item.strict !== false || item.module || item.dependencies) {
+  // directive prologue. The compiler links the files that import() names in the text.
+  if (item.strict !== false || item.module) {
     return program;
   }
   // Even a reference passed as an unused argument retains the realm library.

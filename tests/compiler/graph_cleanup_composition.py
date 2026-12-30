@@ -1,13 +1,15 @@
-"""Exact cleanup census on current saved production graphs.
+"""Exact cleanup census on current production graphs.
 
 Run graph_cleanup.py first to build the shared-pass test executable.
 """
 import hashlib
 import argparse
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 TYPES = dict(void=0, bool=1, i32=4, i64=5, f32=6, f64=7, dyn=8, text=9,
@@ -19,9 +21,22 @@ FIELDS = ('blocks', 'parameters', 'instructions', 'block_fields',
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('images', nargs='*', type=Path)
-    paths = parser.parse_args().images or [
-        ROOT / f'site-kryon/live/{app}/index-web.zx'
-        for app in ('explorer', 'kanban', 'terminal', 'workbook')]
+    paths = parser.parse_args().images
+    if paths:
+        measure(paths)
+        return
+    with tempfile.TemporaryDirectory(prefix='graph-composition-') as directory:
+        for app in ('explorer', 'kanban', 'terminal', 'workbook'):
+            entry = 'src/app.tsx' if app == 'workbook' else f'{app}.tsx'
+            source = ROOT.parents[1] / 'kryon' / app / entry
+            output = Path(directory) / f'{app}.zx'
+            subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '-o', output],
+                           cwd=ROOT, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)), check=True)
+            paths.append(output)
+        measure(paths)
+
+
+def measure(paths):
     totals = [dict.fromkeys(FIELDS, 0), dict.fromkeys(FIELDS, 0)]
     for path in paths:
         path = path.resolve()

@@ -60,7 +60,7 @@ prepare_image() {
     fi
     fetch_image "$@"
 }
-key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" | sha256sum)
+key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" "$images" "$small_digest" "$complete_digest" | sha256sum)
 marker=$cache/${key%% *}
 # Only the SDK supplies executable code. A custom image directory cannot
 # nominate files for the machine code cache. The runner checks both identities.

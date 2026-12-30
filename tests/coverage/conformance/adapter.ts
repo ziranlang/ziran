@@ -525,7 +525,12 @@ export function runtimeAdapter({
             ? ["--test262-sync"]
             : []),
           ...(upstream && item.async && documentHost ? ["--test262-async"] : []),
-          ...(upstream && documentHost && (item.canBlock === false || item.workerAgent)
+          // Test262's host has shared memory, which a page only has in isolation.
+          ...(upstream &&
+          documentHost &&
+          (item.canBlock === false ||
+            item.workerAgent ||
+            /SharedArrayBuffer/.test(body))
             ? ["--test262-isolated"]
             : [])
         ],

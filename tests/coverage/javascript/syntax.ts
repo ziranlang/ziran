@@ -9,6 +9,17 @@ const syntax = new Set<number>(
   JSON.parse(fs.readFileSync(new URL("syntax.json", import.meta.url), "utf8"))
 );
 
+const strictMessage = /^[^\n]*strict mode/i;
+
+/** Whether a script is an error only because of its own "use strict" directives. */
+export function strictByDirective(
+  source: string,
+  rejects: (source: string) => boolean
+) {
+  const sloppy = source.replace(/(["'])use strict\1/g, "$1use sloppy$1");
+  return sloppy !== source && !rejects(sloppy);
+}
+
 export function syntaxDiagnostic(
   file: string,
   status: number | null,
@@ -31,10 +42,14 @@ export function syntaxDiagnostic(
     /^undeclared private member #[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(
       match[4]
     );
-  if (syntax.has(+match[3]) || privateName) {
+  // A static member named prototype is an early error. TypeScript refuses other
+  // static names with the same code, which JavaScript allows.
+  const prototypeName =
+    match[3] === "2699" && match[4].startsWith("Static property 'prototype' ");
+  if (syntax.has(+match[3]) || privateName || prototypeName) {
     // Ziran currently enforces strict rules even on sloppy scripts. Rejecting
     // a valid `with` statement cannot prove an unrelated syntax error.
-    if (!strict && /strict mode/i.test(match[4])) {
+    if (!strict && strictMessage.test(stderr)) {
       return;
     }
     return `TS${match[3]} at ${match[1]}:${match[2]}`;
@@ -65,15 +80,19 @@ export function parseCase(
   const source = (parse === "strict" ? '"use strict";\n' : "") + item.source;
   const file = path.join(directory, parse === "module" ? "case.mjs" : "case.js");
   fs.writeFileSync(file, source);
+  const [program, ...parameters] =
+    item.parser === "engine262"
+      ? [references.engine262]
+      : ["--experimental-vm-modules", worker, "parse", parse];
+  const input = (text: string) =>
+    item.parser === "engine262"
+      ? JSON.stringify({ parse, source: text, decorators })
+      : text;
   try {
     const answer = requireCommand(
       references.node,
-      item.parser === "engine262"
-        ? [references.engine262]
-        : ["--experimental-vm-modules", worker, "parse", parse],
-      item.parser === "engine262"
-        ? JSON.stringify({ parse, source, decorators })
-        : source,
+      [program, ...parameters],
+      input(source),
       5000
     );
     if (answer !== "SyntaxError\n") {
@@ -95,7 +114,27 @@ export function parseCase(
       file,
       result.status,
       stderr,
-      parse !== "script"
+      parse !== "script" ||
+        (strictMessage.test(stderr) &&
+          strictByDirective(source, (text) => {
+            const control = command(
+              references.node,
+              [program, ...parameters],
+              input(text),
+              5000
+            );
+            if (control.status === 0) {
+              return true;
+            }
+            if (
+              /Reference (parsed a negative test|did not reject)/.test(
+                control.stderr.toString()
+              )
+            ) {
+              return false;
+            }
+            throw Error("The reference did not judge the sloppy control");
+          }))
     );
     if (!diagnostic || result.stdout.length) {
       throw Error(stderr || `Expected syntax rejection, exit ${result.status}`);

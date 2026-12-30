@@ -13,7 +13,7 @@ import {
   scriptHarness,
   scriptProgram
 } from "../conformance/scripts.ts";
-import { parseCase, syntaxDiagnostic } from "./syntax.ts";
+import { parseCase, strictByDirective, syntaxDiagnostic } from "./syntax.ts";
 import { commands } from "./commands.ts";
 
 const worker = path.resolve(import.meta.dirname, "../conformance/execute.ts");
@@ -80,6 +80,23 @@ test("early errors distinguish private names from missing properties", () => {
       undefined
     );
   }
+});
+
+test("a static prototype is an early error but other static names are not", () => {
+  const message = (name: string) =>
+    `${file}:2:8: TS2699: Static property '${name}' conflicts with built-in property of the class.`;
+  assert.equal(syntaxDiagnostic(file, 1, message("prototype")), "TS2699 at 2:8");
+  assert.equal(syntaxDiagnostic(file, 1, message("name")), undefined);
+});
+
+test("strict rules count in scripts only when a directive causes the error", () => {
+  const rejects = (source: string) => /["']use strict["']/.test(source);
+  assert.equal(strictByDirective('function f() { "use strict"; }', rejects), true);
+  assert.equal(strictByDirective("function f() {}", rejects), false);
+  assert.equal(
+    strictByDirective("function f() { 'use strict'; }", () => true),
+    false
+  );
 });
 
 test("parse references distinguish Script from Module and never execute", () => {

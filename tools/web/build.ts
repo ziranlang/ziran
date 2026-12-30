@@ -399,6 +399,8 @@ export async function buildWeb(
     minify: true,
     write: false,
     format: "esm",
+    // A program shares the page's global object and may remove or replace its members.
+    banner: { js: `const {${ownGlobals}}=globalThis;` },
     platform: "browser",
     target: "es2022",
     external: ["./native-module.mjs"],
@@ -417,6 +419,14 @@ export async function buildWeb(
   );
   return hasC;
 }
+
+/** What the page's runner itself uses of the language. */
+const ownGlobals =
+  "Object,Array,Map,Set,WeakMap,WeakSet,WeakRef,Symbol,String,Number,Boolean,BigInt," +
+  "Math,JSON,Date,RegExp,Promise,Proxy,Reflect,Function,Error,TypeError,RangeError," +
+  "ReferenceError,SyntaxError,DataView,ArrayBuffer,Uint8Array,Int8Array,Uint16Array," +
+  "Int32Array,Uint32Array,Float32Array,Float64Array,BigInt64Array,BigUint64Array," +
+  "TextDecoder,TextEncoder,WebAssembly";
 
 // Only the selected host bindings enter a standalone runner. The program is
 // supplied at runtime, and Wasm is imported only if an image needs it.

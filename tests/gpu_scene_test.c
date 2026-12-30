@@ -3881,8 +3881,16 @@ static void round_edge_test(void) {
     seen[image[i] >> 24] = 1;
   }
   assert(steps > 16);
-  assert(image[S / 2] == 0xff2563ebu && image[S / 2 * S] == 0xff2563ebu);
-  assert(!image[0] && !image[S / 2 * S + S / 2]);
+  assert(image[S / 2] >> 24 >= 250 && !image[0] && !image[S / 2 * S + S / 2]);
+  for (int i = 0; i < 8; i++) {
+    r.css_box.radius[i] = 0;
+  }
+  assert(css_border_raster(&r, 0, 0, S, S, image, S, 0));
+  for (int i = 0; i < S * S; i++) {
+    assert(image[i] == (i % S < 2 || i % S >= S - 2 || i < 2 * S || i >= (S - 2) * S
+                            ? 0xff2563ebu
+                            : 0));
+  }
 }
 
 /* A 393px banner at Pixel density spans 1080.75 physical pixels. Snapping

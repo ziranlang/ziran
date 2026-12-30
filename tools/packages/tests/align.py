@@ -162,5 +162,47 @@ with tempfile.TemporaryDirectory(prefix="ziran-align-") as directory:
     cohort(sdk, "cycle")
     expect_error(lambda: plan_of(sdk), "cycle")
 
+# Two independent roots converge at one consumer. Work on one side must
+# survive drafts and unrelated SDK commits on the other side.
+with tempfile.TemporaryDirectory(prefix="ziran-align-groups-") as directory:
+    sdk = Path(directory)
+    git(sdk, "init", "-q", "-b", "master")
+    for name in ("a", "b"):
+        src, old = module(sdk, name, {})
+        (src / "note").write_text("new")
+        link(sdk, name, commit(src, "move " + name))
+        child, pin = module(sdk, name + "1", {"t/" + name: old})
+        link(sdk, child.name, pin)
+    shared, pin = module(sdk, "shared", {"t/" + child: git(sdk / "modules" / child, "rev-parse", "HEAD")
+                                         for child in ("a1", "b1")})
+    link(sdk, "shared", pin)
+    cohort(sdk, "parallel roots")
+    modules, result = plan_of(sdk)
+    assert result["groups"] == [["t/a1", "t/b1"], ["t/shared"]]
+    expect_error(lambda: align.rewrite(sdk, ["a1", "a1"]), "duplicate")
+    draft = sdk / "modules/b1/zx-package.json"
+    original = draft.read_text()
+    draft.write_text(original + " ")
+    assert plan_of(sdk)[1]["groups"] == [["t/a1"]]
+    align.rewrite(sdk, ["a1"])
+    assert draft.read_text() == original + " "
+    link(sdk, "a1", commit(sdk / "modules/a1", "land a1"))
+    cohort(sdk, "pin a1")
+    draft.write_text(original)
+    assert plan_of(sdk)[1]["groups"] == [["t/b1"], ["t/shared"]]
+    align.verify_rewrite(sdk, modules, result, "t/b1")
+    align.rewrite(sdk, ["b1"])
+    link(sdk, "b1", commit(sdk / "modules/b1", "land b1"))
+    cohort(sdk, "pin b1")
+    modules, result = plan_of(sdk)
+    assert result["groups"] == [["t/shared"]] and len(result["ready"]["t/shared"]) == 2
+    align.rewrite(sdk, ["shared"])
+    pins = json.loads((shared / "zx-package.json").read_text())["dependencies"]
+    assert pins == {n: modules[n]["gitlink"] for n in ("t/a1", "t/b1")}
+    # A stale SDK gitlink is enough to reject the write even if local HEADs match.
+    link(sdk, "b", old)
+    cohort(sdk, "change a transitive pin")
+    expect_error(lambda: align.verify_rewrite(sdk, modules, result, "t/shared"), "changed since plan")
+
 print("PASS: sibling pins audit committed bytes, block unsettled closures, rewrite ready "
       "manifests in place without staging, and reject missing siblings, self pins and cycles")

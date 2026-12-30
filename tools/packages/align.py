@@ -192,8 +192,10 @@ def graph(modules):
 def plan(modules):
     edges, kinds, ordered = graph(modules)
     dependents, wrong = {}, {}
+    needs = {name: set() for name in modules}
     for module, dependency, pin in edges:
         dependents.setdefault(dependency, set()).add(module)
+        needs[module].add(dependency)
         if pin != modules[dependency]["gitlink"]:
             wrong.setdefault(module, []).append((dependency, pin, modules[dependency]["gitlink"]))
     # Every module that has to change: the wrong ones and everything above them.
@@ -204,25 +206,31 @@ def plan(modules):
                 closure.add(parent)
                 frontier.append(parent)
     unsettled = {n for n, m in modules.items() if m["relation"] != "same"}
-    blocked = {}
+    blocked, depth, groups = {}, {}, []
     for name in ordered:
         module = modules[name]
         reasons = []
         if name in unsettled:
             reasons.append("checkout is %s of its gitlink" % module["relation"])
-        elif module["staged"] or module["tracked"]:
+        elif name in closure and (module["staged"] or module["tracked"]):
             reasons.append("checkout has uncommitted tracked or staged changes")
-        for dependency in module["dependencies"]:
-            if dependency in blocked or dependency in unsettled:
+        for dependency in sorted(needs[name]):
+            if dependency in blocked:
                 reasons.append("depends on unsettled %s" % modules[dependency]["dir"])
-        if reasons and (name in closure or any(d in blocked for d in module["dependencies"])):
+        if reasons:
             blocked[name] = reasons
-    # A module changes once: only after every sibling it pins has its final commit.
-    ready = {n: wrong[n] for n in ordered
-             if n in wrong and n not in blocked
-             and not any(d in closure for d in modules[n]["dependencies"])}
+        elif name in closure:
+            # Only exact pins create ordering constraints. A shared consumer
+            # appears once, after its last affected dependency has landed.
+            level = 1 + max((depth[d] for d in needs[name] if d in depth), default=-1)
+            depth[name] = level
+            if level == len(groups):
+                groups.append([])
+            groups[level].append(name)
+    ready = {name: wrong[name] for name in groups[0]} if groups else {}
     return {"edges": edges, "kinds": kinds, "order": ordered, "wrong": wrong,
-            "closure": closure, "blocked": blocked, "ready": ready, "unsettled": unsettled}
+            "closure": closure, "blocked": {n: v for n, v in blocked.items() if n in closure},
+            "ready": ready, "groups": groups, "needs": needs, "unsettled": unsettled}
 
 
 def check(modules):
@@ -262,10 +270,9 @@ def report(modules, result):
         for dependency, old, new in result["ready"].get(name, []):
             print("  ready %s: %s %s -> %s" % (modules[name]["dir"], modules[dependency]["dir"],
                                                old[:12], new[:12]))
-    later = sorted(result["closure"] - set(result["ready"]) - set(result["blocked"]))
-    if later:
-        print("later layers (change after their dependencies are pinned): %s"
-              % ", ".join(modules[n]["dir"] for n in later))
+    for index, group in enumerate(result["groups"], 1):
+        print("  group %d%s: %s" % (index, " (ready)" if index == 1 else " (replan after prior pins)",
+                                    ", ".join(modules[n]["dir"] for n in group)))
     for name in result["order"]:
         if name in result["blocked"]:
             print("  blocked %s: %s" % (modules[name]["dir"], "; ".join(result["blocked"][name])))
@@ -290,10 +297,29 @@ def report(modules, result):
             print(line)
 
 
+def verify_rewrite(root, modules, result, name):
+    # Ignore unrelated SDK commits. A moved direct or transitive exact pin
+    # invalidates the plan even when the consumer itself is still clean.
+    links = committed_gitlinks(root)
+    seen, pending = set(), [name]
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        module = modules[current]
+        if (links.get(module["dir"]) != module["gitlink"] or
+                git(module["path"], "rev-parse", "HEAD").strip() != module["gitlink"]):
+            raise AlignError("%s changed since plan; replan %s" % (current, name))
+        pending.extend(result["needs"][current])
+
+
 def rewrite(root, names):
     modules = load(root)
     result = plan(modules)
     by_dir = {m["dir"]: n for n, m in modules.items()}
+    if len(set(names)) != len(names):
+        raise AlignError("duplicate module in rewrite")
     for directory in names:
         name = by_dir.get(directory)
         if name is None:
@@ -320,8 +346,14 @@ def rewrite(root, names):
         for dependency, _old, new in result["ready"][name]:
             if data["dependencies"][dependency] != new:
                 raise AlignError("%s: %s did not take %s" % (directory, dependency, new[:12]))
-        with open(manifest, "w", encoding="utf-8") as handle:
+        verify_rewrite(root, modules, result, name)
+        # Read again without truncating. Preserve edits made during validation.
+        with open(manifest, "r+", encoding="utf-8", newline="") as handle:
+            if handle.read() != module["committed"]:
+                raise AlignError("%s changed since plan; nothing written there" % directory)
+            handle.seek(0)
             handle.write(text)
+            handle.truncate()
         print("rewrote %s: %s" % (directory, ", ".join(
             "%s %s" % (modules[d]["dir"], n[:12]) for d, _o, n in result["ready"][name])))
 

@@ -684,6 +684,13 @@
     "example": true
   },
   {
+    "module": "gtk3/view",
+    "source": "gtk3/view.c",
+    "package": "ziran/gtk3",
+    "entry": "view",
+    "example": true
+  },
+  {
     "module": "host/host",
     "source": "host/host.ts",
     "package": "ziran/host",

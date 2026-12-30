@@ -66,6 +66,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/gltf` | [ziran/gltf](https://git.waozi.xyz/ziran/gltf) |
 | `modules/gnumeric` | [ziran/gnumeric](https://git.waozi.xyz/ziran/gnumeric) |
 | `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
+| `modules/gtk3` | [ziran/gtk3](https://git.waozi.xyz/ziran/gtk3) |
 | `modules/host` | [ziran/host](https://git.waozi.xyz/ziran/host) |
 | `modules/http` | [ziran/http](https://git.waozi.xyz/ziran/http) |
 | `modules/i18n` | [ziran/i18n](https://git.waozi.xyz/ziran/i18n) |

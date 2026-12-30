@@ -30,6 +30,103 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/view: assertion"));
     return 1;
   };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_set_selection_mode"), v, 3);
+  Value b = zx_call(zx_import("ziran/gtk3/view", "gtk3_rectangle"), 10, 2, 5, 6);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk3_append_row"), v, zx_list(b)),
+                1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_rubberband_begin"), v, 16, 9, zx_bool(1));
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_rubberband_update"), v, 0, 0);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"), v, 0),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"), v, 1),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_rubberband_update"), v, 6, 0);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"), v, 0),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"), v, 1),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_rubberband_end"), v);
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_rubberband_update"), v, 16, 9);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"), v, 1),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_set_scroll_offsets"), v, 3, 2, 0);
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_get_cell_rect"), v,
+                         1, 0),
+                 "x"),
+          7)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view",
+                                   "gtk_icon_view_convert_widget_to_bin_window_coords"),
+                         v, 7, 0),
+                 "x"),
+          10)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  Value t = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_new"));
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk3_append_row"), t, zx_list(r)),
+                0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk3_append_row"), t, zx_list(b)),
+                1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  Value s = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_get_selection"), t);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_selection_set_mode"), s, 3);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_selection_select_range"), s, 1, 0);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view",
+                                  "gtk_tree_selection_count_selected_rows"),
+                        s),
+                2)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_selection_unselect_range"), s, 0, 0);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view",
+                                  "gtk_tree_selection_count_selected_rows"),
+                        s),
+                1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk3_clear_rows"), t);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view",
+                                  "gtk_tree_selection_count_selected_rows"),
+                        s),
+                0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk3_cell_intersects"), 3, 3, 1,
                         1, 0, 0, 4, 4, 0, 6, 8, 2),
                 1)) {

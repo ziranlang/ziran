@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Compiler tests now run by language. A C-only change skips Python and the other frontend suites.
-- Typed Go collects unused host memory, honors `runtime.KeepAlive` and releases temporary channel copies.
+- Typed Go collects unused host memory, releases channel copies and supports `runtime.KeepAlive`, finalizers and cancelable cleanups.
 - Typed Go supports `runtime.Goexit`, `runtime/cgo.Incomplete`, working directory changes, caller locations and goroutine stacks.
 - Go reflection supports calls, callbacks, array and struct constructors and local types in generic functions.
 - Typed Go fixes generic field offsets, multi-result builtins, deferred receivers, zero-sized elements and bounds errors.

@@ -1,0 +1,22 @@
+0
+aXcd text/plain
+probe/note.txt false
+note.txt file true
+InvalidModificationError
+NotFoundError TypeError
+Song true https://a.test/b.png
+TypeError
+text/plain text
+true NotFoundError
+0,1,2,255 preferred
+EncodingError
+password
+7 null InvalidStateError
+TypeError
+TypeError
+10 one false
+TypeError
+true
+true null
+true true
+2 3

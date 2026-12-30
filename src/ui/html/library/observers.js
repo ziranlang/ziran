@@ -293,18 +293,7 @@ class IntersectionObserverEntry {
   }
 }
 
-/** Gives CLASS a getter for each of NAMES in the hidden state of its objects. */
-function parts(Class, kind, ...names) {
-  for (const name of names) {
-    Object.defineProperty(Class.prototype, name, {
-      get() {
-        return own(this, kind)[name];
-      },
-      configurable: true
-    });
-  }
-}
-parts(
+readable(
   IntersectionObserverEntry,
   "intersection",
   "time",
@@ -440,7 +429,7 @@ class ResizeObserverEntry {
     throw new TypeError("Illegal constructor");
   }
 }
-parts(
+readable(
   ResizeObserverEntry,
   "resize",
   "target",
@@ -455,7 +444,7 @@ class ResizeObserverSize {
     throw new TypeError("Illegal constructor");
   }
 }
-parts(ResizeObserverSize, "size", "inlineSize", "blockSize");
+readable(ResizeObserverSize, "size", "inlineSize", "blockSize");
 
 return web({
   IntersectionObserver,

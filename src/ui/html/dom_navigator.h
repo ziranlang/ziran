@@ -165,6 +165,32 @@ static const struct {
     {"cookieEnabled", 1},    {"mimeTypes", 1}, {"plugins", 1},
     {"pdfViewerEnabled", 1}, {"oscpu", 1},     {NULL, 0}};
 
+/* What page libraries give a navigator: objects, and methods. The names that the
+ * libraries return for them have a _ at the start. */
+static const char *const navigator_libraries[] = {
+    "mediaSession",  "permissions",  "geolocation",       "wakeLock",
+    "clipboard",     "login",        "storage",           "credentials",
+    "serviceWorker", "mediaDevices", "mediaCapabilities", NULL};
+static const char *const navigator_methods[] = {
+    "setAppBadge", "clearAppBadge", "getGamepads", "requestMIDIAccess", NULL};
+
+static ZxValue library_value(ZxRuntime *, Node *, const char *);
+
+static ZxValue navigator_library(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = webidl_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
+  Node *doc = unwrap(field(r, state, "document"));
+  int slot = (int)args[0].number, method = slot < 0;
+  const char *name = method ? navigator_methods[-slot - 1] : navigator_libraries[slot];
+  char key[64];
+  snprintf(key, sizeof key, "_%s", name);
+  ZxValue value = library_value(r, doc, key);
+  return method ? zx_call(r, value, args[1].heap->items + 1, args[1].heap->length - 1)
+                : value;
+}
+
 static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
@@ -283,6 +309,15 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
     put(r, fields, "doNotTrack", zx_null());
     put(r, fields, "cookieEnabled", zx_boolean(!doc->opaque_origin));
     put(r, fields, "scope", scope);
+    put(r, fields, "document", doc->self);
+    for (int i = 0; navigator_libraries[i]; i++) {
+      webidl_getter(r, proto, navigator_libraries[i], navigator_library, i);
+    }
+    for (int i = 0; navigator_methods[i]; i++) {
+      put(r, proto, navigator_methods[i],
+          receiver_function(r, navigator_library, zx_number(-i - 1),
+                            navigator_methods[i], 0));
+    }
     viewer_interface(r, scope, "PluginArray", HOST_PLUGINS_KEY, "");
     viewer_interface(r, scope, "MimeTypeArray", HOST_MIME_TYPES_KEY, "");
     viewer_interface(r, scope, "Plugin", HOST_PLUGIN_KEY, "name description filename");

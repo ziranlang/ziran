@@ -109,7 +109,8 @@ enum {
   HOST_NETWORK,
   HOST_NETWORK_DUE,
   HOST_INPUT,
-  HOST_POPUPS, /* the windows that pages opened */
+  HOST_POPUPS,         /* the windows that pages opened */
+  HOST_LIBRARY_STATES, /* the hidden states of the objects of page libraries */
   HOST_LAYOUT, /* when to look at the layout again, and who does it for each page */
   HOST_LANGUAGES,
   HOST_HIDDEN

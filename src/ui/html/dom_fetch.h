@@ -1254,10 +1254,21 @@ static ZxValue window_eval(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (doc.type == ZX_FUNCTION) {
     doc = zx_call(r, doc, NULL, 0);
   }
-  if (!run_window_script(r, unwrap(doc)->window, source, 0, &result)) {
+  ZxRuntime image = {0};
+  int expression = compile_script(r, source, 0, 1, &image);
+  if (!expression) {
+    zx_dispose(&image);
+    image = (ZxRuntime){0};
+    if (!compile_script(r, args[0], 0, 1, &image)) {
+      zx_dispose(&image);
+      dom_exception(r, "SyntaxError", "the text is not a script");
+    }
+  }
+  if (!run_entry(r, unwrap(doc)->self, append_script(r, &image), &result)) {
     zx_throw(r, result);
   }
-  return result;
+  /* The value of the last statement of a script is not known. */
+  return expression ? result : zx_void();
 }
 
 static ZxValue function_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,

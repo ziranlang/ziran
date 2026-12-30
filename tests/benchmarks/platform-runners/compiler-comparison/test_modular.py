@@ -28,6 +28,11 @@ class Dependencies(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, 'new frontend references'):
                     frontend_links.check({path: after})
 
+    def test_line_splicing(self):
+        text = '// comment\\\npython_module();\njava_\\\r\nparse();\n'
+        counts = frontend_links.references('codegen/lower.c', text, {'java_parse', 'python_module'})
+        self.assertEqual(counts, {'symbol java_parse': 1})
+
     def test_unwanted_sources(self):
         for extra in ('frontends/java/parser.c', 'codegen/lower.c'):
             paths = ['src/compiler/frontends/c99/c99.c', 'src/compiler/' + extra]

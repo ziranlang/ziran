@@ -56,7 +56,7 @@ def main():
         work = Path(scratch)
         for name, limit, extra, error in (
                 ('full', 8192, 'false', ''),
-                ('over', 8192, 'true', 'the view has element 8193, but at most 8192')):
+                ('over', 8192, 'true', 'the view is full with 8192 elements; the rest are left out')):
             output = build(work, name, limit, extra, '--target', 'web')
             subprocess.run(['node', ROOT / 'tests/zx-image/view_limit.mjs', output.parent, error],
                            check=True, timeout=120, env={**os.environ, 'CHROMIUM': chromium})
@@ -65,11 +65,12 @@ def main():
                  'export default (')
         output = build(work, 'native', 65536, 'true', '--target', 'native', later=later)
         environment = {k: v for k, v in os.environ.items()
-                       if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+                       if k not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
+        environment["HARMONY_DESKTOP_RECOVERY"] = "0"
         done = subprocess.run([ROOT / 'tools/private-display', 'timeout', '60', output],
                               capture_output=True, text=True, env=environment)
         assert 'adding' in done.stdout, done
-        assert 'the view has element 65537, but at most 65536' in done.stderr, done
+        assert 'the view is full with 65536 elements; the rest are left out' in done.stderr, done
     print('PASS view limit: 8,192 elements on the web, 65,536 in a native window')
 
 

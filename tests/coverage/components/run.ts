@@ -479,7 +479,7 @@ export async function components(
             (views, dir) => viewProgram(views, library, dir)
           )
         : undefined;
-    for (const probe of probes) {
+    async function compare(probe: Probe) {
       const { id, feature } = probe;
       const expected = observations.get(id)!;
       const dir = viewRun?.dir ?? fs.mkdtempSync(path.join(scratch, `${id}-`));
@@ -495,15 +495,14 @@ export async function components(
         if (probe.run) {
           actual.push(runNative(input, env));
           assert.deepEqual(actual, expected);
-          results.push({
+          return {
             id,
             feature,
             expected,
             actual,
             status: "pass" as const,
             backends: { compile: "pass", native: "pass" }
-          });
-          continue;
+          };
         }
         const drawing = viewRun?.drawings.get(id);
         if (drawing) {
@@ -524,14 +523,14 @@ export async function components(
         }
         assert.deepEqual(errors, []);
         assert.deepEqual(actual, expected);
-        results.push({
+        return {
           id,
           feature,
           expected,
           actual,
           status: "pass" as const,
           backends: { compile: "pass", browser: "pass" }
-        });
+        };
       } catch (error) {
         // Infrastructure failures cannot establish behavior for an API.
         if (
@@ -547,7 +546,7 @@ export async function components(
           .replaceAll(root + "/", "")
           .trim()
           .slice(0, 800);
-        results.push({
+        return {
           id,
           feature,
           expected,
@@ -560,10 +559,16 @@ export async function components(
                 ? { compile: "pass", native: "fail" }
                 : { compile: "fail" },
           detail
-        });
+        };
       } finally {
         await page?.close();
       }
+    }
+    // Each MUI view gets a fresh browser context. Only the immutable build is
+    // shared. Keep inventory order for the frozen reference digest.
+    const width = reference.suite === "mui" && viewRun ? 3 : 1;
+    for (let i = 0; i < probes.length; i += width) {
+      results.push(...(await Promise.all(probes.slice(i, i + width).map(compare))));
     }
   } finally {
     await browser.close();

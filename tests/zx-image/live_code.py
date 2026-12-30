@@ -136,6 +136,8 @@ def outcome(command, limit=60):
     error = re.search(r"^ziran: .*", text, re.M)
     fault = re.search(r"RuntimeError|CompileError|LinkError|WebAssembly\.\w+\(\).*", text)
     note = fault[0] if fault else error[0] if error else ""
+    # A waiting call needs two pieces of memory, and it may run out at either of them.
+    note = re.sub(r"(cannot allocate a coroutine) (?:stack|continuation)$", r"\1", note)
     return done.stdout, bool(done.returncode), note, int(count[1]) if count else 0
 
 

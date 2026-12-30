@@ -18,6 +18,8 @@ class Dependencies(unittest.TestCase):
             ('codegen/lower.c', 'java_parse(frontend, source);'),
             ('codegen/lower.c', 'path_ends(m, ".py")'),
             ('codegen/link.c', 'python_module(m)'),
+            ('driver/main.c', 'python_read_script(script)'),
+            ('semantics/binding/modules.c', 'python_script_inputs(f, script)'),
             ('core/source.h', 'int lua_extra;'),
         ]:
             with self.subTest(addition=addition):
@@ -27,6 +29,11 @@ class Dependencies(unittest.TestCase):
                 self.assertEqual(sum((after - before).values()), 1)
                 with self.assertRaisesRegex(SystemExit, 'new frontend references'):
                     frontend_links.check({path: after})
+
+    def test_line_splicing(self):
+        text = '// comment\\\npython_module();\njava_\\\r\nparse();\n'
+        counts = frontend_links.references('codegen/lower.c', text, {'java_parse', 'python_module'})
+        self.assertEqual(counts, {'symbol java_parse': 1})
 
     def test_unwanted_sources(self):
         for extra in ('frontends/java/parser.c', 'codegen/lower.c'):

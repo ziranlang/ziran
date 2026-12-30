@@ -24,11 +24,11 @@ toolchain = media.toolchain
 
 
 def device_program():
-    return media.checked_program(probe, HELPERS)
+    return media.checked_program(extractor.physical_probe(probe), HELPERS)
 
 
 def build(tools, root, pin):
-    return media.build_media(tools, root, pin, probe, NDK_FILES, HELPERS, set())
+    return media.build_media(tools, root, pin, extractor.physical_probe(probe), NDK_FILES, HELPERS, set())
 
 
 def validate(text):

@@ -373,6 +373,8 @@ try {
     throw Error("No Android probes selected");
   }
   const frozen = freeze("java", root, directory, run, { androidSdk: true });
+  // Validate the checkout through the last runtime build, before switching roots.
+  frozen.verifyInputs();
   sourceRoot = frozen.sourceRoot;
   const { compiler, runner, worker, native, finish } = frozen;
   const references: string[] = [];
@@ -416,10 +418,12 @@ try {
   }
   const version = run("java", ["--version"]).trim();
   function verifySources() {
-    frozen.verifyInputs();
     if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
       throw Error("Android probe sources changed during measurement");
     }
+    // Check the actual staged headers, imports and executables at each checkpoint.
+    // Later edits to their checkout originals cannot affect these batches.
+    return finish(references);
   }
   let batch = 0;
   function measure(selected: Row[], callback?: Callback) {
@@ -859,9 +863,8 @@ try {
   if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
     throw Error("Android SDK jar changed during measurement");
   }
-  verifySources();
   const measurement = {
-    ...finish(references),
+    ...verifySources(),
     android_inputs: inputs,
     enum_sdk: enumSdk
   };

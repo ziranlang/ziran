@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if args.typed:
         typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'certificates', 'cipher_api', 'codecs',
                  'commands', 'crypto_api', 'ed25519_verify', 'embedded', 'faults', 'file_deadlines', 'file_methods', 'files', 'flags',
-                 'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
+                 'http_files', 'http_handlers', 'http_messages', 'http_unix', 'integers', 'interfaces', 'json_api',
                  'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',
                  'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
                  'radix', 'random', 'regexp', 'rsa_keys', 'socket_control', 'socket_files', 'sockets', 'sql_values',

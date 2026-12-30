@@ -223,6 +223,15 @@ def meshes():
 
 def fixtures():
     yield from utilities()
+    for pos in (0, 1, 5):
+        start = ('var g=new GlTrace(); var b=BufferUtils.newCharBuffer(6); b.put(g.chars()); '
+                 f'b.limit(5); b.position({pos}); var a=new CharArray("x"); ')
+        for method, call in [('append(java.nio.CharBuffer)', 'a.append(b)'),
+                             ('append(java.nio.CharBuffer,int,int)', 'a.append(b,0,b.remaining())'),
+                             ('append(java.nio.CharBuffer,int,int)', 'a.append(b,1,3)'),
+                             ('readFrom(java.nio.CharBuffer)', 'a.readFrom(b)')]:
+            body = start + f'try {{ g.log+={call}; }} catch(Exception e) {{ g.log+="!"; }} return g.log+"/"+a.toString()+"/"+b.position()+"/"+b.limit();'
+            yield 'com.badlogic.gdx.utils.CharArray', method, body
     for name in VERTEX+INSTANCE:
         face = 'InstanceData' if name in INSTANCE else 'VertexData'
         for method, body in writes(name, name in INSTANCE):

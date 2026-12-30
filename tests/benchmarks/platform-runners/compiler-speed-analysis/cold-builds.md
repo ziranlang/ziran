@@ -31,6 +31,19 @@ flock -s build/.compiler-write.lock python3 -B "$bench/cold-current.py" --output
 
 The runner retains partial results with `valid` set to `false` on failure. It rejects changes in inputs, packages, image bytes or diagnostics. Use a paired experiment with identical sources to attribute a change to a compiler optimization. This single-compiler run measures current absolute times only.
 
+The [December 30 rejected run](cold-20261230.rejected.json) stopped at the input check after installing Breeze dependencies. The app sources changed during the run. No compiler timings or peak memory samples were collected.
+
+### Independent probes
+
+Use `--probe breeze` or `--probe practice` with `--output` to check a single app while other inputs are changing. Each probe runs one timed build and one separate sampled build with fresh caches. Both must pass inspection and agree on image bytes, package contents and diagnostics. A valid probe has no timing summary.
+
+| December 30 probe | Wall ms | CPU ms | Peak RSS KiB | Separate sampled RSS KiB | Image bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Breeze](cold-probe-breeze.json) | 5265.93 | 5029.67 | 610432 | 616168 | 19644532 |
+| [Practice](cold-probe-practice.json) | 3026.69 | 2896.98 | 355364 | 356900 | 11897692 |
+
+These observations used different compiler binaries under concurrent load. They establish neither medians nor a speedup. Earlier attempts encountered pre-build drift, compiler replacement and revision changes. The rejected receipts retain the partial measurements for diagnosis only.
+
 ## Single-function edits and unchanged builds
 
 From the SDK root with a freshly built `build/ziran-compile`, run

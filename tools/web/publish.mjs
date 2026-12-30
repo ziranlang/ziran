@@ -239,7 +239,14 @@ function cacheHost(host, staging, rows, optimized) {
 async function publish() {
   const [, , mode, staging, output, directories, natives, record, host, packKey] =
     process.argv;
-  if (mode !== "--stage" || !staging || !output || !directories || !natives) {
+  const engine = mode === "--stage-fit";
+  if (
+    (!engine && mode !== "--stage") ||
+    !staging ||
+    !output ||
+    !directories ||
+    !natives
+  ) {
     throw Error(
       "usage: publish.mjs --stage STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD"
     );
@@ -259,7 +266,8 @@ async function publish() {
       directories,
       natives,
       !!record,
-      reuse.prepared
+      reuse.prepared,
+      engine
     );
     if (site) {
       return;

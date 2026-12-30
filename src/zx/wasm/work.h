@@ -137,7 +137,7 @@ typedef struct {
   /* The form of each register at the start of each block, and what later code
      reads from it there. */
   unsigned char *in, *live, *state;
-  uint32_t *now;
+  uint32_t now;
   Read *reads;
   uint32_t read_count, read_size, *read_at;
   uint32_t *written; /* The forms each instruction stores. */
@@ -183,6 +183,10 @@ static void number(Work *w, double value) {
 }
 
 static void memory(Work *w, unsigned code, uint32_t align, uint32_t offset) {
+#ifdef ZX_WASM_TYPED_MODULE
+  /* A frame access cannot be expressed in the numeric ABI. */
+  w->failed = 1;
+#endif
   op(w, code);
   u32(&w->out->code, align);
   u32(&w->out->code, offset);
@@ -209,9 +213,6 @@ static void fixup(Work *w, uint32_t function) {
   op(w, 0x10);
   b->fixups[b->fixup_count++] = (Fixup){b->code.used, function};
 }
-
-/* Imports are numbered from zero, functions of the module above this bit. */
-enum { LOCAL_FUNCTION = 1 << 30 };
 
 static void call(Work *w, uint32_t pointer, const char *types) {
   fixup(w, import(w->m, pointer, types));

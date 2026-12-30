@@ -1,11 +1,4 @@
-/* Module-entry closure bindings must be straight-line and dominating.
- * Every owner-slot write in init has to be an adjacent CLOSURE/GLOBAL_SET
- * pair on the only path through init, including the pair whose store is the
- * last instruction before RETURN. Branch, jump, throw, try, await, guarded,
- * early returns, duplicates, aliases and non-pair slot writes reject the
- * whole map, so a direct call can never reach a function the slot value
- * does not name. The integration test also exercises actual encoded calls.
- */
+/* Exercise the compiler's private closure proof and leaf expansion limits. */
 #include "zx/runtime.h"
 #include "zx/image.h"
 #include "zx/opcodes.h"
@@ -21,12 +14,12 @@ void zx_error(const char *message, ...) {
 /* Minimal mirrors of the codegen context the shared header expects. */
 typedef struct {
   const ZxProgram *program;
-  uint32_t **bindings, **entries;
+  uint32_t **bindings;
 } Linkage;
 
 typedef struct {
   uint32_t *uses, *named, *flow, *spill, *local_numbers, *cell, *numbers, *packs,
-      *blocks;
+      *blocks, *typed, *value;
   uint32_t init, pack, registers;
   const ZxFunction *fn;
   Linkage *link;
@@ -54,32 +47,10 @@ static uint32_t numeric_binary(Lower *l, uint32_t op, uint32_t x, uint32_t y) {
   return 0;
 }
 
-static uint32_t direct_call(Lower *l, uint32_t fn, const ZxInstruction *op) {
-  (void)l;
-  (void)fn;
-  (void)op;
-  return 0;
-}
-
-static uint32_t typed_result(const ZxFunction *f) {
-  (void)f;
-  return 0;
-}
-
-static void write_typed(Lower *l, uint32_t r, uint32_t v, uint32_t t) {
-  (void)l;
-  (void)r;
-  (void)v;
-  (void)t;
-}
-
-static void write_value(Lower *l, uint32_t r, uint32_t v) {
-  (void)l;
-  (void)r;
-  (void)v;
-}
-
-#define EMIT(...)
+#define typed_result(f) ZX01_DYN
+#define comparison_predicate(op) (op)
+#define number_compare(l, op, x, y) numeric_binary(l, op, x, y)
+#define EMIT(op, type, ...) ((void)(uint32_t[]){__VA_ARGS__}, 0u)
 #define CONST 0
 #define F64 1
 #define NEG 2
@@ -137,172 +108,51 @@ static ZxProgram *program_with(ZxInstruction *init, uint32_t length) {
 }
 
 int main(void) {
-  /* Control transfer covers every non-fall-through opcode, nothing else. */
-  static const unsigned control[] = {ZX_OP_JUMP,   ZX_OP_BRANCH, ZX_OP_RETURN,
-                                     ZX_OP_THROW,  ZX_OP_TRY,    ZX_OP_AWAIT,
-                                     ZX_OP_GUARDED};
-  for (size_t i = 0; i < sizeof control / sizeof *control; i++) {
-    assert(control_transfer(control[i]));
+  ZxInstruction init[] = {
+      INST(ZX_OP_CLOSURE, 1, 1), INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
+      INST(ZX_OP_CLOSURE, 2, 2), INST(ZX_OP_GLOBAL_SET, 0, 1, 2),
+      INST(ZX_OP_UNDEFINED, 0),  INST(ZX_OP_RETURN, 0),
+  };
+  ZxProgram *program = program_with(init, 6);
+  uint32_t *map = private_bindings(program, 0);
+  assert(map && map[0] == 2 && map[1] == 3);
+  Linkage link = {.program = program, .bindings = &map};
+  ZxInstruction rewrite = INST(ZX_OP_GLOBAL_SET, 0, 0, 1);
+  check_binding(&link, 1, &rewrite);
+  assert(!map[0] && map[1] == 3);
+  free(map);
+  /* Invalid pairs have the same size and valid tail as the accepted case. */
+  const unsigned reject[] = {ZX_OP_JUMP,       ZX_OP_BRANCH,     ZX_OP_RETURN,
+                             ZX_OP_THROW,      ZX_OP_TRY,        ZX_OP_AWAIT,
+                             ZX_OP_GUARDED,    ZX_OP_GLOBAL_GET, ZX_OP_UNDEFINED,
+                             ZX_OP_GLOBAL_SET, ZX_OP_NUMBER};
+  for (size_t k = 0; k < sizeof reject / sizeof *reject; k++) {
+    init[2].op = reject[k];
+    assert(!private_bindings(program, 0));
   }
-  static const unsigned plain[] = {ZX_OP_UNDEFINED,  ZX_OP_NUMBER,     ZX_OP_MOVE,
-                                   ZX_OP_GLOBAL_GET, ZX_OP_GLOBAL_SET, ZX_OP_CALL,
-                                   ZX_OP_CLOSURE,    ZX_OP_LINE,       ZX_OP_CLEAR};
-  for (size_t i = 0; i < sizeof plain / sizeof *plain; i++) {
-    assert(!control_transfer(plain[i]));
-  }
-
-  { /* Straight-line pairs, the store of the last pair immediately before
-       RETURN: both slots bind and dominate the return. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_CLOSURE, 1, 1), INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_CLOSURE, 2, 2), INST(ZX_OP_GLOBAL_SET, 0, 1, 2),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    uint32_t *map = bound_entries(program, 0);
-    assert(map && map[0] == 2 && map[1] == 3);
-    free(map);
-  }
-  { /* Other statements may surround the pairs. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_NUMBER, 0, 1, 0),
-        INST(ZX_OP_CLOSURE, 1, 1),
-        INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 4);
-    uint32_t *map = bound_entries(program, 0);
-    assert(map && map[0] == 2 && map[1] == 0);
-    free(map);
-  }
-  { /* A pair behind a branch may never execute: rejected. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_NUMBER, 0, 1, 0), INST(ZX_OP_BRANCH, 0, 4),
-        INST(ZX_OP_CLOSURE, 1, 1),   INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    assert(!bound_entries(program, 0));
-  }
-  { /* A jump anywhere rejects; the pair could sit in a loop body. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_NUMBER, 0, 1, 0), INST(ZX_OP_JUMP, 3),
-        INST(ZX_OP_CLOSURE, 1, 1),   INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    assert(!bound_entries(program, 0));
-  }
-  { /* An early return makes later pairs dead code: rejected. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_RETURN, 0),
-        INST(ZX_OP_CLOSURE, 1, 1),
-        INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 4);
-    assert(!bound_entries(program, 0));
-  }
-  { /* Throw, try, await and guarded suspend or escape: rejected. */
-    const unsigned escapes[] = {ZX_OP_THROW, ZX_OP_TRY, ZX_OP_AWAIT, ZX_OP_GUARDED};
-    for (size_t k = 0; k < sizeof escapes / sizeof *escapes; k++) {
-      ZxInstruction init[] = {
-          INST(ZX_OP_CLOSURE, 1, 1),
-          INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-          {escapes[k], 4, (uint32_t[]){0, 0, 0, 0}},
-          INST(ZX_OP_RETURN, 0),
-      };
-      ZxProgram *program = program_with(init, 4);
-      assert(!bound_entries(program, 0));
-    }
-  }
-  { /* Rebinding one slot twice is rejected. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_CLOSURE, 1, 1), INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_CLOSURE, 2, 2), INST(ZX_OP_GLOBAL_SET, 0, 0, 2),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    assert(!bound_entries(program, 0));
-  }
-  { /* The consumed pair must not hide a final, adjacent reassignment. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_NUMBER, 0, 0, 0),     INST(ZX_OP_CLOSURE, 1, 1),
-        INST(ZX_OP_GLOBAL_SET, 0, 0, 1), INST(ZX_OP_GLOBAL_SET, 0, 0, 0),
-        INST(ZX_OP_RETURN, 0),
-    };
-    assert(!bound_entries(program_with(init, 5), 0));
-    init[3] = INST(ZX_OP_GLOBAL_SET, 0, 1, 1);
-    assert(!bound_entries(program_with(init, 5), 0));
-  }
-  { /* An earlier initializer can read the slot before it has a value. */
-    ZxModule modules[] = {{.init = 0, .slots = 1}, {.init = 1, .slots = 2}};
-    ZxFunction functions[] = {{.module = 0}, {.module = 1}};
-    ZxProgram p = {.module_count = 2,
-                   .modules = modules,
-                   .function_count = 2,
-                   .functions = functions};
-    uint32_t first[] = {1}, second[] = {1, 2};
-    uint32_t *entries[] = {first, second};
-    Linkage link = {.program = &p, .entries = entries};
-    ZxInstruction read = INST(ZX_OP_GLOBAL_GET, 0, 1, 0);
-    check_binding(&link, 0, &read);
-    assert(!second[0] && second[1] == 2);
-    read = INST(ZX_OP_GLOBAL_GET, 0, 0, 0);
-    check_binding(&link, 1, &read);
-    assert(first[0] == 1);
-  }
-  { /* Aliasing through a slot read is rejected. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_CLOSURE, 1, 1),       INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_GLOBAL_GET, 2, 0, 0), INST(ZX_OP_GLOBAL_SET, 0, 1, 2),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    assert(!bound_entries(program, 0));
-  }
-  { /* A declared binding starts as undefined: rejected. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_UNDEFINED, 0),  INST(ZX_OP_GLOBAL_SET, 0, 0, 0),
-        INST(ZX_OP_CLOSURE, 1, 1), INST(ZX_OP_GLOBAL_SET, 0, 1, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 5);
-    assert(!bound_entries(program, 0));
-  }
-  { /* Private bindings stay stricter than bound entries: a module with a
-       leading statement keeps its entry map but has no private map. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_NUMBER, 0, 1, 0),
-        INST(ZX_OP_CLOSURE, 1, 1),
-        INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 4);
-    uint32_t *map = private_bindings(program, 0);
-    assert(!map);
-    map = bound_entries(program, 0);
-    assert(map && map[0] == 2);
-    free(map);
-  }
-  { /* A slot write outside init invalidates the recorded entry. */
-    ZxInstruction init[] = {
-        INST(ZX_OP_CLOSURE, 1, 1),
-        INST(ZX_OP_GLOBAL_SET, 0, 0, 1),
-        INST(ZX_OP_RETURN, 0),
-    };
-    ZxProgram *program = program_with(init, 3);
-    static uint32_t *no_bindings[1], *entries[1];
-    Linkage link = {.program = program, .bindings = no_bindings, .entries = entries};
-    no_bindings[0] = NULL;
-    entries[0] = bound_entries(program, 0);
-    assert(entries[0] && entries[0][0] == 2);
-    ZxInstruction rewrite = INST(ZX_OP_GLOBAL_SET, 0, 0, 1);
-    check_binding(&link, 1, &rewrite);
-    assert(entries[0][0] == 0);
-    free(entries[0]);
-  }
-  printf("PASS bound entries: straight-line dominating pairs bind, conditional, "
-         "dead, escaping, duplicate, alias and declared writes reject\n");
+  init[2].op = ZX_OP_CLOSURE;
+  init[3].args[1] = 0;
+  assert(!private_bindings(program, 0));
+  init[3].args[1] = 1;
+  init[3].args[2] = 1;
+  assert(!private_bindings(program, 0));
+  ZxInstruction code[] = {INST(ZX_OP_LOCAL_GET, 0, 0), INST(ZX_OP_LOCAL_GET, 1, 1),
+                          INST(ZX_OP_ARITH, 2, 6, 0, 1), INST(ZX_OP_RETURN, 2)};
+  ZxFunction leaf = make_fn(0, 4, code);
+  leaf.arity = 2;
+  uint32_t args[] = {1, 2}, budget = 0;
+  int boxed;
+  assert(!leaf_body(NULL, &leaf, args, &budget, 1, &boxed));
+  budget = 1;
+  assert(leaf_body(NULL, &leaf, args, &budget, 1, &boxed) && boxed && budget == 1);
+  Lower lower = {0};
+  assert(leaf_body(&lower, &leaf, args, &budget, 1, &boxed) && !budget);
+  budget = 1;
+  code[2].args[1] = 8;
+  assert(!leaf_body(NULL, &leaf, args, &budget, 1, &boxed));
+  assert(leaf_body(NULL, &leaf, args, &budget, 0, &boxed) && boxed);
+  code[2].op = ZX_OP_CALL;
+  assert(!leaf_body(NULL, &leaf, args, &budget, 0, &boxed));
+  puts("PASS private bindings, comparison types and expansion budget");
   return 0;
 }

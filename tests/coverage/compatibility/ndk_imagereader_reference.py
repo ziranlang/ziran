@@ -24,14 +24,17 @@ STUBS = {
 BINDINGS = {**probe.LIBRARIES, 'AHardwareBuffer_describe': 'libnativewindow.so'}
 PREFIXES = ('AImage', 'ANativeWindow_', 'AHardwareBuffer_')
 
+LINK_STUBS = {'libmediandk.so': STUBS, 'libnativewindow.so': buffer.STUBS}
+LIBRARIES = {LIBRARY: api28.media.SYSTEM_API_28, **buffer.LIBRARIES}
+REFERENCE_INPUTS = api28.reference_inputs(HEADERS, LINK_STUBS, LIBRARIES)
+
 
 def device_program(abi=targets.ARM):
     return api28.device_program(abi, probe.program(), BINDINGS)
 
 
 def build(tools, root, pin, abi=targets.ARM):
-    stubs = {'libmediandk.so': STUBS, 'libnativewindow.so': buffer.STUBS}
-    return api28.build(tools, root, pin, abi, probe, HEADERS, stubs, PREFIXES, BINDINGS)
+    return api28.build(tools, root, pin, abi, probe, HEADERS, LINK_STUBS, PREFIXES, BINDINGS)
 
 
 def validate(text):
@@ -39,4 +42,4 @@ def validate(text):
 
 
 if __name__ == '__main__':
-    api28.main(probe, build, BINDINGS, {LIBRARY: api28.media.SYSTEM_API_28})
+    api28.main(probe, build, BINDINGS, LIBRARIES)

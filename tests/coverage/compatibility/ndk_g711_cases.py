@@ -91,15 +91,17 @@ static ssize_t next_output(AMediaCodec *c, AMediaCodecBufferInfo *info) {
     }
     return -1;
 }
-static int feed(AMediaCodec *c, int seed, int64_t time, int flags) {
+static int feed(AMediaCodec *c, int seed, int64_t time, int flags, int offset) {
     ssize_t i = AMediaCodec_dequeueInputBuffer(c, 500000);
     if (i < 0) return 0;
     size_t size = 0;
     uint8_t *p = AMediaCodec_getInputBuffer(c, i, &size);
     if (!p || size < 263) return 0;
-    memset(p, 173, 7);
-    for (int j = 0; j < 256; ++j) p[7 + j] = (uint8_t)(seed + j);
-    return AMediaCodec_queueInputBuffer(c, i, 7, 256, time, flags) == AMEDIA_OK;
+    /* Android 9 can expose the previous offset again on a recycled input.
+     * Exercise a nonzero offset on the last packet before stop or EOS. */
+    memset(p, 173, offset);
+    for (int j = 0; j < 256; ++j) p[offset + j] = (uint8_t)(seed + j);
+    return AMediaCodec_queueInputBuffer(c, i, offset, 256, time, flags) == AMEDIA_OK;
 }
 static int verify(AMediaCodec *c, ssize_t index, const AMediaCodecBufferInfo *info,
                   const uint8_t *pcm, int seed, int64_t time) {
@@ -109,8 +111,8 @@ static int verify(AMediaCodec *c, ssize_t index, const AMediaCodecBufferInfo *in
     for (int j = 0; j < 512; ++j) if (out[j] != pcm[(j + 2 * seed) % 512]) return 0;
     return 1;
 }
-static int cycle(AMediaCodec *c, const uint8_t *pcm, int seed, int64_t time, int flags) {
-    if (!feed(c, seed, time, flags)) return 0;
+static int cycle(AMediaCodec *c, const uint8_t *pcm, int seed, int64_t time, int flags, int offset) {
+    if (!feed(c, seed, time, flags, offset)) return 0;
     AMediaCodecBufferInfo info;
     ssize_t i = next_output(c, &info);
     return verify(c, i, &info, pcm, seed, time) && AMediaCodec_releaseOutputBuffer(c, i, false) == AMEDIA_OK;
@@ -149,9 +151,9 @@ static void exercise(int law) {
     y[0] = 173;
     r->getInputBuffer = x[0] == 93 && y[0] == 173;
     r->start = r->getInputBuffer;
-    for (int j = 0; j < 256; ++j) x[j + 7] = (uint8_t)j;
+    for (int j = 0; j < 256; ++j) x[j] = (uint8_t)j;
     int64_t pts = 5000000123LL;
-    if (AMediaCodec_queueInputBuffer(c, first, 7, 256, pts, 0)) goto done;
+    if (AMediaCodec_queueInputBuffer(c, first, 0, 256, pts, 0)) goto done;
     ssize_t index = next_output(c, &info);
     if (index < 0) goto done;
     r->getOutputFormat = format_is(AMediaCodec_getOutputFormat(c), "audio/raw", channels);
@@ -164,11 +166,11 @@ static void exercise(int law) {
     memset(y, 0, 256);
     if (AMediaCodec_queueInputBuffer(c, second, 0, 256, pts + 1, 0)) goto done;
     if (AMediaCodec_flush(c)) goto done;
-    r->flush = cycle(c, pcm, 71, 500, 0);
+    r->flush = cycle(c, pcm, 71, 500, 0, 0);
     if (!r->flush) goto done;
     for (int n = 1; n <= 8; ++n) {
         int flags = n == 8 ? AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM : 0;
-        if (!cycle(c, pcm, 17 * n, 500 + n * 32000, flags)) goto done;
+        if (!cycle(c, pcm, 17 * n, 500 + n * 32000, flags, flags ? 7 : 0)) goto done;
     }
     r->releaseOutputBuffer = 1;
     index = next_output(c, &info);
@@ -176,12 +178,12 @@ static void exercise(int law) {
     r->dequeueOutputBuffer = info.size == 0 && (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) != 0;
     if (AMediaCodec_releaseOutputBuffer(c, index, false)) goto done;
     if (AMediaCodec_stop(c) || !setup(c, mime, channels) || AMediaCodec_start(c)) goto done;
-    r->stop = cycle(c, pcm, 59, 9000, 0);
+    r->stop = cycle(c, pcm, 59, 9000, 0, 7);
     if (AMediaCodec_stop(c)) goto done;
     AMediaCodec *named = AMediaCodec_createCodecByName(name);
     if (named) {
         r->createCodecByName = setup(named, mime, channels) && !AMediaCodec_start(named) &&
-                               cycle(named, pcm, 83, 34000, 0);
+                               cycle(named, pcm, 83, 34000, 0, 7);
         if (AMediaCodec_delete(named)) abort();
     }
 done:

@@ -38,6 +38,10 @@ def type_checks():
 
 
 def ui_fixtures():
+    for flag, os, host in [('isAndroid','Android','android'), ('isIos','IOS','ios'),
+                           ('isLinux','Linux','linux'), ('isMac','MacOsX','darwin'),
+                           ('isWindows','Windows','win32')]:
+        yield flag, f'return UIUtils.{flag}==KeyTrace.platform("{os}","{host}");'
     for name, first in [('left',0), ('right',1), ('middle',2), ('alt',57), ('shift',59)]:
         device = 'key' if first >= 57 else 'button'
         for code in (-1,0,1,2,3,56,57,58,59,60,61,129):
@@ -91,6 +95,9 @@ import com.badlogic.gdx.Input;
 import java.lang.reflect.Proxy;
 import java.util.HashSet;
 public class KeyTrace {
+    public static boolean platform(String os, String host) {
+        return com.badlogic.gdx.utils.SharedLibraryLoader.os.name().equals(os);
+    }
     private final Input saved = Gdx.input;
     private final HashSet<Integer> buttons = new HashSet<>();
     private final HashSet<Integer> pressed = new HashSet<>();
@@ -107,13 +114,15 @@ public class KeyTrace {
     public void close() { Gdx.input = saved; }
 }
 ''')
-    (directory / 'keys.ts').write_text(f'import {{createApplication, Game}} from "{ROOT}/modules/gdx/game.c";\n' + '''
+    (directory / 'keys.ts').write_text(f'import {{platform as hostPlatform}} from "{ROOT}/modules/process/inspection.c";\n'
+                                      f'import {{createApplication, Game}} from "{ROOT}/modules/gdx/game.c";\n' + '''
 import {closeViewHost} from "./views.ts";
 function startKeyHost(){
     closeViewHost();
     return createApplication(new Game());
 }
 export class KeyTrace {
+    static platform(os:string, host:string):boolean { return hostPlatform()===host; }
     host = startKeyHost();
     button(code:number, down:boolean) { this.host.pointer(12,34,down,code); }
     key(code:number, down:boolean) { this.host.key(code,down); }

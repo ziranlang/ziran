@@ -1,20 +1,21 @@
 # Changelog
 ## [Unreleased]
-- Web pages pass a `Date` to the browser's own interfaces, such as IndexedDB and `input.valueAsDate`, and get one back.
-- Pages show an uncaught error by its own kind, such as `ValueError: odd`, and go on when a program removes or replaces built-ins such as `Array` or `Math`.
-- Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
+- Python `hasattr` and `getattr` ignore inherited JavaScript object methods on built-ins. Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`. Explicit asyncio loops schedule tasks with custom factories, contexts and cancellation. Saved native stream methods retain their Python subclass receiver.
+- Service workers can exchange messages and serve cached requests. Dedicated workers can transfer `MediaSourceHandle` to a video element. Web APIs preserve `Date` values. Waiting tasks can release their stacks even when an app lists functions to compile.
+- Pages preserve Storage and DOM method identity, expose stored keys as own properties and report uncaught errors by kind. JavaScript and TypeScript compare imported C callbacks by identity. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`. Text selections collapse spaces across inline elements and preserve preformatted spacing.
+- Linux audio accepts mix callbacks while connecting to the sound server. Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
 - Compile scalar x86-64 assembly to ZX. Inspect optimized assembly with `zx2asm`. Select assembly, native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, model-backed icon and tree views, selection filters, tree expansion, list and flow boxes, drag selection, keyboard navigation, in-place text editing and GDK window sizing.
-- Typed Go adds `//go:embed`, HTTP messages and routing, `crypto/subtle`, `crypto/rand.Read`, `math/rand/v2.ChaCha8`, `maps.Clone`, IANA time zones, profiles and tracing. It reuses public point tables for repeated Ed25519 verification. JSON records encode and decode faster, with direct ASCII escape handling, tagged fields, strict decoding, streaming tokens, offsets and exact numbers. Go now reads returned variables after calls that populate them, fixing `x509.ParseOID`.
+- Typed Go adds `//go:embed`, HTTP messages, routing, clients and servers over Unix sockets, `crypto/subtle`, `crypto/rand.Read`, `math/rand/v2.ChaCha8`, `maps.Clone`, IANA time zones, profiles and tracing. It reuses public point tables for repeated Ed25519 verification. JSON records encode and decode faster, with direct decimal formatting, reuse of quoted strings across buffer growth, ASCII escape handling, tagged fields, strict decoding, streaming tokens, offsets and exact numbers. Go now reads returned variables after calls that populate them, fixing `x509.ParseOID`.
 - Go reflection adds iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Typed Go speeds up channels and maps and fixes generic layouts, panics, type errors, defer, synchronization, timers, bounds checks, overlapping writes, zero-sized values, comparisons and finalizer lifetimes.
-- Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
+- `make compiler-languages LANGUAGES=c99` builds a C-only native compiler. `ziran portable` selects a local compiler by source language and remembers mixed builds. Images report their languages, check SDK versions and support generic type caching. Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB. Java compilation skips ordinary tokens during selector scans, jumps directly between GPU marks and uses less memory for large files with Unicode escapes.
 - CSS adds balanced line wrapping, filters except `url()`, `mix-blend-mode` and `isolation`.
 - Text decorations support double, dotted, dashed and wavy lines and keep their color across child elements. Dotted and dashed borders fit each side and rounded edges look smoother.
-- Checkboxes and radio buttons show their accent color. Windows adds text menus, CSS cursors, drag selection and scrollbars. Grid items align with rounded track edges. Editing a field on Windows preserves its border.
+- Checkboxes and radio buttons show their accent color. Windows follows the monitor’s refresh rate for animation and scrolling. Windows adds text menus, CSS cursors, drag selection and scrollbars. Grid items align with rounded track edges. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time. `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
-- On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.
+- On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`. Ziran trims WebAssembly engines in the compiler, skips repeated probes for verified toolchains and builds stock apps and previews offline with SDK packs. Web builds reject C services with incompatible entry signatures.
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
 - WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again and has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
 - Apps have the Streams standard: `ReadableStream`, `WritableStream`, `TransformStream`, their readers, writers, controllers and queuing strategies, `TextEncoderStream` and `TextDecoderStream`. `CompressionStream` and `DecompressionStream` use the system's zlib.
@@ -38,7 +39,7 @@
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.
 - Go supports syscall argument vectors, timestamp conversions, directory record parsing, directory listings, `os.Root`, `os.RemoveAll`, directory-relative creation, renaming, permissions and timestamps, file locks, offset reads, memory mapping, file identity and free space checks. Signal names and error messages match Go on Linux. It adds child signals and output, environment changes, working directory, symlink and kernel version queries. Linux C and Go support `wait4` resource usage. Go supports nonblocking pipes, `sendfile`, `splice`, Unix stream and datagram sockets, abstract listeners, conversion between Unix sockets and files, descriptor passing, batched messages and network interface queries. Goroutines support readiness, deadlines, raw descriptor callbacks and close.
-- Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
+- Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK. Android class literals for graphics, Health Connect and sparse arrays compile without requiring a constructor call.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts. Rounded corners stay with grid items as they scroll.
 - Views with more than 65,536 elements keep running and show omitted content when space becomes available.
 - CSS now applies nested `@media` and `@supports` rules in order and skips unsupported rules without losing the rest of the stylesheet.
@@ -50,10 +51,9 @@
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around. Go searches and counts bytes eight at a time. The typed Go compiler avoids copies for map lookups, integer map writes and read-only byte arguments and allocates fewer temporary formatting arguments and reflected pointers. Missing Go implementations now point to the calling code.
 - Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
 - Programs connect to MariaDB and MySQL servers with Ziran's own client, so apps need no database library.
-- Native programs no longer stop with "stack overflow" in a function that begins with a loop.
+- Native programs no longer stop with "stack overflow" in a function that begins with a loop. GPU-built native programs retain caller locations in arithmetic and stack overflow errors.
 - TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29
 - Large apps keep their compiled machine code between launches on 64-bit x86 Linux.
-- Link Python and C package images together when they share files that wait on the task scheduler.
-- Python web pages that call `input()` can also create page elements.
+- Link Python and C package images together when they share files that wait on the task scheduler. Python web pages that call `input()` can also create page elements.
 - On Android, a long press opens the menu of an `onContextMenu` handler that returns true.

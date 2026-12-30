@@ -225,9 +225,11 @@ def round_arguments():
                     if len(dimensions)==4 and (explicit or angles) and (vectors or not angles):
                         continue
                     types=prefix+([mesh.V3] if vectors else ['float'])*len(coords)+['float']*len(angles)
-                    if len(types)==11:
-                        continue  # two all-number overloads cannot be disambiguated after erasure
-                    yield name,types,dimensions+['3']+coords+angles
+                    values = dimensions + ['3'] + coords + angles
+                    if len(types) == 11:
+                        # Make the non-division argument visibly fractional on ZX.
+                        values[2 if len(dimensions) == 4 else 4] = '1.5f'
+                    yield name, types, values
     for name in ('cone','cylinder'):
         for tail in ([],['30','270'],['30','270','false']):
             yield name,['float']*3+['int']+['float','float','boolean'][:len(tail)],['4','6','8','3']+tail
@@ -255,7 +257,7 @@ def round_shapes():
             yield owner,sig,setup+readout(0,True,capacity=160)
             yield owner,sig,setup+'var out=new short[160]; b.getIndices(out,1); return out[b.getNumIndices()];'
             if name=='ellipse' and types[4]=='int':
-                outline=call.replace('4,6,1,2','4,6,4,6')
+                outline=call.replace('4,6,1,2','4,6,4,6').replace('4,6,1.5f,2','4.5f,6,4.5f,6')
                 yield owner,sig,begin+'b.begin(25,1); '+outline+'return b.getNumIndices();'
                 yield owner,sig,begin+'b.begin(25,4); '+caught(outline)
             if name=='arrow':

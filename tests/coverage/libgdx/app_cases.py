@@ -1,5 +1,6 @@
 """Application lifecycle, posted work, logging and timers on a running application."""
 from pathlib import Path
+import headless_audio_cases
 
 ROOT = Path(__file__).resolve().parents[3]
 G = 'com.badlogic.gdx.'
@@ -22,6 +23,7 @@ def applications():
     for frame in (0, 1, 3):
         yield APP, 'exit()', run(f'trace.add("f"+frame); if(frame=={frame}) {{ Gdx.app.exit(); trace.add("later"); }}')
     yield APP, 'exit()', run('if(frame==1) { Runnable a=()->trace.add("before"); Runnable b=()->trace.add("after"); Gdx.app.postRunnable(a); Gdx.app.exit(); Gdx.app.postRunnable(b); } trace.add("f"+frame);')
+    yield LIFE, 'resume()', run('if(frame==0) { var a=trace.watcher("a"); Gdx.app.addLifecycleListener(a); a.resume(); Gdx.app.exit(); }')
     add, remove = f'addLifecycleListener({LIFE})', f'removeLifecycleListener({LIFE})'
     both = 'if(frame==0) { var a=trace.watcher("a"); var b=trace.watcher("b"); Gdx.app.addLifecycleListener(a); Gdx.app.addLifecycleListener(b); '
     for method, extra in ((add, ''), (add, 'Gdx.app.addLifecycleListener(a); '), (remove, 'Gdx.app.removeLifecycleListener(a); '),
@@ -35,6 +37,8 @@ def applications():
                          ('getApplicationListener()', 'Gdx.app.getApplicationListener()==trace.listener()'), ('getLogLevel()', 'Gdx.app.getLogLevel()'),
                          ('getType()', 'Gdx.app.getType().toString()'), ('getApplicationLogger()', 'Gdx.app.getApplicationLogger()!=null')):
         yield APP, method, run(f'trace.add(""+({expr})); Gdx.app.exit();')
+    for name in ('getJavaHeap', 'getNativeHeap'):
+        yield APP, name+'()', run(f'var bytes=Gdx.app.{name}(); trace.add(""+(bytes>0 && bytes%1==0)); Gdx.app.exit();')
     yield APP, 'getFiles()', run('trace.add(""+(Gdx.app.getFiles()==Gdx.files)); Gdx.app.exit();')
     # Not flushed, so nothing is stored in the user's own preference folder.
     yield APP, 'getPreferences(java.lang.String)', run('var p=Gdx.app.getPreferences("gdx-probe-none"); trace.add(p.getString("a","none")); p.putString("a","1"); trace.add(p.getString("a")+(Gdx.app.getPreferences("gdx-probe-none")==p)); Gdx.app.exit();')
@@ -97,6 +101,8 @@ def timers():
 def fixtures():
     yield from applications()
     yield from timers()
+    for owner, method, setup, result in headless_audio_cases.observations():
+        yield owner, method, run(f'if(frame==1) {{ var a=Gdx.audio; {setup}trace.add(""+({result})); Gdx.app.exit(); }}')
 
 
 def type_checks():
@@ -114,6 +120,7 @@ def convert(body):
     body = body.replace('new AppStep() { public void at(int frame) {', '(frame:number)=>{').replace(' } }); return trace.log', ' }); return trace.log').replace('->', '=>').replace('for(int ', 'for(let ').replace('var ', 'let ').replace('Runnable ', 'let ')
     body = body.replace('catch(Exception e)', 'catch(e:any)').replace('e.getMessage()', 'e.message')
     import re
+    body = re.sub(r'new (?:short|float)\[\]\{([^}]*)\}', r'[\1]', body)
     return re.sub(r'(?<=\d)f\b', '', body)
 
 
@@ -222,14 +229,18 @@ export class AppTrace {
     app:any=null;
     script:ApplicationListener|null=null;
     add(text:string){ this.log+=text+";"; this.count++; }
-    begin(){ this.app=Gdx.app; closeViewHost(); createApplication(new ApplicationAdapter()).dispose(); }
-    end(){ Gdx.app=this.app; }
+    graphics:any=null; input:any=null;
+    hold(){ this.app=Gdx.app; this.graphics=Gdx.graphics; this.input=Gdx.input; }
+    begin(){ this.hold(); closeViewHost(); createApplication(new ApplicationAdapter()).dispose(); }
+    end(){ Gdx.app=this.app; Gdx.graphics=this.graphics; Gdx.input=this.input; }
     finish(value:boolean){ this.end(); return value; }
     host(listener:ApplicationListener){
-        this.app=Gdx.app;
+        this.hold();
         closeViewHost();
+        const previousAudio=Gdx.audio;
         const host=createApplication(listener,ApplicationType.HeadlessDesktop);
         while(host.frame(Date.now(),640,360)) {}
+        if(Gdx.audio!==previousAudio) throw new Error("headless audio leaked past disposal");
         this.end();
     }
     run(script:AppStep|((frame:number)=>void)){

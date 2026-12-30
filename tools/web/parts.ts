@@ -1166,11 +1166,22 @@ function registered(program: ZxProgram, code: number[][]): number[] | undefined 
 /** What the engine needs for a program. HOSTED: its page also runs services in
  *  TypeScript. LIVE: its busy functions are translated while it runs. */
 export function engineUses(
-  program: ZxProgram,
+  program: ZxProgram | { methods: number[]; values: number[]; strings: string[] },
   bindings: { operations: Set<number>; builtins: Set<number> },
   { hosted, live }: { hosted: boolean; live: boolean }
 ): Uses {
   const values = new Set(hosted ? [Kind.Hosted] : []);
+  if (program.strings.some((text) => text.includes("ShadowRealm"))) {
+    values.add(Kind.Realm);
+  }
+  if (!("functions" in program)) {
+    for (const kind of program.values) {
+      if (live || kind !== Kind.Live) {
+        values.add(kind);
+      }
+    }
+    return { ...bindings, methods: new Set(program.methods), values };
+  }
   let methods: Set<number> | undefined = new Set();
   for (const { code } of program.functions) {
     let defines = false;
@@ -1199,9 +1210,6 @@ export function engineUses(
         }
       }
     }
-  }
-  if (program.strings.some((text) => text.includes("ShadowRealm"))) {
-    values.add(Kind.Realm);
   }
   // A view of numbers has the methods of a list under numbers of its own.
   methods?.forEach((core) => core >= 192 && core < 232 && methods!.add(core - 64));

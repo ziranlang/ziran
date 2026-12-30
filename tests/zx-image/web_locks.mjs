@@ -24,8 +24,24 @@ console.log(
   typeof s.setItem,
   s.setItem === Storage.prototype.setItem
 );
+const descriptor = Object.getOwnPropertyDescriptor(s, "a");
+console.log(
+  descriptor.value,
+  descriptor.writable,
+  descriptor.enumerable,
+  descriptor.configurable
+);
+s.setItem("getItem", "shadow");
+s.setItem("length", "hidden");
+console.log(
+  s.hasOwnProperty("getItem"),
+  s.hasOwnProperty("length"),
+  s.getItem("getItem"),
+  Object.keys(s).sort().join(",")
+);
+console.log(delete s.a, s.hasOwnProperty("a"), s.getItem("a"));
 s.clear();
-console.log(s.length);
+console.log(s.length, s.hasOwnProperty("getItem2"));
 try {
   Storage.prototype.getItem.call({}, "a");
 } catch (e) {
@@ -85,7 +101,8 @@ for (const o of [
   { steal: true, ifAvailable: true },
   { mode: "odd" },
   { signal: c.signal }
-])
+]) {
   await m.request(name, o, () => 1).catch((e) => console.log(e.name));
+}
 await m.request("-a", () => 1).catch((e) => console.log(e.name));
 console.log((await m.query()).held.length);

@@ -47,3 +47,8 @@ err-sort-invalid !! invalid order function for sorting
 err-maxn !! bad argument #1 to 'maxn' (table expected, got number)
 err-foreachi-fn !! bad argument #2 to 'foreachi' (function expected, got nil)
 err-getn !! bad argument #1 to 'getn' (table expected, got nil)
+grow-text -> 7 3000 3001000 1000 1 nil:nil nil:nil nil:nil
+grow-negative -> 7 3000 3001000 1000 1 nil:nil nil:nil nil:nil
+grow-fraction -> 7 3000 3001000 1000 1 nil:nil nil:nil nil:nil
+grow-step -> 7 3000 3001000 1000 1 nil:nil nil:nil nil:nil
+grow-huge -> 7 3000 3001000 1000 1 nil:nil nil:nil nil:nil

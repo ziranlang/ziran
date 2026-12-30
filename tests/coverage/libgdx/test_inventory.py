@@ -17,6 +17,7 @@ class InventoryTests(unittest.TestCase):
     def test_resolving_probes_grants_no_credit(self):
         api, _ = suite.core_inventory(self.rows)
         resolved = list(suite.inventory_probes(api))
+        self.assertEqual(set(api), {suite.probe_key(owner, method) for owner, method, _ in resolved})
         self.assertEqual([expr for _, _, expr in resolved], [expr for _, _, expr in suite.cases()])
         self.assertTrue(all(item['status'] == 'untested' for item in api.values()))
         self.assertEqual(suite.suite_data(api, {})['results'], [])

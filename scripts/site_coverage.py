@@ -17,7 +17,7 @@ PY_LIB_SUITES = {
 SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 
-def pinned_files(repo, revision, prefix=''):
+def pinned_files(repo, revision, prefix='', *, requested=None):
     """Index committed blobs by SDK path, following only pins in the requested tree."""
     files = {}
     tree = subprocess.check_output(['git', 'ls-tree', '-rz', revision], cwd=ROOT / repo)
@@ -28,11 +28,13 @@ def pinned_files(repo, revision, prefix=''):
         mode, kind, oid = metadata.split()
         if kind == 'commit':
             child = repo + '/' + path
+            if requested is not None and not any(p.startswith(child + '/') for p in requested):
+                continue
             if path.startswith(prefix) or prefix.startswith(path + '/'):
                 if not (ROOT / child / '.git').exists():
                     raise ValueError(f'Missing coverage repository {child}')
                 remaining = '' if path.startswith(prefix) else prefix[len(path) + 1:]
-                files.update(pinned_files(child, oid, remaining))
+                files.update(pinned_files(child, oid, remaining, requested=requested))
         elif path.startswith(prefix):
             files[repo + '/' + path] = (repo, revision, path, mode, oid)
     return files
@@ -154,11 +156,33 @@ def package_sources(packages):
                     if not file.endswith(".md") and "tests" not in Path(file).parts)
 
 
+def orphan_bindings(directory):
+    """Identify untracked declarations left by a removed ZX build output."""
+    candidates = {p for p in directory.glob('*.zx.*')
+                  if re.fullmatch(r'.+\.zx\.(?:d\.ts|h|lua|pyi)', p.name)}
+    if not candidates:
+        return set()
+    tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', '*.zx.*'],
+                                          cwd=directory, text=True).split('\0'))
+    outputs = set()
+    for path in candidates:
+        if path.name in tracked or path.is_symlink() or not path.is_file():
+            continue
+        if path.with_name(path.name.rsplit('.zx.', 1)[0] + '.zx').exists():
+            continue
+        with path.open('rb') as stream:
+            if re.match(rb'^(?://|/\*|--|#) Generated from the ZX01 image descriptor table\.',
+                        stream.read(80)):
+                outputs.add(path)
+    return outputs
+
+
 def directory_inputs(root, directory):
     excluded = {'.git', '.kanban', 'build', 'node_modules', '__pycache__'}
+    generated = orphan_bindings(root / directory) if directory == 'modules/react' else set()
     for path in (root / directory).rglob('*'):
         relative = path.relative_to(root)
-        if excluded.isdisjoint(relative.parts) and path.is_file():
+        if path not in generated and excluded.isdisjoint(relative.parts) and path.is_file():
             yield str(relative)
 
 
@@ -325,7 +349,7 @@ def capture(name):
         for module in ("process", "host", "time"):
             paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
                          if p.suffix in {".c", ".h"} or p.name == "native.json")
-    if name == "html":
+    if name in {"html", "react"}:
         paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts", "modules/ip/ip.h",
                       "tools/runner/register.c", "tools/runner/sources.py"})
         # Temporal uses the shared native module provider beside the HTML host.
@@ -385,6 +409,13 @@ def capture(name):
         if name == "mui":
             directories.append("modules/mui")
             paths.add("node_modules/@mui/material/index.mjs")
+        if name == "react":
+            paths.update({"tools/web-library.py", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
+            paths.update(package_sources(["javascript"]))
+            directories += ["src/platform/posix", "src/ui/css"]
+            for package in ("react", "react-dom", "scheduler"):
+                paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "node_modules" / package).rglob("*")
+                             if p.is_file() and p.suffix in {".js", ".json"})
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
@@ -483,16 +514,17 @@ def capture_inputs(name, paths):
     sources = {}
     origins = {}
     mounts = []
-    for repo in ('src/compiler', 'src/ui', 'src/platform'):
+    module_roots = {'/'.join(path.split('/', 2)[:2])
+                    for path in paths if path.startswith('modules/') and path.count('/') >= 2}
+    for repo in ('src/compiler', 'src/ui', 'src/platform', *sorted(module_roots)):
         if any(path.startswith(repo + '/') for path in paths):
             entry = git('ls-tree', commit, '--', repo)
             if entry.startswith('160000 commit '):
                 mounts.append(repo + '/')
-                sources.update(pinned_files(repo, entry.split()[2]))
+                sources.update(pinned_files(repo, entry.split()[2], requested=paths))
     modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
-    modules = {}
     for p in sorted(paths):
         if p.startswith(tuple(mounts)):
             file = ROOT / p
@@ -527,27 +559,6 @@ def capture_inputs(name, paths):
             continue
         item = {"path": p, "sha256": digest(ROOT / p),
                 "modified": p in modified or p not in tracked, "tracked": p in tracked}
-        parts = Path(p).parts
-        if len(parts) > 2 and parts[0] == "modules":
-            module = ROOT / parts[0] / parts[1]
-            relative = str(Path(*parts[2:]))
-            if module not in modules:
-                def module_git(*args):
-                    return subprocess.check_output(["git", "-C", str(module), *args]).decode().strip()
-                modules[module] = {
-                    "changes": set(module_git("diff", "HEAD", "--name-only").splitlines()),
-                    "tracked": set(module_git("ls-files").splitlines()),
-                    "origin": module_git("remote", "get-url", "origin").removesuffix(".git"),
-                    "commit": module_git("rev-parse", "HEAD"),
-                }
-            metadata = modules[module]
-            module_tracked = relative in metadata["tracked"]
-            item.update(modified=relative in metadata["changes"] or not module_tracked, tracked=module_tracked)
-            if not item["modified"]:
-                origin = metadata["origin"]
-                if not origin.startswith("https://git.waozi.xyz/"):
-                    raise ValueError(f"Unexpected module origin: {origin}")
-                item["source_url"] = f'{origin}/src/commit/{metadata["commit"]}/{relative}'
         inputs.append(item)
     return {"suite": name, "commit": commit, "inputs": inputs}
 

@@ -1,12 +1,9 @@
 # Held-type app diagnostic window
 
-Preparation only. No app data has been captured with this driver. The read-only
-preflight counted 3,651 Breeze paths and 2,130 Practice paths, then rejected a
-stale `src/zx/protect.c` dependency in the shared compiler archive. The archive
-recorded `4a0e92abd807…` and the checkout had `9c318832f5f3…`. Reconcile the
-production build and review a matching [fixture receipt](held-diagnostic-results.json)
-after the runtime hold clears. The fixture checks only the checker dependencies.
-The app gate checks the entire archive.
+The [fixture receipt](held-diagnostic-results.json) covers the checker and its
+project headers. The app gate additionally checks the entire archive. Refresh
+both the archive and the receipt as described in [fixture preparation](held-diagnostic.md)
+when switching from a self-hosted compiler to an archive build.
 
 ## Review and operation
 
@@ -24,14 +21,14 @@ to retry a failed capture. Check receipts and coordinate recovery first.
    direct build each for Breeze and Practice, in that order, with image inspection.
 2. `apply` requires both successful controls, identical inputs and the reviewed
    preimage. It applies only the generated header diff. Run the normal serial
-   `make -j1 build/ziran-compile` separately and check its exit status.
+   `make -j1 SELF=0 build/ziran-compile` separately and check its exit status.
 3. `metered` requires the matching patched header, a changed binary, manifest
    and archive, and matching remaining inputs. It performs one build per app
    and compares inspected image length and SHA-256 against its control.
 4. `restore` reverses only the recorded patch against the exact metered header.
    Do this even after a failed build or capture. If the header changed or the
    apply receipt is missing, inspect the interruption before touching the file.
-   Never reset the checkout. Run `make -j1 build/ziran-compile` separately again.
+   Never reset the checkout. Run `make -j1 SELF=0 build/ziran-compile` separately again.
 5. `verify` requires the original production identities, including the executable,
    archive and manifest. Then run `python3 "$d/held-diagnostic-test.py" --check-preimage`
    and `python3 src/compiler/frontends/typescript/tests/sdk/held_results.py` for focused production verification.
@@ -45,7 +42,7 @@ nonzero. A start without a terminal record means the outcome is uncertain.
 ## Evidence and limits
 
 The compiler gate hashes archive dependencies, configuration, compiler tool,
-compiler Make inputs from its embedded input list, five frontend archives and
+compiler Make inputs from its embedded input list, eight frontend archives and
 active `*-headers.d` files with their prerequisites. It also records the source
 revision, diagnostic tools, patch and header hashes. These checks cannot prove
 which source bytes produced an arbitrary existing executable.

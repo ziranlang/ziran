@@ -261,6 +261,12 @@ for (const [p, f, ...subjects] of cases) {
 // Loops whose body can match nothing.
 for (const [s, t] of [
   ["(a*)+", "aab"],
+  ["(a??){1,3}", "aaaa"],
+  ["(a??){1,3}", ""],
+  ["(a??){1,3}?b", "aab"],
+  ["(|a){1,3}b", "aab"],
+  ["(a*){1,3}b", "aab"],
+  ["(?:(a*){1,2}){2}", "aa"],
   ["(?:()|a)+b", "aab"],
   ["(a|b*)+c", "abbc"],
   ["(?:b??)+", "bb"],

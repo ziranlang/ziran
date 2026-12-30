@@ -21,13 +21,17 @@ STUBS = {
 }
 BINDINGS = {**probe.LIBRARIES, 'AHardwareBuffer_release': 'libnativewindow.so'}
 
+LINK_STUBS = {'libnativewindow.so': STUBS}
+LIBRARIES = {LIBRARY: 'b565f1cc0a9dc3de0a92582fb42ea21d355b6aac69dbb382e0fb48945587c8a2'}
+REFERENCE_INPUTS = api28.reference_inputs(HEADERS, LINK_STUBS, LIBRARIES)
+
 
 def device_program(abi=targets.ARM):
     return api28.device_program(abi, probe.program(), BINDINGS)
 
 
 def build(tools, root, pin, abi=targets.ARM):
-    return api28.build(tools, root, pin, abi, probe, HEADERS, {'libnativewindow.so': STUBS},
+    return api28.build(tools, root, pin, abi, probe, HEADERS, LINK_STUBS,
                        ('AHardwareBuffer_',), BINDINGS)
 
 
@@ -36,4 +40,4 @@ def validate(text):
 
 
 if __name__ == '__main__':
-    api28.main(probe, build, BINDINGS, {})
+    api28.main(probe, build, BINDINGS, LIBRARIES)

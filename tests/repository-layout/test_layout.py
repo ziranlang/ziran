@@ -7,6 +7,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from test_sources import GraphicalSources
 from test_ui_headers import ModuleHeaders
 
@@ -91,6 +92,55 @@ class Layout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, message):
             audit(self.root, 'HEAD')
         self.assertEqual(audit(self.root, 'HEAD^'), (9, 1, 3))
+
+    def test_react_directory_retains_sources_and_live_image_bindings(self):
+        inputs = runpy.run_path(ROOT / 'scripts/site_coverage.py')['directory_inputs']
+        mount = self.root / 'modules/react'
+        initialize(mount)
+        for name in ('tracked.zx.h', 'removed.zx.d.ts', 'live.zx.lua'):
+            (mount / name).write_text('// Generated from the ZX01 image descriptor table.\n')
+        git(mount, 'add', 'tracked.zx.h')
+        (mount / 'live.zx').touch()
+        (mount / 'source.zx.h').write_text('int value;\n')
+        paths = {Path(p).name for p in inputs(self.root, 'modules/react')}
+        self.assertEqual(paths, {'tracked.zx.h', 'live.zx.lua', 'live.zx', 'source.zx.h'})
+
+    def test_capture_requires_only_referenced_nested_checkouts(self):
+        capture = runpy.run_path(ROOT / 'scripts/site_coverage.py')['capture_inputs']
+        mount = self.root / 'modules/sample'
+        git(mount, 'remote', 'add', 'origin', layout['BASE'] + 'sample.git')
+        pin = git(mount, 'rev-parse', 'HEAD').strip()
+        git(mount, 'update-index', '--add', '--cacheinfo', f'160000,{pin},deps/optional')
+        git(mount, 'commit', '-qm', 'optional dependency')
+        git(self.root, 'add', 'modules/sample')
+        git(self.root, 'commit', '-qm', 'pin module')
+        with patch.dict(capture.__globals__, ROOT=self.root):
+            item, = capture('sample', ['modules/sample/file'])['inputs']
+            self.assertFalse(item['modified'])
+            with self.assertRaisesRegex(ValueError, 'Missing coverage repository'):
+                capture('sample', ['modules/sample/deps/optional/file'])
+
+    def test_capture_uses_sdk_module_pin(self):
+        coverage = runpy.run_path(ROOT / 'scripts/site_coverage.py')
+        capture = coverage['capture_inputs']
+        mount = self.root / 'modules/sample'
+        git(mount, 'remote', 'add', 'origin', layout['BASE'] + 'sample.git')
+        pin = git(mount, 'rev-parse', 'HEAD').strip()
+        (mount / 'file').write_text('new checkout')
+        (mount / 'extra').write_text('new file')
+        git(mount, 'add', 'file', 'extra')
+        git(mount, 'commit', '-qm', 'ahead of SDK')
+        with patch.dict(capture.__globals__, ROOT=self.root):
+            extra, changed = capture('sample', ['modules/sample/file', 'modules/sample/extra'])['inputs']
+            self.assertFalse(extra['tracked'])
+            self.assertTrue(changed['tracked'])
+            for item in (extra, changed):
+                self.assertTrue(item['modified'])
+                self.assertNotIn('source_url', item)
+            (mount / 'file').write_text('data')
+            restored, = capture('sample', ['modules/sample/file'])['inputs']
+            self.assertFalse(restored['modified'])
+            self.assertEqual(restored['source_url'], layout['BASE'] + 'sample/src/commit/' + pin + '/file')
 
     def test_checkout_changes_do_not_change_pin(self):
         self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))

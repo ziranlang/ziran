@@ -40,6 +40,10 @@ def edits():
         start = START+SOURCE+f'var r=new TextureRegion(t,3,5); r.setRegion({args}); '
         for getter in GETTERS:
             yield REGION, f'setRegion({types})', start+f'return r.{getter};'
+    for args in ('0.125f,0.25f,0.75f,0.875f', '0.75f,0.875f,0.125f,0.25f'):
+        start = START + f'var r=new Sprite(t); r.rotate90(true); r.setRegion({args}); '
+        for getter in (*GETTERS, *(f'getVertices()[{i}]' for i in (3,4,8,9,13,14,18,19))):
+            yield SPRITE, 'setRegion(float,float,float,float)', start + f'return r.{getter};'
     for axis,value in [('U','0.75f'),('U2','0.125f'),('V','0.25f'),('V2','0.875f')]:
         start=START+f'var r=new Sprite(t,2,3,6,4); r.set{axis}({value}); '
         for getter in ('getRegionWidth()','getRegionHeight()',*(f'getVertices()[{i}]' for i in (3,4,8,9,13,14,18,19))):

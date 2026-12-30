@@ -7,6 +7,12 @@ def fixtures():
     for value in ['0.0f','-0.0f','1.25f','-9.5f','1.0e-30f','3.4e38f']:
         for method in ['floatToIntBits','floatToRawIntBits','floatToIntColor']:
             yield method+'(float)',f'return NumberUtils.{method}({value});'
+    for value, word in [('0.0','0'), ('1.0','4607182418800017408'), ('-2.5','-4610560118520545280'), ('1.25','4608308318706860032')]:
+        word = str(int(word) // (1 << 32)) + '*4294967296'
+        yield 'doubleToLongBits(double)', f'return NumberUtils.doubleToLongBits({value})=={word}L;'
+        yield 'longBitsToDouble(long)', f'return NumberUtils.longBitsToDouble({word}L)=={value};'
+    for word in (1, 256, 65537, 2147483647):
+        yield 'longBitsToDouble(long)', f'return NumberUtils.doubleToLongBits(NumberUtils.longBitsToDouble({word}));'
     for word in [0,1,1065353216,1073741824,-1082130432,0x7f7fffff,-1,-16777216,0x12345678]:
         yield 'intBitsToFloat(int)',f'return NumberUtils.floatToIntBits(NumberUtils.intBitsToFloat({word}));'
         yield 'intToFloatColor(int)',f'return NumberUtils.floatToRawIntBits(NumberUtils.intToFloatColor({word}));'
@@ -32,5 +38,5 @@ def helpers(language):
         if language=='java':
             yield f'static Object numberUtilsCase{i}() {{ {body} }}\n'
         else:
-            body=body.replace('f)',')')
+            body=body.replace('f)',')').replace('L;', ';').replace('L)', ')')
             yield f'function numberUtilsCase{i}() {{ {body} }}\n'

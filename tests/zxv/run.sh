@@ -16,6 +16,8 @@ make -s -C spec/zx-spec build/zx01-check
 # its own log, printed in order. A lane stops at its first failing step.
 
 compiler() {
+./build/ziran-compile build tests/zxv/import-equality.ts -o "$work/import-equality.zx"
+timeout 60 ./build/ziran-run "$work/import-equality.zx"
 python3 -B tests/compiler/accessor_signatures.py
 python3 -B src/compiler/frontends/c99/tests/sdk/c99_reachability.py
 python3 -B tests/compiler/descriptor_merge.py
@@ -63,23 +65,13 @@ for runner in "./build/ziran-run $work/lines.zx" "$work/lines"; do
   grep -q 'error_lines.c:20: in __c_main' "$work/lines.txt"
 done
 for program in object_state.c object_state.js object_state.py clone.js date_range.js intl.js intl_types.ts \
-  parents.js parents_shared.lua parents_none.lua shared_key.js shared_key_symbol.js inherited_list.js new_fields.js; do
+  parents.js parents_shared.lua parents_none.lua parents_none.py shared_key.js shared_key_symbol.js inherited_list.js new_fields.js; do
   ./build/ziran-compile build "tests/zxv/$program" -o "$work/object-state.zx"
   timeout 60 ./build/ziran-run "$work/object-state.zx" >"$work/object-state.txt"
   if [ -e "tests/zxv/$program.txt" ]; then
     diff "tests/zxv/$program.txt" "$work/object-state.txt"
   fi
 done
-# A Python program without JavaScript still sees JavaScript's names until step 3
-# of the object model plan takes them out of the runner.
-./build/ziran-compile build tests/zxv/parents_none.py -o "$work/parents-none.zx"
-timeout 60 ./build/ziran-run "$work/parents-none.zx" >"$work/parents-none.txt"
-if diff tests/zxv/parents_none.py.txt "$work/parents-none.txt" >/dev/null; then
-  echo "parents_none.py passes: run it as a normal test" >&2
-  exit 1
-fi
-grep -q "^constructor True " "$work/parents-none.txt"
-echo "KNOWN parents_none.py: Python values answer to JavaScript's names (step 3)"
 # Compiled code reads and writes properties by its own short ways.
 ./build/ziran-compile build tests/zxv/parents.js --target native -o "$work/parents"
 timeout 60 "$work/parents" >"$work/parents.txt"
@@ -147,6 +139,8 @@ lua() {
 timeout 60 ./ziran run "$work/numeric-views.zx"
 ./build/ziran-compile build tests/zxv/function-fields.lua -o "$work/function-fields.zx"
 timeout 60 ./ziran run "$work/function-fields.zx"
+./build/ziran-compile build tests/zxv/table-churn.lua -o "$work/table-churn.zx"
+timeout 60 ./ziran run "$work/table-churn.zx"
 ./build/ziran-compile build tests/zxv/foreign-lists.lua -o "$work/foreign-lists.zx"
 timeout 60 ./ziran run "$work/foreign-lists.zx"
 for program in loops number-loops library-calls; do

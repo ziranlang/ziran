@@ -32,6 +32,11 @@ BINDINGS = {**probe.LIBRARIES, **dict.fromkeys(HELPERS, 'libneuralnetworks.so'),
             'ASharedMemory_create': 'libandroid.so'}
 PREFIXES = ('ANeuralNetworks', 'ASharedMemory_')
 
+LINK_STUBS = {'libneuralnetworks.so': STUBS, 'libandroid.so': ANDROID_STUBS}
+LIBRARIES = {LIBRARY: '3c5845009ce5dd8ae897cd9d7fc7a54ec4433ce21a815192461cf8c2f52ef5ee',
+             sharedmem.LIBRARY: sharedmem.SYSTEM_API_28}
+REFERENCE_INPUTS = api28.reference_inputs(HEADERS, LINK_STUBS, LIBRARIES)
+
 
 def device_program(abi=targets.ARM):
     return api28.device_program(abi, probe.program(), BINDINGS)
@@ -42,8 +47,7 @@ def check_symbols(abi, relocations, imports):
 
 
 def build(tools, root, pin, abi=targets.ARM):
-    stubs = {'libneuralnetworks.so': STUBS, 'libandroid.so': ANDROID_STUBS}
-    return api28.build(tools, root, pin, abi, probe, HEADERS, stubs, PREFIXES, BINDINGS)
+    return api28.build(tools, root, pin, abi, probe, HEADERS, LINK_STUBS, PREFIXES, BINDINGS)
 
 
 def validate(text):
@@ -51,4 +55,4 @@ def validate(text):
 
 
 if __name__ == '__main__':
-    api28.main(probe, build, BINDINGS, {sharedmem.LIBRARY: sharedmem.SYSTEM_API_28})
+    api28.main(probe, build, BINDINGS, LIBRARIES)

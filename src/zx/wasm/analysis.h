@@ -28,7 +28,7 @@ static void reads_known(Work *w, uint32_t reg) {
 }
 
 static void reads_frame(Work *w, uint32_t from, uint32_t skip) {
-  const ZxInstruction *i = w->f->code + *w->now;
+  const ZxInstruction *i = w->f->code + w->now;
   for (uint32_t k = from; k < i->count; k++) {
     if (k != skip) {
       reads(w, i->args[k], BIT(ANY));
@@ -117,9 +117,9 @@ static void follow_names(Work *w, const ZxInstruction *i, Result result) {
   }
 }
 
-/* Record the reads of the instruction at *w->now and return what it writes. */
+/* Record the reads of the instruction at w->now and return what it writes. */
 static Result effect(Work *w) {
-  uint32_t pc = *w->now;
+  uint32_t pc = w->now;
   const ZxInstruction *i = w->f->code + pc;
   const uint32_t *a = i->args;
   switch (i->op) {
@@ -361,7 +361,7 @@ static Result effect(Work *w) {
 /* Whether the instruction can run a function of the program, which may suspend.
    Uses the forms before it. */
 static int may_suspend(Work *w) {
-  const ZxInstruction *i = w->f->code + *w->now;
+  const ZxInstruction *i = w->f->code + w->now;
   const uint32_t *a = i->args;
   if (!w->suspends && !w->leaves) {
     return 0;
@@ -580,7 +580,6 @@ static int find_forms(Work *w) {
     return 0;
   }
   uint32_t pc;
-  w->now = &pc;
   /* Every register starts as undefined in the frame. */
   unsigned char *first = w->in + (size_t)w->orders[0] * registers;
   memset(first, w->typed ? NONE : ANY, registers);
@@ -605,6 +604,7 @@ static int find_forms(Work *w) {
       changed = 1;
       memcpy(w->state, w->in + b * registers, registers);
       for (pc = w->blocks[b].start; pc < w->blocks[b].end; pc++) {
+        w->now = pc;
         w->read_count = 0;
         Result result = effect(w);
         if (result.writes) {
@@ -657,6 +657,7 @@ static int find_forms(Work *w) {
     memset(w->names, 0, registers * sizeof *w->names);
     for (pc = w->blocks[b].start; pc < w->blocks[b].end; pc++) {
       w->read_at[pc] = w->read_count;
+      w->now = pc;
       calls[pc] = (unsigned char)may_suspend(w);
       Result result = effect(w);
       follow_names(w, f->code + pc, result);

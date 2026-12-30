@@ -33,8 +33,8 @@ static void instructions(Work *w, uint32_t b) {
     w->line = 0;
   }
   uint32_t pc = block->start;
-  w->now = &pc;
   for (; pc < block->end; pc++) {
+    w->now = pc;
     unsigned code = f->code[pc].op;
     if (code == ZX_OP_JUMP || code == ZX_OP_BRANCH || code == ZX_OP_RETURN) {
       break;

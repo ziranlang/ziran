@@ -84,3 +84,47 @@ test("compiler-only measurements return the capture they verified", (t) => {
   );
   assert.deepEqual(tools.finish([]).capture, snapshot);
 });
+
+test("React seals the runner and both native providers alongside the compiler", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-react-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const frozen = path.join(dir, "frozen");
+  fs.mkdirSync(frozen);
+  let builds = 0;
+  let web = "original";
+  const tools = freezeCompiler("react", dir, frozen, (command, args) => {
+    if (command === "python3") {
+      fs.writeFileSync(
+        args.at(-1)!,
+        JSON.stringify({
+          inputs: [
+            { path: "src/compiler/core.c", sha256: builds ? "new" : "old" },
+            { path: "tools/web/build.ts", sha256: web }
+          ],
+          commit: "captured"
+        })
+      );
+    } else {
+      builds++;
+      for (const target of args.slice(3)) {
+        assert.ok(target.startsWith(dir + path.sep));
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, path.basename(target));
+      }
+    }
+    return "";
+  });
+  assert.equal(builds, 2);
+  assert.deepEqual(Object.keys(tools.finish([]).artifacts).sort(), [
+    "compiler",
+    "reference",
+    "runner",
+    "zx-html.so",
+    "zx-modules.so"
+  ]);
+  web = "changed";
+  assert.throws(() => tools.finish([]), /tools\/web\/build.ts/);
+  web = "original";
+  fs.writeFileSync(tools.files.runner, "changed");
+  assert.throws(() => tools.finish([]), /artifacts changed/);
+});

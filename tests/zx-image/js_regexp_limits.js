@@ -4,8 +4,6 @@ const rejected = "SyntaxError";
 const cases = [
   // Different lone surrogates are the same to a reference: Node has no match.
   ["(.)\\1", "u", "\ud800\ud801", "0:<d800><d801>,<d800>"],
-  // A counted loop whose body prefers to match nothing: Node has "aa,a".
-  ["(a??){1,3}", "", "aaaa", "0:,"],
   // One name in two alternatives: Test262 wants it, Node 22 refuses it.
   ["(?<a>a)|(?<a>b)", "", "b", "0:b,u,b"],
   // A set of strings that ignores case: Node finds nothing.

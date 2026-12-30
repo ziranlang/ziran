@@ -24,7 +24,8 @@ def safe(body):
 
 
 def ask(expression, before=''):
-    return run(f'if(frame==1) {{ {before}trace.add(""+({expression})); Gdx.app.exit(); }}')
+    # Other cases leave a driver behind, and these answers must not come from it.
+    return 'var bare=new DeviceTrace(); bare.undress(); '+run(f'if(frame==1) {{ {before}trace.add(""+({expression})); bare.dress(); Gdx.app.exit(); }}')
 
 
 def services():
@@ -80,6 +81,11 @@ def services():
 
 
 def bases():
+    yield G+'Gdx', '<init>()', 'return new Gdx()!=new Gdx();'
+    for method, args in [('onKeyboardHeightChanged(int)', '13'), ('onKeyboardShow(int)', '41'), ('onKeyboardHide()', '')]:
+        yield INPUT+'$KeyboardHeightObserver', method, 'var g=new DeviceTrace(); g.keyboard().'+method.split('(')[0]+'('+args+'); return g.log;'
+    yield G+'graphics.GL32$DebugProc', 'onMessage(int,int,int,int,java.lang.String)', 'var g=new DeviceTrace(); g.debugProc().onMessage(1,2,3,4,"warning"); return g.log;'
+
     make = 'var g=new DeviceTrace(); var i=g.keys(); '
     show = 'return ""+i.isKeyPressed({0})+i.isKeyJustPressed({0});'
     for key in ('29', '255', '256', '-1', '-2', '0'):
@@ -112,6 +118,8 @@ def files():
     start = BEGIN+IMAGE
     for name, extra in (('a.png', ''), ('gone', ''), ('.', ''), ('e', 'g.write("e",""); '), ('t', 'g.write("t","hé"); ')):
         yield FILE, 'map()', start+extra+safe(f'g.buffer(g.file("{name}",null).map());')+END
+    for mode in ('READ_ONLY','PRIVATE'):
+        yield FILE, 'map(java.nio.channels.FileChannel$MapMode)', start+f'g.mapping("{mode}"); '+END
     for kind, name in (('Texture', 'a.png'), ('Cubemap', 'a.zktx')):
         owner = G+'graphics.'+kind
         for way in range(4):
@@ -121,13 +129,14 @@ def files():
 
 
 def sounds():
+    yield MUSIC+'$OnCompletionListener', f'onCompletion({MUSIC})', BEGIN+'g.sounds(); g.write("a.ogg","x"); g.complete("a.ogg"); '+END
     for kind, owner, load in (('Sound', SOUND, 'newSound'), ('Music', MUSIC, 'newMusic')):
         body = BEGIN+f'g.sounds(); g.write("a.ogg","x"); g.play{kind}("a.ogg"); '+END
         for member, who in ((f'{load}({FILE})', AUDIO), ('dispose()', owner)):
             yield who, member, body
 
 
-TYPES = (GRAPHICS, INPUT, AUDIO, KEYS, SHOWN, MODE, MONITOR, INPUT+'$TextInputListener', INPUT+'$InputStringValidator', INPUT+'$KeyboardHeightObserver', G+'LifecycleListener',
+TYPES = (SOUND, MUSIC, MUSIC+'$OnCompletionListener', G+'audio.AudioDevice', G+'audio.AudioRecorder', GRAPHICS, INPUT, AUDIO, KEYS, SHOWN, MODE, MONITOR, INPUT+'$TextInputListener', INPUT+'$InputStringValidator', INPUT+'$KeyboardHeightObserver', G+'LifecycleListener',
          G+'input.NativeInputConfiguration$NativeInputCloseCallback', G+'input.TextInputWrapper', G+'utils.compression.ICodeProgress')
 
 
@@ -178,6 +187,12 @@ public class DeviceTrace extends SkinTrace {
     public abstract static class Keyboard extends AbstractInput { void press(int key, boolean down) { pressedKeyCount += down ? 1 : -1; pressedKeys[key] = down; justPressedKeys[key] = down; keyJustPressed = down; } int count() { return pressedKeys.length + justPressedKeys.length + pressedKeyCount; } }
     static class Mode extends Graphics.DisplayMode { Mode(int w, int h, int rate, int bits) { super(w, h, rate, bits); } }
     static class Display extends Graphics.Monitor { Display(int x, int y, String name) { super(x, y, name); } }
+    public Input.KeyboardHeightObserver keyboard() { return new Input.KeyboardHeightObserver() {
+        public void onKeyboardHeightChanged(int n) { log += "height" + n; }
+        public void onKeyboardShow(int n) { log += "show" + n; }
+        public void onKeyboardHide() { log += "hide"; }
+    }; }
+    public GL32.DebugProc debugProc() { return (s,t,i,v,m) -> log += m + s + t + i + v; }
     public Input keys() { return %INPUT%; }
     public void press(Input i, int key, boolean down) { ((Keyboard)i).press(key, down); }
     public int count(Input i) { return ((Keyboard)i).count(); }
@@ -186,6 +201,13 @@ public class DeviceTrace extends SkinTrace {
     public Graphics.Monitor monitor(int x, int y, String name) { return new Display(x, y, name); }
     public String camera() { Camera c = new Camera() { public void update() {} public void update(boolean all) {} }; return n(c.near) + n(c.far) + c.position + c.direction + c.up + n(c.viewportWidth); }
     public String easing() { Interpolation i = new Interpolation() { public float apply(float a) { return a * a; } }; return n(i.apply(0.5f)) + "/" + n(i.apply(2, 6, 0.5f)); }
+    public void mapping(String mode) {
+        FileHandle f = write("mapped", "abcd");
+        java.nio.ByteBuffer b = f.map(mode.equals("PRIVATE") ? java.nio.channels.FileChannel.MapMode.PRIVATE : java.nio.channels.FileChannel.MapMode.READ_ONLY);
+        log += "" + b.isReadOnly() + b.slice().isReadOnly() + b.asIntBuffer().isReadOnly();
+        try { b.duplicate().put(0, (byte)88); } catch (java.nio.ReadOnlyBufferException e) { log += "locked"; }
+        log += b.get(0) + f.readString();
+    }
     public void buffer(java.nio.ByteBuffer b) { log += b.position() + "/" + b.limit() + b.isDirect() + ":"; for (int i = 0; i < b.limit(); i++) log += b.get(i) + ","; }
     private AssetManager store() { AssetManager m = new AssetManager(finds()); return m; }
     public void againTexture(int way) {
@@ -204,11 +226,19 @@ public class DeviceTrace extends SkinTrace {
         try { Cubemap.invalidateAllCubemaps(Gdx.app); log += m.getQueuedAssets(); m.finishLoading(); log += (m.get("a.zktx", Cubemap.class) == c) + "" + m.getReferenceCount("a.zktx") + c.getTextureObjectHandle() + Cubemap.getManagedStatus(); } finally { Cubemap.setAssetManager(null); }
     }
     public void playSound(String name) { AssetManager m = store(); m.load(name, Sound.class); m.finishLoading(); log += m.get(name, Sound.class) != null; m.unload(name); }
+    public void complete(String name) {
+        Music music = Gdx.audio.newMusic(file(name,null));
+        Music.OnCompletionListener listener = current -> log += current == music;
+        listener.onCompletion(music); music.dispose();
+    }
     public void playMusic(String name) { AssetManager m = store(); m.load(name, Music.class); m.finishLoading(); log += m.get(name, Music.class) != null; m.unload(name); }
     public Cursor.SystemCursor hand() { return Cursor.SystemCursor.Hand; }
     public Input.OnscreenKeyboardType typing() { return Input.OnscreenKeyboardType.Email; }
     public Input.VibrationType light() { return Input.VibrationType.LIGHT; }
     public Input.Peripheral device(int i) { return Input.Peripheral.values()[i]; }
+    private GL20 oldGl, old20; private GL30 old30; private GL31 old31; private GL32 old32;
+    public void undress() { oldGl = Gdx.gl; old20 = Gdx.gl20; old30 = Gdx.gl30; old31 = Gdx.gl31; old32 = Gdx.gl32; Gdx.gl = Gdx.gl20 = null; Gdx.gl30 = null; Gdx.gl31 = null; Gdx.gl32 = null; }
+    public void dress() { Gdx.gl = oldGl; Gdx.gl20 = old20; Gdx.gl30 = old30; Gdx.gl31 = old31; Gdx.gl32 = old32; }
     public boolean empty(int i) { Object v = i == 0 ? new Input.Keys() : i == 1 ? new Input.Buttons() : i == 2 ? new VertexAttributes.Usage() : new Version(); return v != null; }
     @Override public String family(int i) { return new Class[] {%CLASSES%}[i].getSimpleName(); }
 }
@@ -216,6 +246,12 @@ public class DeviceTrace extends SkinTrace {
 
 TS = r'''
 export class DeviceTrace extends SkinTrace {
+    keyboard():KeyboardHeightObserver { return {
+        onKeyboardHeightChanged:(n:number)=>{this.log+="height"+n;},
+        onKeyboardShow:(n:number)=>{this.log+="show"+n;},
+        onKeyboardHide:()=>{this.log+="hide";}
+    }; }
+    debugProc():DebugProc { return {onMessage:(s:number,t:number,i:number,v:number,m:string)=>{this.log+=m+s+t+i+v;}}; }
     keys():any { return new AbstractInput(); }
     press(i:any,key:number,down:boolean):void { i.pressedKeyCount+=down ? 1 : -1; i.pressedKeys[key]=down; i.justPressedKeys[key]=down; i.keyJustPressed=down; }
     count(i:any):number { return i.pressedKeys.length+i.justPressedKeys.length+i.pressedKeyCount; }
@@ -224,6 +260,12 @@ export class DeviceTrace extends SkinTrace {
     monitor(x:number,y:number,name:string):any { return new Monitor(x,y,name); }
     camera():string { const c:any=new Camera(); return this.n(c.near)+this.n(c.far)+c.position.toString()+c.direction.toString()+c.up.toString()+this.n(c.viewportWidth); }
     easing():string { const i:any=new Interpolation((a:number)=>a*a); return this.n(i.apply(0.5))+"/"+this.n(i.apply(2,6,0.5)); }
+    mapping(mode:string):void {
+        const f=this.write("mapped","abcd"), b=f.map(mode==="PRIVATE" ? MapMode.PRIVATE : MapMode.READ_ONLY);
+        this.log+=""+b.isReadOnly()+b.slice().isReadOnly()+b.asIntBuffer().isReadOnly();
+        try { b.duplicate().put(0,88); } catch(e:any) { if(e.name!=="ReadOnlyBufferException") throw e; this.log+="locked"; }
+        this.log+=b.get(0)+f.readString();
+    }
     buffer(b:any):void { this.log+=b.position()+"/"+b.limit()+b.isDirect()+":"; for(let i=0;i<b.limit();i++) this.log+=b.get(i)+","; }
     store():any { return new AssetManager(this.finds()); }
     againTexture(way:number):void {
@@ -240,18 +282,26 @@ export class DeviceTrace extends SkinTrace {
         try { Cubemap.invalidateAllCubemaps(Gdx.app); this.log+=m.getQueuedAssets(); m.finishLoading(); this.log+=(m.get("a.zktx",Cubemap)===c)+""+m.getReferenceCount("a.zktx")+c.getTextureObjectHandle()+Cubemap.getManagedStatus(); } finally { Cubemap.setAssetManager(null); }
     }
     playSound(name:string):void { const m=this.store(); m.load(name,Sound); m.finishLoading(); this.log+=m.get(name,Sound)!==null; m.unload(name); }
+    complete(name:string):void {
+        const music=Gdx.audio.newMusic(this.file(name,null));
+        const listener:OnCompletionListener={onCompletion:(current:Music)=>{this.log+=current===music;}};
+        listener.onCompletion(music); music.dispose();
+    }
     playMusic(name:string):void { const m=this.store(); m.load(name,Music); m.finishLoading(); this.log+=m.get(name,Music)!==null; m.unload(name); }
     hand():any { return SystemCursor.Hand; }
     typing():any { return OnscreenKeyboardType.Email; }
     light():any { return VibrationType.LIGHT; }
     device(i:number):any { return Peripheral.values()[i]; }
+    drivers:any[]=[];
+    undress():void { const G:any=Gdx; for(const name of ["gl","gl20","gl30","gl31","gl32"]) { this.drivers.push(G[name]); G[name]=null; } }
+    dress():void { const G:any=Gdx; for(const name of ["gl","gl20","gl30","gl31","gl32"]) G[name]=this.drivers.shift(); }
     empty(i:number):boolean { const T:any=[KeyCodes,MouseButtons,VertexUsage,VersionType][i]; return new T()!==null; }
     family(i:number):string { return ClassReflection.getSimpleName(([%CLASSES%] as any[])[i]); }
 }
 '''
 
 NAMES = {
-    'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
+    'files': 'MapMode', 'gl': 'DebugProc', 'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
     'game': 'Graphics LifecycleListener', 'records': 'InputStringValidator NativeInputCloseCallback TextInputWrapper CubemapParameter', 'compression': 'ICodeProgress', 'vector3': 'Camera', 'math': 'Interpolation',
     'assets': 'AssetManager', 'contracts': 'TextureFilter Format SystemCursor OnscreenKeyboardType VibrationType Peripheral', 'pixmaps': 'Pixmap PixmapIO', 'textures': 'Cubemap',
 }

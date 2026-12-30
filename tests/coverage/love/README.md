@@ -16,6 +16,24 @@ lines. `languages/values.ts` checks lists and records in both directions. Run
 only this part with `node tests/coverage/love/languages.ts`. A declaration alone
 does not prove that a function works from that language.
 
+The focused fullscreen test sends keyboard events to the game canvas. It checks
+both the game's reported state and the browser's fullscreen element. Run the
+interpreter and ahead-of-time builds of the same image from the SDK root.
+
+```sh
+(
+  set -eu
+  export ZIRAN_ROOT="$PWD" ZIRAN_WEB_WAITS=0
+  work=$(mktemp -d)
+  trap 'rm -r "$work"' EXIT
+  build/ziran-compile build tests/coverage/love/fullscreen.lua -o "$work/game.zx"
+  for mode in 0 1; do
+    ZIRAN_WEB_AOT=$mode build/ziran-compile build "$work/game.zx" --target web -o "$work/view$mode/index"
+    node tests/coverage/love/fullscreen.mjs "$work/view$mode"
+  done
+)
+```
+
 Run `npm run coverage:love -- --output /tmp/ziran-love.json`. This requires the
 Linux native build dependencies in `modules/love/native.json`, its audio service
 packages, `Xvfb`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,

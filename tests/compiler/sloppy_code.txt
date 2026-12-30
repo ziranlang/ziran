@@ -52,3 +52,5 @@ f
 120
 6
 one,1
+text MyUint8Array,3,MyMap,0,
+text 2,undefined2,7

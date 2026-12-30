@@ -218,6 +218,7 @@ public class ShapeTrace {
     public boolean only, fail;
     private int next = 5;
     private float[] data = {};
+    private int[] indices = {};
     private int colorAt = -1, stride = 4;
     private final ArrayList<String> attributes = new ArrayList<>(), uniforms = new ArrayList<>();
     private Graphics graphics; private GL20 gl, gl20; private GL30 gl30; private boolean debug; private GL20 driver;
@@ -242,11 +243,17 @@ public class ShapeTrace {
             if (line.startsWith(word)) list.add(line.substring(line.lastIndexOf(' ') + 1));
         }
     }
-    private void draw(String name, int type, int first, int count) {
+    private void draw(String name, int type, int first, int count, int[] order) {
         log += name + "/" + type + "/" + first + "/" + count + ":";
-        for (int i = first * stride; i < (first + count) * stride; i++) {
+        for (int at = 0; at < count * stride; at++) {
+            int vertex = first + at / stride, i = (order == null ? vertex : order[vertex]) * stride + at % stride;
             log += (i % stride == colorAt ? "#" + Float.floatToRawIntBits(data[i]) : Math.abs(data[i]) > 1e9f ? "huge" : "" + Math.round((double)data[i] * 1000)) + (i % stride == stride - 1 ? " " : ",");
         }
+    }
+    private int[] shorts(java.nio.ShortBuffer buffer) {
+        var values = new int[buffer.limit()];
+        for (int i = 0; i < values.length; i++) values[i] = buffer.get(i);
+        return values;
     }
     public void begin() {
         graphics = Gdx.graphics; gl = Gdx.gl; gl20 = Gdx.gl20; gl30 = Gdx.gl30;
@@ -255,7 +262,13 @@ public class ShapeTrace {
         ShaderProgram.pedantic = true; ShaderProgram.prependVertexCode = ""; ShaderProgram.prependFragmentCode = "";
         driver = (GL20)Proxy.newProxyInstance(GL20.class.getClassLoader(), new Class<?>[] {GL20.class}, (p, m, a) -> {
             String name = m.getName();
-            if (name.equals("glDrawArrays")) { draw(name, (Integer)a[0], (Integer)a[1], (Integer)a[2]); return null; }
+            if (name.equals("glDrawArrays")) { draw(name, (Integer)a[0], (Integer)a[1], (Integer)a[2], null); return null; }
+            if (name.equals("glDrawElements")) {
+                int offset = 0;
+                if (a[3] instanceof java.nio.ShortBuffer) indices = shorts((java.nio.ShortBuffer)a[3]); else offset = (Integer)a[3] / 2;
+                draw(name, (Integer)a[0], offset, (Integer)a[1], indices); return null;
+            }
+            if (name.equals("glGetString")) return "";
             if (!only) {
                 log += name;
                 for (int i = 0; a != null && i < a.length; i++) {
@@ -265,7 +278,7 @@ public class ShapeTrace {
                 log += ";";
             }
             switch (name) {
-            case "glCreateShader": case "glCreateProgram": case "glGenBuffer": return next++;
+            case "glCreateShader": case "glCreateProgram": case "glGenBuffer": case "glGenTexture": return next++;
             case "glShaderSource": names((String)a[1], "attribute", attributes); names((String)a[1], "uniform", uniforms); return null;
             case "glGetShaderiv": ((IntBuffer)a[2]).put(0, fail ? 0 : 1); return null;
             case "glGetProgramiv": ((IntBuffer)a[2]).put(0, (Integer)a[1] == GL20.GL_ACTIVE_UNIFORMS ? uniforms.size() : (Integer)a[1] == GL20.GL_ACTIVE_ATTRIBUTES ? attributes.size() : 1); return null;
@@ -274,11 +287,20 @@ public class ShapeTrace {
             case "glGetAttribLocation": return attributes.indexOf(a[1]);
             case "glGetUniformLocation": return uniforms.indexOf(a[1]);
             case "glBufferData":
+                if ((Integer)a[0] == GL20.GL_ELEMENT_ARRAY_BUFFER) {
+                    var saved = ((ByteBuffer)a[2]).duplicate().order(java.nio.ByteOrder.nativeOrder()); saved.position(0);
+                    indices = shorts(saved.asShortBuffer()); return null;
+                }
                 var floats = ((ByteBuffer)a[2]).duplicate().order(java.nio.ByteOrder.nativeOrder()).position(0).asFloatBuffer();
                 data = new float[(Integer)a[1] / 4]; floats.get(data); colorAt = -1; return null;
             case "glVertexAttribPointer":
                 stride = (Integer)a[4] / 4;
-                if ((Integer)a[2] == GL20.GL_UNSIGNED_BYTE) colorAt = (Integer)a[5] / 4;
+                int at = a[5] instanceof java.nio.Buffer ? ((java.nio.Buffer)a[5]).position() : (Integer)a[5];
+                if (a[5] instanceof java.nio.FloatBuffer) {
+                    var values = ((java.nio.FloatBuffer)a[5]).duplicate(); values.position(0); data = new float[values.limit()]; values.get(data);
+                    log += "@" + at * 4;
+                } else if (a[5] instanceof ByteBuffer) log += "@" + at;
+                if ((Integer)a[2] == GL20.GL_UNSIGNED_BYTE) colorAt = at / 4;
                 return null;
             default: return null;
             }
@@ -293,7 +315,7 @@ TS = '''
 const near=(value:number)=>Math.abs(value)>1e9 ? "huge" : ""+Math.round(value*1000);
 export class ShapeTrace {
     log=""; only=false; fail=false;
-    next=5; data:number[]=[]; colorAt=-1; stride=4;
+    next=5; data:number[]=[]; indices:number[]=[]; colorAt=-1; stride=4;
     attributes:string[]=[]; uniforms:string[]=[];
     gl:any=null; gl20:any=null; gl30:any=null; driver:any=null;
     line(text:string){ return text.split("\\n").join("|"); }
@@ -305,9 +327,11 @@ export class ShapeTrace {
             if(line.startsWith(word)) list.push(line.substring(line.lastIndexOf(" ")+1));
         }
     }
-    draw(type:number,first:number,count:number){
-        this.log+="glDrawArrays/"+type+"/"+first+"/"+count+":";
-        for(let i=first*this.stride;i<(first+count)*this.stride;i++){
+    draw(name:string,type:number,first:number,count:number,order:number[]|null){
+        this.log+=name+"/"+type+"/"+first+"/"+count+":";
+        for(let at=0;at<count*this.stride;at++){
+            const vertex=first+Math.floor(at/this.stride);
+            const i=(order===null ? vertex : order[vertex]!)*this.stride+at%this.stride;
             const value=this.data[i]!;
             this.log+=(i%this.stride===this.colorAt ? "#"+NumberUtils.floatToRawIntBits(value) : near(value))+(i%this.stride===this.stride-1 ? " " : ",");
         }
@@ -329,7 +353,12 @@ export class ShapeTrace {
         const g=this;
         this.driver={
 METHODS
-            glDrawArrays(type:number,first:number,count:number){ g.draw(type,first,count); }
+            glDrawArrays(type:number,first:number,count:number){ g.draw("glDrawArrays",type,first,count,null); },
+            glDrawElements(type:number,count:number,kind:number,offset:any){
+                if(typeof offset==="number") g.draw("glDrawElements",type,offset/2,count,g.indices);
+                else g.draw("glDrawElements",type,0,count,offset);
+            },
+            glGetString(name:number){ return ""; }
         };
         this.install();
     }
@@ -338,17 +367,18 @@ METHODS
 }
 '''
 REPLIES = {
-    'glCreateShader': 'return g.next++;', 'glCreateProgram': 'return g.next++;', 'glGenBuffer': 'return g.next++;',
+    'glCreateShader': 'return g.next++;', 'glCreateProgram': 'return g.next++;', 'glGenBuffer': 'return g.next++;', 'glGenTexture': 'return g.next++;',
     'glShaderSource': 'g.names(a[1],"attribute",g.attributes); g.names(a[1],"uniform",g.uniforms);',
     'glGetShaderiv': 'a[2].put(0,g.fail?0:1);',
     'glGetProgramiv': 'a[2].put(0,a[1]===35718 ? g.uniforms.length : a[1]===35721 ? g.attributes.length : 1);',
     'glGetShaderInfoLog': 'return "no log";', 'glGetProgramInfoLog': 'return "no log";',
     'glGetActiveAttrib': 'a[2].put(0,1); a[3].put(0,5126); return g.attributes[a[1]];', 'glGetActiveUniform': 'a[2].put(0,1); a[3].put(0,5126); return g.uniforms[a[1]];',
     'glGetAttribLocation': 'return g.attributes.indexOf(a[1]);', 'glGetUniformLocation': 'return g.uniforms.indexOf(a[1]);',
-    'glBufferData': 'g.data=a[2]; g.colorAt=-1;', 'glVertexAttribPointer': 'g.stride=a[4]/4; if(a[2]===5121) g.colorAt=a[5]/4;',
+    'glBufferData': 'if(a[0]===34963) g.indices=a[2]; else { g.data=a[2]; g.colorAt=-1; }', 'glVertexAttribPointer': 'g.stride=a[4]/4; const at=typeof a[5]==="number" ? a[5] : a[5].position; if(typeof a[5]!=="number"){ g.data=a[5].data; g.log+="@"+at; } if(a[2]===5121) g.colorAt=at/4;',
 }
 SILENT = ('glCompileShader', 'glAttachShader', 'glLinkProgram', 'glUseProgram', 'glDeleteShader', 'glDeleteProgram', 'glDeleteBuffer', 'glBindBuffer', 'glEnableVertexAttribArray', 'glDisableVertexAttribArray',
-          'glUniformMatrix4fv', 'glUniform1i', 'glEnable', 'glDisable', 'glScissor', 'glViewport')
+          'glUniformMatrix4fv', 'glUniform1i', 'glEnable', 'glDisable', 'glScissor', 'glViewport',
+          'glDepthMask', 'glBlendFuncSeparate', 'glBindTexture', 'glActiveTexture', 'glTexImage2D', 'glTexParameteri', 'glTexParameterf', 'glDeleteTexture')
 
 
 def imports(directory):

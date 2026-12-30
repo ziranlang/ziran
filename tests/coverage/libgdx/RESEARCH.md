@@ -1359,8 +1359,8 @@ one. The pane takes velocity from `Gdx.input.getCurrentEventTime()`.
 Java class literals are separate objects from the constructors a skin returns,
 so the class tag probes compare types through `ClassReflection`. Mixed array
 initializers cast each element because ZX Java takes the element type from the
-first one. `ParticleEffectActor`, skin JSON loading, stages that create their
-own batch and the `UIUtils` platform flags are not covered.
+first one. `ParticleEffectActor`, skin JSON loading and the `UIUtils` platform
+flags are not covered.
 
 ### Shapes and debug outlines
 
@@ -1380,3 +1380,19 @@ Debug probes call `drawDebug` on actors, groups, containers, tables and scroll
 panes, and through `Stage.draw`. `Stage.debug` is static in libGDX, so the
 fixture saves and restores it. A ZX stage skips the outlines when the host has
 no GL20 driver. `setDebugInvisible` only stores a value, as in libGDX.
+
+### Sprite batches
+
+`batch_cases.py` runs `SpriteBatch`, `CpuSpriteBatch`, `PolygonSpriteBatch` and
+`SpriteCache` against the same GL20 driver, and the batch interfaces through
+`Batch` and `PolygonBatch` variables. It follows the uploaded indices, so every
+drawn triangle shows its corners, packed color and texture position. Small
+batches show where each class flushes. `new Stage()` and `new Stage(viewport)`
+draw an image through a batch they own.
+
+`PolygonSpriteBatch` draws from client memory on GL20. ZX passes the driver
+`{data, position}` with the floats and a byte position, and the index array
+itself. libGDX's `CpuSpriteBatch` maps a whole texture to one texel while a
+transform is pending; ZX keeps that. With a GL30 driver libGDX uses a vertex
+array object and ZX uses plain buffers. That path, and the two buffer types
+other than `VertexArray` and `VertexBufferObject`, are not covered.

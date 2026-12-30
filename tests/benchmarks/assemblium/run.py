@@ -18,7 +18,15 @@ CASES = {
     'base64': ('src/dom/html.asm', '_b64_val'),
     'framebuffer': ('src/render/fb.asm', '_fb_byte_to_cp'),
     'png': ('src/render/png.asm', '_png_bitrev'),
+    'paeth': ('src/render/layout.asm', 'lay_paeth'),
+    'opacity': ('src/render/layout.asm', 'lay_blend_opacity'),
+    'median': ('src/render/h264.asm', 'h264_median3'),
+    'min-ref': ('src/render/h264.asm', 'h264_min_pos_ref'),
+    'vp8': ('src/render/vp8.asm', 'vp8_clamp_qidx'),
+    'regex': ('src/js/regex.asm', 're_decode_esc_char'),
 }
+LIMITS = {'png': 2048, 'paeth': 4096, 'opacity': 65536, 'median': 32768,
+          'min-ref': 32768, 'vp8': 512}
 SHORT = 2**22
 LONG = 8 * SHORT
 
@@ -33,6 +41,23 @@ def reference(case, i):
         if 32 <= i <= 126 or i >= 160:
             return i
         return {128: 0x20ac, 149: 0x2022, 150: 0x2013, 151: 0x2014}.get(i, 32)
+    if case == 'regex':
+        return dict(zip(b'nrtfv', b'\n\r\t\f\v')).get(i, i)
+    if case == 'vp8':
+        return min(127, max(0, i - 256))
+    if case == 'opacity':
+        opacity, alpha = divmod(i, 256)
+        if 0 < opacity < 255:
+            alpha = (alpha * opacity + 128) // 256
+        return (alpha << 24) | 0x123456
+    if case == 'paeth':
+        a, b, c = (17 * ((i >> shift) & 15) for shift in (0, 4, 8))
+        return min((a, b, c), key=lambda x: abs(a + b - c - x))
+    if case in ('median', 'min-ref'):
+        values = [9 * ((i >> shift) & 31) - 9 for shift in (0, 5, 10)]
+        if case == 'median':
+            return sorted(values)[1]
+        return min((x for x in values if 0 <= x < 127), default=-1)
     width = (5, 7, 8, 9)[i >> 9]
     return int(f'{i & 511:09b}'[::-1][:width], 2)
 
@@ -45,16 +70,36 @@ def program(case, body, nasm, count):
         header = '.text\n.globl main\n'
         body = re.sub(r"'(.)'(?: - (\d+))?",
                       lambda m: str(ord(m[1]) - int(m[2] or 0)), body)
+        body = re.sub(r';.*', '', body)
     check = count is None
-    index = 'r12d' if check else 'r8d'
+    # lay_paeth uses r8-r10 as scratch. None of the selected bodies writes r11.
+    counter = 'r11d' if case == 'paeth' else 'r8d'
+    index = 'r12d' if check else counter
     dest = 'edi' if case == 'framebuffer' else 'eax'
     setup = f'mov {dest}, {index}'
     if case == 'png':
         setup += f'\n    mov ecx, {index}\n    shr ecx, 9\n    and ecx, 3\n    add ecx, 5'
         setup += "\n    cmp ecx, 5\n    je .width\n    inc ecx\n.width:"
+    elif case in ('paeth', 'median', 'min-ref'):
+        bits, scale = (4, 17) if case == 'paeth' else (5, 9)
+        args = []
+        for k, reg in enumerate(('edi', 'esi', 'edx')):
+            args.append(f'mov {reg}, {index}')
+            if k:
+                args.append(f'shr {reg}, {k * bits}')
+            args.extend([f'and {reg}, {2**bits - 1}', f'imul {reg}, {reg}, {scale}'])
+            if case != 'paeth':
+                args.append(f'sub {reg}, 9')
+        setup = '\n    '.join(args)
+    elif case == 'opacity':
+        setup += f'\n    shl eax, 24\n    or eax, 0x123456\n    mov ecx, {index}\n    shl ecx, 16'
+    elif case == 'vp8':
+        setup += '\n    and eax, 511\n    sub eax, 256'
+    elif case == 'regex':
+        setup += '\n    and eax, 255'
     if check:
         # Preserve the complete signed or Unicode result across libc calls.
-        limit = 2048 if case == 'png' else 256
+        limit = LIMITS.get(case, 256)
         save = '    push r13\n    push r14\n'
         loop = f"""    mov r13d, eax
     mov r14d, 4
@@ -70,12 +115,12 @@ def program(case, body, nasm, count):
     pop r14
     pop r13"""
     else:
-        save = '    xor r8d, r8d\n'
+        save = f'    xor {counter}, {counter}\n'
         # A sentinel above the 32-bit sum bounds one shared output call site.
         loop = f"""    imul r12d, r12d, 33
     add r12d, eax
-    inc r8d
-    cmp r8d, {count}
+    inc {counter}
+    cmp {counter}, {count}
     jb .again
     mov eax, 1
     shl rax, 32
@@ -195,7 +240,7 @@ def main():
             def compile_case(count):
                 return build(Path(tmp) / str(count), case, body, count, not args.baseline)
 
-            table = [reference(case, i) for i in range(2048 if case == 'png' else 256)]
+            table = [reference(case, i) for i in range(LIMITS.get(case, 256))]
             expected = b''.join((v & 0xffffffff).to_bytes(4, 'little') for v in table)
             for binary in compile_case(None):
                 actual = subprocess.check_output([binary], timeout=60)

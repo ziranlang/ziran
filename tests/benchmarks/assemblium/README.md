@@ -12,19 +12,38 @@ The full run also exports each `.zx` with `./ziran build IMAGE.zx --target asm -
 reassembles it with `clang -c` and links the object with the same runtime and
 host providers. Both checks run on that executable too. Temporary inputs and outputs are removed.
 
-Use `--case css`, `--case base64`, `--case framebuffer` or `--case png` to
-select a routine. Repeat the option to select several. The default runs all four.
+Use `--case` to select a routine. Repeat it to select several. The default
+runs all ten. For example, compare the original layout predictor and opacity
+blend without the hybrid decoder’s Linux-specific host bindings.
+
+```sh
+python3 tests/benchmarks/assemblium/run.py --case paeth --case opacity
+```
+
+| Case | Original routine | Checked inputs |
+| --- | --- | --- |
+| `css` | `hex_nibble` | All 256 bytes |
+| `base64` | `_b64_val` | All 256 bytes |
+| `framebuffer` | `_fb_byte_to_cp` | All 256 bytes |
+| `png` | `_png_bitrev` | All 512 nine-bit values at widths 5, 7, 8 and 9 |
+| `paeth` | `lay_paeth` | 4,096 triples on a 0–255 grid with step 17 |
+| `opacity` | `lay_blend_opacity` | All 65,536 alpha/opacity pairs with RGB `0x123456` |
+| `median` | `h264_median3` | 32,768 signed triples from −9 to 270 with step 9 |
+| `min-ref` | `h264_min_pos_ref` | Same triples, including invalid reference indices |
+| `vp8` | `vp8_clamp_qidx` | Every integer from −256 through 255 |
+| `regex` | `re_decode_esc_char` | All 256 bytes |
+
+The scalar Paeth case measures the upstream layout routine unchanged.
+The full PNG test below separately measures scanline reconstruction.
 
 The script streams [pinned Assemblium sources](https://github.com/abedelez/assemblium/tree/67c98aa08a0b9a313a447895b96bc55201c1e301/src)
 and checks each complete file against `sources.py` before using a routine.
 NASM gets the original body. Portable Intel input uses numeric character
-expressions and GNU section and symbol directives. Both paths use the same
+expressions and GNU section and symbol directives and omits NASM comments. Both paths use the same
 caller and keep the original `adc edx, 0` in `_png_bitrev`. The portable
 source is deleted before native builds.
 
-Untimed programs check all 32 result bits against Python for every input
-byte to `hex_nibble`, `_b64_val` and `_fb_byte_to_cp`. The PNG encoder check
-covers every nine-bit input at each upstream code width (5, 7, 8 and 9).
+Untimed programs check all 32 result bits against Python for each listed input.
 The timed callers fold all returns into a 32-bit checksum. A sentinel above
 the sum lets four output bytes share one call site. This reduced the CSS
 caller plus decoder from 135 to 121 NASM bytes and 3,829 to 3,643 ZX native

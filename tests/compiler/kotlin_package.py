@@ -51,7 +51,7 @@ def main():
     if args.sleep:
         package = args.sleep.resolve() / 'src/main/java/xyz/waozi/sleep'
         check([CASES / 'sleep/Main.kt', package / 'SettingSection.kt', package / 'NatureMix.kt'],
-              expected='true\nCoast\ntrue\nfalse\n22050\n6\n0/Drizzle/true|1/Coast/true|2/Storm/true\nHEART, HUE, EVENTS, HEALTH, AUTO, FILES, BACKUPS, GOAL, BEDTIME\n')
+              expected='true\nCoast\ntrue\nfalse\n22050\n6\n0/Drizzle/true|1/Coast/true|2/Storm/true\nHEART, HUE, EVENTS, HEALTH, AUTO, LUCID, FILES, BACKUPS, GOAL, BEDTIME\n')
 
 
 if __name__ == '__main__':

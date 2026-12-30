@@ -152,6 +152,8 @@ int css_grid_declaration(const char *property, const char *value, Style *style,
     } else if (!strcasecmp(value, "initial") || !strcasecmp(value, "unset") ||
                !strcasecmp(value, "revert")) {
       style->align_self = 0;
+    } else if (!strcasecmp(value, "baseline") || !strcasecmp(value, "first baseline")) {
+      style->align_self = ALIGN_BASELINE;
     } else {
       if (!alignment(value, &align)) {
         return -1;

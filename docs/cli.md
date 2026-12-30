@@ -38,6 +38,29 @@ See the [assembler module](../modules/asm/README.md) for supported directives
 and [instruction coverage](../tests/coverage/assembly/README.md) for how to
 measure opcode support. The object needs a native linker to create an executable.
 
+## Compile C to a Linux program
+
+`ziran cc` compiles C99, C11 and C17 files to a dynamic program for x86-64 Linux with glibc
+2.34 or later. Ziran reads the files, writes the machine code and links the program itself,
+without another compiler, assembler or linker. It needs the system's C headers and
+libraries, as other compilers do:
+
+```sh
+./ziran cc -O2 main.c parts.c -lm -o program
+./ziran cc -c parts.c
+./ziran cc main.c parts.o -lm -pie -o program
+```
+
+`-O0` to `-O3`, `-D`, `-U`, `-I`, `-include`, `-L`, `-l`, `-s`, `-pie` and `-std` work as in
+GCC. `-j` says how many files it compiles at once, up to 4 by default; the program is the
+same for any number. It stops at what it cannot compile, such as inline assembler,
+calculations with `long double` or `#pragma pack`.
+
+Ziran's own compiler can be built with it: `make SELF=1`, or `ZIRAN_SELF ?= 1` in
+`~/.config/ziran/build.mk`. The first time, `CC` builds the `ziran-compile` that does this
+work. It stays in `~/.cache/ziran/first`. Delete it there to get a new one, or name another
+one with `ZIRAN_FIRST`.
+
 ## Build a Go main package
 
 Pass the source files together to `check` or `build`. The files share package

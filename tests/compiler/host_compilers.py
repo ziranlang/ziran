@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAMS = """examples/react/main.tsx examples/gdx/main.tsx examples/gdx/Catch.java
-examples/core/unicode/main.ts
+examples/core/unicode/main.ts examples/python-libs/main.c
 tests/coverage/python/programs/abc_properties.py""".split()
 PROGRAMS += [f"examples/module-libraries/entries/javascript_object/main.{kind}"
              for kind in ("c", "js", "lua", "py", "ts")]

@@ -133,8 +133,11 @@ static void client_on_screen(HWND window, RECT *client) {
 }
 
 /* A maximized client spans the work area of its monitor below the title bar;
- * the frame's borders hang outside it. */
+ * the frame's borders hang outside it. Both are read in device pixels: the
+ * scaled coordinates of a driver unaware of the display scale round apart. */
 static void check_maximized(HWND window, const char *marker) {
+  DPI_AWARENESS_CONTEXT awareness =
+      SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   MONITORINFO monitor = {.cbSize = sizeof monitor};
   if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
     fail("GetMonitorInfoW");
@@ -145,6 +148,7 @@ static void check_maximized(HWND window, const char *marker) {
   snprintf(detail, sizeof detail, "client %ld,%ld-%ld,%ld work %ld,%ld-%ld,%ld",
            (long)client.left, (long)client.top, (long)client.right, (long)client.bottom,
            (long)work.left, (long)work.top, (long)work.right, (long)work.bottom);
+  SetThreadDpiAwarenessContext(awareness);
   if (!IsZoomed(window) || client.left != work.left || client.right != work.right ||
       client.bottom != work.bottom || client.top < work.top ||
       client.top >= work.top + 100) {

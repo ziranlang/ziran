@@ -36,3 +36,12 @@ raw = Reader(b'first\nsecond')
 with io.BufferedReader(raw, 4) as reader:
     print(reader.readline(), reader.read())
 print(raw.closed, raw.events)
+
+raw = Reader(b'abc\ndef\nlast')
+read = raw.read
+line = raw.readline
+print(read(2), line(), read())
+replacement = lambda size: size + 1
+raw.read = replacement
+print(raw.read is replacement, raw.read(2), read(1))
+raw.close()

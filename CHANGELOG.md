@@ -18,6 +18,7 @@
 - Apps have `navigator.locks`, and `Storage` is a class with its methods on the prototype.
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.
+- Typed Go programs encode and decode plain JSON records faster and reuse public point tables for repeated Ed25519 verification.
 - Typed Go programs can use `maps.Clone`, `crypto/rand.Read` and `math/rand/v2.ChaCha8`.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
 - Go programs can capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.

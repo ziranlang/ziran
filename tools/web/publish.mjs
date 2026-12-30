@@ -239,7 +239,7 @@ function cacheHost(host, staging, rows, optimized) {
 async function publish() {
   const [, , mode, staging, output, directories, natives, record, host, packKey] =
     process.argv;
-  const engine = mode === "--stage-engine";
+  const engine = mode === "--stage-fit";
   if (
     (!engine && mode !== "--stage") ||
     !staging ||

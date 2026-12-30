@@ -247,7 +247,17 @@ export async function buildWeb(
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;
       const how = { hosted: !engineOnly || hostedView, live: !units.length };
-      fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
+      if ("functions" in program) {
+        fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
+      } else {
+        // The driver retains operation and method sets. Report only the choices
+        // made while resolving providers and compiling selective units.
+        const realm = program.strings.some((text) => text.includes("ShadowRealm"));
+        const flags = fixed
+          ? Number(how.hosted) * 2 + Number(how.live) * 4 + Number(realm) * 8
+          : 1;
+        fs.writeFileSync(path.join(output, "web-fit"), Uint8Array.of(flags));
+      }
     }
   }
   fs.rmSync(listed, { recursive: true, force: true });

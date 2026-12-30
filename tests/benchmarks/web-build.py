@@ -18,10 +18,47 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def measure(command, env, sample):
+    if not sample:
+        return subprocess.run(command, env=env, cwd=ROOT, capture_output=True), {}
+    import psutil
+    peak = threads = optimizers = 0
+    with subprocess.Popen(command, env=env, cwd=ROOT, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE) as process:
+        root = psutil.Process(process.pid)
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.05)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            rss = workers = count = 0
+            try:
+                children = root.children(recursive=True)
+            except psutil.NoSuchProcess:
+                continue
+            for child in [root, *children]:
+                try:
+                    rss += child.memory_info().rss
+                    if child.name() == 'wasm-opt':
+                        workers += child.num_threads()
+                        count += 1
+                except psutil.NoSuchProcess:
+                    pass
+            peak = max(peak, rss)
+            threads = max(threads, workers)
+            optimizers = max(optimizers, count)
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), dict(
+        peak_summed_rss_mib=round(peak / 1048576, 1), peak_wasm_opt_threads=threads,
+        peak_wasm_opt_processes=optimizers)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sources', nargs='+', type=Path)
     parser.add_argument('--rounds', type=int, default=2)
+    parser.add_argument('--memory', action='store_true',
+                        help='Sample summed process tree RSS every 50 ms (requires psutil, shared pages count twice)')
     parser.add_argument('--check-fit', action='store_true',
                         help='For one cuttable runtime, verify reuse and recovery from a damaged entry')
     args = parser.parse_args()
@@ -58,8 +95,8 @@ exec "$ZX_REAL_EMCC" "$@"
                 log.write_text('')
                 before = resource.getrusage(resource.RUSAGE_CHILDREN)
                 start = time.monotonic()
-                result = subprocess.run([compiler, 'build', src.resolve(), '--target', 'web', '-o', stem],
-                                        env=env, cwd=ROOT, capture_output=True)
+                command = [compiler, 'build', src.resolve(), '--target', 'web', '-o', stem]
+                result, samples = measure(command, env, args.memory)
                 elapsed = time.monotonic() - start
                 after = resource.getrusage(resource.RUSAGE_CHILDREN)
                 if result.returncode:
@@ -83,7 +120,7 @@ exec "$ZX_REAL_EMCC" "$@"
                     elif iteration == 2:
                         assert original[0] == data, 'damaged entry was not rebuilt'
                 print(json.dumps(dict(source=src.name, iteration=iteration, seconds=round(elapsed, 3),
-                                      cpu_s=round(cpu, 3), calls=log.read_text().splitlines(),
+                                      cpu_s=round(cpu, 3), **samples, calls=log.read_text().splitlines(),
                                       bytes=sum(f.stat().st_size for f in stem.parent.iterdir()),
                                       digest=hashlib.sha256(json.dumps(outputs).encode()).hexdigest())), flush=True)
 

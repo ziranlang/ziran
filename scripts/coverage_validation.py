@@ -3,7 +3,6 @@
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256
-from html import escape
 import json
 import os
 from pathlib import Path
@@ -30,22 +29,6 @@ def backends(suite):
             field = fields.get(state, 'unresolved')
             counts[field] = counts.get(field, 0) + 1
     return dict(totals)
-
-
-def backend_table(suite, names, heading, label, count):
-    totals = backends(suite)
-    if not totals:
-        return ''
-    columns = [(state, field) for state, field in OUTCOMES
-               if any(field in row for row in totals.values())]
-    headers = ''.join(f'<th scope="col">{field.title()}</th>' for _, field in columns)
-    rows = []
-    for key, row in totals.items():
-        cells = ''.join(f'<td>{count(suite["name"], row.get(field, 0), outcome=key + ":" + state)}</td>'
-                        for state, field in columns)
-        rows.append(f'<tr><th scope="row">{escape(names.get(key, key))}</th>{cells}</tr>')
-    return (f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results">'
-            f'<thead><tr><th scope="col">{heading}</th>{headers}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
 def feature_status(name, key, cases):
@@ -1051,70 +1034,6 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
         validate_inventory(suite, inventory)
 
-
-
-def provenance(suite, measured):
-    if suite.get('previous_inventory'):
-        return '<p>Inventory only. The saved run used an earlier upstream version and receives no credit.</p>'
-    commit = measured['commit']
-    inputs = measured.get('inputs', [])
-
-    def changed(item):
-        path = (ROOT / item['path']).resolve()
-        if not path.is_relative_to(ROOT):
-            return True
-        return not path.is_file() or sha256(path.read_bytes()).hexdigest() != item['sha256']
-    status = 'Saved run · current inputs unverified'
-    if any(changed(item) for item in inputs):
-        status = 'Stale run · source inputs changed'
-    if measured.get('archived_toolchain'):
-        status = 'Archived run · earlier toolchain · current checkout unverified'
-    for name, rev in sorted(measured.get('runtime_revisions', {}).items()):
-        if name not in RUNTIME_REPOS or not re.fullmatch('[a-f0-9]{40}', rev) or not measured.get('archived_toolchain'):
-            raise ValueError('Invalid archived runtime metadata')
-        repo = "ziran-compiler" if name == "compiler" else name
-        status += f' · <a href="https://git.waozi.xyz/ziran/{repo}/commit/{rev}">{name} {rev[:12]}</a>'
-    freeze = measured.get('freeze', {})
-    artifacts = freeze.get('artifacts', {})
-    measurement = suite.get('measurement', {})
-    if bool(freeze) != bool(measurement):
-        raise ValueError('Incomplete frozen evidence')
-    if freeze:
-        capture = measurement.get('capture')
-        encoded = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
-        if (freeze != {k: v for k, v in measurement.items() if k != 'capture'}
-                or capture != dict(suite=suite['name'], commit=commit, inputs=inputs)
-                or sha256(encoded).hexdigest() != freeze['capture_sha256']
-                or not freeze['artifacts_stable'] or not freeze['validated_before_and_after_freeze']
-                or not all(re.fullmatch('[a-f0-9]{64}', v) for v in artifacts.values())):
-            raise ValueError(f'Inconsistent frozen evidence for {suite["name"]}')
-    tools = ' · '.join(f'{key.title()} <code>{artifacts[key][:12]}</code>' if key in artifacts
-                       else f'{key.title()} hash unavailable' for key in ('compiler', 'runner'))
-    description = 'These checks measure behavior. Portable adapter support is unverified.'
-    if suite['name'] == 'pdf':
-        # A feature can have both dictionary and page probes. Count each passing
-        # feature once, including in older reports that predate the split totals.
-        passed = [f for f in suite['features'] if f['status'] == 'pass']
-        pages = sum(any(not case.startswith('structure/') for case in f['cases']) for f in passed)
-        description = (f'Page tests passed for {pages:,} features. Another {len(passed) - pages:,} '
-                       'passed only PDF object structure checks. Those checks do not verify how a page renders.')
-    scope = ''
-    if suite['name'] == 'three' and measurement.get('webgl2'):
-        browser = sum(set(row['backends']) == {'webgl2'} for row in suite['results'])
-        scope = (f'<p>{browser:,} cases run only in a browser with WebGL2. '
-                 'The remaining cases run in both the ZX interpreter and a native executable.</p>')
-    if suite['name'] == 'javascript':
-        eligible, excluded = corpus_counts(suite)
-        total = eligible + excluded
-        scope = (f'<p><strong>Test262 · {total:,} JavaScript files</strong><br>'
-                 f'{excluded:,} of {total:,} outside the adapter · {eligible:,} eligible for comparison · '
-                 f'{suite["sampling"]["selected"]:,} selected. All files and API entries count.</p>')
-    if suite['name'] == 'typescript':
-        scope = '<p>The <a href="/coverage/behavior">diagnostic chart</a> uses a separate saved run.</p>'
-    return (f'<p><strong>{status}</strong> · {escape(measured["generated_at"][:10])} · '
-            f'<code>{escape(commit[:12])}</code><br>{tools}</p>{scope}'
-            f'<p>{description} '
-            '<a href="/coverage/method">How to read the evidence</a></p>')
 
 
 def python_uses_input_engine(results, inputs):

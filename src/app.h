@@ -475,7 +475,8 @@ static inline int app_glide_shift(const AppGlide *g, int start, int least, int m
 typedef struct {
   int from, to;   /* the paints of the contents */
   AppClip port;   /* where they show */
-  AppShape shape; /* its round corners, which the paints without their own have, too */
+  AppShape shape; /* the round corners of it or around it, which the paints without
+                     their own have, too */
   /* Clips inside the contents, by rising index and from CLIP_X and CLIP_Y. They move
    * along. The clips of the paints themselves are already cut to PORT. */
   const AppSlideClip *clip;

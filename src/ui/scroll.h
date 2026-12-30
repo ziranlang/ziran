@@ -22,6 +22,10 @@ typedef struct ScrollBox {
   int placed; /* A list box has moved to its first choice. */
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
+  /* The paints and then the elements whose round corners come from the contents and
+   * move with them. */
+  int *shaped;
+  int shaped_count, shaped_paints, shaped_capacity;
   int layout_x, layout_y;
   int hidden, hidden_from; /* How much of a sticky header a scroll hid, and to where. */
   int ready_from, ready_to; /* Vertical offsets covered by the mounted rows. */

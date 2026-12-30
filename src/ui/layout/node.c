@@ -345,6 +345,11 @@ static void raise_commands(Bundle *b, const int painted[2], const int pressed[2]
         moved_range(&from, &to, painted, paint);
         scroll->clips[j].index = from;
       }
+      for (int j = 0; j < scroll->shaped_paints; j++) {
+        int from = scroll->shaped[j], to = from + 1;
+        moved_range(&from, &to, painted, paint);
+        scroll->shaped[j] = from;
+      }
     }
   }
   for (int i = 0; i < nsticky; i++) {
@@ -989,12 +994,12 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
     }
     size_t from = start;
     char *text = layout_text_piece(b, parent, i < count ? children[i] : -1, &start);
+    if (text && (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE)) {
+      bundle_leave_out(b);
+      free(text);
+      text = NULL;
+    }
     if (text) {
-      if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE) {
-        bundle_fatal("the view has element %d, but at most %d are possible",
-                     (b->nnode > b->nstyle ? b->nnode : b->nstyle) + 1,
-                     BUNDLE_MAX_NODE);
-      }
       app_room(&b->scene, APP_ROOM_NODE, b->nnode + 1);
       app_room(&b->scene, APP_ROOM_STYLE, b->nstyle + 1);
       int id = b->nnode++;
@@ -1735,9 +1740,13 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
   bundle_layout_cache_free(cache);
   node->layout_cache = NULL;
   LayoutMark from = layout_scene_mark(b);
+  const unsigned left_out = b->left_out;
   int bottom =
       layout_node_uncached(b, index, x, y, avail, color, size, font, weight, italic);
-  node->layout_cache = save_layout(b, index, &key, from, x, y, bottom);
+  /* Text that a full view left out may have room the next time. */
+  if (b->left_out == left_out) {
+    node->layout_cache = save_layout(b, index, &key, from, x, y, bottom);
+  }
   return bottom;
 }
 
@@ -1909,6 +1918,7 @@ void bundle_layout_all(Bundle *b) {
       ScrollBox *scroll = node->scroll;
       scroll->retained = scroll->slides = 0;
       scroll->clip_count = scroll->paint_clips = 0;
+      scroll->shaped_count = scroll->shaped_paints = 0;
     }
   }
   for (int i = first_sticky; i <= last_sticky; i++) {

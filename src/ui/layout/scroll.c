@@ -219,7 +219,10 @@ static int nested_clip(const Bundle *b, const Node *n) {
   return 0;
 }
 
-static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *clip) {
+/* Within a transformed element every shape is in its own coordinates and moves.
+ * Elsewhere only the shapes that came from the contents do; see reposition_shapes(). */
+static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *clip,
+                             int own) {
   for (int i = 0; i < n->nkids; i++) {
     Node *child = &b->node[n->kids[i]];
     child->x += dx;
@@ -227,10 +230,34 @@ static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *
     if (child->transformed) {
       app_transform_shift(child->transform, (float)dx, (float)dy);
     }
+    if (own) {
+      child->outer_shape.x += dx;
+      child->outer_shape.y += dy;
+    }
+    if (own || child->transformed) {
+      child->shape.x += dx;
+      child->shape.y += dy;
+    }
     if (clip) {
       child->clip = *clip;
     }
-    reposition_nodes(b, child, dx, dy, clip);
+    reposition_nodes(b, child, dx, dy, clip, own || child->transformed);
+  }
+}
+
+/* Paints and hit tests keep the same corners. */
+static void reposition_shapes(Bundle *b, const ScrollBox *port, int dx, int dy) {
+  for (int i = 0; i < port->shaped_count; i++) {
+    int index = port->shaped[i];
+    AppShape *shape;
+    if (i < port->shaped_paints) {
+      shape = &b->scene.paint[index].shape;
+    } else {
+      Node *n = &b->node[index];
+      shape = n->transformed ? &n->outer_shape : &n->shape;
+    }
+    shape->x += dx;
+    shape->y += dy;
   }
 }
 
@@ -257,7 +284,8 @@ ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
   }
   int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
   layout_scene_scroll(b, move->content, dx, dy, &port);
-  reposition_nodes(b, n, dx, dy, &port);
+  reposition_nodes(b, n, dx, dy, &port, 0);
+  reposition_shapes(b, move, dx, dy);
   for (int i = 0; i < move->clip_count; i++) {
     ScrollClip item = move->clips[i];
     item.clip.x += n->x - move->x;
@@ -301,7 +329,8 @@ int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {
   LayoutContents content = move->content;
   int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
   layout_scene_scroll(b, content, dx, dy, NULL);
-  reposition_nodes(b, n, dx, dy, NULL);
+  reposition_nodes(b, n, dx, dy, NULL, 0);
+  reposition_shapes(b, move, dx, dy);
   if (!dx) {
     *paint = (AppScrollPaint){content.from.paint, content.to.paint, dy};
   }

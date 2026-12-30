@@ -1069,10 +1069,12 @@ static int slide_frames(double scene_time) {
 static AppSlide slide_of(const ScrollBox *box, const AppPose *pose, int count) {
   const Node *node = &zx_ui.bundle->node[box->index];
   AppClip port = layout_content_clip(zx_ui.bundle, box->index);
+  /* Without round corners of its own it has those around it, which stay, too. */
+  AppShape shape = !box->shape.kind && node->shape_count ? node->shape : box->shape;
   return (AppSlide){.from = box->content.from.paint,
                     .to = box->content.to.paint,
                     .port = node->clipped ? app_clip_intersect(port, node->clip) : port,
-                    .shape = box->shape,
+                    .shape = shape,
                     .clip = box->clips,
                     .clip_count = box->paint_clips,
                     .clip_x = node->x - box->layout_x,

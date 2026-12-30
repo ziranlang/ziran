@@ -2,7 +2,13 @@
 
 `ziran/ziran` is the SDK. It brings together the tools, runners, shared UI
 layout, platform adapters, packaging, examples and integration tests. A checkout
-also contains other repositories pinned at specific commits.
+uses the repository revisions pinned at the paths below.
+
+From the SDK root, `npm run check:all -- repositories` checks the pins, links,
+graphical dependencies and provider inputs. It also runs the UI and platform
+regressions. To run either suite independently on Linux, use `sh tests/run.sh`
+from `src/ui` or `src/platform`. Use `npm run check:all -- --list` to see
+all check groups and their commands.
 
 | Checkout path | Repository | Responsibility |
 | --- | --- | --- |

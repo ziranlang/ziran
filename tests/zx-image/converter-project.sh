@@ -27,6 +27,10 @@ export https_proxy=http://127.0.0.1:1 no_proxy= HTTPS_PROXY=http://127.0.0.1:1 N
 test "$(build/offline)" = 61723
 "$sdk/zx2asm" build/hello.zx -o build/offline.s
 cmp build/hello.s build/offline.s
+# Several modules in the converter define identical private helper names.
+"$sdk/zx2asm" tools/zx2asm/*/zx2asm.zx -o build/converter.s
+test "$(grep -c '^# ZX unit module-' build/converter.s)" -gt 1
+clang -c build/converter.s -o build/converter.o
 if "$sdk/ziran" zx2native build/hello.zx -o build/hello.zx; then exit 1; fi
 sha256sum -c input.sha256
 set -- tools/zx2native/*/zx2native.zx

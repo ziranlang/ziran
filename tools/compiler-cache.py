@@ -349,6 +349,33 @@ def native(cache, plan):
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
 
 
+def append_assembly_unit(source, out, index):
+    # LLD gives each input its own assembly namespace. LLVM's internal helpers
+    # have ordinary names, unlike temporary labels, and can recur across units.
+    defined, exported = set(), set()
+    for line in source:
+        if line.startswith((b'\t.type\t', b'\t.local\t')):
+            defined.add(line.split(None, 2)[1].split(b',')[0])
+        elif line.startswith((b'\t.globl\t', b'\t.weak\t', b'\t.global\t')):
+            exported.add(line.split(None, 2)[1])
+    local = defined - exported
+    prefix = f'.Lunit{index}_'.encode()
+    token = re.compile(rb'"(?:[^"\\]|\\.)*"|[A-Za-z_.][\w.]*')
+
+    def rename(match):
+        name = match[0]
+        if name.startswith(b'.L') or name in local:
+            return prefix + name
+        return name
+
+    source.seek(0)
+    for line in source:
+        # Image literals can span megabytes and never contain references.
+        if not line.startswith((b'\t.ascii\t', b'\t.asciz\t', b'\t.string\t')):
+            line = token.sub(rename, line)
+        out.write(line)
+
+
 def assembly_listing(command, objects, names, output, env):
     """Emit the native ThinLTO link as a single reassemblable ELF source."""
     with tempfile.TemporaryDirectory(dir=Path(output).parent) as directory:
@@ -362,19 +389,12 @@ def assembly_listing(command, objects, names, output, env):
             inputs.append(str(link))
         run([*command, *inputs, '-Wl,--lto-emit-asm', '-o', str(listing)],
             check=True, env=env)
-        # LLD emits one assembly file per ThinLTO input. Local labels have
-        # file scope, so give them distinct names without altering literals.
-        labels = re.compile(rb'"(?:[^"\\]|\\.)*"|(?<![\w.$])\.L')
         with listing.open('xb') as out:
             for index, (obj, name) in enumerate(zip(objects, names)):
                 unit = listing.with_name(f'app.s.lto.{Path(obj).stem}.s')
-                prefix = f'.Lunit{index}_'.encode()
                 out.write(f'\n# ZX unit {name}\n'.encode())
                 with unit.open('rb') as source:
-                    for line in source:
-                        if b'.L' in line:
-                            line = labels.sub(lambda m: prefix if m[0] == b'.L' else m[0], line)
-                        out.write(line)
+                    append_assembly_unit(source, out, index)
         os.replace(listing, output)
 
 

@@ -8,6 +8,59 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value panel = zx_call(zx_import("ziran/gtk3/view", "gtk_box_new"), 1, 7);
+  Value label = zx_call(zx_import("ziran/gtk3/view", "gtk_label_new"), "café 😀");
+  zx_call(zx_import("ziran/gtk3/view", "gtk_container_add"), panel, label);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_show_all"), panel);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_visible"), label),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_label_get_text"), label),
+                "café 😀")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_set_sensitive"), panel, zx_bool(0));
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_sensitive"), label),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_container_remove"), panel, label);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_sensitive"), label),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_set_sensitive"), panel, zx_bool(1));
+  zx_call(zx_import("ziran/gtk3/view", "gtk_container_add"), panel, label);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_sensitive"), label),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_set_sensitive"), panel, zx_bool(0));
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_set_sensitive"), panel, zx_bool(1));
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_sensitive"), label),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  Value adj = zx_call(zx_import("ziran/gtk3/view", "gtk_adjustment_new"), 300, 10, 100,
+                      2, 20, 15);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_adjustment_get_value"), adj),
+                85)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_adjustment_clamp_page"), adj, 20, 25);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_adjustment_get_value"), adj),
+                20)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value v = zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new"));
   Value r = zx_call(zx_import("ziran/gtk3/view", "gtk3_rectangle"), 1, 2, 5, 6);
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk3_append_row"), v, zx_list(r)),

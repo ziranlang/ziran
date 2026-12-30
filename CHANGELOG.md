@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- GTK 3 views support cell hit testing, drag and range selection, and scroll coordinate conversions.
+- GTK 3 supports widget and adjustment state, cell hit testing, drag and range selection, and scroll coordinates.
 - Go coverage combines grammar and standard library APIs in one searchable report. Compiler tests now run by language.
 - Typed Go supports mapped files, page protection, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments, and release dead call arguments earlier.

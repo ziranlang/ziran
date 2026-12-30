@@ -4,6 +4,26 @@ from binding import _record
 def add(a, b):
     return a + b
 
+panel = m.gtk_box_new(1, 7)
+label = m.gtk_label_new("café 😀")
+m.gtk_container_add(panel, label)
+m.gtk_widget_show_all(panel)
+assert m.gtk_widget_is_visible(label) == True, "m.gtk_widget_is_visible(label)"
+assert m.gtk_label_get_text(label) == "café 😀", "m.gtk_label_get_text(label)"
+m.gtk_widget_set_sensitive(panel, False)
+assert m.gtk_widget_is_sensitive(label) == False, "m.gtk_widget_is_sensitive(label)"
+m.gtk_container_remove(panel, label)
+assert m.gtk_widget_is_sensitive(label) == False, "m.gtk_widget_is_sensitive(label)"
+m.gtk_widget_set_sensitive(panel, True)
+m.gtk_container_add(panel, label)
+assert m.gtk_widget_is_sensitive(label) == False, "m.gtk_widget_is_sensitive(label)"
+m.gtk_widget_set_sensitive(panel, False)
+m.gtk_widget_set_sensitive(panel, True)
+assert m.gtk_widget_is_sensitive(label) == True, "m.gtk_widget_is_sensitive(label)"
+adj = m.gtk_adjustment_new(300, 10, 100, 2, 20, 15)
+assert m.gtk_adjustment_get_value(adj) == 85, "m.gtk_adjustment_get_value(adj)"
+m.gtk_adjustment_clamp_page(adj, 20, 25)
+assert m.gtk_adjustment_get_value(adj) == 20, "m.gtk_adjustment_get_value(adj)"
 v = m.gtk_icon_view_new()
 r = m.gtk3_rectangle(1, 2, 5, 6)
 assert m.gtk3_append_row(v, [r]) == 0, "m.gtk3_append_row(v, [r])"

@@ -2,6 +2,7 @@
 #include "../../src/platform/gpu/internal.h"
 #include "../../src/ui/tree.h"
 #include "../../src/accessibility.h"
+#include "../../src/ui/css/motion.h"
 #include "../../src/ui/glide.h"
 #include <assert.h>
 #include <limits.h>
@@ -970,6 +971,89 @@ static void wheel_checks(void) {
   assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
 }
 
+/* Whether onWheel of the told box has heard of COUNT steps. */
+static int wheels(int count) {
+  char prefix[32];
+  int length = snprintf(prefix, sizeof prefix, "wheels %d ", count);
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    if (!strncmp(ui_node_id(&zx_ui.bundle->node[i]), prefix, (size_t)length)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* A notch glides as in Chromium: onWheel hears of all of it at once, and the box under
+ * the pointer follows an ease-in-out of 200 ms. A notch during the glide aims it
+ * further without slowing it, and one away from the end that stopped it moves at once.
+ */
+static void notch_checks(void) {
+  ScrollBox *box = node("told")->scroll;
+  zx_ui.pointer.y = node("told")->y + 10;
+  CssEasing ease = {.kind = CSS_EASE_BEZIER, .x1 = .42f, .x2 = .58f, .y2 = 1};
+  double start = zx_frame_clock() + 1000, time = start;
+  assert(box->y == 500);
+  zx_ui_wheel_turn(0, -100, 1, start);
+  assert(box->y == 500 && zx_ui_wheel_glides() && !zx_ui_frame_delay(100));
+  /* The pointer may leave the window; the glide stays with the box. */
+  zx_ui.pointer.valid = 0;
+  while (zx_ui_wheel_glides()) {
+    zx_ui_frame(time += 16);
+    double want = 500 - 100 * css_easing_value(&ease, fmin(1, (time - start) / 200), 0);
+    assert(fabs(box->y - want) <= 1);
+  }
+  assert(box->y == 400 && time - start <= 216);
+  zx_ui.pointer.valid = 1;
+  zx_ui_frame(time += 16);
+  assert(wheels(15));
+
+  /* A second notch 50 ms in. */
+  start = time += 100;
+  zx_ui_wheel_turn(0, -100, 1, start);
+  int last = box->y, step = 0;
+  while (time < start + 48) {
+    zx_ui_frame(time += 16);
+    step = last - box->y;
+    last = box->y;
+  }
+  zx_ui_wheel_turn(0, -100, 1, start + 50);
+  zx_ui_frame(time += 16);
+  assert(last - box->y + 1 >= step && step > 0);
+  while (zx_ui_wheel_glides()) {
+    last = box->y;
+    zx_ui_frame(time += 16);
+    assert(box->y <= last);
+  }
+  assert(box->y == 200 && time <= start + 50 + 216);
+
+  /* Four quick notches up from 200 run into the start; a notch down comes back. */
+  start = time += 100;
+  for (int i = 0; i < 4; i++) {
+    zx_ui_wheel_turn(0, -100, 1, time);
+    zx_ui_frame(time += 16);
+  }
+  while (box->y) {
+    zx_ui_frame(time += 16);
+    assert(zx_ui_wheel_glides() && time < start + 400);
+  }
+  zx_ui_frame(time += 16);
+  assert(zx_ui_wheel_glides() && !box->y);
+  zx_ui_wheel_turn(0, 100, 1, time);
+  for (int i = 0; i < 3; i++) {
+    zx_ui_frame(time += 16);
+  }
+  assert(box->y > 0);
+  while (zx_ui_wheel_glides()) {
+    zx_ui_frame(time += 16);
+  }
+  assert(box->y == 100);
+
+  /* A step that does not glide moves at once and ends a glide. */
+  zx_ui_wheel_turn(0, 100, 1, time);
+  zx_ui_wheel_turn(0, 7, 0, time);
+  assert(box->y == 107 && !zx_ui_wheel_glides());
+}
+
 static int hit_in(const char *id, int x, int y) {
   return ui_node_contains(zx_ui.bundle, ui_node_find(zx_ui.bundle, id),
                           ui_pointer_hit(zx_ui.bundle, x, y));
@@ -1107,10 +1191,12 @@ int main(int argc, char **argv) {
   }
   if (!strcmp(mode, "wheel")) {
     wheel_checks();
+    notch_checks();
     zx_ui_close();
     zx_dispose(&runtime);
     free(bytes);
-    puts("Native wheel: every step moves at once, told and drawn once a frame");
+    puts("Native wheel: every step moves at once, told and drawn once a frame; "
+         "notches glide as in Chromium");
     return 0;
   }
   if (!strcmp(mode, "round")) {

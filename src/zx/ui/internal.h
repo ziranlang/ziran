@@ -158,6 +158,12 @@ int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled);
 /* A step of the wheel moves its box at once. The program hears of it, and it is drawn,
  * with the next frame or by zx_ui_wheel_show. */
 void zx_ui_wheel_step(int pixels);
+/* The same for X across and Y down, which Shift turns across. A step that GLIDES is a
+ * notch: the program hears of it at TIME, and the frames from then on move the box. */
+void zx_ui_wheel_turn(int x, int y, int glides, double time);
+/* Moves a gliding notch on to TIME. */
+void zx_ui_wheel_glide(double time);
+int zx_ui_wheel_glides(void);
 int zx_ui_wheel_waits(void);
 int zx_ui_wheel_show(void);
 ZxValue zx_ui_scroll_payload(const ScrollBox *);

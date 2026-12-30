@@ -420,6 +420,20 @@ static void emit_at(int mask, LPARAM place) {
        dpi_point((short)HIWORD(place), win.dpi), 0, NULL);
 }
 
+/* Chromium's wheel: 100/3 pixels a line and as many lines or characters a notch as
+ * Windows says, or a page (ui/events/blink/web_input_event_builders_win.cc). The parts
+ * of a pixel that a touchpad leaves wait for its next step. */
+static int wheel_pixels(int delta, int across) {
+  static double rest[2];
+  UINT lines = 3;
+  SystemParametersInfoW(across ? SPI_GETWHEELSCROLLCHARS : SPI_GETWHEELSCROLLLINES, 0,
+                        &lines, 0);
+  double notch = lines == WHEEL_PAGESCROLL ? win.h * .875 : lines * 100 / 3.0;
+  double pixels = rest[across] + notch * delta / WHEEL_DELTA;
+  rest[across] = pixels - trunc(pixels);
+  return (int)trunc(pixels);
+}
+
 static void track_mouse(void) {
   TRACKMOUSEEVENT track = {sizeof track, TME_LEAVE, win.window, 0};
   TrackMouseEvent(&track);
@@ -527,11 +541,19 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     emit_at(PlatformMiddleRelease, lparam);
     return 0;
   case WM_MOUSEWHEEL:
+  case WM_MOUSEHWHEEL: {
     modifiers();
-    /* Windows reports positive rotation toward the top. Scroll offsets grow down. */
-    emit(PlatformScroll, 0, -GET_WHEEL_DELTA_WPARAM(wparam) * 48 / WHEEL_DELTA, 0,
-         NULL);
+    /* Windows reports positive rotation toward the top and the right. Scroll offsets
+     * grow down and right. Whole notches glide unless the desktop turned animations
+     * off; the small steps of a touchpad move at once. */
+    int delta = GET_WHEEL_DELTA_WPARAM(wparam), across = message == WM_MOUSEHWHEEL;
+    int pixels = wheel_pixels(across ? delta : -delta, across);
+    if (pixels) {
+      emit(PlatformScroll, across ? pixels : 0, across ? 0 : pixels,
+           delta % WHEEL_DELTA == 0 && !media.reduced, NULL);
+    }
     return 0;
+  }
   case WM_KEYDOWN:
   case WM_SYSKEYDOWN: {
     modifiers();
@@ -962,6 +984,9 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         if (keysym) {
           *keysym = record.keysym;
         }
+      } else if ((record.mask & PlatformScroll) && keysym) {
+        free(record.text);
+        *keysym = record.keysym;
       } else if (record.mask & PlatformPaste) {
         free(win.paste);
         win.paste = record.text;

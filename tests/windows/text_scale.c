@@ -150,10 +150,41 @@ static int click(int pixel_x, int pixel_y, int *x, int *y) {
   return next_pointer_event(PlatformClick, x, y);
 }
 
-static int wheel(int delta, int pixels) {
-  int x, y;
-  SendMessageW(window, WM_MOUSEWHEEL, MAKEWPARAM(0, delta), 0);
-  return next_pointer_event(PlatformScroll, &x, &y) && x == 0 && y == pixels;
+/* Whether a turn of DELTA moves X and Y pixels and GLIDES. */
+static int wheel(UINT message, int delta, int x, int y, unsigned long glides) {
+  int across, down, mask;
+  unsigned long key;
+  char text[256];
+  SendMessageW(window, message, MAKEWPARAM(0, delta), 0);
+  while ((mask = platform_poll(0, &across, &down, &key, text, sizeof text))) {
+    if (mask & PlatformScroll) {
+      return across == x && down == y && key == glides;
+    }
+  }
+  return 0;
+}
+
+/* A notch moves 100/3 pixels for each line or character that Windows says, as in
+ * Chromium, and glides unless animations are off. A touchpad's small step moves at
+ * once. The settings are only read. */
+static void check_wheel(int dpi) {
+  UINT lines = 3, chars = 3;
+  SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
+  SystemParametersInfoW(SPI_GETWHEELSCROLLCHARS, 0, &chars, 0);
+  if (lines == WHEEL_PAGESCROLL || !lines || !chars || lines % 3 || chars % 3) {
+    printf("skip the wheel (%u lines and %u characters a notch)\n", lines, chars);
+    return;
+  }
+  int down = (int)lines * 100 / 3, across = (int)chars * 100 / 3;
+  unsigned long glides = !zx_windows_prefers_reduced_motion();
+  check(wheel(WM_MOUSEWHEEL, -WHEEL_DELTA, 0, down, glides),
+        "a notch down moves as far as in Chromium", dpi);
+  check(wheel(WM_MOUSEWHEEL, WHEEL_DELTA, 0, -down, glides),
+        "a notch up returns toward the start", dpi);
+  check(wheel(WM_MOUSEHWHEEL, WHEEL_DELTA, across, 0, glides),
+        "a notch to the right moves across", dpi);
+  check(wheel(WM_MOUSEWHEEL, -WHEEL_DELTA * 3 / 10, 0, (int)lines * 10, 0),
+        "a touchpad's step moves at once", dpi);
 }
 
 /* An edge in the middle of a pixel is drawn after it, so the unit before owns it. */
@@ -265,8 +296,7 @@ int main(int argc, char **argv) {
         "the default window has no maximize button", dpi);
   check_pointer(dpi);
   check_media(dpi);
-  check(wheel(-WHEEL_DELTA, 48), "wheel down advances content", dpi);
-  check(wheel(WHEEL_DELTA, -48), "wheel up returns toward the start", dpi);
+  check_wheel(dpi);
   check_late_font(app, dpi);
   check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
         "platform_window_bounds takes layout units", dpi);

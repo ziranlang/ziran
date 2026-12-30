@@ -1,5 +1,13 @@
 import ts from "typescript";
-import { gone, idleProperties, unsent, unsentEvents } from "./idle.ts";
+import {
+  childless,
+  gone,
+  idleProperties,
+  reports,
+  unasked,
+  unsent,
+  unsentEvents
+} from "./idle.ts";
 
 /* The types mark these for iOS, but the Kotlin code of the pinned version has them too. */
 const onAndroid = new Set(
@@ -62,7 +70,18 @@ export function unused(types: string, ids: string[]): Map<string, string> {
   };
   const found = new Map<string, string>();
   const idle = new Set(
-    idleProperties.map(([name, property]) => `${name}Props.${property}`)
+    idleProperties.flatMap(([name, property]) => [
+      `${name}Props.${property}`,
+      ...(name === "Image" ? [`ImagePropsBase.${property}`] : [])
+    ])
+  );
+  const never = new Set(
+    unasked.flatMap(([name, properties]) =>
+      properties.flatMap((property) => [
+        `${name}Props.${property}`,
+        ...(name === "Image" ? [`ImagePropsBase.${property}`] : [])
+      ])
+    )
   );
   for (const id of ids) {
     const [owner, member] = id.split(".");
@@ -71,6 +90,14 @@ export function unused(types: string, ids: string[]): Map<string, string> {
       continue;
     } else if (idle.has(id)) {
       found.set(id, "It has no effect in React Native on Android");
+      continue;
+    }
+    if (member === "children" && childless[owner.replace(/Props$/, "")]) {
+      found.set(id, "Its view on Android takes no children");
+      continue;
+    }
+    if (never.has(id)) {
+      found.set(id, "No touch ever calls it in React Native");
       continue;
     }
     if (appleTypes.has(owner) || appleOnly.has(id)) {
@@ -92,6 +119,10 @@ export function unused(types: string, ids: string[]): Map<string, string> {
       continue;
     } else if (owner === "UIManager" && gone.includes(member)) {
       found.set(id, "It only reports that the new architecture has no such method");
+      continue;
+    }
+    if (reports.includes(id)) {
+      found.set(id, "It only reports that it does nothing");
       continue;
     }
     if (owner.startsWith("InputAccessoryView")) {

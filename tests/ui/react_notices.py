@@ -28,6 +28,16 @@ def area(at, wanted):
                       max(x for x, _ in spots), max(y for _, y in spots))
 
 
+def shows(wanted):
+    """The first picture for which WANTED holds. A busy computer draws later."""
+    end = time.monotonic() + 15
+    while True:
+        at = picture()
+        if wanted(at) or time.monotonic() > end:
+            return at
+        time.sleep(0.1)
+
+
 def inside():
     app = subprocess.Popen(['stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run',
                             'modules/react/tests/notices.tsx'],
@@ -35,13 +45,11 @@ def inside():
     try:
         line = lambda: app.stdout.readline().strip()
         assert line() == 'ready'
-        time.sleep(0.4)
-        page = picture()
+        page = shows(lambda at: at(200, 110) == (0, 255, 0))
         assert page(200, 50) == (0, 0, 255) and page(200, 110) == (0, 255, 0), page(200, 110)
         assert page(5, 595) == (0, 255, 0), page(5, 595)
         assert line() == 'asked'
-        time.sleep(0.6)
-        dialog = picture()
+        dialog = shows(lambda at: at(200, 250) == (255, 255, 255))
         # The page behind it gets 60% darker.
         dimmed = dialog(5, 595)
         assert dimmed[0] == dimmed[2] == 0 and abs(dimmed[1] - 102) < 3, dimmed
@@ -53,13 +61,12 @@ def inside():
         subprocess.run(['xdotool', 'mousemove', str(right - 40), str(teal[1] + 5),
                         'click', '1'], check=True)
         assert [line() for _ in range(3)] == ['delete', 'copied', 'toast']
-        time.sleep(0.6)
-        shown = picture()
+        gray = lambda at: area(at, lambda pixel: pixel == (50, 50, 50))
+        shown = shows(gray)
         assert shown(5, 595) == (0, 255, 0), 'the dialog has to leave'
-        toast = area(shown, lambda pixel: pixel == (50, 50, 50))
+        toast = gray(shown)
         assert toast and toast[1] > 450 and abs(toast[0] + toast[2] - WIDTH) < 6, toast
-        time.sleep(2.2)
-        assert not area(picture(), lambda pixel: pixel == (50, 50, 50)), 'the text stays'
+        assert not gray(shows(lambda at: not gray(at))), 'the text stays'
     finally:
         app.terminate()
         app.wait(20)

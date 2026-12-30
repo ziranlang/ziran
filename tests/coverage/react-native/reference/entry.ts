@@ -456,7 +456,7 @@ measure(
   try {
     await proveIdle();
   } catch (error: any) {
-    console.log("broken " + error.message);
+    console.log("broken " + error.stack.split("\n").slice(0, 5).join(" "));
   }
   // Flush the last case and completion marker before stopping native timers.
   const process = (globalThis as any).process;

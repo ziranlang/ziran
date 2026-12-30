@@ -1,8 +1,9 @@
 // Claim one contact at the start and the next only when the finger moves.
 // ScrollView owns both start decisions. Switch owns the bubbling one.
 export function listeners(component: string) {
+  // Pressability owns the rest of these two.
   if (component === "Pressable" || component === "TextInput") {
-    return [];
+    return ["onStartShouldSetResponderCapture", "onResponderStart", "onResponderEnd"];
   }
   const names = [
     "onResponderGrant",

@@ -117,6 +117,18 @@ export function dialogHost(
     const dialog = () => page.nodes().find((node: Node) => node.tag === "dialog")!;
     return {
       ...page,
+      moves: () => {
+        const { props } = dialog();
+        // A moving view gives its style when the window draws it.
+        const style = String(
+          typeof props.style === "function" ? props.style() : props.style
+        );
+        return /opacity:/.test(style)
+          ? "fade"
+          : /transform:/.test(style)
+            ? "slide"
+            : "none";
+      },
       ground: () =>
         [
           ...String(dialog().children[0].props.style).matchAll(

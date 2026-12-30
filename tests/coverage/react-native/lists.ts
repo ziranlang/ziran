@@ -88,15 +88,15 @@ export function listCases(R: any, create: any, mount: Mount): Case[] {
         return [...asked].sort().slice(0, 3);
       }
     },
-    {
-      id: "FlatList extra data",
-      covers: ["FlatListProps.extraData"],
+    ...["FlatList", "SectionList"].map((name) => ({
+      id: `${name} extra data`,
+      covers: [`${name}Props.extraData`],
       run: async () => {
         const drawnAgain: boolean[] = [];
         for (const follows of [false, true]) {
           let calls = 0;
           const props = {
-            ...base("FlatList"),
+            ...base(name),
             initialNumToRender: 2,
             renderItem: (info: any) => {
               calls++;
@@ -104,7 +104,7 @@ export function listCases(R: any, create: any, mount: Mount): Case[] {
             }
           };
           const page = await mount((turn) =>
-            create(R.FlatList, { ...props, extraData: follows ? turn : 0 })
+            create(R[name], { ...props, extraData: follows ? turn : 0 })
           );
           page.ids();
           calls = 0;
@@ -116,7 +116,7 @@ export function listCases(R: any, create: any, mount: Mount): Case[] {
         }
         return drawnAgain;
       }
-    },
+    })),
     {
       id: "SectionList rows",
       covers: ["SectionListProps.sections", "SectionListProps.renderItem"],

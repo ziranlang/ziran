@@ -1332,12 +1332,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ActivityIndicatorProps.children",
-      "name": "ActivityIndicatorProps.children",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ActivityIndicatorProps.collapsable",
       "name": "ActivityIndicatorProps.collapsable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -1616,12 +1610,6 @@
     {
       "id": "ActivityIndicatorProps.onResponderMove",
       "name": "ActivityIndicatorProps.onResponderMove",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ActivityIndicatorProps.onResponderReject",
-      "name": "ActivityIndicatorProps.onResponderReject",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -2174,12 +2162,6 @@
     {
       "id": "AppRegistry.startHeadlessTask",
       "name": "AppRegistry.startHeadlessTask",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "AppRegistry.unmountApplicationComponentAtRootTag",
-      "name": "AppRegistry.unmountApplicationComponentAtRootTag",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -5262,12 +5244,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageBackgroundProps.onResponderReject",
-      "name": "ImageBackgroundProps.onResponderReject",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageBackgroundProps.onResponderRelease",
       "name": "ImageBackgroundProps.onResponderRelease",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -6414,12 +6390,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageProps.onResponderReject",
-      "name": "ImageProps.onResponderReject",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageProps.onResponderRelease",
       "name": "ImageProps.onResponderRelease",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -6756,38 +6726,8 @@
       "category": "Declarations"
     },
     {
-      "id": "ImagePropsBase.aria-live",
-      "name": "ImagePropsBase.aria-live",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImagePropsBase.aria-selected",
       "name": "ImagePropsBase.aria-selected",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.aria-valuemax",
-      "name": "ImagePropsBase.aria-valuemax",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.aria-valuemin",
-      "name": "ImagePropsBase.aria-valuemin",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.aria-valuenow",
-      "name": "ImagePropsBase.aria-valuenow",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.aria-valuetext",
-      "name": "ImagePropsBase.aria-valuetext",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -7118,12 +7058,6 @@
     {
       "id": "ImagePropsBase.onResponderMove",
       "name": "ImagePropsBase.onResponderMove",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.onResponderReject",
-      "name": "ImagePropsBase.onResponderReject",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -8948,12 +8882,6 @@
     {
       "id": "LayoutAnimation.Types",
       "name": "LayoutAnimation.Types",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "LayoutAnimation.checkConfig",
-      "name": "LayoutAnimation.checkConfig",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -12900,12 +12828,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ProgressBarAndroidProps.children",
-      "name": "ProgressBarAndroidProps.children",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ProgressBarAndroidProps.collapsable",
       "name": "ProgressBarAndroidProps.collapsable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -13190,12 +13112,6 @@
     {
       "id": "ProgressBarAndroidProps.onResponderMove",
       "name": "ProgressBarAndroidProps.onResponderMove",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ProgressBarAndroidProps.onResponderReject",
-      "name": "ProgressBarAndroidProps.onResponderReject",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -16800,12 +16716,6 @@
       "category": "Declarations"
     },
     {
-      "id": "SwitchProps.children",
-      "name": "SwitchProps.children",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "SwitchProps.collapsable",
       "name": "SwitchProps.collapsable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -16968,18 +16878,6 @@
       "category": "Declarations"
     },
     {
-      "id": "SwitchProps.onMoveShouldSetResponder",
-      "name": "SwitchProps.onMoveShouldSetResponder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SwitchProps.onMoveShouldSetResponderCapture",
-      "name": "SwitchProps.onMoveShouldSetResponderCapture",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "SwitchProps.onPointerCancel",
       "name": "SwitchProps.onPointerCancel",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -17090,12 +16988,6 @@
     {
       "id": "SwitchProps.onResponderMove",
       "name": "SwitchProps.onResponderMove",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SwitchProps.onResponderReject",
-      "name": "SwitchProps.onResponderReject",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -18756,18 +18648,6 @@
       "category": "Declarations"
     },
     {
-      "id": "TextInputProps.onMoveShouldSetResponder",
-      "name": "TextInputProps.onMoveShouldSetResponder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TextInputProps.onMoveShouldSetResponderCapture",
-      "name": "TextInputProps.onMoveShouldSetResponderCapture",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "TextInputProps.onPointerCancel",
       "name": "TextInputProps.onPointerCancel",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -18884,12 +18764,6 @@
     {
       "id": "TextInputProps.onResponderEnd",
       "name": "TextInputProps.onResponderEnd",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TextInputProps.onResponderReject",
-      "name": "TextInputProps.onResponderReject",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -22848,12 +22722,6 @@
       "category": "Members"
     },
     {
-      "id": "UIManager.setLayoutAnimationEnabledExperimental",
-      "name": "UIManager.setLayoutAnimationEnabledExperimental",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "UIManager.viewIsDescendantOf",
       "name": "UIManager.viewIsDescendantOf",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -25430,6 +25298,13 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "ActivityIndicatorProps.children",
+      "name": "ActivityIndicatorProps.children",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Its view on Android takes no children"
+    },
+    {
       "id": "ActivityIndicatorProps.hidesWhenStopped",
       "name": "ActivityIndicatorProps.hidesWhenStopped",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -25528,6 +25403,13 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "ActivityIndicatorProps.onResponderReject",
+      "name": "ActivityIndicatorProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
       "id": "ActivityIndicatorProps.shouldRasterizeIOS",
       "name": "ActivityIndicatorProps.shouldRasterizeIOS",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -25547,6 +25429,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "AppRegistry.unmountApplicationComponentAtRootTag",
+      "name": "AppRegistry.unmountApplicationComponentAtRootTag",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that it does nothing"
     },
     {
       "id": "ButtonProps.accessibilityLanguage",
@@ -26235,6 +26124,13 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "ImageBackgroundProps.onResponderReject",
+      "name": "ImageBackgroundProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
       "id": "ImageBackgroundProps.shouldRasterizeIOS",
       "name": "ImageBackgroundProps.shouldRasterizeIOS",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26571,6 +26467,13 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "ImageProps.onResponderReject",
+      "name": "ImageProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
       "id": "ImageProps.shouldRasterizeIOS",
       "name": "ImageProps.shouldRasterizeIOS",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26627,11 +26530,46 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "ImagePropsBase.aria-live",
+      "name": "ImagePropsBase.aria-live",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "ImagePropsBase.aria-modal",
       "name": "ImagePropsBase.aria-modal",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ImagePropsBase.aria-valuemax",
+      "name": "ImagePropsBase.aria-valuemax",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImagePropsBase.aria-valuemin",
+      "name": "ImagePropsBase.aria-valuemin",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImagePropsBase.aria-valuenow",
+      "name": "ImagePropsBase.aria-valuenow",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImagePropsBase.aria-valuetext",
+      "name": "ImagePropsBase.aria-valuetext",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ImagePropsBase.capInsets",
@@ -26730,6 +26668,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native doesn't send it on Android"
+    },
+    {
+      "id": "ImagePropsBase.onResponderReject",
+      "name": "ImagePropsBase.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
     },
     {
       "id": "ImagePropsBase.shouldRasterizeIOS",
@@ -27360,6 +27305,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "LayoutAnimation.checkConfig",
+      "name": "LayoutAnimation.checkConfig",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that it does nothing"
     },
     {
       "id": "ModalInstance.blur",
@@ -28314,6 +28266,13 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "ProgressBarAndroidProps.children",
+      "name": "ProgressBarAndroidProps.children",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Its view on Android takes no children"
+    },
+    {
       "id": "ProgressBarAndroidProps.onAccessibilityEscape",
       "name": "ProgressBarAndroidProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -28403,6 +28362,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native doesn't send it on Android"
+    },
+    {
+      "id": "ProgressBarAndroidProps.onResponderReject",
+      "name": "ProgressBarAndroidProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
     },
     {
       "id": "ProgressBarAndroidProps.shouldRasterizeIOS",
@@ -29959,6 +29925,13 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "SwitchProps.children",
+      "name": "SwitchProps.children",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Its view on Android takes no children"
+    },
+    {
       "id": "SwitchProps.ios_backgroundColor",
       "name": "SwitchProps.ios_backgroundColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -30055,6 +30028,27 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native doesn't send it on Android"
+    },
+    {
+      "id": "SwitchProps.onMoveShouldSetResponder",
+      "name": "SwitchProps.onMoveShouldSetResponder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
+      "id": "SwitchProps.onMoveShouldSetResponderCapture",
+      "name": "SwitchProps.onMoveShouldSetResponderCapture",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
+      "id": "SwitchProps.onResponderReject",
+      "name": "SwitchProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
     },
     {
       "id": "SwitchProps.onResponderTerminationRequest",
@@ -30533,6 +30527,20 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "TextInputProps.onMoveShouldSetResponder",
+      "name": "TextInputProps.onMoveShouldSetResponder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
+      "id": "TextInputProps.onMoveShouldSetResponderCapture",
+      "name": "TextInputProps.onMoveShouldSetResponderCapture",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
+    },
+    {
       "id": "TextInputProps.onResponderGrant",
       "name": "TextInputProps.onResponderGrant",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -30545,6 +30553,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "TextInputProps.onResponderReject",
+      "name": "TextInputProps.onResponderReject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "No touch ever calls it in React Native"
     },
     {
       "id": "TextInputProps.onResponderRelease",
@@ -31364,6 +31379,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members",
       "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.setLayoutAnimationEnabledExperimental",
+      "name": "UIManager.setLayoutAnimationEnabledExperimental",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that it does nothing"
     },
     {
       "id": "UIManager.updateView",

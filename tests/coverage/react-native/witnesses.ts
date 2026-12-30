@@ -24,6 +24,10 @@ export const witnesses: Record<string, string[]> = {
   SectionListData: ["SectionListProps.sections"],
   SectionListRenderItem: ["SectionListProps.renderItem"],
   StyleProp: ["ViewProps.style", "TextProps.style"],
+  "PointValue.x": ["Animated.ValueXY"],
+  "PointValue.y": ["Animated.ValueXY"],
+  "TransformsStyle.transform": ["ViewStyle.transform"],
+  "TransformsStyle.transformOrigin": ["ViewStyle.transformOrigin"],
   TaskProvider: [
     "AppRegistry.registerHeadlessTask",
     "AppRegistry.registerCancellableHeadlessTask"

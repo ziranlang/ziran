@@ -56,8 +56,34 @@ export const idleProperties: [component: string, property: string][] = Object.en
   text.split(" ").map((property): [string, string] => [name, property])
 );
 
-/* The old architecture had these. Now they only report that they are gone, which
- * reference/idle.ts proves, too. */
+/* A view without children is only asked for a touch that nobody has yet, and Switch and
+ * TextInput take every touch from its start. So no touch ever calls these. */
+const refused = "onResponderReject";
+const claims = `${refused} onMoveShouldSetResponder onMoveShouldSetResponderCapture`;
+export const unasked: [component: string, properties: string[]][] = [
+  ["ActivityIndicator", [refused]],
+  ["Image", [refused]],
+  ["ImageBackground", [refused]],
+  ["ProgressBarAndroid", [refused]],
+  ["Switch", claims.split(" ")],
+  ["TextInput", claims.split(" ")]
+];
+
+/* Android's views for these are no ViewGroup, so a child of theirs is an error there.
+ * refresh.ts looks at the Kotlin classes. */
+export const childless: Record<string, string> = {
+  ActivityIndicator: "progressbar/ReactProgressBarViewManager.kt",
+  ProgressBarAndroid: "progressbar/ReactProgressBarViewManager.kt",
+  Switch: "switchview/ReactSwitchManager.kt"
+};
+
+/* These only report that they do nothing, which reference/idle.ts proves, too. */
+export const reports = [
+  "AppRegistry.unmountApplicationComponentAtRootTag",
+  "LayoutAnimation.checkConfig",
+  "UIManager.setLayoutAnimationEnabledExperimental"
+];
+/* The old architecture had these. Now they say that they are gone. */
 export const gone =
   "createView updateView setChildren manageChildren setJSResponder clearJSResponder".split(
     " "

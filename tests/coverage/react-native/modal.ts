@@ -5,6 +5,8 @@ import type { Page } from "./lists.ts";
 /* A dialog: whether it is there, its ground, and what the system tells it. */
 export type Dialog = Page & {
   ground: () => string;
+  /** How the dialog comes in. */
+  moves: () => string;
   tell: (event: "show" | "close") => void;
   turn: () => void;
 };
@@ -65,6 +67,20 @@ export function modalCases(R: any, create: any, mount: MountDialog): Case[] {
             : [`ModalInstance.${member}`],
         run: () => open((refs) => readings[member](refs, namer(refs)))
       })),
+    {
+      id: "Modal comes in",
+      covers: ["ModalProps.animationType", "ModalBaseProps.animationType"],
+      run: async () => {
+        const seen: string[] = [];
+        for (const animationType of ["none", "slide", "fade", undefined]) {
+          const page = await mount(() => create(R.Modal, { animationType }, child()));
+          page.ids();
+          seen.push(page.moves());
+          page.close();
+        }
+        return seen;
+      }
+    },
     {
       id: "Modal visibility",
       covers: ["ModalProps.visible", "ModalProps.children"],

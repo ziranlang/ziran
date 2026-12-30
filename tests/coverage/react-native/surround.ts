@@ -169,7 +169,8 @@ export function surroundCases(
           const input = S.currentlyFocusedInput();
           seen.push(input === first ? "first" : input ? "other" : null);
         };
-        S.blurTextInput(first);
+        // Another case may have left the focus on its field.
+        S.blurTextInput(S.currentlyFocusedInput() ?? first);
         look();
         S.focusTextInput(first);
         look();

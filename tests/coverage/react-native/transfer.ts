@@ -10,11 +10,13 @@ const children = [
   "ActivityIndicator",
   "ProgressBarAndroid",
   "DrawerLayoutAndroid",
-  "KeyboardAvoidingView"
+  "KeyboardAvoidingView",
+  "Text",
+  "unstable_NativeText"
 ];
 // ImageBackground hands its listeners to the picture beside its children, so it never
 // asks an inner view for the contact.
-const parents = ["View", "KeyboardAvoidingView", "DrawerLayoutAndroid"];
+const parents = ["View", "KeyboardAvoidingView", "DrawerLayoutAndroid", "Pressable"];
 export const transfers = [
   ...children.map((child) => ({
     child,
@@ -64,6 +66,7 @@ export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
   return controlTree(R, create, test.parent, {
     ...handlers("outer"),
     onMoveShouldSetResponder: listener("outer", "claim", true),
+    onMoveShouldSetResponderCapture: listener("outer", "capture"),
     onResponderReject: listener("outer", "reject"),
     children: inner
   });
@@ -72,15 +75,22 @@ export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
 export function transferCases(run: (test: Transfer) => any[]): Case[] {
   return transfers.map((test) => ({
     id: `${test.name} ${test.key} ${test.allow ? "accepted" : "refused"}`,
-    covers: [`${test.name}Props.${test.key}`],
+    covers: [
+      `${test.name}Props.${test.key}`,
+      ...(test.parent === "Pressable"
+        ? ["", "Capture"].map((end) => `PressableProps.onMoveShouldSetResponder${end}`)
+        : [])
+    ],
     run: () => {
       const log = run(test);
       if (
         !log.some((row) => row[1] === "request") ||
         !log.some((row) => row[1] === (test.allow ? "terminate" : "reject")) ||
-        !log.some(
-          (row) => row[0] === (test.allow ? "outer" : "inner") && row[1] === "release"
-        )
+        // Pressable takes the release itself.
+        (!(test.allow && test.parent === "Pressable") &&
+          !log.some(
+            (row) => row[0] === (test.allow ? "outer" : "inner") && row[1] === "release"
+          ))
       ) {
         throw Error(`Incomplete handoff ${JSON.stringify(log)}`);
       }

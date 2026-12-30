@@ -183,7 +183,7 @@ globalThis.sendAccessAction = (tag, id) => {
 // Dispatch from the native side into React Native's actual Fabric event plugin.
 globalThis.sendControlEvent = (tag, id, type, detail) => {
   const find = (node) => {
-    if (node.props.nativeID === id) return node.family;
+    if ((node.props.nativeID ?? node.props.testID) === id) return node.family;
     for (const child of node.children) {
       const target = find(child);
       if (target) return target;

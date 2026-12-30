@@ -7,8 +7,15 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
     const page = await mount(() => element);
     const find = (id: string) =>
       page.nodes().find((node: Node) => node.props.id === id)!.props;
+    const css = (props: any) => {
+      // The window asks a moving view before it draws.
+      props.onFrame?.(performance.now());
+      return String(
+        (typeof props.style === "function" ? props.style() : props.style) ?? ""
+      );
+    };
     const style = (props: any, name: string) =>
-      [...String(props.style ?? "").matchAll(/([^:;]+):([^;]*)/g)]
+      [...css(props).matchAll(/([^:;]+):([^;]*)/g)]
         .filter((match) => match[1].trim() === name)
         .at(-1)?.[2];
     // A control can fade its child or a box around it.
@@ -58,7 +65,8 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
         const ground = style(find("own"), "background-color");
         return {
           ground: ground ? R.processColor(ground) >>> 0 : null,
-          inner: opacity(page.nodes().find(({ props }) => props.id === "own")!)
+          inner: opacity(page.nodes().find(({ props }) => props.id === "own")!),
+          own: Number(Number(style(find("own"), "opacity") ?? 1).toFixed(2))
         };
       },
       close: page.close

@@ -1,4 +1,4 @@
-import { gone, idleProperties, unsent } from "../idle.ts";
+import { gone, idleProperties, reports, unasked, unsent } from "../idle.ts";
 import { nodes, show } from "./lists.ts";
 
 declare const require: (name: string) => any;
@@ -67,12 +67,41 @@ async function views(name: string, props: any, known: Set<string>) {
   return { page, text: JSON.stringify(text) };
 }
 
+const contact = "TouchStart TouchMove TouchEnd TouchStart TouchCancel";
+/** Send EVENTS to the innermost view of PAGE. */
+function touch(page: any[], events: string, name: string) {
+  if (!page.length) {
+    throw Error(`React Native draws nothing for ${name}`);
+  }
+  const target = page.findLast((node) => node.family.name !== "RCTRawText").family;
+  const { fabricSend } = globalThis as any;
+  const send = (type: string) => {
+    const point = {
+      target: target.tag,
+      identifier: 0,
+      pageX: 6,
+      pageY: 9,
+      locationX: 2,
+      locationY: 3,
+      timestamp: performance.now()
+    };
+    const up = /End|Cancel/.test(type);
+    fabricSend(target, type, {
+      ...point,
+      changedTouches: [point],
+      touches: up ? [] : [point]
+    });
+  };
+  for (const type of events.split(" ")) {
+    send(`top${type}`);
+  }
+}
+
 /** Fail if a name in idle.ts does something on Android after all. */
 export async function proveIdle() {
   const known = new Set<string>((globalThis as any).androidNames);
   // Every dialog has a number of its own.
   known.delete("identifier");
-  const { fabricSend } = globalThis as any;
   const wrong: string[] = [];
   for (const name of unsent) {
     const event = name.replace(/^on/, "top").replace(/Capture$/, "");
@@ -93,6 +122,16 @@ export async function proveIdle() {
       wrong.push(`UIManager.${name}`);
     }
   }
+  const warn = console.warn;
+  console.warn = console.error;
+  for (const id of reports) {
+    const [owner, name] = id.split(".");
+    said = "";
+    if (native[owner][name](1) !== undefined || !said.includes(name)) {
+      wrong.push(id);
+    }
+  }
+  console.warn = warn;
   console.error = report;
   // Only a text field sends the host a command to take or leave the focus.
   const { nativeFabricUIManager: manager } = globalThis as any;
@@ -105,6 +144,31 @@ export async function proveIdle() {
     ref.current.focus();
     ref.current.blur();
     manager.dispatchCommand = send;
+  }
+  for (const [name, properties] of unasked) {
+    const asked: string[] = [];
+    const props = Object.fromEntries(
+      properties.map((property) => [property, () => asked.push(property) > 0])
+    );
+    const own = () => createElement(native[name], { ...base[name]?.(), ...props });
+    let held = 0;
+    const holder = () =>
+      createElement(
+        View,
+        {
+          onStartShouldSetResponderCapture: () => true,
+          onResponderGrant: () => held++,
+          onResponderTerminationRequest: () => false
+        },
+        own()
+      );
+    for (const make of [own, holder]) {
+      touch(nodes(await show(make())), contact, name);
+    }
+    wrong.push(...asked.map((property) => `${name}.${property}`));
+    if (held !== 2) {
+      wrong.push(`${name} in a view that holds the touch`);
+    }
   }
   for (const [name, property] of idleProperties) {
     let calls = 0;
@@ -124,29 +188,7 @@ export async function proveIdle() {
     if (sample(property, told) !== told) {
       continue;
     }
-    const target = page.findLast((node) => node.family.name !== "RCTRawText").family;
-    const send = (type: string) => {
-      const point = {
-        target: target.tag,
-        identifier: 0,
-        pageX: 6,
-        pageY: 9,
-        locationX: 2,
-        locationY: 3,
-        timestamp: performance.now()
-      };
-      const up = /End|Cancel/.test(type);
-      fabricSend(target, type, {
-        ...point,
-        changedTouches: [point],
-        touches: up ? [] : [point]
-      });
-    };
-    for (const type of [
-      ..."Focus Blur TouchStart TouchMove TouchEnd TouchStart TouchCancel".split(" ")
-    ]) {
-      send(`top${type}`);
-    }
+    touch(page, `Focus Blur ${contact}`, name);
     if (calls) {
       wrong.push(`${name}.${property} (called)`);
     }

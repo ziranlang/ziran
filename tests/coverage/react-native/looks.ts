@@ -15,7 +15,9 @@ export type Look =
   | "place"
   | "selects"
   | "tint"
-  | "cursor";
+  | "cursor"
+  | "way"
+  | "line";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
 export type ReadLook = (element: any, look: Look) => Promise<any>;
 
@@ -72,6 +74,8 @@ const styles: Record<string, Record<string, [Look, any[], any?]>> = {
     textShadowRadius: ["textShadow", [4], { textShadowColor: blue }],
     textAlignVertical: ["place", ["top", "center", "bottom"]],
     verticalAlign: ["place", ["top", "middle", "bottom"]],
+    writingDirection: ["way", ["rtl", "ltr", "auto"]],
+    textDecorationColor: ["line", [red, "rgba(0, 0, 255, 0.5)"]],
     userSelect: ["selects", ["text", "none", "auto"]]
   },
   Image: { ...shared, tintColor: ["tint", [red, "rgba(0, 0, 255, 0.5)"]] }

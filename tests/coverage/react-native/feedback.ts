@@ -5,8 +5,8 @@ import { wait, type Case } from "./case.ts";
 export type Held = {
   press: () => void;
   release: () => void;
-  /** The ground as 0xAARRGGBB, or null, and the opacity of the inner view. */
-  look: () => { ground: number | null; inner: number };
+  /** The ground as 0xAARRGGBB, or null, and the opacity of the inner view and its own. */
+  look: () => { ground: number | null; inner: number; own: number };
   close: () => void;
 };
 export type HoldHost = (element: any) => Promise<Held>;
@@ -30,7 +30,42 @@ export function feedbackCases(R: any, create: any, mount: HoldHost): Case[] {
   };
   const highlight = (props: any) =>
     create(R.TouchableHighlight, { nativeID: "own", onPress() {}, ...props }, inner());
+  const pressed = async (name: string, props: any, id: string, held = 40) => {
+    const log: any[] = [];
+    for (const key of ["onPressIn", "onPressOut", "onPress"]) {
+      props[key] = (event: any) =>
+        log.push([key, event.nativeEvent.pageX, event.nativeEvent.pageY]);
+    }
+    const page = await mount(create(R[name], { [id]: "own", ...props }));
+    try {
+      page.press();
+      await wait(held);
+      page.release();
+      await wait(200);
+      return log;
+    } finally {
+      page.close();
+    }
+  };
   return [
+    {
+      id: "TextInput tells of a press",
+      covers: ["onPress", "onPressIn", "onPressOut"].map(
+        (name) => `TextInputProps.${name}`
+      ),
+      run: async () => [
+        await pressed("TextInput", {}, "nativeID"),
+        await pressed("TextInput", { editable: false }, "nativeID")
+      ]
+    },
+    {
+      id: "Button tells of a press",
+      covers: ["ButtonProps.onPress"],
+      run: async () => [
+        await pressed("Button", { title: "go" }, "testID"),
+        await pressed("Button", { title: "go", disabled: true }, "testID")
+      ]
+    },
     {
       id: "TouchableHighlight shows its underlay while it is held",
       covers: [
@@ -53,6 +88,18 @@ export function feedbackCases(R: any, create: any, mount: HoldHost): Case[] {
           await looks(highlight({})),
           log
         ];
+      }
+    },
+    {
+      id: "TouchableOpacity fades while it is held",
+      covers: ["TouchableOpacityProps.activeOpacity"],
+      run: async () => {
+        const seen: any[] = [];
+        for (const activeOpacity of [undefined, 0.5]) {
+          const props = { nativeID: "own", onPress() {}, activeOpacity };
+          seen.push(await looks(create(R.TouchableOpacity, props, inner())));
+        }
+        return seen;
       }
     },
     {

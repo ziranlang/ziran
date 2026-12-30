@@ -80,6 +80,10 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
       return style("align-content") ?? "start";
     } else if (look === "cursor") {
       return style("cursor");
+    } else if (look === "way") {
+      return style("direction") ?? "auto";
+    } else if (look === "line") {
+      return color(style("text-decoration-color")!);
     } else if (look === "selects") {
       return style("user-select") === "contain";
     }

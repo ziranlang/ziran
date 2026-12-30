@@ -59,6 +59,9 @@ export const mountDialog: MountDialog = async (draw) => {
     pull: () => (globalThis as any).fabricSend(control().family, "topRefresh", {}),
     close: () => {},
     turn: () => set(++turns),
+    moves: () =>
+      nodes(rootTag).find((node) => node.family.name === "ModalHostView").props
+        .animationType,
     ground: () => {
       const box = nodes(rootTag).find((node) => node.family.name === "ModalHostView");
       const color = box.children[0].props.backgroundColor;

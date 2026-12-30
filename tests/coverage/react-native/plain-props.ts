@@ -23,6 +23,7 @@ const own: Record<string, Record<string, any>> = {
   Image: pictures,
   ImageBackground: pictures,
   ScrollView: { ...hints, scrollPerfTag: "tag" },
+  Modal: { hardwareAccelerated: true },
   FlatList: { removeClippedSubviews: true },
   SectionList: { removeClippedSubviews: true }
 };
@@ -40,7 +41,8 @@ const controls = [
   "ProgressBarAndroid",
   "RefreshControl",
   "KeyboardAvoidingView",
-  "DrawerLayoutAndroid"
+  "DrawerLayoutAndroid",
+  "Modal"
 ];
 /* These hand `hasTVPreferredFocus` to their view, which then takes the focus.
  * tests/ui/react_text_measures.py shows that in a window. */
@@ -116,7 +118,10 @@ export function plainCases(R: any, create: any, shape: Shape): Case[] {
     ...controls.flatMap((name) =>
       Object.entries(own[name] ?? hints).map(([property, value]) => ({
         id: `${name} page with ${property}`,
-        covers: [`${name}Props.${property}`],
+        covers: [
+          `${name}Props.${property}`,
+          ...(name === "Modal" ? [`ModalPropsAndroid.${property}`] : [])
+        ],
         run: async () => {
           // Leave out the property itself, and a wrapper's own setting of it.
           const bare = (text: string) =>

@@ -774,7 +774,7 @@ def javascript_header_digest(snapshot):
 # uses frozen copies, so later checkout edits cannot reach the measurement.
 JAVASCRIPT_SOURCES = re.compile(
     r'(?:tests/coverage/(?!run\.ts$).+|tools/.+|src/platform/(?:web|posix)/.+|src/platform/\w+\.c|src/pcre2\.c'
-    r'|src/zx/(?:format|opcodes|reader)\.ts|src/ui/graphical\.mk|zx-(?:runner|runtime)/\w+\.mk'
+    r'|src/ui/html/library/.+|src/zx/(?:format|opcodes|reader)\.ts|src/ui/graphical\.mk|zx-(?:runner|runtime)/\w+\.mk'
     r'|package(?:-lock)?\.json|Makefile|ziran)')
 
 

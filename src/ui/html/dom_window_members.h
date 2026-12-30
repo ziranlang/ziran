@@ -107,6 +107,8 @@ static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
   return zx_number(0);
 }
 
+#include "dom_library.h"
+
 /* The member NAME of the window of DOC that nobody has asked for or written before. */
 static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue key,
                            const char *name) {
@@ -131,7 +133,7 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
   } else if (token_in(language_names, name)) {
     result = language_value(r, doc->self, key);
   } else {
-    return zx_void();
+    return library_member(r, doc, accessor, key, name);
   }
   int constant = token_in("Infinity NaN undefined", name);
   zx_set(r, accessor.heap->items[2], key,

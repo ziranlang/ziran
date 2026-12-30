@@ -479,6 +479,19 @@ static ZxValue import_scripts(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* Calls the entry of a script with DOCUMENT as its page. */
+static int run_entry(ZxRuntime *r, ZxValue document, ZxValue entry, ZxValue *result) {
+  ZxValue *active = host_state(r).heap->items;
+  ZxValue live[] = {active[0], entry, document};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  active[0] = document;
+  int ok = zx_protected_call(r, entry, NULL, 0, result);
+  active[0] = live[0];
+  r->roots = roots.parent;
+  return ok;
+}
+
 /* The caller owns script fetching and the element's load/error events. The
  * document builtin selects the realm during evaluation. The frontend captures
  * its global object in each script closure for subsequent callbacks. */
@@ -490,16 +503,7 @@ static int run_script(ZxRuntime *r, ZxValue document, ZxValue source, int module
     *result = zx_utf8(r, "cannot compile web script");
     return 0;
   }
-  ZxValue entry = append_script(r, &image);
-  ZxValue *active = host_state(r).heap->items;
-  ZxValue live[] = {active[0], entry, document};
-  ZxRoots roots = {r->roots, live, 3};
-  r->roots = &roots;
-  active[0] = document;
-  int ok = zx_protected_call(r, entry, NULL, 0, result);
-  active[0] = live[0];
-  r->roots = roots.parent;
-  return ok;
+  return run_entry(r, document, append_script(r, &image), result);
 }
 
 static inline int run_window_script(ZxRuntime *r, ZxValue window, ZxValue source,

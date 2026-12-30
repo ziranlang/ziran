@@ -1,0 +1,40 @@
+"""Compile the web features that are written in JavaScript into the page engine.
+
+web-library.py COMPILER OUTPUT.inc SCRIPT.js ...
+
+Each script ends with `return web({ names })`. The result is a C table with the names and
+the ZX image of every script, which src/ui/html/dom_library.h loads.
+"""
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+LAST = re.compile(r'\nreturn web\(\{([\w\s,]+)\}\);\s*$')
+
+
+def main():
+    compiler, output, *scripts = sys.argv[1:]
+    images, rows = [], []
+    with tempfile.TemporaryDirectory() as folder:
+        for script in map(Path, scripts):
+            text = script.read_text()
+            names = LAST.search(text)
+            if not names:
+                raise SystemExit(f'{script}: expected a last line of the form return web({{ names }});')
+            source, image = Path(folder, 'library.web.js'), Path(folder, 'library.zx')
+            source.write_text(text)
+            subprocess.run([compiler, 'encode', source, '-o', image], check=True)
+            name, data = script.stem.replace('-', '_'), image.read_bytes()
+            lines = (','.join(map(str, data[i:i + 32])) for i in range(0, len(data), 32))
+            images.append(f'static const unsigned char web_library_{name}[] = {{\n' + ',\n'.join(lines) + '};\n')
+            listed = ' '.join(re.findall(r'\w+', names[1]))
+            rows.append(f'    {{"{listed}", web_library_{name}, sizeof web_library_{name}}}')
+    Path(output).write_text('/* Made by tools/web-library.py. */\n' + ''.join(images)
+                            + 'static const struct {\n  const char *names;\n  const unsigned char *image;\n'
+                              '  size_t size;\n} web_libraries[] = {\n' + ',\n'.join(rows) + '};\n')
+
+
+if __name__ == '__main__':
+    main()

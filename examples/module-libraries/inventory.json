@@ -600,6 +600,14 @@
     "unexercised": "Codes single bits; tested by tests/coverage/libgdx/lzma_cases.py."
   },
   {
+    "module": "gdx/buffers",
+    "source": "gdx/buffers.c",
+    "package": "ziran/gdx",
+    "entry": "buffers",
+    "example": false,
+    "unexercised": "Holds direct buffers for a graphics driver; tested by tests/coverage/libgdx/buffer_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

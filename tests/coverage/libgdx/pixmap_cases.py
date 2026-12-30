@@ -600,8 +600,8 @@ public class PixTrace extends GlTrace {
             switch (m.getName()) {
             case "supportsExtension": return (" " + extensions + " ").contains(" " + a[0] + " ");
             case "isGL30Available": return modern;
-            case "getBackBufferWidth": return 5;
-            case "getBackBufferHeight": return 4;
+            case "getBackBufferWidth": case "getWidth": return 5;
+            case "getBackBufferHeight": case "getHeight": return 4;
             case "getGLVersion": return new GLVersion(Application.ApplicationType.valueOf(kind), "3.0", "v", "r");
             default: return null;
             }
@@ -700,7 +700,7 @@ export class PixTrace extends GlTrace {
         this.app=Gdx.app; this.graphics=Gdx.graphics; this.net0=(Gdx as any).net; this.service=Gdx.files;
         const self=this;
         Gdx.app=this.other();
-        Gdx.graphics={supportsExtension(name:string){ return (" "+self.extensions+" ").includes(" "+name+" "); },isGL30Available(){ return self.modern; },getBackBufferWidth(){ return 5; },getBackBufferHeight(){ return 4; },getGLVersion(){ return new GLVersion(ApplicationType.valueOf(self.kind),"3.0","v","r"); }} as any;
+        Gdx.graphics={supportsExtension(name:string){ return (" "+self.extensions+" ").includes(" "+name+" "); },isGL30Available(){ return self.modern; },getWidth(){ return 5; },getHeight(){ return 4; },getBackBufferWidth(){ return 5; },getBackBufferHeight(){ return 4; },getGLVersion(){ return new GLVersion(ApplicationType.valueOf(self.kind),"3.0","v","r"); }} as any;
     }
     end():void { super.end(); Gdx.app=this.app; Gdx.graphics=this.graphics; (Gdx as any).net=this.net0; Gdx.files=this.service; if(this.root!==null) this.root.deleteDirectory(); }
     lose():void { Gdx.gl30=null as any; }

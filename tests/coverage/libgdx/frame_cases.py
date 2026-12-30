@@ -339,7 +339,7 @@ import com.badlogic.gdx.graphics.g2d.*;
 import com.badlogic.gdx.graphics.glutils.*;
 import com.badlogic.gdx.graphics.Pixmap.Format;
 import com.badlogic.gdx.utils.Array;
-public final class FrameTrace extends PixTrace {
+public class FrameTrace extends PixTrace {
     /** The fields of a builder are protected. */
     public static final class Peek extends GLFrameBuffer.GLFrameBufferBuilder<FrameBuffer> {
         Peek(int w, int h) { super(w, h); }

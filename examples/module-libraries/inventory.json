@@ -637,7 +637,7 @@
     "package": "ziran/gdx",
     "entry": "framebuffers",
     "example": false,
-    "unexercised": "Draws to framebuffers through a graphics driver; tested by tests/coverage/libgdx/frame_cases.py."
+    "unexercised": "Draws to textures through a graphics driver; tested by tests/coverage/libgdx/frame_cases.py."
   },
   {
     "module": "gdx/pixmap_packer",
@@ -646,6 +646,14 @@
     "entry": "pixmap_packer",
     "example": false,
     "unexercised": "Packs images on pages for a graphics driver; tested by tests/coverage/libgdx/frame_cases.py."
+  },
+  {
+    "module": "gdx/decals",
+    "source": "gdx/decals.c",
+    "package": "ziran/gdx",
+    "entry": "decals",
+    "example": false,
+    "unexercised": "Draws flat images in 3D scenes through a graphics driver; tested by tests/coverage/libgdx/loaded_cases.py."
   },
   {
     "module": "gltf/gltf",

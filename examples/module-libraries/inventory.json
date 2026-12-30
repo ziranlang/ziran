@@ -616,6 +616,22 @@
     "unexercised": "Draws 3D models through a graphics driver; tested by tests/coverage/libgdx/model_draw_cases.py."
   },
   {
+    "module": "gdx/pixmaps",
+    "source": "gdx/pixmaps.c",
+    "package": "ziran/gdx",
+    "entry": "pixmaps",
+    "example": false,
+    "unexercised": "Decodes images and hands them to a graphics driver; tested by tests/coverage/libgdx/pixmap_cases.py."
+  },
+  {
+    "module": "gdx/textures",
+    "source": "gdx/textures.c",
+    "package": "ziran/gdx",
+    "entry": "textures",
+    "example": false,
+    "unexercised": "Loads cubemaps, texture arrays and 3D textures through a graphics driver; tested by tests/coverage/libgdx/pixmap_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

@@ -353,6 +353,10 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       layout_shift_nodes(b, kids[i], dx, dy);
     }
   }
+  if (b->baseline_wanted && count) {
+    const int top = reversed ? count - 1 : 0;
+    layout_set_baseline(b, n, by, kids[top], marks[top], ends[top], start);
+  }
   free(marks);
   free(kids);
   n->x = bx;

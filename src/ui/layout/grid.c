@@ -194,6 +194,14 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
   for (unsigned i = 0; i < rows; i++) {
     ys[i + 1] = ys[i] + sizes[i] + row_gap;
   }
+  int top = 0;
+  for (int i = 1; b->baseline_wanted && i < count; i++) {
+    if (items[i].y < items[top].y ||
+        (items[i].y == items[top].y && items[i].x < items[top].x)) {
+      top = i;
+    }
+  }
+  LayoutMark top_from = measurement, top_to = measurement;
   for (int i = 0; i < count; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id], saved = *cs;
@@ -241,6 +249,13 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
       layout_scene_shift(b, before, layout_scene_mark(b), dx, dy);
       layout_shift_nodes(b, kids[i], dx, dy);
     }
+    if (i == top) {
+      top_from = before;
+      top_to = layout_scene_mark(b);
+    }
+  }
+  if (b->baseline_wanted && count) {
+    layout_set_baseline(b, node, y, kids[top], top_from, top_to, measurement);
   }
   free(preferred);
   free(items);

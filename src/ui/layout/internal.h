@@ -187,6 +187,10 @@ int layout_flex_column(Bundle *b, Node *n, Style *style, int x, int y, int width
                        float size, int font, int weight, int italic, int fixed_height);
 int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long,
                 float, int, int, int, int);
+/* For Bundle.baseline_wanted: BOX at Y has the first baseline of its child ITEM, which
+ * FROM to TO paint. The paints of all its children begin at START. */
+void layout_set_baseline(Bundle *b, Node *box, int y, int item, LayoutMark from,
+                         LayoutMark to, LayoutMark start);
 void flex_order_items(Bundle *b, int *kids, int count);
 /* Adds REMAINING to the sizes by weight. An item that reaches its minimum or maximum
  * stays there and the others share the rest. */

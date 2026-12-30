@@ -3,6 +3,7 @@
 #include "../choice.h"
 #include "../gauge.h"
 #include "../range.h"
+#include "../scroll.h"
 #include "../../platform/compat.h"
 #include <limits.h>
 #include <string.h>
@@ -392,6 +393,86 @@ static int stretches(const Style *cs, int align) {
          !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO);
 }
 
+/* Automatic vertical margins take the place of baseline alignment. */
+static int baselined(const Style *cs, int align) {
+  return (cs->align_self ? cs->align_self : align) == ALIGN_BASELINE &&
+         !(cs->margin_auto & 5);
+}
+
+/* The highest baseline of the flex and grid boxes in NODE, or INT_MAX. */
+static int nested_baseline(Bundle *b, const Node *node) {
+  int first = INT_MAX;
+  for (int i = 0; i < node->nkids; i++) {
+    const Node *kid = &b->node[node->kids[i]];
+    if (!layout_node_visible(b, node->kids[i]) ||
+        layout_out_of_flow(&b->style[kid->style_id])) {
+      continue;
+    }
+    const int y = kid->has_baseline ? kid->y + kid->baseline : nested_baseline(b, kid);
+    first = y < first ? y : first;
+  }
+  return first;
+}
+
+/* The first baseline of an item that FROM to TO paint: its own as a flex or grid box,
+ * that of its highest text, or else the bottom of its border box, as browsers make one
+ * up. */
+static int first_baseline(Bundle *b, const Node *item, LayoutMark from, LayoutMark to) {
+  const App *scene = &b->scene;
+  int first = item->has_baseline ? item->y + item->baseline : nested_baseline(b, item);
+  for (int i = from.paint; !item->has_baseline && i < to.paint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    int y = INT_MAX;
+    if (paint->line < 0) {
+      continue;
+    }
+    if (paint->kind == PaintText) {
+      const AppText *t = &scene->text[paint->index];
+      if (t->text && *t->text) {
+        y = t->y +
+            platform_font_metrics(t->font, t->size, t->weight, t->italic).baseline;
+      }
+    } else if (paint->kind == PaintRect && paint->line) {
+      y = scene->rect[paint->index].y + paint->line;
+    } else if (paint->kind == PaintButton) {
+      /* A button draws a label of one line in the middle of its box. */
+      const AppButton *button = &scene->button[paint->index];
+      if (button->label && *button->label) {
+        const int letters = platform_text_height(button->font, button->size,
+                                                 button->weight, button->italic);
+        y = button->y + (button->h - letters) / 2 +
+            platform_font_metrics(button->font, button->size, button->weight,
+                                  button->italic)
+                .baseline;
+      }
+    }
+    /* What an ellipsis left out was moved a million pixels away. */
+    if (y > -500000 && y < first) {
+      first = y;
+    }
+  }
+  const int bottom = item->y + item->h;
+  if (first == INT_MAX) {
+    return bottom;
+  }
+  if (item->scroll && layout_node_kind(b, item) == ELEM_BLOCK) {
+    /* A scrollport aligns as if it were not scrolled, within its box. */
+    first += item->has_baseline ? 0 : item->scroll->layout_y;
+    first = first < item->y ? item->y : first > bottom ? bottom : first;
+  }
+  return first;
+}
+
+void layout_set_baseline(Bundle *b, Node *box, int y, int item, LayoutMark from,
+                         LayoutMark to, LayoutMark start) {
+  box->baseline = first_baseline(b, &b->node[item], from, to) - y;
+  box->has_baseline = 1;
+  /* It stands for the texts of all items from now on. */
+  for (int i = start.paint; i < b->scene.npaint; i++) {
+    b->scene.paint[i].line = -1;
+  }
+}
+
 /* Where each line item starts on the main axis once automatic margins,
  * justify-content and the row direction are applied. */
 static void place_line(const Bundle *b, const int *kids, const Style *st,
@@ -440,11 +521,15 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
                     int cy, unsigned long color, float size, int font, int weight,
                     int italic, int fixed_h) {
   const int most = n->nkids;
-  int *kids = layout_items(most + 1, 9 * sizeof *kids);
+  int *kids = layout_items(most + 1, 12 * sizeof *kids);
   int *widths = kids + most, *minimum = widths + most, *heights = minimum + most;
   int *offsets = heights + most;
   int *line_of = offsets + most, *line_height = line_of + most;
   int *line_base = line_height + most, *line_first = line_base + most;
+  /* Baseline alignment: how far below its top an item's baseline stands, and the
+   * same for the line, with the height of the items on it. */
+  int *ascent = line_first + most + 1, *line_ascent = ascent + most;
+  int *line_group = line_ascent + most;
   int nk = 0;
   int wrap = st->wrap;
   int gap = (st->flags & STYLE_GAP) ? st->column_gap : 0;
@@ -515,6 +600,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   if (inner < 0) {
     inner = 0;
   }
+  const int wanted = b->baseline_wanted;
   for (int line = 0; line < lines; line++) {
     int first = line_first[line];
     fit_line(b, kids + first, line_first[line + 1] - first, gap, cw, widths + first,
@@ -541,21 +627,32 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       cs->flags |= STYLE_WIDTH;
       cs->width_mode = STYLE_BORDER_PX;
       cs->width = widths[i] > margins ? widths[i] - margins : 0;
+      b->baseline_wanted = wanted || baselined(cs, align);
       layout_node(b, kids[i], bx + st->padding[3] + offsets[i - line_first[line]], cy,
                   widths[i], color, size, font, weight, italic);
+      b->baseline_wanted = wanted;
       *cs = saved;
       ends[i] = layout_scene_mark(b);
       heights[i] = outer_height(b, child);
     }
   }
   for (int line = 0; line < lines; line++) {
-    int height = 0;
+    int height = 0, above = 0, below = 0;
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       if (heights[i] > height) {
         height = heights[i];
       }
+      /* The items that share the baseline need room above and below it. */
+      if (baselined(&b->style[b->node[kids[i]].style_id], align)) {
+        const Node *child = &b->node[kids[i]];
+        ascent[i] = first_baseline(b, child, marks[i], ends[i]) - cy;
+        above = ascent[i] > above ? ascent[i] : above;
+        below = heights[i] - ascent[i] > below ? heights[i] - ascent[i] : below;
+      }
     }
-    line_height[line] = height;
+    line_ascent[line] = above;
+    line_group[line] = above + below;
+    line_height[line] = above + below > height ? above + below : height;
   }
 
   /* A nowrap container has one line spanning its used inner cross size.
@@ -620,8 +717,10 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       cs->width = widths[i] > margins ? widths[i] - margins : 0;
       layout_clear_clips(b, kids[i]);
       marks[i] = layout_scene_mark(b);
+      b->baseline_wanted = wanted || baselined(cs, align);
       layout_node(b, kids[i], bx + st->padding[3] + offsets[i - line_first[line]], cy,
                   widths[i], color, size, font, weight, italic);
+      b->baseline_wanted = wanted;
       ends[i] = layout_scene_mark(b);
       heights[i] = outer_height(b, child);
       *cs = saved;
@@ -672,6 +771,11 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       dy += free <= 0 || !(cs->margin_auto & 1) ? 0
             : (cs->margin_auto & 4)             ? free / 2
                                                 : free;
+    } else if (self == ALIGN_BASELINE) {
+      /* The items on the baseline sit at the start of the line as one group. */
+      int line = line_of[i];
+      dy += line_ascent[line] - ascent[i] +
+            (reverse ? line_height[line] - line_group[line] : 0);
     } else if (reverse && self != ALIGN_CENTER) {
       /* The lines start at the bottom, and so do their items. */
       dy += self == ALIGN_END ? 0 : free;
@@ -686,6 +790,18 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
   }
 
+  if (wanted) {
+    /* The top line gives the baseline: an item that aligns by it, or else the first. */
+    const int top = reverse ? lines - 1 : 0;
+    int chosen = line_first[top];
+    for (int i = chosen; i < line_first[top + 1]; i++) {
+      if (baselined(&b->style[b->node[kids[i]].style_id], align)) {
+        chosen = i;
+        break;
+      }
+    }
+    layout_set_baseline(b, n, by, kids[chosen], marks[chosen], ends[chosen], marks[0]);
+  }
   free(marks);
   free(kids);
   n->x = bx;

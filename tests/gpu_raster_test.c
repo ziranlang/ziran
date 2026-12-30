@@ -2,7 +2,9 @@
  * gpu_scene_test.c draws whole is drawn again by raster.c and compared with what
  * the GPU drew (gpu_renderer_draw and gpu_renderer_viewport are wrapped for that).
  * Then come scenes that test lacks: the text kinds with their gamma, a long list at
- * 125 %, and partial redraws, which must leave what a whole redraw leaves.
+ * 125 %, and partial redraws, which must leave what a whole redraw leaves. The list
+ * is captured again with its masks in their own images, as the Windows host's CPU
+ * renderer takes them: the same pixels to a step of rounding.
  * Build: gpu_scene_test.c's sources plus src/platform/gpu/raster.c and
  * -Wl,--wrap,gpu_renderer_draw -Wl,--wrap,gpu_renderer_viewport
  * -Wl,--wrap,gpu_renderer_destroy. */
@@ -173,7 +175,7 @@ enum { MASKS = 24, MASK_W = 150, MASK_H = 20 };
 
 static GpuImage *gray[MASKS], *stripes[MASKS], *alpha_masks[MASKS];
 static App *list;
-static int list_kind;
+static int list_kind, own_masks;
 
 /* Line masks like DirectWrite's: stems of full and partial coverage, unequal stripes
  * for the subpixel kind. Placed on whole device pixels, as the Windows host does. */
@@ -270,8 +272,11 @@ static GpuScene *card_list_scene(int offset, const float *gamma) {
   list_label(-40, -8, 5, 0x103010, 0);
   list->paint[list->npaint++] = (AppPaint){.kind = PaintTransformEnd, .index = 1};
   list_rect(392, 40 + offset % 200, 6, 60, 3, 0, 0x9aa0a6, 0, 0);
-  GpuCapture capture = {
-      .text = list_text, .scale = SCALE, .output_width = 500, .output_height = 375};
+  GpuCapture capture = {.text = list_text,
+                        .scale = SCALE,
+                        .output_width = 500,
+                        .output_height = 375,
+                        .own_masks = own_masks};
   if (gamma) {
     memcpy(capture.text_gamma, gamma, sizeof capture.text_gamma);
   }
@@ -284,13 +289,41 @@ static GpuScene *card_list_scene(int offset, const float *gamma) {
   return scene;
 }
 
+/* Whether two CPU frames of N pixels differ by at most one step in any channel: where
+ * the turned card samples between texels, page and mask coordinates round apart. */
+static int alike(const uint32_t *a, const uint32_t *b, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    for (int k = 0; k < 32; k += 8) {
+      if (abs((int)(a[i] >> k & 255) - (int)(b[i] >> k & 255)) > 1) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
+static GpuScene *own_masks_scene(int offset, const float *gamma) {
+  own_masks = 1;
+  GpuScene *s = card_list_scene(offset, gamma);
+  own_masks = 0;
+  for (size_t i = 0; i < s->texture_count; i++) {
+    assert(!s->textures[i].glyph_page);
+  }
+  return s;
+}
+
 static void card_list_test(GpuRenderer *renderer) {
   /* Factors of the kind DirectWrite's gamma 1.8 gives (dwrite_helpers.hlsl). */
   static const float gamma[4] = {.1494f, -.1166f, -.0337f, .0322f};
   char error[128];
   GpuRaster *raster = gpu_raster_create(error, sizeof error);
   assert(raster);
-  static const char *names[] = {"list masks", "list gray text", "list subpixel text"};
+  GpuRaster *own = gpu_raster_create(error, sizeof error);
+  assert(own);
+  gpu_raster_viewport(own, 500, 375);
+  static const char *names[] = {"list masks", "list gray text", "list subpixel text"},
+                    *owned[] = {"list own masks", "list own gray text",
+                                "list own subpixel text"};
   for (list_kind = 0; list_kind < 3; list_kind++) {
     GpuScene *s = card_list_scene(100, list_kind ? gamma : NULL);
     gpu_renderer_viewport(renderer, 500, 375);
@@ -298,7 +331,15 @@ static void card_list_test(GpuRenderer *renderer) {
     assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
     assert(gpu_raster_draw(raster, s, 1) == 1);
     int w, h;
-    compare(names[list_kind], gpu_raster_pixels(raster, &w, &h), 500, 375, 1);
+    const uint32_t *paged = gpu_raster_pixels(raster, &w, &h);
+    compare(names[list_kind], paged, 500, 375, 1);
+    /* The GPU's frame of the paged scene against the CPU's of the masks. */
+    GpuScene *t = own_masks_scene(100, list_kind ? gamma : NULL);
+    assert(gpu_raster_draw(own, t, 1) == 1);
+    const uint32_t *loose = gpu_raster_pixels(own, &w, &h);
+    compare(owned[list_kind], loose, 500, 375, 1);
+    assert(alike(paged, loose, (size_t)w * h));
+    gpu_scene_destroy(t);
     gpu_scene_destroy(s);
   }
   /* Scrolling: each frame redraws what changed, onto what the last one left. It
@@ -321,11 +362,45 @@ static void card_list_test(GpuRenderer *renderer) {
     gpu_scene_destroy(s);
   }
   assert(partial == 6);
+  /* The same with masks in their own images: their damage keys hold as well. */
+  for (int step = 0; step < 6; step++) {
+    GpuScene *s = own_masks_scene(107 + step * 7, gamma);
+    assert(gpu_raster_draw(own, s, 0) == 1);
+    int rect[4];
+    partial += gpu_raster_damage(own, rect);
+    assert(gpu_raster_draw(whole, s, 1) == 1);
+    int w, h;
+    const uint32_t *a = gpu_raster_pixels(own, &w, &h),
+                   *b = gpu_raster_pixels(whole, &w, &h);
+    assert(!memcmp(a, b, (size_t)w * h * 4));
+    gpu_scene_destroy(s);
+  }
+  assert(partial == 12);
   /* The same scene again draws nothing. */
   GpuScene *s = card_list_scene(135, gamma);
   assert(gpu_raster_draw(raster, s, 0) == 1);
   assert(gpu_raster_draw(raster, s, 0) == 0);
+  /* An idle window releases its frame. The same scene then draws whole, as an
+   * expose needs, and the next one in part again, onto what that left. */
+  gpu_raster_release(raster);
+  int w, h, rect[4];
+  assert(!gpu_raster_pixels(raster, &w, &h));
+  gpu_raster_release(raster);
+  assert(!gpu_raster_damage(raster, rect));
+  assert(gpu_raster_draw(raster, s, 0) == 1 && !gpu_raster_damage(raster, rect));
+  for (int step = 0; step < 2; step++) {
+    if (step) {
+      gpu_scene_destroy(s);
+      s = card_list_scene(142, gamma);
+      assert(gpu_raster_draw(raster, s, 0) == 1 && gpu_raster_damage(raster, rect));
+    }
+    assert(gpu_raster_draw(whole, s, 1) == 1);
+    const uint32_t *a = gpu_raster_pixels(raster, &w, &h),
+                   *b = gpu_raster_pixels(whole, &w, &h);
+    assert(a && !memcmp(a, b, (size_t)w * h * 4));
+  }
   gpu_scene_destroy(s);
+  gpu_raster_destroy(own);
   gpu_raster_destroy(whole);
   gpu_raster_destroy(raster);
 }
@@ -414,6 +489,159 @@ static void effects_test(GpuRenderer *renderer) {
   gpu_raster_destroy(whole);
 }
 
+/* ---- CSS boxes with an even border ---- */
+
+typedef struct {
+  int x, y, w, h;
+  float radius, line;
+  unsigned long fill;
+  uint32_t edge;
+} EvenBox;
+
+/* Cards, a square, a thick border, one without a fill, translucent borders and a
+ * translucent fill. */
+static const EvenBox even_boxes[] = {
+    {8, 6, 100, 44, 8, 1, 0xffffff, 0xffe3e6ea},
+    {116, 8, 60, 24, 10, 1, 0x3a7bd5, 0xff1d4ed8},
+    {186, 6, 56, 36, 0, 2, 0xfafafa, 0xff202020},
+    {8, 60, 80, 56, 16, 3, 0x202430, 0xff8090a0},
+    {96, 58, 40, 30, 6, 1, STYLE_TRANSPARENT, 0xff2563eb},
+    {144, 60, 56, 36, 10, 2, 0xffffff, 0x802563eb},
+    {206, 60, 40, 40, 14, 1, 0x813a7bd5, 0x80d03030},
+    {10, 124, 230, 70, 8, 1, 0xffffff, 0xffe3e6ea}};
+
+enum { EVEN_BOXES = sizeof even_boxes / sizeof *even_boxes };
+
+static void even_paint(CssBorderPaint *p, const EvenBox *e) {
+  *p = (CssBorderPaint){.active = 1};
+  for (int i = 0; i < 4; i++) {
+    p->radius[2 * i] = p->radius[2 * i + 1] = e->radius;
+    p->shape[i] = 1;
+    p->width[i] = e->line;
+    p->style[i] = CSS_BORDER_SOLID;
+    p->color[i] = e->edge;
+  }
+}
+
+/* Stripes of four colors under the boxes, so that what a box lets through shows. */
+static GpuScene *even_scene(float scale, int boxes) {
+  static const unsigned long colors[] = {0xf0f2f5, 0x1976d2, 0xffe0b0, 0x303030};
+  memset(list, 0, sizeof *list);
+  list->w = 250;
+  list->h = 200;
+  list->bg = 0xf0f2f5;
+  for (int i = 0; i < 20; i++) {
+    list_rect(0, i * 10, 250, 10, 0, 0, colors[i % 4], 0, 0);
+  }
+  for (int i = 0; boxes && i < EVEN_BOXES; i++) {
+    const EvenBox *e = &even_boxes[i];
+    list_rect(e->x, e->y, e->w, e->h, 0, 0, e->fill, 0, 0);
+    even_paint(&list->rect[list->nrect - 1].css_box, e);
+  }
+  GpuCapture capture = {.text = list_text,
+                        .scale = scale,
+                        .output_width = (int)ceilf(250 * scale),
+                        .output_height = (int)ceilf(200 * scale)};
+  char error[256];
+  GpuScene *scene = gpu_scene_capture(list, &capture, error, sizeof error);
+  assert(scene);
+  return scene;
+}
+
+/* A box whose border has neither dots nor dashes is drawn in nine parts: corners and
+ * edges from the picture of a small box of that border, and its fill. Its pixels are
+ * those of the whole picture of css_border_raster(), laid on the same stripes, to a
+ * step of rounding, at every scale; one small picture serves each kind of border. The
+ * GPU draws what the CPU does. */
+static void even_border_test(GpuRenderer *renderer) {
+  static const float scales[] = {1, 1.25f, 1.5f, 1.75f, 2};
+  char error[128];
+  GpuRaster *raster = gpu_raster_create(error, sizeof error),
+            *page = gpu_raster_create(error, sizeof error);
+  assert(raster && page);
+  int worst = 0, at = 0;
+  long stepped = 0;
+  uint32_t seen[2] = {0};
+  float where = 0;
+  for (size_t n = 0; n < sizeof scales / sizeof *scales; n++) {
+    float scale = scales[n];
+    GpuScene *s = even_scene(scale, 1), *under = even_scene(scale, 0);
+    assert(s->texture_count <= EVEN_BOXES);
+    for (size_t i = 0; i < s->texture_count; i++) {
+      const GpuImage *part = s->textures[i].image;
+      assert(part->width == part->height && part->width <= 2 * 16 * scale + 1);
+    }
+    int w = s->capture.output_width, h = s->capture.output_height, fw, fh;
+    gpu_raster_viewport(raster, w, h);
+    gpu_raster_viewport(page, w, h);
+    gpu_renderer_viewport(renderer, w, h);
+    assert(gpu_raster_draw(raster, s, 1) == 1 && gpu_raster_draw(page, under, 1) == 1);
+    assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
+    const uint32_t *cpu = gpu_raster_pixels(raster, &fw, &fh);
+    compare("even borders", cpu, w, h, 1);
+    uint32_t *want = malloc((size_t)w * h * 4);
+    assert(want);
+    memcpy(want, gpu_raster_pixels(page, &fw, &fh), (size_t)w * h * 4);
+    for (int i = 0; i < EVEN_BOXES; i++) {
+      const EvenBox *e = &even_boxes[i];
+      int x0 = (int)roundf(e->x * scale), y0 = (int)roundf(e->y * scale);
+      int pw = (int)roundf((e->x + e->w) * scale) - x0,
+          ph = (int)roundf((e->y + e->h) * scale) - y0;
+      AppRect r = {.w = pw, .h = ph, .color = e->fill};
+      even_paint(&r.css_box, e);
+      CssGradient none = {0};
+      css_border_scale(&r.css_box, &none, scale);
+      uint32_t *box = malloc((size_t)pw * ph * 4);
+      assert(box && css_border_raster(&r, 0, 0, pw, ph, box, pw, 1));
+      for (int y = 0; y < ph; y++) {
+        for (int x = 0; x < pw; x++) {
+          uint32_t p = box[y * pw + x], *d = &want[(y0 + y) * w + x0 + x], out = 0;
+          float rest = 1 - (p >> 24) / 255.f;
+          for (int k = 0; k < 32; k += 8) {
+            float v = (p >> k & 255) / 255.f + (*d >> k & 255) / 255.f * rest;
+            out |= (uint32_t)(v >= 1 ? 255 : (int)(v * 255 + .5f)) << k;
+          }
+          *d = out;
+        }
+      }
+      free(box);
+    }
+    for (int i = 0; i < w * h; i++) {
+      int off = 0;
+      for (int k = 0; k < 32; k += 8) {
+        int d = abs((int)(cpu[i] >> k & 255) - (int)(want[i] >> k & 255));
+        off = d > off ? d : off;
+      }
+      stepped += off > 0;
+      if (off > worst) {
+        worst = off, at = i, where = scale, seen[0] = cpu[i], seen[1] = want[i];
+      }
+    }
+    free(want);
+    gpu_scene_destroy(s);
+    gpu_scene_destroy(under);
+  }
+  printf(
+      "even borders: %ld pixels a step off the whole picture, worst %d (at %g: pixel "
+      "%d, parts %08x, picture %08x)\n",
+      stepped, worst, where, at, seen[0], seen[1]);
+  fflush(stdout);
+  assert(worst <= 1);
+  /* Dashes keep the whole picture. */
+  gpu_scene_destroy(even_scene(1.25f, 1));
+  list->rect[list->nrect - 1].css_box.style[2] = CSS_BORDER_DASHED;
+  GpuCapture capture = {.text = list_text, .scale = 1.25f};
+  GpuScene *s = gpu_scene_capture(list, &capture, error, sizeof error);
+  int whole = 0;
+  for (size_t i = 0; s && i < s->texture_count; i++) {
+    whole += s->textures[i].image->width > 200;
+  }
+  assert(s && whole == 1);
+  gpu_scene_destroy(s);
+  gpu_raster_destroy(page);
+  gpu_raster_destroy(raster);
+}
+
 int main(void) {
   list = calloc(1, sizeof *list);
   assert(list);
@@ -455,6 +683,7 @@ int main(void) {
   }
   card_list_test(renderer);
   effects_test(renderer);
+  even_border_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);

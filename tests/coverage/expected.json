@@ -28,7 +28,7 @@
   "ip": {"passes": 47, "backends": {"c/native": 47, "c/portable": 47, "c/zx": 47, "java/native": 47, "java/portable": 47, "java/zx": 47, "javascript/native": 47, "javascript/portable": 47, "javascript/zx": 47, "lua/native": 47, "lua/portable": 47, "lua/zx": 47, "python/native": 47, "python/portable": 47, "python/zx": 47, "typescript/native": 47, "typescript/portable": 47, "typescript/zx": 47}, "known": []},
   "json": {"passes": 54, "backends": {"c/native": 54, "c/portable": 54, "c/zx": 54, "java/native": 54, "java/portable": 54, "java/zx": 54, "javascript/native": 54, "javascript/portable": 54, "javascript/zx": 54, "lua/native": 54, "lua/portable": 54, "lua/zx": 54, "python/native": 54, "python/portable": 54, "python/zx": 54, "typescript/native": 54, "typescript/portable": 54, "typescript/zx": 54}, "known": []},
   "libgdx": {"passes": 29114, "backends": {"Java on ZX": 29114, "Java on native": 29114, "Java on web": 29114, "TypeScript on ZX": 29114, "TypeScript on native": 29114, "TypeScript on web": 29114}, "known": []},
-  "love": {"passes": 1793, "backends": {"browser C/Wasm": 1793, "native Lua/C": 1793}, "known": []},
+  "love": {"passes": 1934, "backends": {"browser C/Wasm": 1934, "native Lua/C": 1934}, "known": []},
   "lua": {"passes": 346, "backends": {"zx": 346, "native": 346, "portable": 346}, "known": []},
   "marked": {"passes": 2009, "backends": {"c-native": 2009, "c-zx": 2009, "lua-native": 2009, "lua-zx": 2009, "ts-native": 2009, "ts-zx": 2009}, "known": []},
   "mui": {"passes": 263, "backends": {"browser": 263, "compile": 263}, "known": []},

@@ -62,9 +62,11 @@ function runCommand(cmd: string, args: string[], cwd: string, env: NodeJS.Proces
     cwd,
     env,
     encoding: "utf8",
-    // Native compilation optimizes one translation unit for the entire suite.
+    // Building the frozen SDK and optimizing a whole suite can each take minutes.
     // Keep the shorter deadline for executing each probe program.
     timeout:
+      cmd === "make" ||
+      (cmd === "sh" && args[1] === "make") ||
       (cmd === (process.env.CC ?? "cc") &&
         args.some((arg) => arg.endsWith("/program.c"))) ||
       (cmd === "clang" && args.some((arg) => arg.endsWith("/program.ll")))

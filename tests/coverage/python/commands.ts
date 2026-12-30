@@ -22,7 +22,11 @@ export function commands(root: string, directory: string, env: NodeJS.ProcessEnv
   return function run(command: string, args: string[], input?: string) {
     // A small import can pull a whole library into the native translation
     // unit. Allow time for optimization without extending program execution.
-    const timeout = args.includes(path.join(directory, "program.ll")) ? 600000 : 120000;
+    const buildingSdk = command === "make" || (command === "sh" && args[1] === "make");
+    const timeout =
+      buildingSdk || args.includes(path.join(directory, "program.ll"))
+        ? 600000
+        : 120000;
     // Isolate both file I/O and Tcl profile lookup for each interpreter run.
     const cwd =
       input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-"));

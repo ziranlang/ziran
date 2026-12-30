@@ -868,6 +868,9 @@ def capture(name):
         directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
     elif name in PY_LIB_SUITES:
+        if name in {"pathlib", "numpy", "argparse"}:
+            paths.update({"tests/coverage/python/providers.c", "modules/time/clock-host.c",
+                          "modules/process/command-host.c"})
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
         paths.update(python_library_sources())

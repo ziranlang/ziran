@@ -46,6 +46,7 @@ const liveInputs = (
         item.path.startsWith("modules/") ||
         item.path.startsWith("node_modules/playwright-core/") ||
         item.path.startsWith("src/compiler/frontends/c99/include/") ||
+        item.path === "src/compiler/shared/jvm/tables.bin" ||
         (suite === "typescript" &&
           item.path.startsWith("tests/coverage/javascript/")) ||
         item.path.startsWith(`tests/coverage/${suite}/`)
@@ -73,6 +74,7 @@ export function freezeSdkImports(
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
     name.startsWith("src/compiler/frontends/c99/include/") ||
+    (profile === "Python" && name === "src/compiler/shared/jvm/tables.bin") ||
     ((profile === "Android" || profile === "Java") &&
       (((archives || profile === "Java") &&
         name === "src/compiler/frontends/java/archives.c") ||
@@ -678,6 +680,8 @@ export function freeze(
       windowProvider
     ]);
   }
+  // Path operations consult the process identity even for local files.
+  const pathServices = ["pathlib", "numpy", "argparse"].includes(suite);
   const buildRuntime = freezeNativeRuntime(
     root,
     dir,
@@ -687,21 +691,24 @@ export function freeze(
       ...httpSources,
       ...audioSources,
       ...windowSources,
-      ...(suite === "python" || suite === "go-stdlib"
+      ...(suite === "python" || suite === "go-stdlib" || pathServices
         ? ["modules/time/clock-host.c"]
         : []),
-      ...(suite === "go-stdlib"
+      ...(suite === "go-stdlib" || pathServices
         ? [
             "modules/process/command-host.c",
             "modules/host/clib.c",
-            "tests/coverage/go-stdlib/services.c"
+            pathServices
+              ? "tests/coverage/python/providers.c"
+              : "tests/coverage/go-stdlib/services.c"
           ]
         : []),
       ...(audio ||
       http ||
       suite === "typescript" ||
       suite === "python" ||
-      suite === "go-stdlib"
+      suite === "go-stdlib" ||
+      pathServices
         ? ["modules/host/services.c"]
         : [])
     ],
@@ -709,7 +716,7 @@ export function freeze(
       ...audioFlags,
       ...windowFlags,
       ...httpFlags,
-      ...(suite === "go-stdlib" ? ["-Imodules/host"] : [])
+      ...(suite === "go-stdlib" || pathServices ? ["-Imodules/host"] : [])
     ]
   );
   const hashes = (snapshot: typeof before): InputHashes =>
@@ -729,7 +736,11 @@ export function freeze(
     compiler,
     includes,
     runtime,
-    suite === "go-stdlib" ? "prepare_go_services" : (audio?.prepare ?? http?.prepare),
+    pathServices
+      ? "python_coverage_register"
+      : suite === "go-stdlib"
+        ? "prepare_go_services"
+        : (audio?.prepare ?? http?.prepare),
     [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
   const htmlNative =

@@ -514,6 +514,9 @@ RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript'
 
 def verified_sdk_imports(suite, frozen):
     extra = {'tests/coverage/pylibs/java_values.c'}
+    if any(row['path'] in extra for row in frozen['inputs']):
+        # Python library probes also compile a Java driver.
+        extra.add('src/compiler/shared/jvm/tables.bin')
     if frozen.get('suite') == 'java':
         # Older measurements predate extraction of the shared JVM sources.
         paths = {row['path'] for row in frozen['inputs']}

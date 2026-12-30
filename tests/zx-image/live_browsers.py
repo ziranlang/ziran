@@ -171,10 +171,11 @@ def browser(name, address, work):
                    "--private", address],
     }
     environment = dict(os.environ, HOME=str(profile), XDG_CACHE_HOME=str(profile / "cache"),
-                       GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1")
-    for key in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
+                       GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1", TMPDIR=str(work),
+                       HARMONY_DESKTOP_RECOVERY="0")
+    for key in ("WAYLAND_DISPLAY", "DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"):
         environment.pop(key, None)
-    process = subprocess.Popen([str(part) for part in commands[name]], env=environment,
+    process = subprocess.Popen([str(part) for part in commands[name]], env=environment, cwd=work,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)
     try:

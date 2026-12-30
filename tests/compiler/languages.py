@@ -29,7 +29,7 @@ PROGRAMS = {
 # Each compiler also has the languages that its own one needs.
 NEEDS = {'c99': set(), 'typescript': set(), 'lua': set(), 'go': {'typescript', 'c99'},
          'java': {'typescript', 'c99'}, 'kotlin': {'typescript', 'c99'},
-         'pascalscript': {'typescript', 'c99'}, 'python': {'typescript', 'c99'}}
+         'pascalscript': {'typescript'}, 'python': {'typescript', 'c99'}}
 # Programs that only print one text take a shorter way through the compiler.
 PRINTS = {'c99': ('print.c', '#include <stdio.h>\nint main(void) {\n  puts("hi 2");\n}\n'),
           'lua': ('print.lua', 'print("hi 2")\n')}

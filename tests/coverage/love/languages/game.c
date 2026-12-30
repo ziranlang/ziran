@@ -68,7 +68,10 @@ static zx_value draw(void) {
 }
 
 int main(void) {
-  love = zxv_call0(LOVE("open"));
+  /* Keep the UI provider reachable when startup is selected through a record. */
+  zx_value callbacks = zx_object();
+  zx_set(callbacks, "start", LOVE("open"));
+  love = zxv_call0(zx_get(callbacks, "start"));
   zx_set(love, "keypressed", zxv_callback(keypressed));
   zx_set(love, "update", zxv_callback(update));
   zx_set(love, "draw", zxv_callback(draw));

@@ -22,5 +22,5 @@ The runner saves JSON before returning a nonzero status for new failures.
 ```sh
 python3 scripts/site_coverage.py capture pascalscript --output "$TMPDIR/ps-inputs.json"
 node tests/coverage/run.ts pascalscript --output "$TMPDIR/ps-report.json"
-python3 scripts/site_coverage.py update --inputs "$TMPDIR/ps-inputs.json" --report "$TMPDIR/ps-report.json"
+python3 website/scripts/site_reports.py update --inputs "$TMPDIR/ps-inputs.json" --report "$TMPDIR/ps-report.json"
 ```

@@ -14,9 +14,9 @@ import iced_x86 as x86
 from elftools.elf.elffile import ELFFile
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'website/scripts'))
 import site_assembly
-import site_coverage as site
+import site_reports as site
 
 VECTORS = {
     16: '5e6a05de45f1b2025cdcc09d94c258b4f216011d8c784035263e1d5204e00551',

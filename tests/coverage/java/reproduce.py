@@ -315,7 +315,7 @@ fs.writeFileSync(directory + '/measurement.json', JSON.stringify(Reflect.get(res
         import coverage_validation
         current = site_coverage.capture('java')
         save(directory / 'source-after.json', current)
-        frozen = site_coverage.validated_capture(suite)
+        frozen = coverage_validation.validated_capture(suite)
         if frozen != before['source_capture']:
             raise RuntimeError('Full Java source capture differs from the preparation snapshot')
         coverage_validation.validate(report, suite, frozen, current)

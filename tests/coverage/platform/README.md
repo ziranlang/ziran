@@ -4,7 +4,7 @@ Headless runner for the SDK module and cross-platform parity suites. It
 builds one portable ZX image per probe program with an injected endpoint
 configuration, runs the same image on every available backend, compares the
 printed `CASE` reports, and writes a measured profile for
-`scripts/site_behavior.py`.
+`website/scripts/site_behavior.py`.
 
 ```sh
 node tests/coverage/platform/run.ts

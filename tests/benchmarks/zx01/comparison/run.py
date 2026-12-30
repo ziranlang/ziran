@@ -327,13 +327,13 @@ def saved_evidence():
         'uxn': 'tests/benchmarks/suites/zx01-uxn.json',
         'loading': 'tests/benchmarks/suites/zx01-current-load.json',
         'production': 'tests/benchmarks/suites/zx01-production.json',
-        'core': 'site/assets/core-results.json',
+        'core': 'website/site/assets/core-results.json',
         'typed': 'tests/benchmarks/suites/typed-frame.json',
         'wasm': 'tests/benchmarks/suites/cleverwasm-current-20261217-fixed65.json',
         'ui': 'tests/benchmarks/suites/gui-current-20261218.json',
         'application': 'tests/benchmarks/suites/shovey-current-20261219-verification.json',
-        'application_raw': 'site/assets/shovey-benchmarks-linux.json',
-        'application_phases': 'site/assets/shovey-phases-linux.json',
+        'application_raw': 'website/site/assets/shovey-benchmarks-linux.json',
+        'application_phases': 'website/site/assets/shovey-phases-linux.json',
     }
     rows = {}
     for name, relative in paths.items():

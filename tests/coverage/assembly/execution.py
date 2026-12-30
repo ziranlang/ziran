@@ -8,9 +8,9 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'website/scripts'))
 import site_assembly as assembly
-import site_coverage as site
+import site_reports as site
 
 
 def run(*command):

@@ -63,17 +63,17 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
 ## Publish measurements
 
 ```sh
-python3 -B scripts/site_behavior.py /tmp/ziran-compiler.json /tmp/ziran-language.json \
+python3 -B website/scripts/site_behavior.py /tmp/ziran-compiler.json /tmp/ziran-language.json \
   /tmp/ziran-web.json /tmp/ziran-reader.json /tmp/ziran-checkout.json \
   /tmp/ziran-rendering.json /tmp/ziran-properties.json
 ```
 
-The command merges supplied profiles into `site/assets/behavior.json` and
+The command merges supplied profiles into `website/site/assets/behavior.json` and
 regenerates the pages. It validates identity, input hashes, uniqueness, dates
 and per-target results. A failed target fails its case. Otherwise any
 unresolved target leaves the case unresolved. Inspect the measured scope and
 hashes before publishing. New profiles have no historical baseline. Rerunning
 an unchanged report preserves the previous comparison. The inventory updater
-also compares the previous saved cases. `python3 scripts/site_coverage.py
+also compares the previous saved cases. `python3 website/scripts/site_reports.py
 render --seed-history` seeds missing inventory comparisons from the previous
-published measurements. Then follow the [site checks](../../../site/README.md#checks).
+published measurements. Then follow the [site checks](../../../website/site/README.md#checks).

@@ -134,7 +134,7 @@ stdout and excluding compilation. Every launch must reproduce the reference
 bytes. The capture records the SDK hash, source archive hash when used, compiled class hashes,
 ZX images, native executables, frozen compiler and runtime hashes, raw samples
 and per-batch medians. The site counts the union of verified API IDs across the SDK run and the
-independent comparisons listed in `scripts/site_android.py`. The SDK timing
+independent comparisons listed in `website/scripts/site_android.py`. The SDK timing
 table retains its own count. The download identifies the capture for each
 additional entry and includes its raw results. Previously failing entries
 stay failed until the main SDK check is repeated successfully.

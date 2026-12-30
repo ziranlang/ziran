@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 
-ROOT = Path(__file__).resolve().parents[1]
+from site_coverage import ROOT, PY_LIB_SUITES, pinned_files
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
@@ -493,7 +493,6 @@ def same_standalone_inputs(suite, baseline, current):
 def same_frozen_inputs(suite, baseline, current):
     # A concurrent commit can change HEAD and clean/dirty flags without
     # changing any byte used by the runner. Keep the original provenance.
-    from site_coverage import validated_capture
     # Standalone reports require exact tracking flags and source links even
     # when the runner also recorded stable imports.
     if (suite['name'] in STANDALONE or suite.get('measurement', {}).get('imports_stable') is not True
@@ -536,27 +535,6 @@ def verified_sdk_imports(suite, frozen):
     return imports
 
 
-def pinned_files(repo, revision, prefix=''):
-    """Index committed blobs by SDK path, following only pins in the requested tree."""
-    files = {}
-    tree = subprocess.check_output(['git', 'ls-tree', '-rz', revision], cwd=ROOT / repo)
-    for entry in tree.split(b'\0'):
-        if not entry:
-            continue
-        metadata, path = entry.decode().split('\t', 1)
-        mode, kind, oid = metadata.split()
-        if kind == 'commit':
-            child = repo + '/' + path
-            if path.startswith(prefix) or prefix.startswith(path + '/'):
-                if not (ROOT / child / '.git').exists():
-                    raise ValueError(f'Missing coverage repository {child}')
-                remaining = '' if path.startswith(prefix) else prefix[len(path) + 1:]
-                files.update(pinned_files(child, oid, remaining))
-        elif path.startswith(prefix):
-            files[repo + '/' + path] = (repo, revision, path, mode, oid)
-    return files
-
-
 def pinned_blob(files, path):
     if path not in files:
         raise ValueError(f'Missing committed coverage input {path}')
@@ -595,7 +573,6 @@ def archive_added_files(name, baseline, current, revision):
 
 
 def historical_runtimes(suite, current, revisions):
-    from site_coverage import validated_capture
     frozen = validated_capture(suite)
     allowed = {'numpy': RUNTIME_REPOS.keys(), 'random': RUNTIME_REPOS.keys(),
                'typescript': {'compiler', 'javascript'}, 'javascript': {'compiler', 'javascript'}}
@@ -893,7 +870,6 @@ def javascript_dependency_matches(revision, item):
 
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
-    from site_coverage import validated_capture
     language = suite['name'] in {'typescript', 'javascript', 'python'}
     ui = suite['name'] in {'cui', 'html', 'love', 'mui', 'x-charts'}
     if ((not language and not ui and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
@@ -1141,29 +1117,160 @@ def provenance(suite, measured):
             '<a href="/coverage/method">How to read the evidence</a></p>')
 
 
-def validate_publication(report):
-    # Called before registry credentials are read. No network access is needed.
-    import site_coverage as site
-    suites = report['suites']
-    if (len(suites) != len(site.SUITES) or {s['name'] for s in suites} != set(site.SUITES)
-            or report['commit'] != site.git('rev-parse', 'HEAD')):
-        raise ValueError('Incomplete coverage or stale checkout')
-    for suite in suites:
-        name = suite['name']
-        if suite['summary'].get('backends', {}) != backends(suite):
-            raise ValueError(f'{name}: backend totals disagree with observations')
-        if name in UI_REPORTS:
-            validate_scores(suite)
-        elif name in FRONTENDS:
-            frozen = site.validated_capture(suite)
-            if name in FROZEN and not frozen:
-                raise ValueError(f'{name}: missing frozen artifacts')
-            if frozen:
-                validate(report, suite, frozen, site.capture(name))
-            else:
-                # Live CLI runners have no artifact freeze. Only its
-                # behavior scores can be checked against the clean publish tree.
-                validate_scores(suite)
-        else:
-            inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
-            validate_inventory(suite, inventory)
+def python_uses_input_engine(results, inputs):
+    """Match the selected programs' Stdin headers in tests/coverage/python/verify.ts."""
+    # Historical input reports also require the full engine evidence.
+    if any(row["feature"] == "builtin.input" for row in results):
+        return True
+    programs = {row["id"].removesuffix("-" + row["feature"]) for row in results if "id" in row}
+    hashes = {item["path"]: item["sha256"] for item in inputs}
+    for name in sorted(programs):
+        path = "tests/coverage/python/programs/" + name
+        if not re.fullmatch(r"[\w.-]+\.py", name) or path not in hashes:
+            raise ValueError("Missing captured Python program")
+        source = (ROOT / path).read_bytes()
+        if sha256(source).hexdigest() != hashes[path]:
+            raise ValueError(f"Python program differs from frozen input: {name}")
+        lines = source.decode("utf8").splitlines()
+        if len(lines) > 1 and lines[1].startswith("# Stdin: "):
+            stdin = json.loads(lines[1].removeprefix("# Stdin: "))
+            if not isinstance(stdin, str):
+                raise ValueError("Stdin must be a JSON string")
+            if stdin:
+                return True
+    return False
+
+
+def validated_capture(suite):
+    measurement = suite.get("measurement")
+    if measurement is None:
+        return None
+    expected_artifacts = {
+        "lua": {"compiler", "runner", "zx-modules.so", "reference", "web_module", "web_wasm", "web_bridge", "native_host", "native_runtime", "native", "expected"},
+        **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
+           for name in PY_LIB_SUITES},
+        "requests": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so", "zx-modules.so"},
+        "ip": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
+        "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
+        "xml": {"compiler", "reference"},
+        **{name: {"compiler", "reference"} for name in ("cui", "love", "mui", "x-charts")},
+        "html": {"compiler", "runner", "zx-html.so", "zx-modules.so", "input_probe", "markup_probe", "reference"},
+        "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
+                       "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},
+        "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
+        "raygui": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "direct2d": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "c": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "go": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "go-stdlib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "kotlin": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
+    }.get(suite["name"])
+    if suite["name"] == "javascript":
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.add("zx-modules.so")
+        if "modules/javascript/temporal.c" in inputs:
+            expected_artifacts.add("library_worker")
+        if "tests/coverage/javascript/api-worker.ts" in inputs:
+            expected_artifacts.add("api_worker")
+        if any(row["id"].startswith("api/") for row in suite["results"]):
+            expected_artifacts.update({"library_worker", "library_programs"})
+            required = {"tests/coverage/javascript/library.ts", "tests/coverage/typescript/programs.ts",
+                        "tests/coverage/typescript/oracle.ts", "tests/coverage/portable.ts"}
+            if not required <= inputs:
+                raise ValueError("Missing JavaScript API measurement inputs")
+    if suite["name"] in {"javascript", "typescript", "java"} and any(
+            row["path"] == "tools/web/reader.mjs" for row in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("image_reader")
+    if suite["name"] == "c" and any(item["path"] == "tests/coverage/python/providers.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("zx-process.so")
+    if suite["name"] == "python":
+        # Input fixtures use the bundled web engine. Older captures and runs
+        # limited to other fixtures did not build these three artifacts.
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/python/providers.c" in inputs:
+            expected_artifacts.add("python_host")
+        if "modules/process/command-host.c" in inputs:
+            expected_artifacts.add("zx-process.so")
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.update({"zx-modules.so", "zx-html.so"})
+        if "tests/coverage/web-engine.ts" in inputs and python_uses_input_engine(
+                suite["results"], measurement["capture"]["inputs"]):
+            expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
+    if suite["name"] == "go-stdlib" and any(item["path"] == "modules/process/node-descriptors.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("descriptors.node")
+    if suite["name"] == "go-stdlib" and any(item["path"] == "modules/process/system.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("zx-process.so")
+    if suite["name"] == "go-stdlib" and any(item["path"] == "modules/time/instants.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("zx-modules.so")
+    if suite["name"] == "typescript":
+        # Use the frozen build inputs to identify older runs. A missing artifact
+        # must never downgrade a measurement to an earlier set of requirements.
+        inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/web-engine.ts" in inputs or "tools/native-env" in inputs:
+            expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
+        if "tools/native-env" in inputs:
+            expected_artifacts.add("zx-html.so")
+        if "tools/runner/register.c" in inputs:
+            expected_artifacts.add("zx-modules.so")
+    if suite["name"] == "ip":
+        for language in ("typescript", "javascript", "java", "c"):
+            if language + "_wasm" in measurement.get("artifacts", {}):
+                expected_artifacts.update(language + suffix for suffix in ("_worker", "_module", "_wasm"))
+    if suite["name"] in {"ip", "json"} and "python_wasm" in measurement.get("artifacts", {}):
+        expected_artifacts |= {"python_worker", "python_module", "python_wasm"}
+    if suite["name"] == "raygui" and any(
+            "browser" in result.get("backends", {}) for result in suite["results"]):
+        expected_artifacts |= {"browser_worker", "controls_image", "controls_web_html",
+                               "controls_web_js", "controls_web_image"}
+    if suite["name"] == "raylib" and any(
+            "browser" in result.get("backends", {}) for result in suite["results"]):
+        expected_artifacts |= {
+            "audio_provider", "audio_browser_worker", "audio_image", "audio_web_html",
+            "audio_web_js", "audio_web_image", "audio_web_module", "audio_web_wasm"}
+    if suite["name"] == "raylib":
+        if any(result["id"].startswith("cases.c-") and "browser" in result.get("backends", {})
+               for result in suite["results"]):
+            expected_artifacts |= {"graphics_image", "graphics_web_html", "graphics_web_js",
+                                   "graphics_web_image"}
+        for program in ("window", "managed", "borderless"):
+            if any(result["id"].startswith(f"{program}.c-") for result in suite["results"]):
+                expected_artifacts.add("window_provider")
+                expected_artifacts.update(f"{program}_{suffix}" for suffix in
+                                          ("image", "web_html", "web_js", "web_image"))
+    if (expected_artifacts is None
+            or measurement.get("validated_before_and_after_freeze") is not True
+            or measurement.get("artifacts_stable") is not True
+            or set(measurement.get("artifacts", {})) != expected_artifacts
+            or not all(re.fullmatch("[a-f0-9]{64}", value) for value in measurement["artifacts"].values())):
+        raise ValueError("Invalid frozen coverage measurement")
+    capture = measurement["capture"]
+    canonical = json.dumps(capture, separators=(",", ":"), ensure_ascii=False).encode()
+    if sha256(canonical).hexdigest() != measurement.get("capture_sha256"):
+        raise ValueError("Frozen capture digest mismatch")
+    if (capture.get("suite") != suite["name"] or not capture.get("inputs")
+            or len({item["path"] for item in capture["inputs"]}) != len(capture["inputs"])
+            or not all(re.fullmatch("[a-f0-9]{64}", item["sha256"]) for item in capture["inputs"])):
+        raise ValueError("Invalid frozen source inputs")
+    if suite["name"] in {"javascript", "typescript"}:
+        # Older captures predate the shared SDK import inventory. Once both
+        # kinds are captured, omitting the digest must not bypass the check.
+        paths = {item["path"] for item in capture["inputs"]}
+        required = {"modules/javascript/parents.c", "src/compiler/frontends/c99/include/math.h"}
+        if required <= paths or "frozen_imports_sha256" in measurement:
+            if not required <= paths:
+                raise ValueError("Missing ECMAScript SDK imports")
+            verified_sdk_imports(suite, capture)
+    if suite["name"] == "java" and ("image_reader" in expected_artifacts or "frozen_imports_sha256" in measurement):
+        if "image_reader" not in expected_artifacts:
+            raise ValueError("Missing Java image reader")
+        verified_sdk_imports(suite, capture)
+    return capture

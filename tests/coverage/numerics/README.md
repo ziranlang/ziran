@@ -17,7 +17,7 @@ with fast math disabled and uses a temporary directory for its binaries.
 python3 tests/coverage/numerics/run.py
 ```
 
-A successful run writes [the report](../../../site/assets/numerics.json) with
+A successful run writes [the report](../../../website/site/assets/numerics.json) with
 counts, reference versions, a timestamp and source hashes. The runner checks
 that the sources stayed unchanged during measurement. The site checks those
 hashes again before rendering the eight reports.

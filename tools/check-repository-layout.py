@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 INFRA = {'src/compiler': 'ziran-compiler', 'spec/zx-spec': 'zx-spec',
          'zx-runtime': 'zx-runtime', 'zx-runner': 'zx-runner',
-         'tools/vscode': 'ziran-vscode'}
+         'tools/vscode': 'ziran-vscode', 'website': 'website'}
 FRONTENDS = ('c99', 'go', 'java', 'kotlin', 'lua', 'pascalscript', 'python', 'typescript')
 BASE = 'https://git.waozi.xyz/ziran/'
 
@@ -81,6 +81,8 @@ def audit(root, revision):
             if mode != '100644' or path.split('/')[1] not in metadata:
                 raise ValueError(f'{path} owner=SDK pin={revision}: unclassified module path')
     expected = {**INFRA, **modules}
+    if 'site/index.html' in sdk:
+        del expected['website']
     # Before extraction the SDK owned the runner profiles directly.
     if 'tools/runner/providers.tsx' in sdk:
         del expected['zx-runner']

@@ -476,7 +476,7 @@ fi
 if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     RES=$BUILD/launcher-res
     icon=$PROJECT/assets/icon.png
-    if [ "$RUNNER" = 1 ]; then icon=site/assets/logo-capybara.png; fi
+    if [ "$RUNNER" = 1 ]; then icon=zx-runner/logo-capybara.png; fi
     sh ./ziran icons "$icon" -o "$RES"
 fi
 rm -rf "$BUILD/start-res"

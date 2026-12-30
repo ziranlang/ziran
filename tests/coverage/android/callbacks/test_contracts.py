@@ -13,7 +13,7 @@ import unittest
 import generate
 import dispatch_reference
 
-sys.path.insert(0, str(generate.HERE.parents[3] / 'scripts'))
+sys.path.insert(0, str(generate.HERE.parents[3] / 'website/scripts'))
 import site_android
 
 

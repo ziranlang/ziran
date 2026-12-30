@@ -19,7 +19,7 @@ python3 tests/coverage/dates/js_libraries.py "$refs"
 python3 tests/coverage/dates/python_dates.py
 python3 tests/coverage/dates/zone_sweep.py
 node --experimental-strip-types tests/coverage/dates/typescript.ts
-python3 scripts/site_dates.py
+python3 website/scripts/site_dates.py
 PYTHONPATH=scripts python3 -m unittest test_site_dates
 ```
 

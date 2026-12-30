@@ -56,7 +56,7 @@ Run these commands at the SDK root with Go 1.27.4 on Linux amd64.
 go run tests/coverage/go-stdlib/refresh.go
 python3 tests/coverage/go-stdlib/check.py
 node tests/coverage/run.ts go-stdlib --output "$TMPDIR/go-stdlib.json"
-python3 scripts/site_coverage.py update --report "$TMPDIR/go-stdlib.json"
+python3 website/scripts/site_reports.py update --report "$TMPDIR/go-stdlib.json"
 ```
 
 The generator counts direct imports in `go list std cmd` with cgo enabled.

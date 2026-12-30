@@ -176,7 +176,7 @@ full long double precision or compatibility with unmeasured ABIs.
 samples per executor under `tests/benchmarks/coverage`. The launch order rotates
 and every result must reproduce the validated warmup. This measures the entire
 program including output, with compilation excluded. Pass
-`--moto --report site/assets/android-ndk-coverage.json` for the three-ABI
+`--moto --report website/site/assets/android-ndk-coverage.json` for the three-ABI
 measurement and the matching behavior evidence from the timed build. The host
 rotates the two references and both ZX executors inside the namespace. The
 separate ARMv7 samples include USB ADB transport. Compare those timings only
@@ -185,7 +185,7 @@ with other measurements using the same transport.
 ## Extension measurements
 
 Run `npm run coverage:android-ndk -- --extensions` for a fresh comparison.
-Use `python3 tests/benchmarks/coverage/android_ndk.py --extensions --report site/assets/android-ndk-extensions.json`
+Use `python3 tests/benchmarks/coverage/android_ndk.py --extensions --report website/site/assets/android-ndk-extensions.json`
 for the nine-round benchmark and evidence. Add `--moto` to both commands
 only after coordinating device access. The original and extension builds
 have separate input hashes, artifact hashes and timing samples. Each build
@@ -263,7 +263,7 @@ child. This avoids treating an ordinary exit with code 127 as a signal.
 A normal return control runs first. Those checks run on x86 and both ZX executors only. They
 are separate from the successful calls used for timings and counts.
 
-Run `python3 tests/benchmarks/coverage/android_ndk.py --posix --report site/assets/android-ndk-posix.json`
+Run `python3 tests/benchmarks/coverage/android_ndk.py --posix --report website/site/assets/android-ndk-posix.json`
 for the benchmark. Add `--moto` only in a coordinated device window. When
 host and device slots differ, use the following commands in their respective
 windows. Choose a new path for each capture. The first command checks the
@@ -273,7 +273,7 @@ and sample count before comparing the recorded output to both executors.
 
 ```sh
 python3 tests/benchmarks/coverage/android_ndk.py --posix --record-moto "$TMPDIR/ndk-arm-posix.json"
-python3 tests/benchmarks/coverage/android_ndk.py --posix --use-moto "$TMPDIR/ndk-arm-posix.json" --report site/assets/android-ndk-posix.json
+python3 tests/benchmarks/coverage/android_ndk.py --posix --use-moto "$TMPDIR/ndk-arm-posix.json" --report website/site/assets/android-ndk-posix.json
 ```
 
 ## Streams, options and descriptor settings
@@ -294,7 +294,7 @@ Descriptor checks cover bit sets and Android owner tag encoding, type names
 and sign extension. Terminal checks change in-memory settings only. They leave
 real descriptors, terminal drivers and descriptor ownership untouched.
 
-Run `python3 tests/benchmarks/coverage/android_ndk.py --io --report site/assets/android-ndk-io.json`
+Run `python3 tests/benchmarks/coverage/android_ndk.py --io --report website/site/assets/android-ndk-io.json`
 for matching evidence and timings. Use the same coordinated ARM options as
 above with a separate capture file. The invalid-bound checks in
 `ndk_checked_failures.py` also exercise negative descriptors, the upper limit
@@ -303,7 +303,7 @@ and short set sizes separately from these measurements.
 ## DNS records and seeded sequences
 
 Run `npm run coverage:android-ndk -- --records` for the offline checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --records --report site/assets/android-ndk-records.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --records --report website/site/assets/android-ndk-records.json`
 for their timings. Use a separate `--record-moto` file and the corresponding
 `--use-moto` command when the phone and host windows are separate.
 
@@ -322,7 +322,7 @@ claim about entropy or statistical quality.
 ## Special functions, locale and resolver behavior
 
 Run `npm run coverage:android-ndk -- --special` and
-`python3 tests/benchmarks/coverage/android_ndk.py --special --report site/assets/android-ndk-special.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --special --report website/site/assets/android-ndk-special.json`
 for the Bessel, locale, signal and resolver program. Use its own coordinated
 `--record-moto` and `--use-moto` files for the ARMv7 reference. The harness
 fingerprints both the shared Bessel and byte conversion headers.
@@ -341,7 +341,7 @@ execution for every inventory entry it claims.
 ## Explicit floating-point exceptions
 
 Run `npm run coverage:android-ndk -- --traps` and
-`python3 tests/benchmarks/coverage/android_ndk.py --traps --report site/assets/android-ndk-traps.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --traps --report website/site/assets/android-ndk-traps.json`
 on x86. These checks exercise mask changes, repeated calls, saved and held
 environments, `SIGFPE` delivery and return via `longjmp`. They use explicit
 raises. They do not test implicit arithmetic exceptions. The pinned ARMv7
@@ -351,7 +351,7 @@ the corresponding ARM entries untested in the full inventory.
 ## File actions, message catalogs, conversion and saved state
 
 Run `npm run coverage:android-ndk -- --objects` for the behavior checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --objects --report site/assets/android-ndk-objects.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --objects --report website/site/assets/android-ndk-objects.json`
 for the timed capture. Use a distinct `--record-moto` file with `--use-moto`
 for a coordinated ARMv7 run. The capture fingerprints the shared text core.
 
@@ -393,7 +393,7 @@ or benchmark samples. ARMv7 and executor measurements require separate runs.
 ## File ranges, transfers and ownership
 
 Run `npm run coverage:android-ndk -- --storage` and
-`python3 tests/benchmarks/coverage/android_ndk.py --storage --report site/assets/android-ndk-storage.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --storage --report website/site/assets/android-ndk-storage.json`.
 The 47 exports have 299 checks per reference ABI. These include byte ranges,
 zero filling and hole reads, offsets shared by duplicated descriptors, named
 temporary files and directories, descriptor ownership and binary user
@@ -418,7 +418,7 @@ both executors. No rejected operation adds a passing row or timing sample.
 
 Run `npm run coverage:android-ndk -- --console` to compare wide stdout,
 redirected diagnostics, legacy line reads and normal termination. Use
-`python3 tests/benchmarks/coverage/android_ndk.py --console --report site/assets/android-ndk-console.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --console --report website/site/assets/android-ndk-console.json`
 for the timed capture. The program keeps stdout wide-oriented, checks the
 exact UTF-8 text and return counts, and calls `exit(0)` with two handlers.
 Both handlers must write their markers in reverse registration order.
@@ -426,7 +426,7 @@ Both handlers must write their markers in reverse registration order.
 probe only reads fixed files that fit entirely inside its destination.
 
 Run `npm run coverage:android-ndk -- --quick` and
-`python3 tests/benchmarks/coverage/android_ndk.py --quick --report site/assets/android-ndk-quick.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --quick --report website/site/assets/android-ndk-quick.json`.
 The process registers both normal and quick handlers. The repeated quick
 handlers write directly to the descriptor in reverse order. One invokes
 `_exit(0)` to override the initial status and skip the remaining handlers.
@@ -443,7 +443,7 @@ it is cleared. These checks add no benchmark or coverage rows.
 ## Signal masks and nonlocal jumps
 
 Run `npm run coverage:android-ndk -- --signals` for the behavior checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --signals --report site/assets/android-ndk-signals.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --signals --report website/site/assets/android-ndk-signals.json`
 for the timed capture. Use the same `--signals` program with a separate
 `--record-moto` file and pass that file to `--use-moto` for ARMv7.
 
@@ -502,7 +502,7 @@ pushing a byte immediately after opening a file, so that sequence is unverified.
 ## Readiness, clocks and caller identity
 
 Run `npm run coverage:android-ndk -- --readiness` for the 56 exported calls
-and 235 checks. Use `python3 tests/benchmarks/coverage/android_ndk.py --readiness --report site/assets/android-ndk-readiness.json`
+and 235 checks. Use `python3 tests/benchmarks/coverage/android_ndk.py --readiness --report website/site/assets/android-ndk-readiness.json`
 for nine rotated rounds after one warmup. Timings include the requested waits.
 The clock checks bracket live readings in the same clock domain and use a
 monotonic lower bound for finite waits. The host supplies process, thread,
@@ -547,7 +547,7 @@ coverage and make no claim about switching between distinct mapped users.
 Run `python3 tests/coverage/compatibility/ndk_sync_reference.py` to compare
 73 exports and 128 assertions on both x86 Bionic targets and check the ARMv7
 link. Run `npm run coverage:android-ndk -- --sync` for executor comparison
-and `python3 tests/benchmarks/coverage/android_ndk.py --sync --report site/assets/android-ndk-sync.json`
+and `python3 tests/benchmarks/coverage/android_ndk.py --sync --report website/site/assets/android-ndk-sync.json`
 for the paired capture. Timings include real waits and 2,048 recursive
 acquisitions and releases. The program checks deadlines, re-acquisition,
 permit overflow, local values, one-time callbacks, ownership, spin locks,
@@ -628,7 +628,7 @@ and null termination. It also exercises vector growth, preserving insertion
 order on replacement and removing duplicate names after a caller edits an
 assignment in place. The reference-only run earns no coverage credit.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --environ --report site/assets/android-ndk-environ.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --environ --report website/site/assets/android-ndk-environ.json`
 for the ten vector checks on each x86 ABI. The standalone C image imports
 inherited assignments from the process service on first enumeration and
 keeps changes local to the image. The tests compare `getenv` pointer identity,
@@ -636,7 +636,7 @@ caller-owned replacement arrays and `&environ` across vector growth. The
 separate `ndk_file_link.py` test checks that two translation units share the
 same vector. ARMv7 was linked only for this probe.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --prctl --report site/assets/android-ndk-prctl.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --prctl --report website/site/assets/android-ndk-prctl.json`
 for the timed thread name comparison. ZX and native matched all nine checks
 on each x86 reference. This measures only `PR_GET_NAME` and `PR_SET_NAME`.
 `getauxval` remains reference-only. Neither `prctl` nor `environ` has an ARM measurement.
@@ -652,7 +652,7 @@ the original mask. Two short-lived workers lower their own priority by one
 step and check the creator's priority before exiting. Both x86 Bionic
 targets run locally. ARMv7 is link-only. The reference run earns no credit.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --schedset --report site/assets/android-ndk-schedset.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --schedset --report website/site/assets/android-ndk-schedset.json`
 with at least two permitted CPUs and an initial nice value of 17 or lower.
 ZX and native matched all 22 checks on each x86 target in fresh processes,
 including independent readback after `nice` and `setpriority` lower the
@@ -665,7 +665,7 @@ Run `python3 tests/coverage/compatibility/ndk_memstreams_reference.py` to
 execute 77 checks for 13 exports on both x86 Bionic targets and check the
 ARMv7 link. Use `npm run coverage:android-ndk -- --memstreams` to compare
 ZX and native. Capture the matching timings with
-`python3 tests/benchmarks/coverage/android_ndk.py --memstreams --report site/assets/android-ndk-memstreams.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --memstreams --report website/site/assets/android-ndk-memstreams.json`.
 
 These checks exercise fixed buffer limits, growth, seeks, wide conversion
 errors, shared offsets, descriptor lifetime, recursive stream locking on one
@@ -723,7 +723,7 @@ Use `python3 -B tests/benchmarks/coverage/android_lp32.py --suite aeabi`
 with `--record-moto "$TMPDIR/aeabi-arm.json"` for the physical reference.
 Use the same suite with `--use-moto "$TMPDIR/aeabi-arm.json"` to check
 ZX, native and portable against that capture. Add
-`--report site/assets/android-ndk-aeabi.json` for the timed host run only
+`--report website/site/assets/android-ndk-aeabi.json` for the timed host run only
 after those checks pass. The driver rejects an x86 reference for this suite.
 Only the ARMv7 inventory contains these versioned definitions.
 
@@ -786,7 +786,7 @@ Run `python3 tests/coverage/compatibility/ndk_timers_reference.py` to check
 37 observations for three exports on both x86 Bionic targets and validate
 the ARMv7 link. Use `npm run coverage:android-ndk -- --timers` for ZX and
 native. Record timings with
-`python3 tests/benchmarks/coverage/android_ndk.py --timers --report site/assets/android-ndk-timers.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --timers --report website/site/assets/android-ndk-timers.json`.
 
 The program compares clock domains, descriptor flags, aliasing, disarming,
 short reads, periodic overruns, invalid requests and wakeups through `poll`,
@@ -798,7 +798,7 @@ assuming identical wall-clock samples. The launch timings include the waits.
 Run `python3 tests/coverage/compatibility/ndk_finalizers_reference.py` for
 both x86 Bionic targets and the ARMv7 link check. Use
 `npm run coverage:android-ndk -- --finalizers` for ZX and native and
-`python3 tests/benchmarks/coverage/android_ndk.py --finalizers --report site/assets/android-ndk-finalizers.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --finalizers --report website/site/assets/android-ndk-finalizers.json`
 for timings. The program passes two distinct library handles and checks the
 exact byte sequence produced by reentrant finalization, new registrations
 and mixed callback types. `_Exit` must override the pending exit status,
@@ -821,7 +821,7 @@ Worker-thread termination and the separate libc thread-exit callback remain unve
 Run `python3 tests/coverage/compatibility/ndk_environment_reference.py` for
 32 checks on seven exports on i686 and x86_64 and an ARMv7 link check. Use
 `npm run coverage:android-ndk -- --environment` for ZX and native and
-`python3 tests/benchmarks/coverage/android_ndk.py --environment --report site/assets/android-ndk-environment.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --environment --report website/site/assets/android-ndk-environment.json`
 for timings. The program changes the process name and checks the exported
 name pointer directly. It checks owned and borrowed storage, overwrite
 rules, invalid keys, removal and reuse after clearing. It does not measure
@@ -833,7 +833,7 @@ Run `python3 tests/coverage/compatibility/ndk_memfd_reference.py` to check
 25 observations of `memfd_create` on both x86 Bionic targets and validate
 the ARMv7 link. Use `npm run coverage:android-ndk -- --memfd` for ZX and
 native. Record timings with
-`python3 tests/benchmarks/coverage/android_ndk.py --memfd --report site/assets/android-ndk-memfd.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --memfd --report website/site/assets/android-ndk-memfd.json`.
 
 The program checks name lengths, creation flags, inode independence, alias
 lifetime, offsets, seal permanence and the effects of seals on writes,
@@ -860,7 +860,7 @@ Run `python3 tests/coverage/compatibility/ndk_accounts_reference.py` for
 96 checks of 15 account and group exports on both x86 Bionic targets and
 an ARMv7 link. Use `npm run coverage:android-ndk -- --accounts` for ZX and
 native execution. Record timings with
-`python3 tests/benchmarks/coverage/android_ndk.py --accounts --report site/assets/android-ndk-accounts.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --accounts --report website/site/assets/android-ndk-accounts.json`.
 
 The built-in table uses the matching first 117 `getpwent` and `getgrent`
 records from the pinned static Bionic archives, ending at `overflowuid`.
@@ -877,7 +877,7 @@ differ. No host or vendor account file contents are part of the expected data.
 Run `python3 tests/coverage/compatibility/ndk_numeric_reference.py` for 37
 checks on the two x86 Bionic targets and an ARMv7 link. Run
 `npm run coverage:android-ndk -- --numeric` for ZX and native. To measure:
-`python3 tests/benchmarks/coverage/android_ndk.py --numeric --report site/assets/android-ndk-numeric.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --numeric --report website/site/assets/android-ndk-numeric.json`.
 
 Inputs cover IPv4 and IPv6, passive and loopback defaults, numeric scopes,
 network byte order, canonical names, protocol selection, independent list
@@ -899,7 +899,7 @@ Run `python3 tests/coverage/compatibility/ndk_service_table.py` to compare
 all service records and 48 named resolution and formatting results with both
 x86 Bionic references, ZX and native. The extra comparisons add no API credit.
 Use `npm run coverage:android-ndk -- --services` for the five exported functions
-and `python3 tests/benchmarks/coverage/android_ndk.py --services --report site/assets/android-ndk-services.json`
+and `python3 tests/benchmarks/coverage/android_ndk.py --services --report website/site/assets/android-ndk-services.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Diagnostic output and termination
@@ -952,7 +952,7 @@ and autumn transitions. `python3 tests/coverage/compatibility/ndk_zone_files.py`
 checks 50 projections and inverse conversions against the host's timezone
 files, including dates after 2038. These extra tests award no coverage credit.
 Use `npm run coverage:android-ndk -- --zones` for the shared checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --zones --report site/assets/android-ndk-zones.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --zones --report website/site/assets/android-ndk-zones.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## LP32 time64 and caller-owned path buffers
@@ -971,7 +971,7 @@ The explicit transition tests use the pinned 32-bit Bionic archives. Neither
 With the Moto free, add `--record-moto "$TMPDIR/time64-arm.json"` to collect
 nine physical samples after warmup. Use `--use-moto "$TMPDIR/time64-arm.json"`
 to compare both references without host timing. In a quiet host window add
-`--report site/assets/android-ndk-time64.json` to measure i686, ZX and native
+`--report website/site/assets/android-ndk-time64.json` to measure i686, ZX and native
 and save both reports. The driver verifies the header, archives, source,
 executable, device and runner before accepting a separately recorded sample.
 
@@ -979,7 +979,7 @@ Select `--suite pathparts` with the same driver for the two LP32 `libgen.h`
 exports `basename_r` and `dirname_r`. The 151 checks cover null paths and
 size queries, slash handling, exact-fit and short buffers, untouched bytes,
 input preservation and `ERANGE`. Use separate `pathparts-arm.json` and
-`site/assets/android-ndk-pathparts.json` paths for this program.
+`website/site/assets/android-ndk-pathparts.json` paths for this program.
 
 ## Calendar parsing
 
@@ -992,7 +992,7 @@ explicitly and checks both ELF references. The two pinned x86 archives run
 locally. ARMv7 is linked only. The reference test awards no coverage credit.
 
 Use `npm run coverage:android-ndk -- --calendar` for the shared checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --calendar --report site/assets/android-ndk-calendar.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --calendar --report website/site/assets/android-ndk-calendar.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Basic and extended regular expressions
@@ -1014,7 +1014,7 @@ Python and formulas, and can select longest matches per search. Syntax
 conversion and Bionic diagnostics stay in the C adapter.
 
 Use `npm run coverage:android-ndk -- --regex` for the shared comparison and
-`python3 tests/benchmarks/coverage/android_ndk.py --regex --report site/assets/android-ndk-regex.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --regex --report website/site/assets/android-ndk-regex.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Incremental decompression
@@ -1024,7 +1024,7 @@ postconditions, including one-byte input and output buffers, stored, fixed
 and dynamic blocks, zlib and gzip detection, bounded gzip metadata, partial
 match copies and dictionary state. Malformed inputs check error messages,
 checksum validation and synchronization across a split full flush marker.
-Use `python3 tests/benchmarks/coverage/android_ndk.py --inflate --report site/assets/android-ndk-inflate.json`
+Use `python3 tests/benchmarks/coverage/android_ndk.py --inflate --report website/site/assets/android-ndk-inflate.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Streaming compression
@@ -1039,7 +1039,7 @@ Use `npm run coverage:android-ndk -- --deflate` to compare stream counters,
 allocation, parameter changes, checksums, dictionaries, resets, copies,
 output limits and decoded payloads across implementations. The checks allow
 different valid block layouts. Use
-`python3 tests/benchmarks/coverage/android_ndk.py --deflate --report site/assets/android-ndk-deflate.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --deflate --report website/site/assets/android-ndk-deflate.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## DEFLATE block encoding
@@ -1055,7 +1055,7 @@ no credit.
 
 Use `npm run coverage:android-ndk -- --trees` to compare ZX and native output
 with the pinned archives. For timings, run
-`python3 tests/benchmarks/coverage/android_ndk.py --trees --report site/assets/android-ndk-trees.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --trees --report website/site/assets/android-ndk-trees.json`.
 Coordinate Moto access before adding `--moto`.
 
 ## Callback decompression
@@ -1072,7 +1072,7 @@ as internal scratch space. Callback callers receive unused input through
 `next_in` and `avail_in` and output through their callback.
 
 Use `npm run coverage:android-ndk -- --back` for the shared checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --back --report site/assets/android-ndk-back.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --back --report website/site/assets/android-ndk-back.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Temporary names, IPC keys and priority limits
@@ -1090,8 +1090,8 @@ Priority checks read policy limits without changing the scheduler.
 
 Run `npm run coverage:android-ndk -- --filenames` or use `--priorities`.
 For timing, pass the same flag to `python3 tests/benchmarks/coverage/android_ndk.py`
-with `--report site/assets/android-ndk-filenames.json` or
-`--report site/assets/android-ndk-priorities.json` respectively. Coordinate
+with `--report website/site/assets/android-ndk-filenames.json` or
+`--report website/site/assets/android-ndk-priorities.json` respectively. Coordinate
 Moto use before adding `--moto`.
 
 ## Entropy and resolver IDs
@@ -1110,8 +1110,8 @@ statistical quality or the security of a random source.
 `python3 tests/coverage/compatibility/ndk_entropy_epochs.py` checks 60,001
 resolver IDs per backend across two group boundaries without awarding credit.
 Run `npm run coverage:android-ndk -- --entropy` for all 46 checks. For timing,
-use `python3 tests/benchmarks/coverage/android_ndk.py --randomdraws --report site/assets/android-ndk-randomdraws.json`
-and `python3 tests/benchmarks/coverage/android_ndk.py --randomflags --report site/assets/android-ndk-randomflags.json`.
+use `python3 tests/benchmarks/coverage/android_ndk.py --randomdraws --report website/site/assets/android-ndk-randomdraws.json`
+and `python3 tests/benchmarks/coverage/android_ndk.py --randomflags --report website/site/assets/android-ndk-randomflags.json`.
 The first program covers 29 checks of five exports. The second keeps all 17
 `getrandom` checks together. On the Moto, 32-byte requests failed with
 `GRND_RANDOM | GRND_NONBLOCK`, `GRND_INSECURE` and
@@ -1146,7 +1146,7 @@ Three shells signal themselves to distinguish `SIGHUP`, `SIGKILL` and
 to compare the static i686 and x86-64 references using the host shell
 with ZX, native and Node portable on Linux. All five passed 16 checks.
 The separate timed run covers both x86 ABIs, ZX and native. Reproduce it with
-`python3 -B tests/benchmarks/coverage/android_ndk.py --system --report site/assets/android-ndk-system.json`.
+`python3 -B tests/benchmarks/coverage/android_ndk.py --system --report website/site/assets/android-ndk-system.json`.
 The portable check is untimed. On the Moto, 14 of 16 checks passed. A
 separate diagnostic appended `exit 66` after each self-signal to detect a
 shell that continued execution. For `SIGHUP` and `SIGTERM` the phone returned
@@ -1240,7 +1240,7 @@ lengths, aligned storage, exact sizes after shrinking or growing, independent
 allocations in one size class and preservation of the original allocation
 after `reallocarray` rejects an overflow. ARMv7 linked only.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --usable --report site/assets/android-ndk-usable.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --usable --report website/site/assets/android-ndk-usable.json`
 to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The paired ARMv7 run
 on the physical Moto matched the same 16 cases and preserved every original
@@ -1552,7 +1552,7 @@ and all 39 semaphore operation checks on Linux. The image owns one process
 and a private IPC namespace. These checks do not measure interprocess
 contention or record timings.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --semctl --report site/assets/android-ndk-semctl.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --semctl --report website/site/assets/android-ndk-semctl.json`
 for the timed comparison. ZX and native matched all 36 checks on x86-64.
 The i686 diagnostic retains all 36 outcomes, including the 30 failed
 reference checks. The report credits only the x86-64 entry.
@@ -1577,7 +1577,7 @@ capacity limits, removal, stale handles and key reuse. The x86-64 reference,
 ZX and native passed 24 of 24. The i686 reference passed 4 of 24. This
 untimed comparison prints the differing cases and awards no inventory credit.
 
-Run `python3 -B tests/benchmarks/coverage/android_ndk.py --msgctl --report site/assets/android-ndk-msgctl.json`
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --msgctl --report website/site/assets/android-ndk-msgctl.json`
 for the timed comparison. It verifies the x86-64 entry and preserves all
 24 i686 outcomes separately. Both control programs run both static references
 on every round. Any change to the known i686 failure pattern stops the run
@@ -1684,7 +1684,7 @@ all three ABIs. No probe opens the launching terminal.
 Run each standalone check with `python3 tests/coverage/compatibility/ndk_NAME_reference.py`.
 Use `alignment`, `machine` or `printq` for `NAME`. Each checks the pinned x86
 libraries and verifies the ARMv7 link. For nine timed samples run
-`python3 tests/benchmarks/coverage/android_ndk.py --NAME --report site/assets/android-ndk-NAME.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --NAME --report website/site/assets/android-ndk-NAME.json`.
 Coordinate Moto access before adding `--moto` or recording a separate ARM run.
 
 The 150 allocation checks exercise `aligned_alloc`, `posix_memalign` and
@@ -1717,7 +1717,7 @@ These checks do not cover signals or thread notifications.
 `python3 tests/coverage/compatibility/ndk_rrtext_reference.py` runs 202 checks
 on both pinned x86 Bionic archives and verifies the ARMv7 link. Use
 `npm run coverage:android-ndk -- --rrtext` for the executor comparison and
-`python3 tests/benchmarks/coverage/android_ndk.py --rrtext --report site/assets/android-ndk-rrtext.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --rrtext --report website/site/assets/android-ndk-rrtext.json`
 for the nine timed samples. Coordinate Moto use before adding `--moto`.
 
 Both `ns_sprintrr` and `ns_sprintrrf` format the same answer from a local
@@ -1751,18 +1751,18 @@ records, network bytes, alias lists and caller-owned buffers. No name server
 is involved. Use `--pathlimits` for all 20 path selectors, invalid selectors,
 file and pipe descriptors, symlinks and terminal name errors. These checks
 do not exercise an attached terminal. Time each program separately with
-`python3 tests/benchmarks/coverage/android_ndk.py --hostnames --report site/assets/android-ndk-hostnames.json`
-or `python3 tests/benchmarks/coverage/android_ndk.py --pathlimits --report site/assets/android-ndk-pathlimits.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --hostnames --report website/site/assets/android-ndk-hostnames.json`
+or `python3 tests/benchmarks/coverage/android_ndk.py --pathlimits --report website/site/assets/android-ndk-pathlimits.json`.
 Coordinate Moto use before adding `--moto`.
 
 Compare offline LOC records with `npm run coverage:android-ndk -- --loc`.
 The checks compare wire bytes, formatted coordinates, fractional altitude,
 precision, invalid axes, unknown versions and truncated output. Time them with
-`python3 tests/benchmarks/coverage/android_ndk.py --loc --report site/assets/android-ndk-loc.json`.
+`python3 tests/benchmarks/coverage/android_ndk.py --loc --report website/site/assets/android-ndk-loc.json`.
 Coordinate Moto use before adding `--moto`.
 
 Run `npm run coverage:android-ndk -- --questions` for the shared checks and
-`python3 tests/benchmarks/coverage/android_ndk.py --questions --report site/assets/android-ndk-questions.json`
+`python3 tests/benchmarks/coverage/android_ndk.py --questions --report website/site/assets/android-ndk-questions.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
 ## Resource configuration
@@ -1790,7 +1790,7 @@ one warmup and nine USB launches with `--record-moto PATH`. It checks the
 system library hash before and after timing. `--use-moto PATH` verifies the
 saved sample count, generated source, executable, pinned inputs and complete
 reference output against untimed ZX and native runs. Add
-`--report site/assets/android-ndk-qualifiers.json` during a quiet host window
+`--report website/site/assets/android-ndk-qualifiers.json` during a quiet host window
 to time both executors and write the paired benchmark. The 43 entries belong
 to ARMv7 only. The denominator remains all four ABI inventories.
 
@@ -1821,7 +1821,7 @@ with `--record-moto PATH` to record one warmup and nine timed USB launches.
 The runner checks the system library hash on both sides of the capture.
 `--use-moto PATH` checks the saved device identity, executable, generated
 source, inputs and outputs against ZX and native without timing the host.
-Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
+Add `--report website/site/assets/android-ndk-mediaformat.json` in a quiet host
 window to measure nine host rounds and write both files. Only the ARMv7
 entries can be measured by this program.
 
@@ -1988,5 +1988,5 @@ imports are checked separately from those address checks.
 `python3 -B tests/benchmarks/coverage/android_engine.py --record-moto PATH`
 checks all three system library hashes around one warmup and nine timed USB
 launches. `--use-moto PATH` compares that receipt with the two untimed host
-executors. Add `--report site/assets/android-ndk-engine.json` during the host
+executors. Add `--report website/site/assets/android-ndk-engine.json` during the host
 measurement window to time both and write paired results for ARMv7 only.

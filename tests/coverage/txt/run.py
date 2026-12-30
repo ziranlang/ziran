@@ -10,8 +10,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / 'scripts'))
-import site_coverage as site
+sys.path.insert(0, str(ROOT / 'website/scripts'))
+import site_reports as site
 
 RFC = 'https://www.rfc-editor.org/rfc/rfc3629.html'
 SOURCE = dict(name='UTF-8, a transformation format of ISO 10646', version='RFC 3629 (2003)',

@@ -57,5 +57,5 @@ host needs Python 3 and Node, not this checkout. The measurement refuses inputs
 whose digests changed. Compare runs from one host. Timings vary with load and
 are separate from API coverage percentages.
 
-Publish a complete report as `site/assets/module-performance.json` and render
+Publish a complete report as `website/site/assets/module-performance.json` and render
 the coverage pages again.

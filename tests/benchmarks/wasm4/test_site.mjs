@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
-const site = resolve(import.meta.dirname, "../../../site");
+const site = resolve(import.meta.dirname, "../../../website/site");
 const asset = "assets/wasm4-benchmarks.json";
 const raw = readFileSync(join(site, asset));
 const data = JSON.parse(raw);

@@ -100,4 +100,4 @@ def collect(tmp):
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as folder:
         result = collect(Path(folder))
-        (ROOT / 'site/assets/network-text.json').write_text(json.dumps(result, indent=2) + '\n')
+        (ROOT / 'website/site/assets/network-text.json').write_text(json.dumps(result, indent=2) + '\n')

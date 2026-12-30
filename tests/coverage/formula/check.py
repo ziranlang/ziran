@@ -4,7 +4,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'website/scripts'))
 import site_formula
 
 
@@ -22,7 +22,7 @@ def main():
     assert all(row[3] != 'No reference' for row in rows.values())
     assert site_formula.inventory('csv') == ''
     for name in ('ods', 'xlsx', 'gnumeric'):
-        html = (ROOT / f'site/coverage/{name}.html').read_text()
+        html = (ROOT / f'website/site/coverage/{name}.html').read_text()
         assert html.count('formula-inventory') == 1, name
         if name == 'ods':
             assert fragment.split('<details', 1)[1] in html

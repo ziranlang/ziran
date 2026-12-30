@@ -5,7 +5,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
-const site = resolve(import.meta.dirname, "../../../site");
+const site = resolve(import.meta.dirname, "../../../website/site");
 const report = "assets/cleverwasm-benchmarks-linux.json";
 const raw = readFileSync(
   process.argv[2] ? resolve(process.argv[2]) : join(site, report)

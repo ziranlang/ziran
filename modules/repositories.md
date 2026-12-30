@@ -17,6 +17,7 @@ also contains other repositories pinned at specific commits.
 | `src/compiler/frontends/python` | [ziran/ziran-compiler-python](https://git.waozi.xyz/ziran/ziran-compiler-python) | Python compiler frontend and tests |
 | `src/compiler/frontends/typescript` | [ziran/ziran-compiler-typescript](https://git.waozi.xyz/ziran/ziran-compiler-typescript) | TypeScript and JavaScript compiler frontend and tests |
 | `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
+| `website` | [ziran/website](https://git.waozi.xyz/ziran/website) | Build and publish ziran.run from pinned SDK inputs |
 | `zx-runner` | [ziran/zx-runner](https://git.waozi.xyz/ziran/zx-runner) | Provide installable ZX hosts and runner profiles for Linux, Windows, Android, macOS, iOS and web |
 | `spec/zx-spec` | [ziran/zx-spec](https://git.waozi.xyz/ziran/zx-spec) | Define the format and supply conformance tests |
 | `tools/vscode` | [ziran/ziran-vscode](https://git.waozi.xyz/ziran/ziran-vscode) | Provide editor support |

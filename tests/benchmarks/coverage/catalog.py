@@ -4,8 +4,8 @@ from pathlib import Path
 from statistics import median
 from time import process_time_ns
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
-import site_coverage as site
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'website/scripts'))
+import site_reports as site
 
 
 def compare(name):

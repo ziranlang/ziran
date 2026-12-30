@@ -126,7 +126,7 @@ runner can discover exact IDs, including quote and backslash key names, before
 building either backend. Every discovered case must appear in both results.
 
 Publish measured evidence with `scripts/site_coverage.py capture love`, run the
-suite, then `scripts/site_coverage.py update` (see `site/README.md`). Capture and
+suite, then `website/scripts/site_reports.py update` (see `website/site/README.md`). Capture and
 measure with the same environment and current source tree.
 
 Event cases invoke the public default `love.run()` frame function and exercise

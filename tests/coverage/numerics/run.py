@@ -290,4 +290,4 @@ def collect(tmp):
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as directory:
         report = collect(Path(directory))
-    (ROOT / 'site/assets/numerics.json').write_text(json.dumps(report, indent=2) + '\n')
+    (ROOT / 'website/site/assets/numerics.json').write_text(json.dumps(report, indent=2) + '\n')

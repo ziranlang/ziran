@@ -13,7 +13,7 @@ import android_arm64 as arm
 from android_arm64 import ABI, behavior, targets
 
 DRIVER = Path(__file__).resolve()
-sys.path.insert(0, str(behavior.ROOT / 'scripts'))
+sys.path.insert(0, str(behavior.ROOT / 'website/scripts'))
 import site_ndk
 
 

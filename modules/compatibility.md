@@ -66,7 +66,7 @@ put library names or special cases into the compiler or execution engine.
   `catalog.json`. The source path is relative to the package. Other roles list
   package names. Keep each list sorted. Use a clear package description because
   the directory shows it to developers.
-- Link an existing compatibility report in [site_core_links.py](../scripts/site_core_links.py).
+- Link an existing compatibility report in [site_core_links.py](../website/scripts/site_core_links.py).
   Follow the [coverage instructions](#when-to-change-coverage) for new APIs.
 
 ### Check dependency revisions before updating the SDK
@@ -128,7 +128,7 @@ uses `text.ts` to fetch the public directory and should print `200`.
 
 For a core, add runnable six-language examples under `examples/core/NAME/`
 (`main.ts`, `main.js`, `main.c`, `main.lua`, `main.py` and `Main.java`). Write
-its expected output and concise notes in [site_core_docs.py](../scripts/site_core_docs.py).
+its expected output and concise notes in [site_core_docs.py](../website/scripts/site_core_docs.py).
 Describe the inputs, results and important failure cases for each public entry.
 The directory reads signatures and type definitions from the SDK’s staged module
 revisions. Stage the verified module pin before regenerating the directory.
@@ -141,7 +141,7 @@ python3 tools/core_modules.py
 npm run check:core
 npm run site:core
 npm run site:core -- --check-examples
-python3 scripts/site_links.py
+python3 website/scripts/site_links.py
 ```
 
 Check the API reference, callers and six example links on `/core/NAME`. For a new
@@ -150,7 +150,7 @@ Verify the same `.zx` image on Linux and in Chromium for portable behavior.
 Report which language, host and operation each check actually covered.
 
 Push the verified module first, then commit its SDK pin, catalog, evidence,
-regenerated directory and Unreleased note. Follow the [website workflow](../site/README.md#deployment)
+regenerated directory and Unreleased note. Follow the [website workflow](../website/site/README.md#deployment)
 when publishing. A push alone does not update the public directory.
 
 ## When to change [coverage](https://ziran.run/coverage)
@@ -175,7 +175,7 @@ when publishing. A push alone does not update the public directory.
    and [raylib example](../tests/coverage/raylib/). For a new standard suite,
    register the suite in `tests/coverage/inventory.schema.json`, the runner
    in `tests/coverage/run.ts` and the command in `package.json`. Register the
-   suite and its group in `scripts/site_coverage.py`. Include the module and
+   suite and its group in `website/scripts/site_reports.py`. Include the module and
    shared dependencies in the inputs tracked there.
 4. **Refresh from measured results.** Follow the suite's capture, run and update
    steps. Inspect the generated ring, linked counts and Details report. Keep

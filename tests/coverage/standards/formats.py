@@ -25,8 +25,8 @@ import spreadsheet
 import yaml_cases
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'scripts'))
-import site_coverage as site
+sys.path.insert(0, str(ROOT / 'website/scripts'))
+import site_reports as site
 
 HERE = Path(__file__).with_name('formats')
 RFC = office.reference('csv')

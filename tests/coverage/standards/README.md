@@ -70,7 +70,7 @@ backend evidence, results and source hashes before writing the pages.
 
 ```sh
 npm run coverage:documents -- --output "$TMPDIR/document-coverage.json"
-python3 scripts/site_coverage.py documents --report "$TMPDIR/document-coverage.json"
+python3 website/scripts/site_reports.py documents --report "$TMPDIR/document-coverage.json"
 ```
 
 `--require-complete` additionally requires every pinned feature to pass. Use
@@ -89,7 +89,7 @@ Standalone reports can update the saved site:
 
 ```sh
 python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
-python3 scripts/site_coverage.py render
+python3 website/scripts/site_reports.py render
 ```
 
 The standalone runner accepts `--suites csv tsv` for a focused run;

@@ -51,9 +51,9 @@ frames, invalid timings and failed counter assertions. Each row saves the shared
 57-entry `rgbaSha256` sequence once alongside both sets of raw samples. The
 report includes source and binary hashes, host information and revisions.
 
-To update the site, review the report, replace `site/assets/cui-benchmarks.json`
-and pin its harness and module revisions in `site/benchmarks.html`. Follow the
-[site checks](../../../site/README.md#checks) and open `/benchmarks?compare=cui`.
+To update the site, review the report, replace `website/site/assets/cui-benchmarks.json`
+and pin its harness and module revisions in `website/site/benchmarks.html`. Follow the
+[site checks](../../../website/site/README.md#checks) and open `/benchmarks?compare=cui`.
 
 ## Text selection conversion
 

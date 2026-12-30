@@ -112,10 +112,10 @@ export async function publish(report: Report, text: string) {
     "python3",
     [
       "-c",
-      "import json, sys; from coverage_validation import validate_publication; validate_publication(json.load(sys.stdin))"
+      "import json, sys; from site_reports import validate_publication; validate_publication(json.load(sys.stdin))"
     ],
     {
-      cwd: new URL("../../scripts/", import.meta.url),
+      cwd: new URL("../../website/scripts/", import.meta.url),
       input: text
     }
   );

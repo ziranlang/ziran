@@ -37,7 +37,7 @@ Run these commands at the SDK root to measure the second Linux profile.
 ```sh
 python3 -B modules/sqlite/build-linux.py
 python3 -B tests/coverage/databases/sqlite/run.py --extensions
-python3 -B scripts/site_databases.py
+python3 -B website/scripts/site_databases.py
 python3 -B scripts/test_coverage_catalog.py
 ```
 

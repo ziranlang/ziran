@@ -2,11 +2,11 @@
 
 See also the [jq filter benchmark](jq/README.md) for standalone JSON workloads.
 
-The page reads [platform reports](../../site/assets/benchmark-platforms.json)
-and [runtime and application pairs](../../site/assets/benchmark-pairs.json).
+The page reads [platform reports](../../website/site/assets/benchmark-platforms.json)
+and [runtime and application pairs](../../website/site/assets/benchmark-pairs.json).
 Use those indexes to select baselines. The older unqualified LÖVE JSON, Python,
 Tk and standalone coverage probes are outside the selectable page groups.
-Run `python3 -B scripts/site_benchmarks.py --check` to validate the paired
+Run `python3 -B website/scripts/site_benchmarks.py --check` to validate the paired
 index without rewriting it.
 
 ## Local measurements on 26–27 December 2026

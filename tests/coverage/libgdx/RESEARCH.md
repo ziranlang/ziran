@@ -1461,5 +1461,24 @@ assigns these callbacks, because a class cannot extend a C type on ZX. The repla
 `JsonReader` callbacks cannot call the original ones.
 
 A long beyond 2^53 keeps its spelling and type, but its number is rounded to a double.
-`parse(FileHandle)` is not covered yet, and neither are the `JsonValue` methods that
-share a name with a field, such as `child()` and `size()`.
+The `JsonValue` methods that share a name with a field, such as `child()` and `size()`,
+are not covered.
+
+### Files
+
+`file_cases.py` runs each case in its own temporary directory on both sides and prints
+paths relative to it. Trees are sorted, because the system lists names in any order.
+External and local files climb out of the home and working directories to reach the same
+room. The exceptions compare their type and message, and the message of an I/O error
+only by its type. A JVM enum hash changes between runs, so `hashCode()` compares as a
+difference between two handles.
+
+`Gdx.files` is set once a program imports `ziran/gdx/files`. The headless desktop backend
+is the reference: external files start in the home directory and local ones in the
+working directory. A ZX program has no classpath, so classpath files are never found.
+
+Three things differ on purpose or by limit. Copying a file onto itself keeps its
+contents, where upstream empties it. Deleting a tree removes a linked directory's link
+and leaves what it points to, where upstream empties the target first. A program assigns
+`read` or `write` on a `FileHandleStream`, and an assigned `write` also replaces
+`write(InputStream, boolean)`. `map()` needs a mapped `ByteBuffer` and is not covered.

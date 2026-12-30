@@ -1574,3 +1574,12 @@ Arrays in ZX have no component type, so a `ChannelDescriptor` names its numbers 
 or `"int"` instead of `float.class`, and a supplier always makes a channel of objects.
 Every channel reads its values from the first argument of `addElement`, as in libGDX,
 which passes an offset that the channels ignore.
+
+### Controllers of 3D particles
+
+`particle3d_cases.py` builds controllers from words such as `place,size,move:tangent,model`,
+seeds `MathUtils.random`, runs a script of updates, and prints every channel, the bounds
+and the state of the emitter after each step. A ZX class may be made directly where
+libGDX has an abstract class, so its constructors are compared with small JVM subclasses.
+`ParticleController.scale` is both a field and a method: ZX gives a vector that can be
+called. Billboard and point sprite batches, resource saving and `Json` are not covered.

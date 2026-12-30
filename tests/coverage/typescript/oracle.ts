@@ -228,9 +228,18 @@ export function oracle(
     .map(({ id, secureContext }) => ({ id, secureContext }));
   // Bound each browser process independently as the library grows. Each
   // example still receives its own frame, print sink and module instance.
-  const batchSize = 128;
-  for (let start = 0; start < browser.length; start += batchSize) {
-    const batch = browser.slice(start, start + batchSize);
+  // Secure examples each start a new browser context and loopback server.
+  // Bound those separately from cheap frames on the shared blank page.
+  for (let start = 0; start < browser.length;) {
+    let end = start;
+    let contexts = 0;
+    while (end < browser.length && end - start < 128 && contexts < 16) {
+      if (browser[end++].secureContext) {
+        contexts++;
+      }
+    }
+    const batch = browser.slice(start, end);
+    start = end;
     fs.writeFileSync(path.join(directory, "browser.json"), JSON.stringify(batch));
     const page = command(
       process.execPath,

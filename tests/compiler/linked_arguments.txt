@@ -1,0 +1,50 @@
+callee true
+map 5,6,5,6,2
+few 1,6,9,1
+del 1,2
+def 1{"value":1,"writable":false,"enumerable":true,"configurable":true}
+get 7
+keys 0,1,length,callee[object Arguments]0,1
+strict TypeError1
+spread 88,2
+slice 8,2
+fact 120
+closure 7
+gen 3
+over 8
+default 2
+evals 5
+write x02
+json {"0":9,"1":2}
+freeze 1,true
+$ 6
+caller nullarguments,caller,length,name,prototype{"value":null,"writable":false,"enumerable":false,"configurable":false}
+strictcaller TypeError
+arrowcaller TypeError
+methodcaller false
+genc false
+repeated 5
+repeated 9
+repeated SyntaxError
+repeated SyntaxError
+repeated SyntaxError
+repeated SyntaxError
+repeated SyntaxError
+repeated SyntaxError
+repeated 2
+repeated 5
+repeated SyntaxError
+repeated SyntaxError
+repeated 2
+function 0 undefined
+function 0 undefined
+function 0 1
+function 1 5
+function 0 undefined
+function 2 5
+7
+function 1 undefined
+SyntaxError
+function 2 5
+SyntaxError
+7

@@ -935,11 +935,39 @@ def capture(name):
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
         if name == "lua":
             paths.add("src/zx/ui/timers.c")
-    modified = set(git("diff", "HEAD", "--name-only").splitlines())
+    return capture_inputs(name, paths)
+
+
+def capture_inputs(name, paths):
+    commit = git("rev-parse", "HEAD")
+    compiler = {}
+    origins = {}
+    if any(path.startswith("src/compiler/") for path in paths):
+        compiler = validation.pinned_files("src/compiler", git("rev-parse", commit + ":src/compiler"))
+    modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
     modules = {}
     for p in sorted(paths):
+        if p.startswith("src/compiler/"):
+            file = ROOT / p
+            data = file.read_bytes()
+            item = dict(path=p, sha256=hashlib.sha256(data).hexdigest(), modified=True, tracked=p in compiler)
+            if p in compiler:
+                repo, pin, relative, mode, oid = compiler[p]
+                # Compare the same bytes we captured, even if a checkout moved past its pin.
+                blob = hashlib.sha1(f"blob {len(data)}\0".encode(), usedforsecurity=False)
+                blob.update(data)
+                live_mode = "100755" if file.stat().st_mode & 0o100 else "100644"
+                if not file.is_symlink() and mode == live_mode and blob.hexdigest() == oid:
+                    if repo not in origins:
+                        origins[repo] = git("-C", repo, "remote", "get-url", "origin").removesuffix(".git")
+                    origin = origins[repo]
+                    if not origin.startswith("https://git.waozi.xyz/"):
+                        raise ValueError(f"Unexpected compiler origin: {origin}")
+                    item.update(modified=False, source_url=f"{origin}/src/commit/{pin}/{relative}")
+            inputs.append(item)
+            continue
         item = {"path": p, "sha256": digest(ROOT / p),
                 "modified": p in modified or p not in tracked, "tracked": p in tracked}
         parts = Path(p).parts
@@ -964,7 +992,7 @@ def capture(name):
                     raise ValueError(f"Unexpected module origin: {origin}")
                 item["source_url"] = f'{origin}/src/commit/{metadata["commit"]}/{relative}'
         inputs.append(item)
-    return {"suite": name, "commit": git("rev-parse", "HEAD"), "inputs": inputs}
+    return {"suite": name, "commit": commit, "inputs": inputs}
 
 
 def inventory_reference(name, suite):

@@ -522,6 +522,35 @@ def verified_sdk_imports(suite, frozen):
     return imports
 
 
+def pinned_files(repo, revision, prefix=''):
+    """Index committed blobs by SDK path, following only pins in the requested tree."""
+    files = {}
+    tree = subprocess.check_output(['git', 'ls-tree', '-rz', revision], cwd=ROOT / repo)
+    for entry in tree.split(b'\0'):
+        if not entry:
+            continue
+        metadata, path = entry.decode().split('\t', 1)
+        mode, kind, oid = metadata.split()
+        if kind == 'commit':
+            child = repo + '/' + path
+            if path.startswith(prefix) or prefix.startswith(path + '/'):
+                if not (ROOT / child / '.git').exists():
+                    raise ValueError(f'Missing coverage repository {child}')
+                files.update(pinned_files(child, oid, prefix.removeprefix(path + '/')))
+        elif path.startswith(prefix):
+            files[repo + '/' + path] = (repo, revision, path, mode, oid)
+    return files
+
+
+def pinned_blob(files, path):
+    if path not in files:
+        raise ValueError(f'Missing committed coverage input {path}')
+    repo, _, _, mode, oid = files[path]
+    if mode not in {'100644', '100755'}:
+        raise ValueError(f'Expected regular coverage input {path}')
+    return subprocess.check_output(['git', 'cat-file', 'blob', oid], cwd=ROOT / repo)
+
+
 def archive_added_files(name, baseline, current, revision):
     # New files cannot have been imported from the frozen SDK. Prove both
     # complete inventories and every addition before comparing the old
@@ -539,12 +568,12 @@ def archive_added_files(name, baseline, current, revision):
     if not old.keys() < new.keys() or subprocess.run([*git, 'merge-base', '--is-ancestor', revision, pin]).returncode:
         raise ValueError(f'Changed {name} file history')
     for rev, files in [(revision, old), (pin, new)]:
-        paths = subprocess.check_output([*git, 'ls-tree', '-r', '--name-only', rev, '--', *([subdir] if subdir else [])], text=True)
-        if {repo + '/' + path for path in paths.splitlines()} != files.keys():
+        committed = pinned_files(repo, rev, subdir)
+        if committed.keys() != files.keys():
             raise ValueError(f'Changed {name} file inventory')
     added = new.keys() - old.keys()
     for path in added:
-        data = subprocess.check_output([*git, 'cat-file', 'blob', pin + ':' + path[len(repo)+1:]])
+        data = pinned_blob(committed, path)
         if sha256(data).hexdigest() != new[path]:
             raise ValueError(f'Unverified {name} file addition')
     return dict(current, inputs=[i for i in current['inputs'] if i['path'] not in added])
@@ -570,10 +599,11 @@ def historical_runtimes(suite, current, revisions):
         expected = {row['path']: row['sha256'] for row in imports if row['path'].startswith(prefix)}
         if not files or files != expected.keys():
             raise ValueError(f'Changed runtime file inventory for {name}')
+        committed = pinned_files(repo, rev, subdir)
         for path in sorted(files):
             if '..' in Path(path).parts:
                 raise ValueError('Unsafe runtime path')
-            data = subprocess.check_output([*git, 'cat-file', 'blob', rev + ':' + path[len(repo)+1:]])
+            data = pinned_blob(committed, path)
             hashes[path] = sha256(data).hexdigest()
             if hashes[path] != expected[path]:
                 raise ValueError(f'Runtime revision mismatch for {path}')
@@ -645,7 +675,7 @@ def archived_script_makefile(baseline, current, revisions):
     path = 'frontends/typescript/dom.inc'
     pin = subprocess.check_output(['git', 'rev-parse', current['commit'] + ':src/compiler'], cwd=ROOT, text=True).strip()
     for snap, rev in [(baseline, revisions['compiler']), (current, pin)]:
-        data = subprocess.check_output(['git', 'cat-file', 'blob', rev + ':' + path], cwd=ROOT / 'src/compiler')
+        data = pinned_blob(pinned_files('src/compiler', rev, path), 'src/compiler/' + path)
         if [i['sha256'] for i in snap['inputs'] if i['path'] == 'src/compiler/' + path] != [sha256(data).hexdigest()]:
             return False
     def rules(source):

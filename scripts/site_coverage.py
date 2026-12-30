@@ -167,6 +167,14 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     compiler = (compiler_sources(name) if name in {"c", "java", "python", "typescript", "go", "go-stdlib"}
                 or name in PY_LIB_SUITES else None)
+    if name == "java":
+        # The measurement reads generated inventories and TS fixtures. The JDK
+        # extractors and the separate saved-result verifier have their own inputs.
+        directory = directories.pop()
+        paths.update(file for file in directory_inputs(ROOT, directory)
+                     if file.endswith((".ts", ".tsv", ".json"))
+                     and not file.endswith(".test.ts")
+                     and Path(file).name not in {"binary.ts", "constants.ts", "numeric.ts"})
     if name in {'go', 'go-stdlib'}:
         # The lowered Go programs also import these value operations at link time.
         paths.update('modules/javascript/' + file for file in (

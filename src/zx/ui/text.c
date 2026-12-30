@@ -25,7 +25,7 @@ static int touched(void) {
 
 int zx_ui_text_hold(int x, int y) {
   int hit = zx_ui.bundle ? ui_pointer_hit(zx_ui.bundle, x, y) : -1;
-  if (hit < 0 || !ui_selectable(zx_ui.bundle, hit)) {
+  if (!ui_selection_starts(zx_ui.bundle, hit)) {
     return 0;
   }
   ui_selection_open(zx_ui.bundle, hit);
@@ -110,7 +110,7 @@ void zx_ui_text_press(int hit, int x, int y) {
     press.held = press.count = kept = 0;
     return;
   }
-  int selectable = hit >= 0 && ui_selectable(zx_ui.bundle, hit);
+  int selectable = ui_selection_starts(zx_ui.bundle, hit);
   int extend = selectable && ui_selection_touches(zx_ui.bundle, hit) &&
                (platform_modifiers() & PlatformShift);
   double now = zx_frame_clock();
@@ -157,13 +157,30 @@ void zx_ui_text_release(void) {
   free(text);
 }
 
-int zx_ui_text_key(unsigned long key) {
-  char *text = ui_selection_text();
-  if (!text) {
+/* Ctrl+A selects all text of an HTML page, as in browsers, unless a field has the
+ * keyboard. Elsewhere it widens only a selection that is there. */
+static int select_page(void) {
+  const Bundle *b = zx_ui.bundle;
+  if (!b || zx_ui.focused_input || !zx_ui_is_site()) {
     return 0;
   }
+  for (int i = 0; i < b->nnode; i++) {
+    if (ui_selection_starts(b, i) && ui_selection_open(b, i)) {
+      ui_selection_all();
+      show();
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int zx_ui_text_key(unsigned long key) {
   unsigned long lower = key >= 'A' && key <= 'Z' ? key + 32 : key;
   int control = (platform_modifiers() & PlatformControl) != 0, used = 1;
+  char *text = ui_selection_text();
+  if (!text) {
+    return control && lower == 'a' && select_page();
+  }
   if (control && lower == 'c') {
     platform_clipboard_write(text);
   } else if (control && lower == 'a') {
@@ -183,7 +200,7 @@ int zx_ui_text_key(unsigned long key) {
 /* As in browsers, Copy and Select all over a selection or text that can be selected. */
 void zx_ui_text_menu(int hit, int x, int y) {
   char *text = ui_selection_text();
-  if (!text && (hit < 0 || !ui_selectable(zx_ui.bundle, hit))) {
+  if (!text && !ui_selection_starts(zx_ui.bundle, hit)) {
     return;
   }
   const PlatformMenuItem items[] = {{"Copy", "Ctrl+C", !text},

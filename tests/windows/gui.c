@@ -3,9 +3,10 @@
  * One driver run covers one app flavor: it spawns the app, waits for its
  * window by process and title, then walks the fixture's scripted checks —
  * click +1 twice, a click outside the button, a resize, a cover/uncover
- * round trip, a maximize that holds across a re-render and its restore,
- * and a clean close — printing one progress marker per line so
- * tests/windows/gui.py can capture pixels between steps. All input is
+ * round trip, a press that holds the mouse until its release, a maximize
+ * that holds across a re-render and its restore, and a clean close —
+ * printing one progress marker per line so tests/windows/gui.py can
+ * capture pixels between steps. All input is
  * posted as window messages, so no real pointer ever moves. The app path
  * goes straight to CreateProcessW and is passed as a Windows path (Z:/...
  * under Wine). */
@@ -92,6 +93,26 @@ static void post_click(HWND window, int x, int y) {
   PostMessageW(window, WM_MOUSEMOVE, 0, at);
   PostMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, at);
   PostMessageW(window, WM_LBUTTONUP, 0, at);
+}
+
+/* A press holds the mouse until its release, so that a drag leaving the window still
+ * reaches it, as in browsers. */
+static void capture_round(HWND app, int x, int y) {
+  DWORD thread = GetWindowThreadProcessId(app, NULL);
+  LPARAM at = MAKELPARAM((SHORT)x, (SHORT)y);
+  GUITHREADINFO info = {.cbSize = sizeof info};
+  PostMessageW(app, WM_LBUTTONDOWN, MK_LBUTTON, at);
+  pump(400);
+  HWND held = GetGUIThreadInfo(thread, &info) ? info.hwndCapture : NULL;
+  PostMessageW(app, WM_LBUTTONUP, 0, at);
+  pump(400);
+  HWND kept = GetGUIThreadInfo(thread, &info) ? info.hwndCapture : NULL;
+  if (held != app || kept) {
+    fprintf(stderr, "gui: a press %s the mouse, its release %s it\n",
+            held == app ? "captured" : "did not capture", kept ? "kept" : "freed");
+    exit(9);
+  }
+  emit("captured", NULL);
 }
 
 static LRESULT CALLBACK overlay_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
@@ -300,6 +321,7 @@ int wmain(int argc, wchar_t **argv) {
   emit("exposed", NULL);
   pump(1200);
 
+  capture_round(app_window, outside_x, outside_y);
   maximize_round(app_window);
 
   PostMessageW(app_window, WM_CLOSE, 0, 0);

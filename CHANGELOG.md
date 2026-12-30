@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- GTK 3 supports widget and adjustment state, cell hit testing, drag and range selection, and scroll coordinates.
+- GTK 3 binds icon and tree views to list and tree stores with persistent iterators, nested paths and selection.
 - Go adds hexadecimal encoding and decoding, typed sort methods and reader fixes. Coverage combines grammar and standard library APIs. Compiler tests run by language.
 - Typed Go supports execution traces, `pprof` heap and goroutine profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments, and release dead call arguments earlier.

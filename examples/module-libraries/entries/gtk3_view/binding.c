@@ -73,6 +73,10 @@ static void zx_module_init(void) {
   Value v_gtk_icon_view_new = zx_import("ziran/gtk3/view", "gtk_icon_view_new");
   zx_set(api, "gtk_icon_view_new", v_gtk_icon_view_new);
   zxv_export("gtk_icon_view_new", v_gtk_icon_view_new);
+  Value v_gtk_icon_view_new_with_model =
+      zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model");
+  zx_set(api, "gtk_icon_view_new_with_model", v_gtk_icon_view_new_with_model);
+  zxv_export("gtk_icon_view_new_with_model", v_gtk_icon_view_new_with_model);
   Value v_gtk_icon_view_path_is_selected =
       zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected");
   zx_set(api, "gtk_icon_view_path_is_selected", v_gtk_icon_view_path_is_selected);
@@ -91,6 +95,63 @@ static void zx_module_init(void) {
   Value v_gtk_label_new = zx_import("ziran/gtk3/view", "gtk_label_new");
   zx_set(api, "gtk_label_new", v_gtk_label_new);
   zxv_export("gtk_label_new", v_gtk_label_new);
+  Value v_gtk_list_store_append = zx_import("ziran/gtk3/view", "gtk_list_store_append");
+  zx_set(api, "gtk_list_store_append", v_gtk_list_store_append);
+  zxv_export("gtk_list_store_append", v_gtk_list_store_append);
+  Value v_gtk_list_store_newv = zx_import("ziran/gtk3/view", "gtk_list_store_newv");
+  zx_set(api, "gtk_list_store_newv", v_gtk_list_store_newv);
+  zxv_export("gtk_list_store_newv", v_gtk_list_store_newv);
+  Value v_gtk_list_store_prepend =
+      zx_import("ziran/gtk3/view", "gtk_list_store_prepend");
+  zx_set(api, "gtk_list_store_prepend", v_gtk_list_store_prepend);
+  zxv_export("gtk_list_store_prepend", v_gtk_list_store_prepend);
+  Value v_gtk_list_store_remove = zx_import("ziran/gtk3/view", "gtk_list_store_remove");
+  zx_set(api, "gtk_list_store_remove", v_gtk_list_store_remove);
+  zxv_export("gtk_list_store_remove", v_gtk_list_store_remove);
+  Value v_gtk_list_store_set_value =
+      zx_import("ziran/gtk3/view", "gtk_list_store_set_value");
+  zx_set(api, "gtk_list_store_set_value", v_gtk_list_store_set_value);
+  zxv_export("gtk_list_store_set_value", v_gtk_list_store_set_value);
+  Value v_gtk_list_store_swap = zx_import("ziran/gtk3/view", "gtk_list_store_swap");
+  zx_set(api, "gtk_list_store_swap", v_gtk_list_store_swap);
+  zxv_export("gtk_list_store_swap", v_gtk_list_store_swap);
+  Value v_gtk_tree_model_get_string_from_iter =
+      zx_import("ziran/gtk3/view", "gtk_tree_model_get_string_from_iter");
+  zx_set(api, "gtk_tree_model_get_string_from_iter",
+         v_gtk_tree_model_get_string_from_iter);
+  zxv_export("gtk_tree_model_get_string_from_iter",
+             v_gtk_tree_model_get_string_from_iter);
+  Value v_gtk_tree_model_get_value =
+      zx_import("ziran/gtk3/view", "gtk_tree_model_get_value");
+  zx_set(api, "gtk_tree_model_get_value", v_gtk_tree_model_get_value);
+  zxv_export("gtk_tree_model_get_value", v_gtk_tree_model_get_value);
+  Value v_gtk_tree_path_new_first =
+      zx_import("ziran/gtk3/view", "gtk_tree_path_new_first");
+  zx_set(api, "gtk_tree_path_new_first", v_gtk_tree_path_new_first);
+  zxv_export("gtk_tree_path_new_first", v_gtk_tree_path_new_first);
+  Value v_gtk_tree_path_new_from_string =
+      zx_import("ziran/gtk3/view", "gtk_tree_path_new_from_string");
+  zx_set(api, "gtk_tree_path_new_from_string", v_gtk_tree_path_new_from_string);
+  zxv_export("gtk_tree_path_new_from_string", v_gtk_tree_path_new_from_string);
+  Value v_gtk_tree_path_to_string =
+      zx_import("ziran/gtk3/view", "gtk_tree_path_to_string");
+  zx_set(api, "gtk_tree_path_to_string", v_gtk_tree_path_to_string);
+  zxv_export("gtk_tree_path_to_string", v_gtk_tree_path_to_string);
+  Value v_gtk_tree_path_up = zx_import("ziran/gtk3/view", "gtk_tree_path_up");
+  zx_set(api, "gtk_tree_path_up", v_gtk_tree_path_up);
+  zxv_export("gtk_tree_path_up", v_gtk_tree_path_up);
+  Value v_gtk_tree_row_reference_get_path =
+      zx_import("ziran/gtk3/view", "gtk_tree_row_reference_get_path");
+  zx_set(api, "gtk_tree_row_reference_get_path", v_gtk_tree_row_reference_get_path);
+  zxv_export("gtk_tree_row_reference_get_path", v_gtk_tree_row_reference_get_path);
+  Value v_gtk_tree_row_reference_new =
+      zx_import("ziran/gtk3/view", "gtk_tree_row_reference_new");
+  zx_set(api, "gtk_tree_row_reference_new", v_gtk_tree_row_reference_new);
+  zxv_export("gtk_tree_row_reference_new", v_gtk_tree_row_reference_new);
+  Value v_gtk_tree_row_reference_valid =
+      zx_import("ziran/gtk3/view", "gtk_tree_row_reference_valid");
+  zx_set(api, "gtk_tree_row_reference_valid", v_gtk_tree_row_reference_valid);
+  zxv_export("gtk_tree_row_reference_valid", v_gtk_tree_row_reference_valid);
   Value v_gtk_tree_selection_count_selected_rows =
       zx_import("ziran/gtk3/view", "gtk_tree_selection_count_selected_rows");
   zx_set(api, "gtk_tree_selection_count_selected_rows",

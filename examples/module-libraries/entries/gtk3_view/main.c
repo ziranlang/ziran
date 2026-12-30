@@ -8,6 +8,86 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value store = zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_newv"), 2,
+                        zx_list("string", "int"));
+  Value first = zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_append"), store);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_set_value"), store, first, 0,
+          "café 😀");
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_tree_model_get_value"), store,
+                        first, 0),
+                "café 😀")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  Value grid =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model"), store);
+  Value peer =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model"), store);
+  Value start = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_new_first"));
+  zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_select_path"), grid, start);
+  Value ref =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_tree_row_reference_new"), store, start);
+  Value front = zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_prepend"), store);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_model_get_string_from_iter"),
+                  store, first),
+          "1")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"),
+                        grid, 1),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected"),
+                        peer, 1),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_swap"), store, first, front);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_to_string"),
+                        zx_call(zx_import("ziran/gtk3/view",
+                                          "gtk_tree_row_reference_get_path"),
+                                ref)),
+                "0")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_remove"), store, first),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_row_reference_valid"), ref),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_model_get_string_from_iter"),
+                  store, first),
+          "0")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  Value nested =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_new_from_string"), "4:2:7");
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_up"), nested),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_to_string"), nested),
+          "4:2")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value panel = zx_call(zx_import("ziran/gtk3/view", "gtk_box_new"), 1, 7);
   Value label = zx_call(zx_import("ziran/gtk3/view", "gtk_label_new"), "café 😀");
   zx_call(zx_import("ziran/gtk3/view", "gtk_container_add"), panel, label);

@@ -5,6 +5,49 @@ import * as m from "ziran/gtk3/view";
 const add = (a, b) => a + b;
 
 export function main() {
+  const store = m.gtk_list_store_newv(2, ["string", "int"]);
+  const first = m.gtk_list_store_append(store);
+  m.gtk_list_store_set_value(store, first, 0, "café 😀");
+  if (!(m.gtk_tree_model_get_value(store, first, 0) == "café 😀")) {
+    throw new Error("m.gtk_tree_model_get_value(store, first, 0)");
+  }
+  const grid = m.gtk_icon_view_new_with_model(store);
+  const peer = m.gtk_icon_view_new_with_model(store);
+  const start = m.gtk_tree_path_new_first();
+  m.gtk_icon_view_select_path(grid, start);
+  const ref = m.gtk_tree_row_reference_new(store, start);
+  const front = m.gtk_list_store_prepend(store);
+  if (!(m.gtk_tree_model_get_string_from_iter(store, first) == "1")) {
+    throw new Error("m.gtk_tree_model_get_string_from_iter(store, first)");
+  }
+  if (!(m.gtk_icon_view_path_is_selected(grid, 1) == true)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(grid, 1)");
+  }
+  if (!(m.gtk_icon_view_path_is_selected(peer, 1) == false)) {
+    throw new Error("m.gtk_icon_view_path_is_selected(peer, 1)");
+  }
+  m.gtk_list_store_swap(store, first, front);
+  if (!(m.gtk_tree_path_to_string(m.gtk_tree_row_reference_get_path(ref)) == "0")) {
+    throw new Error(
+      "m.gtk_tree_path_to_string(m.gtk_tree_row_reference_get_path(ref))"
+    );
+  }
+  if (!(m.gtk_list_store_remove(store, first) == true)) {
+    throw new Error("m.gtk_list_store_remove(store, first)");
+  }
+  if (!(m.gtk_tree_row_reference_valid(ref) == false)) {
+    throw new Error("m.gtk_tree_row_reference_valid(ref)");
+  }
+  if (!(m.gtk_tree_model_get_string_from_iter(store, first) == "0")) {
+    throw new Error("m.gtk_tree_model_get_string_from_iter(store, first)");
+  }
+  const nested = m.gtk_tree_path_new_from_string("4:2:7");
+  if (!(m.gtk_tree_path_up(nested) == true)) {
+    throw new Error("m.gtk_tree_path_up(nested)");
+  }
+  if (!(m.gtk_tree_path_to_string(nested) == "4:2")) {
+    throw new Error("m.gtk_tree_path_to_string(nested)");
+  }
   const panel = m.gtk_box_new(1, 7);
   const label = m.gtk_label_new("café 😀");
   m.gtk_container_add(panel, label);

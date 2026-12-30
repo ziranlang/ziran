@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Go programs can launch child processes and read the kernel version. C and Go programs can read a child process’s CPU time and memory usage with `wait4` on Linux.
+- Go programs can capture child output, read files at an offset, read symlink targets and get the working directory and kernel version. C and Go programs can read a child process’s CPU time and memory usage with `wait4` on Linux.
 - Typed Go programs can list directories, use `os.Root` and `os.RemoveAll`, check file identity and free space, lock files, use pipes, Unix socket pairs and abstract Unix listeners, signal processes, list network interfaces and addresses, and update environment variables.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.

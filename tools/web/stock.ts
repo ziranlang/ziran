@@ -48,12 +48,26 @@ function pack(directory: string, name: string, files: string[], payload: Buffer[
   }
 }
 
-export async function buildStock(directory: string, names?: string[]) {
+export async function buildStock(directory: string, names?: string[], preview = false) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
     const engines = new Map<string, [Buffer, Buffer]>();
-    const record = buildEngines(root, scratch, false, names, (name, glue, wasm) => {
-      engines.set(name, [glue, wasm]);
+    const prefix = preview ? "preview-" : "";
+    const variants =
+      names ??
+      (preview
+        ? [
+            "console-patterns",
+            "console-async-patterns",
+            "view-patterns",
+            "view-async-patterns"
+          ]
+        : undefined);
+    const record = buildEngines(root, scratch, false, variants, {
+      preview,
+      receive(name, glue, wasm) {
+        engines.set(name, [glue, wasm]);
+      }
     });
     fs.mkdirSync(directory, { recursive: true });
     const generators = [
@@ -71,23 +85,30 @@ export async function buildStock(directory: string, names?: string[]) {
       ) {
         continue;
       }
-      for (const locale of [false, true]) {
+      for (const locale of preview ? [false] : [false, true]) {
         const inputs = new Set<string>();
-        await writeShell(scratch, view ? 123456789 : -1, locale, inputs);
+        await writeShell(
+          scratch,
+          view ? 123456789 : -1,
+          locale,
+          inputs,
+          preview ? "preview" : undefined
+        );
         const js = fs.readFileSync(path.join(scratch, "main.js"));
         const marker = Buffer.from("123456789");
-        const at = view ? js.indexOf(marker) : js.length;
-        if (view && (at < 0 || js.lastIndexOf(marker) !== at)) {
+        const split = view && !preview;
+        const at = split ? js.indexOf(marker) : js.length;
+        if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
           throw Error("Ambiguous shell view index");
         }
         pack(
           directory,
-          `shell-${view ? "view" : "console"}${locale ? "-locale" : ""}`,
+          `${prefix}shell-${view ? "view" : "console"}${locale ? "-locale" : ""}`,
           [...generators, ...inputs],
           [
             fs.readFileSync(path.join(scratch, "index.html")),
             js.subarray(0, at),
-            js.subarray(at + (view ? marker.length : 0))
+            js.subarray(at + (split ? marker.length : 0))
           ]
         );
       }
@@ -126,7 +147,7 @@ export async function buildStock(directory: string, names?: string[]) {
       }
       pack(
         directory,
-        name,
+        prefix + name,
         record.variants![name].inputs.map((file) => path.join(root, file)),
         payload
       );
@@ -140,8 +161,9 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  if (process.argv.length !== 3) {
-    throw Error("Usage: stock.ts DIRECTORY");
+  const preview = process.argv[3] === "--preview";
+  if (process.argv.length !== (preview ? 4 : 3)) {
+    throw Error("Usage: stock.ts DIRECTORY [--preview]");
   }
-  await buildStock(path.resolve(process.argv[2]));
+  await buildStock(path.resolve(process.argv[2]), undefined, preview);
 }

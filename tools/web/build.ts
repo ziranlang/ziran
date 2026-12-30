@@ -325,29 +325,34 @@ export async function writeShell(
   viewIndex: number,
   locale: boolean,
   inputs?: Set<string>,
-  options: {
-    runner: boolean;
-    preview: boolean;
-    view: boolean;
-    opens?: boolean;
-    engineOnly: boolean;
-    hostedView: boolean;
-    hasLiveProvider: boolean;
-    hasNatives: boolean;
-    nativeAudio: boolean;
-    cExecutor: boolean;
-    compiled?: ReturnType<typeof compileBundle>;
-    integrity: string;
-    hosted: ReturnType<typeof webServices>;
-    nativeServices: ReturnType<typeof webServices>;
-    unbound: string[];
-    engine?: string[];
-    exportNames: string[][];
-  } = {
+  options:
+    | "preview"
+    | {
+        runner: boolean;
+        preview: boolean;
+        view: boolean;
+        opens?: boolean;
+        engineOnly: boolean;
+        hostedView: boolean;
+        hasLiveProvider: boolean;
+        hasNatives: boolean;
+        nativeAudio: boolean;
+        cExecutor: boolean;
+        compiled?: ReturnType<typeof compileBundle>;
+        integrity: string;
+        hosted: ReturnType<typeof webServices>;
+        nativeServices: ReturnType<typeof webServices>;
+        unbound: string[];
+        engine?: string[];
+        exportNames: string[][];
+      }
+    | undefined = undefined
+) {
+  const stock = {
     runner: false,
-    preview: false,
+    preview: options === "preview",
     view: viewIndex >= 0,
-    engineOnly: true,
+    engineOnly: options !== "preview",
     hostedView: false,
     hasLiveProvider: false,
     hasNatives: true,
@@ -357,9 +362,11 @@ export async function writeShell(
     hosted: [],
     nativeServices: [],
     unbound: [],
-    exportNames: []
-  }
-) {
+    exportNames: [],
+    opens: false,
+    compiled: undefined,
+    engine: undefined
+  };
   const {
     runner,
     preview,
@@ -378,7 +385,7 @@ export async function writeShell(
     unbound,
     engine,
     exportNames
-  } = options;
+  } = !options || options === "preview" ? stock : options;
   const appService = hosted.find((s) => s.name === "apps");
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
   const command = hosted.some((s) => s.name === "process");

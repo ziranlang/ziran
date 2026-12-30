@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Check stock publication against the source builder, with no tools on PATH."""
+import argparse
 import hashlib
 from itertools import product
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,7 +19,7 @@ def artifacts(folder):
     return {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in folder.iterdir()}
 
 
-def compare(work, packs, source, expected):
+def compare(work, packs, source, expected, preview=False):
     output = work / source.stem
     stock = output / 'stock'
     reference = output / 'reference'
@@ -27,14 +27,18 @@ def compare(work, packs, source, expected):
     reference.mkdir()
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     trace = output / 'trace'
-    offline = dict(ENV, PATH='', HOME=str(output), ZIRAN_WEB_STOCK=str(packs),
+    env = dict(ENV)
+    env.pop('ZIRAN_WEB_PREVIEW', None)
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
+    offline = dict(env, PATH='', HOME=str(output), ZIRAN_WEB_STOCK=str(packs),
                    XDG_CACHE_HOME=str(output / 'cache'))
     offline.pop('ZIRAN_WEB_ENGINE', None)
     subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
                     '-o', trace, *args, stock / 'index'], check=True, env=offline)
     lines = trace.read_text().splitlines()
     assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
-    subprocess.run([*args, reference / 'index'], env=dict(ENV, ZIRAN_WEB_ENGINE='build'), check=True)
+    subprocess.run([*args, reference / 'index'], env=dict(env, ZIRAN_WEB_ENGINE='build'), check=True)
     actual, wanted = artifacts(stock), artifacts(reference)
     assert actual == wanted, [key for key in actual.keys() | wanted.keys()
                               if actual.get(key) != wanted.get(key)]
@@ -130,12 +134,34 @@ def locales(work, packs):
         compare(work, packs, source, '42,000')
 
 
+def previews(work, packs):
+    for view, wait in product([False, True], repeat=2):
+        name = ('view' if view else 'console') + ('-async' if wait else '')
+        source = work / f'{name}.tsx'
+        text = ('async function run(){console.log(await Promise.resolve(42))} run();'
+                if wait else 'console.log(42);')
+        if view:
+            text += 'export default <window title="example" w={200} h={200}><p>preview view</p></window>;'
+        source.write_text(text + '\n')
+        compare(work, packs, source, 'preview view' if view else '42', preview=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', nargs='?', type=Path)
+    parser.add_argument('--preview', action='store_true')
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='zx-stock-test-') as tmp:
         work = Path(tmp)
-        packs = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else work / 'packs'
-        if len(sys.argv) == 1:
-            subprocess.run(['node', '--experimental-transform-types', ROOT / 'tools/web/stock.ts', packs], check=True)
+        packs = args.directory.resolve() if args.directory else work / 'packs'
+        if not args.directory:
+            command = ['node', '--experimental-transform-types', ROOT / 'tools/web/stock.ts', packs]
+            if args.preview:
+                command.append('--preview')
+            subprocess.run(command, check=True)
+        if args.preview:
+            previews(work, packs)
+            return
         for name, code in [('plain.lua', 'print(42)'), ('plainjs.ts', 'console.log(42)'),
                            ('waiting.ts', 'async function run(){console.log(await Promise.resolve(42))} run();')]:
             source = work / name

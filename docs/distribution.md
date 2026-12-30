@@ -84,6 +84,14 @@ requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py 
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
 
+For editor previews, run the same preparation command with `--preview`.
+It adds four engines and two shells to the directory. Each preview engine
+retains pattern support and the full code needed by later edits. Set
+`ZIRAN_WEB_PREVIEW=1` for a preview build. An existing current editor host
+still takes precedence. Explicit `prepare` builds continue to produce the
+separate SDK preview archive. Add `--preview` to the Python check to compare
+all four preview combinations.
+
 ## Web engines at a release
 
 An offline SDK can include the generated `api/` package tree under

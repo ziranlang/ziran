@@ -363,7 +363,7 @@ export function buildEngines(
   directory: string,
   legacy = false,
   names = Object.keys(features),
-  raw?: (name: string, glue: Buffer, wasm: Buffer) => void
+  raw?: { preview: boolean; receive(name: string, glue: Buffer, wasm: Buffer): void }
 ): Record {
   for (const key of ["EMCC_CFLAGS", "CPATH", "C_INCLUDE_PATH", "ZIRAN_WEB_ASSETS"]) {
     if (process.env[key] !== undefined) {
@@ -371,7 +371,11 @@ export function buildEngines(
     }
   }
   process.env.ZIRAN_WEB_ENGINE = "build";
-  delete process.env.ZIRAN_WEB_PREVIEW;
+  if (raw?.preview) {
+    process.env.ZIRAN_WEB_PREVIEW = "1";
+  } else {
+    delete process.env.ZIRAN_WEB_PREVIEW;
+  }
   const record: Record = {
     ...(legacy ? {} : { format: 2 as const, variants: {} }),
     emcc: emscriptenCompiler().version.split("\n")[0],
@@ -428,7 +432,7 @@ export function buildEngines(
     for (const name of names) {
       if (raw) {
         const read = (file: string) => fs.readFileSync(path.join(scratch, name, file));
-        raw(name, read("native-module.mjs"), read("native-module.wasm"));
+        raw.receive(name, read("native-module.mjs"), read("native-module.wasm"));
         continue;
       }
       for (const file of files) {

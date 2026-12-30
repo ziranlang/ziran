@@ -487,6 +487,7 @@ void zx_ui_semantics(Node *node, ZxValue props) {
       {"closedBy", SEM_CLOSEDBY},
       {"initialFocus", SEM_INITIAL_FOCUS},
       {"nativeView", SEM_NATIVE_VIEW},
+      {"editorOptions", SEM_EDITOR_OPTIONS},
   };
 
   enum { count = sizeof fields / sizeof *fields };
@@ -738,12 +739,15 @@ static void page_preloads(ZxValue props) {
 static void bind_scroll_rules(Node *node, ZxValue rules) {
   node->scroll_rules = EVENT_ENTRY;
   node->scroll_locked = node->scroll_yields = node->scroll_pulls = 0;
+  node->bar_stays = node->focus_rests = 0;
   if (rules.type == ZX_OBJECT) {
     node->scroll_rules = (int)zx_ui.events.heap->length;
     zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->scroll_rules), rules);
     node->scroll_locked = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollLocked")));
     node->scroll_yields = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollYields")));
     node->scroll_pulls = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollPulls")));
+    node->bar_stays = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "barStays")));
+    node->focus_rests = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "focusRests")));
   }
 }
 

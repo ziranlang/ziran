@@ -103,6 +103,8 @@ typedef struct {
   int pointer_middle, pointer_yields, swipe_threshold;
   int pinch_event, wheel_event, scroll_event, scroll_layout_event, layout_event;
   int scroll_phase_event, scroll_rules, scroll_locked, scroll_yields, scroll_pulls;
+  int bar_stays;   /* The bar of a scroll view never fades. */
+  int focus_rests; /* It leaves a focused element inside it where it is. */
   int context_event;
   struct RangeModel *range;
   int indeterminate;

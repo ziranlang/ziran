@@ -1632,7 +1632,7 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
       continue;
     }
 
-    enum { EDITOR_FIELDS = 44 };
+    enum { EDITOR_FIELDS = 45 };
 
     size_t overlays = zx_ui_input_overlay_count();
     jobjectArray result =
@@ -1762,7 +1762,7 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
         value = transform;
       } else if (j > 40) {
         static const int hints[] = {SEM_AUTOCAPITALIZE, SEM_AUTOCORRECT,
-                                    SEM_ENTERKEYHINT};
+                                    SEM_ENTERKEYHINT, SEM_EDITOR_OPTIONS};
         value = select_string(node, hints[j - 41]);
       }
       jstring s = java_text(value);

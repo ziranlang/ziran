@@ -1,6 +1,7 @@
 #ifndef ZIRAN_GPU_CONTROLS_H
 #define ZIRAN_GPU_CONTROLS_H
 #include "scene.h"
+#include "decoration.h"
 #include <math.h>
 #include "../../ui/css/css.h"
 #include "../../platform.h"
@@ -199,6 +200,12 @@ static inline int gpu_text_decoration(GpuBuilder *b, const AppText *text, float 
   const float lines[] = {baseline + descent / 2 + 1, baseline - ascent / 3};
   for (int i = 0; i < 2; i++) {
     if (!(text->decoration & kinds[i])) {
+      continue;
+    }
+    if (text->decoration & DECORATION_STYLES) {
+      if (!gpu_decoration_line(b, text, floorf(lines[i]), width)) {
+        return 0;
+      }
       continue;
     }
     AppClip line = {text->x, (int)lines[i], (int)ceilf(width), 1};

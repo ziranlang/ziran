@@ -94,7 +94,7 @@ static int letters(const Field *f, const TextPiece *piece, size_t start, size_t 
                         .italic = (unsigned char)run.font.italic,
                         .letter_spacing = run.font.spacing,
                         .color = ink,
-                        .decoration = (unsigned char)(run.decoration & 3),
+                        .decoration = (unsigned char)run.decoration,
                         .decoration_color = ink};
   const int ok = f->painter->text(f->context, &text, width);
   free(text.text);

@@ -1458,17 +1458,47 @@ public class ZxActivity extends ResultActivity {
             float baseline = y - metrics.ascent;
             float width = paint.measureText(text) / textScale();
             paint.setColor(argb(decorationColor));
-            if ((decoration & 1) != 0) {
-                float top = baseline + metrics.descent / 2 + 1;
-                canvas.drawRect(x, top, x + width, top + 1, paint);
-            }
-            if ((decoration & 2) != 0) {
-                float top = baseline + metrics.ascent / 3;
-                canvas.drawRect(x, top, x + width, top + 1, paint);
-            }
+            if ((decoration & 1) != 0)
+                textLine(canvas, paint, decoration >> 2, x,
+                    baseline + metrics.descent / 2 + 1, width);
+            if ((decoration & 2) != 0)
+                textLine(canvas, paint, decoration >> 2, x,
+                    baseline + metrics.ascent / 3, width);
         }
         if (clipW > 0)
             canvas.restoreToCount(saved);
+    }
+
+    // The styles of src/ui/decoration.h: solid, double, dotted, dashed and wavy.
+    private static void textLine(
+        Canvas canvas, Paint paint, int style, float x, float top, float width) {
+        final float thick = 1.5f, end = x + width;
+        if (style < 2) {
+            canvas.drawRect(x, top, end, top + 1, paint);
+            if (style == 1)
+                canvas.drawRect(x, top + 3, end, top + 4, paint);
+            return;
+        }
+        float dash = style == 2 ? thick : 4 * thick;
+        if (style < 4) {
+            for (float at = x; at < end; at += dash + 2 * thick)
+                canvas.drawRect(at, top, Math.min(at + dash, end), top + thick, paint);
+            return;
+        }
+        final float wave = 9, bend = 5.5f;
+        android.graphics.Path path = new android.graphics.Path();
+        float middle = top + thick / 2;
+        path.moveTo(x, middle);
+        for (float at = x; at < end; at += wave)
+            path.cubicTo(at + wave / 2, middle + bend, at + wave / 2, middle - bend,
+                at + wave, middle);
+        int saved = canvas.save();
+        canvas.clipRect(x, top - bend, end, top + bend + thick);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(thick);
+        canvas.drawPath(path, paint);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.restoreToCount(saved);
     }
 
     // A worker takes the picture that is nearest by the time it is free.

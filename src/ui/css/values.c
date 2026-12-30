@@ -3422,7 +3422,8 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "none|all;digits <positive>?"};
     }
     if (!strcasecmp(p, "text-decoration") || !strcasecmp(p, "text-decoration-color") ||
-        !strcasecmp(p, "text-decoration-line")) {
+        !strcasecmp(p, "text-decoration-line") ||
+        !strcasecmp(p, "text-decoration-style")) {
       return (Property){PROP_DECORATION, NULL};
     }
     if (!strcasecmp(p, "text-decoration-inset")) {
@@ -3442,9 +3443,6 @@ static Property property_parser(const char *p) {
     }
     if (!strcasecmp(p, "text-decoration-skip-spaces")) {
       return (Property){PROP_GENERAL, "none|all|start|end"};
-    }
-    if (!strcasecmp(p, "text-decoration-style")) {
-      return (Property){PROP_GENERAL, "solid|double|dotted|dashed|wavy"};
     }
     if (!strcasecmp(p, "text-decoration-thickness")) {
       return (Property){PROP_GENERAL, "auto|from-font|<length-percentage>"};

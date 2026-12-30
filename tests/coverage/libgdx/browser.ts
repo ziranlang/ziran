@@ -4,7 +4,13 @@ import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const [entry, count] = process.argv.slice(2);
+const [entry, count, budget = "120000"] = process.argv.slice(2);
+const expected = Number(count);
+assert.ok(Number.isSafeInteger(expected) && expected > 0);
+// Full clients emit over 81,000 console events. Include synchronous work during
+// navigation in the same budget and leave time for browser shutdown.
+const timeout = Number(budget);
+assert.ok(Number.isSafeInteger(timeout) && timeout > 0);
 const directory = path.dirname(entry);
 const stem = path.basename(entry);
 const server = http.createServer((request, response) => {
@@ -49,17 +55,15 @@ try {
   });
   const address = server.address();
   assert.ok(address && typeof address === "object");
-  await page.goto(`http://127.0.0.1:${address.port}/${stem}.html`);
-  const deadline = Date.now() + 120000;
-  while (
-    output.length < Number(count) &&
-    errors.length === 0 &&
-    Date.now() < deadline
-  ) {
+  const deadline = Date.now() + timeout;
+  await page.goto(`http://127.0.0.1:${address.port}/${stem}.html`, {
+    timeout
+  });
+  while (output.length < expected && errors.length === 0 && Date.now() < deadline) {
     await page.waitForTimeout(50);
   }
   assert.deepEqual(errors, []);
-  assert.equal(output.length, Number(count), "Incomplete browser results");
+  assert.equal(output.length, expected, "Incomplete browser results");
   process.stdout.write(output.join("\n") + "\n");
 } finally {
   await browser?.close();

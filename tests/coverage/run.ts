@@ -322,12 +322,20 @@ function shaders(language: string): Result[] {
 
 // The libGDX inventory comes from the same checksum-pinned JAR as its cases.
 function libgdx() {
-  const report = path.join(scratch, "libgdx.json");
+  // Keep per-stage hashes and failure diagnostics after scratch cleanup for
+  // standalone runs. Each attempt owns a fresh directory beside its report.
+  let directory = scratch;
+  if (selected === "libgdx" && output) {
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    directory = fs.mkdtempSync(`${output}.evidence-`);
+  }
+  const report = path.join(directory, "libgdx.json");
   requireCommand(
     "python3",
     [path.join(here, "libgdx/run.py"), "--suite", "--output", report],
     root,
-    2400000
+    // Both clients and the language controls build and run each target serially.
+    4 * 60 * 60 * 1000
   );
   return JSON.parse(fs.readFileSync(report, "utf8")) as {
     inventory: Inventory;

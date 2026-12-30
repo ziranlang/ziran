@@ -450,15 +450,18 @@ def target_results(image, count):
     results = {}
     # Even a focused client can spend over five minutes linking the native host.
     lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native, timeout=1800)
-    results['native'] = lines(native)
+    timeout = 1800 if count > 10000 else 300
+    results['native'] = lines(native, timeout=timeout)
     lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web, timeout=1800)
     if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
         raise RuntimeError('Browser package changed the portable image')
-    results['web'] = lines('node', HERE / 'browser.ts', web, str(count))
+    # Include navigation in the browser budget and allow time for startup and shutdown.
+    results['web'] = lines('node', HERE / 'browser.ts', web, str(count),
+                           str((timeout - 60) * 1000), timeout=timeout)
     # A web build picks the C/Wasm engine for an image with built-ins that the
     # JavaScript runtime lacks. The browser run has then covered its only engine.
     if not web.with_name(web.name + '.wasm').is_file():
-        results['portable'] = lines('node', HERE.parent / 'portable.ts', image)
+        results['portable'] = lines('node', HERE.parent / 'portable.ts', image, timeout=timeout)
     return results
 
 

@@ -1,0 +1,58 @@
+"""Fast failure-path checks. No changes to the shared compiler checkout."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import frontend_links
+import modular
+
+
+class Dependencies(unittest.TestCase):
+    def test_growth(self):
+        exports = frontend_links.symbols()
+        for path, addition in [
+            ('semantics/checking/check.c', 'ends(path, ".java")'),
+            ('semantics/checking/check.c', 'strcmp(extension, ".java")'),
+            ('semantics/checking/check.c', '#include "../../frontends/java/parser.h"'),
+            ('codegen/lower.c', 'java_parse(frontend, source);'),
+            ('codegen/lower.c', 'path_ends(m, ".py")'),
+            ('codegen/link.c', 'python_module(m)'),
+            ('core/source.h', 'int lua_extra;'),
+        ]:
+            with self.subTest(addition=addition):
+                text = (frontend_links.COMPILER / path).read_text()
+                before = frontend_links.references(path, text, exports)
+                after = frontend_links.references(path, text + '\n' + addition, exports)
+                self.assertEqual(sum((after - before).values()), 1)
+                with self.assertRaisesRegex(SystemExit, 'new frontend references'):
+                    frontend_links.check({path: after})
+
+    def test_unwanted_sources(self):
+        for extra in ('frontends/java/parser.c', 'codegen/lower.c'):
+            paths = ['src/compiler/frontends/c99/c99.c', 'src/compiler/' + extra]
+            with patch.object(modular.bootstrap, 'sources', return_value=paths):
+                with self.assertRaises(RuntimeError):
+                    modular.selection(['c99'])
+
+
+class Identity(unittest.TestCase):
+    def test_same_stdout_different_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            source = work / 'main.c'
+            source.write_text('int main(void) { return 0; }')
+            images = {'guest': work / 'selected.zx', 'reference-guest': work / 'complete.zx'}
+
+            def build(command, env):
+                if 'build' in command:
+                    command[-1].write_bytes(b'changed' if images['reference-guest'] in command else b'same')
+                return {'ms': 1}, b''
+
+            with patch.object(modular, 'timed', side_effect=build):
+                with self.assertRaisesRegex(RuntimeError, 'reference-guest output differs'):
+                    modular.compare(work, ('case', source, b''), images, 1, {})
+
+
+if __name__ == '__main__':
+    unittest.main()

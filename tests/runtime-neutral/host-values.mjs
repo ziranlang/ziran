@@ -64,3 +64,23 @@ assert.equal(runtime.readProperty({ date }, "date"), date);
 assert.equal(Object.getPrototypeOf(date), runtime.dates.parent);
 assert.equal(Date.prototype.getTime.call(date), 123);
 console.log("PASS web host reads, prototype traps, promises and dates");
+
+// A failed script declaration must leave the entire binding set available.
+const declare = runtime.readProperty(globalThis, "[[Declare]]");
+const names = runtime.readProperty(globalThis, "[[Names]]");
+let current = 3;
+const get = () => current;
+const set = (value) => {
+  current = value;
+};
+assert.throws(() => declare("zxFresh", get, set, "zxFresh", get, set), SyntaxError);
+assert.equal(Object.hasOwn(names, "zxFresh"), false);
+assert.throws(() => declare("zxFresh", get, set, "zxBad", 1, set), TypeError);
+assert.equal(Object.hasOwn(names, "zxFresh"), false);
+declare("zxFresh", get, set, "__proto__", get, undefined);
+assert.equal(names.zxFresh, 3);
+names.zxFresh = 4;
+assert.equal(names.__proto__, 4);
+assert.deepEqual(Object.keys(names), []);
+assert.throws(() => declare("zxFresh", undefined, undefined), SyntaxError);
+console.log("PASS atomic script declarations");

@@ -728,7 +728,7 @@ class CoverageEvidenceTest(unittest.TestCase):
             evidence.validate_scores(dict(suite, results=[r for r in rest if r['feature'] != claimed['id']]))
 
     def test_standalone_runs_only_allow_an_unrelated_descendant_commit(self):
-        for name in ('libgdx', 'love'):
+        for name in ('cui', 'libgdx', 'love', 'mui'):
             with self.subTest(suite=name):
                 self.check_standalone_capture(name)
 

@@ -14,6 +14,7 @@ COMPILER = ROOT / 'build/ziran-compile'
 # These run one after another, and one that fails hides none of the others. The web
 # header gate and its linked-header host cache use the same feature word.
 PROGRAMS = ('tests/zx-image/web-contract.ts',
+            'tests/zx-image/web_methods.ts',
             'tests/zx-image/web_host_cache.ts',
             'tests/zx-image/web_wasm_cache.ts',
             'tests/zx-image/web_input.py',

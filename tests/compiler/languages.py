@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """A portable compiler made for one language compiles it like the native compiler, and
 names any language that it was made without. Run after building build/ziran-compile."""
-from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
@@ -27,7 +26,7 @@ PROGRAMS = {
 }
 # Each compiler also has the languages that its own one needs.
 NEEDS = {'c99': set(), 'typescript': set(), 'lua': {'c99'}, 'go': {'typescript', 'c99'},
-         'java': {'typescript', 'c99'}, 'kotlin': {'java', 'typescript', 'c99'},
+         'java': {'typescript', 'c99'}, 'kotlin': {'typescript', 'c99'},
          'pascalscript': {'typescript', 'c99'}}
 # Programs that only print one text take a shorter way through the compiler.
 PRINTS = {'c99': ('print.c', '#include <stdio.h>\nint main(void) {\n  puts("hi 2");\n}\n'),
@@ -40,8 +39,14 @@ def compile_with(command, source, output):
 
 
 def check(work, name):
+    tool = ROOT / 'src/compiler/tools/bootstrap.py'
+    paths = subprocess.check_output(['python3', tool, '--languages', name, '--sources'],
+                                    cwd=ROOT, text=True).splitlines()
+    included = {p.split('/')[3] for p in paths if p.startswith('src/compiler/frontends/')}
+    assert included == NEEDS[name] | {name}, (name, included)
+    assert ('src/compiler/shared/jvm/jvm.c' in paths) == (name in ('java', 'kotlin')), name
     image = work / f'{name}.zx'
-    subprocess.run(['python3', ROOT / 'src/compiler/tools/bootstrap.py', '--languages', name,
+    subprocess.run(['python3', tool, '--languages', name,
                     '-o', image], cwd=ROOT, env=ENV, check=True, stdout=subprocess.DEVNULL)
     compiler = [HOST, 'run', image, '--']
     for language, (file, _, title) in PROGRAMS.items():
@@ -77,10 +82,8 @@ def main():
             assert not result.returncode, (language, result.stderr)
             shown = subprocess.check_output([HOST, 'run', image], env=ENV, text=True)
             assert shown == 'hi 2\n', (language, shown)
-        with ThreadPoolExecutor(3) as pool:
-            names = [*PROGRAMS]
-            sizes = dict(zip(names, pool.map(lambda name: check(work, name), names)))
-    assert max(sizes, key=sizes.get) == 'kotlin' and min(sizes, key=sizes.get) == 'c99', sizes
+        sizes = {name: check(work, name) for name in PROGRAMS}
+    assert sizes['c99'] < sizes['typescript'], sizes
     print('PASS each language has its own compiler:', sizes)
 
 

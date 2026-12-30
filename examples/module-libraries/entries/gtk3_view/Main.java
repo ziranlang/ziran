@@ -60,6 +60,18 @@ public class Main {
                 + "re, first, 0)"));
         };
         var grid = Library.gtk_icon_view_new_with_model(store);
+        Library.gtk_icon_view_set_text_column(grid, 0);
+        Library.gtk_widget_show(grid);
+        Library.gtk_widget_size_allocate(grid, Library.gtk3_rectangle(0, 0, 160, 90));
+        if (!(Values.equal(Library.gtk3_render_widget(grid).tag, "div"))) {
+            throw new RuntimeException("m.gtk3_render_widget(grid).tag");
+        };
+        if (!(Values.equal(
+                Values.get(Library.gtk_icon_view_get_item_at_pos(grid, 14, 14).path, 0),
+                0))) {
+            throw new RuntimeException(("m.gtk_icon_view_get_item_at_po"
+                + "s(grid, 14, 14).path[0]"));
+        };
         var peer = Library.gtk_icon_view_new_with_model(store);
         var start = Library.gtk_tree_path_new_first();
         Library.gtk_icon_view_select_path(grid, start);

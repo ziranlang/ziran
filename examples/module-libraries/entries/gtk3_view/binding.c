@@ -111,6 +111,10 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_icon_view_set_selection_mode");
   zx_set(api, "gtk_icon_view_set_selection_mode", v_gtk_icon_view_set_selection_mode);
   zxv_export("gtk_icon_view_set_selection_mode", v_gtk_icon_view_set_selection_mode);
+  Value v_gtk_icon_view_set_text_column =
+      zx_import("ziran/gtk3/view", "gtk_icon_view_set_text_column");
+  zx_set(api, "gtk_icon_view_set_text_column", v_gtk_icon_view_set_text_column);
+  zxv_export("gtk_icon_view_set_text_column", v_gtk_icon_view_set_text_column);
   Value v_gtk_label_get_text = zx_import("ziran/gtk3/view", "gtk_label_get_text");
   zx_set(api, "gtk_label_get_text", v_gtk_label_get_text);
   zxv_export("gtk_label_get_text", v_gtk_label_get_text);
@@ -280,6 +284,9 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_widget_set_size_request");
   zx_set(api, "gtk_widget_set_size_request", v_gtk_widget_set_size_request);
   zxv_export("gtk_widget_set_size_request", v_gtk_widget_set_size_request);
+  Value v_gtk_widget_show = zx_import("ziran/gtk3/view", "gtk_widget_show");
+  zx_set(api, "gtk_widget_show", v_gtk_widget_show);
+  zxv_export("gtk_widget_show", v_gtk_widget_show);
   Value v_gtk_widget_show_all = zx_import("ziran/gtk3/view", "gtk_widget_show_all");
   zx_set(api, "gtk_widget_show_all", v_gtk_widget_show_all);
   zxv_export("gtk_widget_show_all", v_gtk_widget_show_all);

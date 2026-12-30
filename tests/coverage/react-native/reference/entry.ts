@@ -5,6 +5,17 @@ import { measureCases } from "../measures.ts";
 import { measureStage } from "./measures.ts";
 import { lookCases } from "../looks.ts";
 import { methodCases, scrollers } from "../methods.ts";
+import { shapeCases } from "../shapes.ts";
+import { feedbackCases } from "../feedback.ts";
+import { movingCases } from "../moving.ts";
+import { noticeCases } from "../notices.ts";
+import { surroundCases } from "../surround.ts";
+import { drawn, launch } from "./surround.ts";
+import { tapCases } from "../taps.ts";
+import { tap } from "./taps.ts";
+import { noticePage } from "./notices.ts";
+import { move } from "./moving.ts";
+import { hold } from "./feedback.ts";
 import { readLook } from "./looks.ts";
 import { controlCases } from "../controls.ts";
 import { mountControl } from "./controls.ts";
@@ -321,6 +332,12 @@ measure(
       () => scrolls,
       (view) => ({ x: view.scrollLeft, y: view.scrollTop })
     ),
+    ...shapeCases(native, imageOrigin),
+    ...feedbackCases(native, createElement, hold),
+    ...movingCases(native, createElement, move),
+    ...noticeCases(native, noticePage),
+    ...surroundCases(native, createElement, () => trees, launch, drawn),
+    ...tapCases(tap),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(
         interactionTag(name, i),

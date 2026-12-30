@@ -1,4 +1,4 @@
-import { idleProperties, unsent } from "../idle.ts";
+import { gone, idleProperties, unsent } from "../idle.ts";
 import { nodes, show } from "./lists.ts";
 
 declare const require: (name: string) => any;
@@ -82,6 +82,29 @@ export async function proveIdle() {
   }
   if ((globalThis as any).androidKeys) {
     wrong.push("enableKeyEvents");
+  }
+  const report = console.error;
+  let said = "";
+  console.error = (...text: any[]) => (said += text.join(" "));
+  for (const name of gone) {
+    said = "";
+    const result = native.UIManager[name](2, "RCTView", 1, {});
+    if (result !== undefined || !said.includes(name)) {
+      wrong.push(`UIManager.${name}`);
+    }
+  }
+  console.error = report;
+  // Only a text field sends the host a command to take or leave the focus.
+  const { nativeFabricUIManager: manager } = globalThis as any;
+  const send = manager.dispatchCommand;
+  for (const name of ["View", "Text", "Image", "Pressable", "Switch", "ScrollView"]) {
+    const ref: any = { current: null };
+    await show(createElement(native[name], { ref }));
+    manager.dispatchCommand = (_: any, command: string) =>
+      wrong.push(`${name}.${command}()`);
+    ref.current.focus();
+    ref.current.blur();
+    manager.dispatchCommand = send;
   }
   for (const [name, property] of idleProperties) {
     let calls = 0;

@@ -2,7 +2,15 @@ import type { MountDialog } from "./modal.ts";
 import type { Mount, Page } from "./lists.ts";
 import type { Shape } from "./replaced.ts";
 
-export type Node = { tag: string; props: any; children: Node[] };
+/** Every element of what an application draws, from the outside in. */
+export const read = (node: any): Node[] => all(plain(node));
+
+export type Node = {
+  tag: string;
+  props: any;
+  children: Node[];
+  text: () => string;
+};
 
 /** The page as plain elements. A deferred part is resolved once. */
 function plain(node: any): Node[] {
@@ -15,7 +23,14 @@ function plain(node: any): Node[] {
   if (!node || typeof node !== "object") {
     return [];
   }
-  return [{ tag: node.tag, props: node.props ?? {}, children: plain(node.children) }];
+  return [
+    {
+      tag: node.tag,
+      props: node.props ?? {},
+      children: plain(node.children),
+      text: () => words(node.children)
+    }
+  ];
 }
 
 /** All that a page says. */
@@ -99,16 +114,19 @@ export function dialogHost(
   const mount = listHost(R, create, render, useState);
   return async (draw) => {
     const page = await mount(draw);
-    const dialog = () =>
-      page.nodes().find((node: Node) => node.tag === "dialog")!.props;
+    const dialog = () => page.nodes().find((node: Node) => node.tag === "dialog")!;
     return {
       ...page,
       ground: () =>
-        [...dialog().style.matchAll(/background-color:([^;]+)/g)].at(-1)![1],
+        [
+          ...String(dialog().children[0].props.style).matchAll(
+            /background-color:([^;]+)/g
+          )
+        ].at(-1)![1],
       tell: (event) => {
         // The module has told of the opening by itself.
         if (event === "close") {
-          dialog().onCancel();
+          dialog().props.onCancel();
         }
       }
     };

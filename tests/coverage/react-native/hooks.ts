@@ -26,6 +26,14 @@ export const useHooks = (R: any, log: any[]): any => ({
     onPressOut: () => log.push("out"),
     onLongPress: () => log.push("long")
   }),
+  told: R.usePressability({
+    hitSlop: 4,
+    pressRectOffset: { top: 9, left: 9, right: 9, bottom: 9 },
+    android_disableSound: true,
+    onPress: () => log.push("press"),
+    onFocus: (event: any) => log.push(["focus", event]),
+    onBlur: (event: any) => log.push(["blur", event])
+  }),
   handlers: R.usePressability({
     onPressIn: () => log.push("in"),
     onPressOut: () => log.push("out"),
@@ -86,11 +94,34 @@ export const hooks = (R: any, renders: any): Case[] => {
     },
     {
       id: "usePressability.disabled",
-      covers: ["PressabilityConfig.disabled"],
+      covers: [
+        "PressabilityConfig.disabled",
+        "PressabilityEventHandlers.onStartShouldSetResponder"
+      ],
       run: () => [
         first.handlers.onStartShouldSetResponder(),
         first.disabled.onStartShouldSetResponder()
       ]
+    },
+    {
+      id: "usePressability.focus and click",
+      covers: [
+        "PressabilityConfig.onFocus",
+        "PressabilityConfig.onBlur",
+        ...["onFocus", "onBlur", "onClick"].map(
+          (name) => `PressabilityEventHandlers.${name}`
+        )
+      ],
+      run: () => {
+        const { told, log } = first;
+        told.onFocus("in");
+        told.onBlur("out");
+        // A click of a screen reader is a press, one of a pointer has been one already.
+        told.onClick(touch(1));
+        told.onClick({ ...touch(1), nativeEvent: { pointerType: "touch" } });
+        told.onClick({ ...touch(1), target: 2 });
+        return log.splice(0, log.length);
+      }
     },
     {
       id: "usePressability.exclusive",
@@ -98,7 +129,10 @@ export const hooks = (R: any, renders: any): Case[] => {
         "PressabilityConfig.cancelable",
         "PressabilityConfig.blockNativeResponder",
         "PressabilityConfig.onPressMove",
-        "PressabilityConfig.minPressDuration"
+        "PressabilityConfig.minPressDuration",
+        "PressabilityEventHandlers.onResponderMove",
+        "PressabilityEventHandlers.onResponderTerminate",
+        "PressabilityEventHandlers.onResponderTerminationRequest"
       ],
       run: () => {
         const { exclusive, log } = first;
@@ -146,7 +180,12 @@ export const hooks = (R: any, renders: any): Case[] => {
     },
     {
       id: "usePressability.longPress",
-      covers: ["usePressability", "PressabilityConfig.onLongPress"],
+      covers: [
+        "usePressability",
+        "PressabilityConfig.onLongPress",
+        "PressabilityEventHandlers.onResponderGrant",
+        "PressabilityEventHandlers.onResponderRelease"
+      ],
       run: async () => {
         const { handlers, log } = first;
         handlers.onResponderGrant(touch(1));

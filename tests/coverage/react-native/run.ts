@@ -2,6 +2,7 @@ import { pictureCases } from "./pictures.ts";
 import { transferCases } from "./transfer.ts";
 import { panCases } from "./pan.ts";
 import { inherited } from "./bases.ts";
+import { aliases, own } from "./aliases.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
 import { listCases } from "./lists.ts";
@@ -12,6 +13,13 @@ import { plainCases } from "./plain-props.ts";
 import { measureCases } from "./measures.ts";
 import { lookCases } from "./looks.ts";
 import { methodCases } from "./methods.ts";
+import { shapeCases } from "./shapes.ts";
+import { feedbackCases } from "./feedback.ts";
+import { movingCases } from "./moving.ts";
+import { noticeCases } from "./notices.ts";
+import { surroundCases } from "./surround.ts";
+import { tapCases } from "./taps.ts";
+import { witnessed } from "./witnesses.ts";
 import { retention } from "./retention.ts";
 import { interaction } from "./interaction.ts";
 import { editing } from "./editing.ts";
@@ -106,7 +114,8 @@ async function windowed(env: NodeJS.ProcessEnv) {
 
 type Result = { feature: string; status: "pass" | "fail" };
 
-/* An export such as Easing passes once cases cover every one of its members. */
+/* A name passes once cases cover each of its members: an export such as Easing, a type
+ * such as EdgeInsetsValue, and a component with all its properties. */
 function namespaces(features: { id: string; category: string }[], results: Result[]) {
   const status = new Map<string, Result["status"]>();
   for (const { feature, status: outcome } of results) {
@@ -114,10 +123,20 @@ function namespaces(features: { id: string; category: string }[], results: Resul
       status.set(feature, outcome);
     }
   }
+  const groups = new Map<string, { id: string }[]>();
+  for (const feature of features) {
+    const [owner, member] = feature.id.split(".");
+    if (member) {
+      groups.set(owner, [...(groups.get(owner) ?? []), feature]);
+    }
+  }
   return features
-    .filter((feature) => feature.category === "Exports")
+    .filter((feature) => !feature.id.includes("."))
     .flatMap(({ id }) => {
-      const members = features.filter((feature) => feature.id.startsWith(`${id}.`));
+      const members = [
+        ...(groups.get(id) ?? []),
+        ...(groups.has(id) ? [] : (groups.get(`${id}Props`) ?? []))
+      ];
       const covered = members.filter((member) => status.has(member.id));
       if (!members.length || covered.length < members.length || status.has(id)) {
         return [];
@@ -136,6 +155,31 @@ function namespaces(features: { id: string; category: string }[], results: Resul
           backends: { native: outcome }
         }
       ];
+    });
+}
+
+/* A type that is a choice of words has to allow the same ones. */
+function unions(features: { id: string }[]) {
+  const real: Record<string, string[]> = JSON.parse(
+    fs.readFileSync(path.join(here, "aliases.json"), "utf8")
+  );
+  const mine = aliases(own, Object.keys(real));
+  const known = new Set(features.map((feature) => feature.id));
+  return Object.entries(real)
+    .filter(([id]) => known.has(id))
+    .map(([id, words]) => {
+      const expected = words.join(" | "),
+        actual = mine[id]?.join(" | ") ?? "not such a type",
+        status = expected === actual ? ("pass" as const) : ("fail" as const);
+      return {
+        id: `${id}: words`,
+        feature: id,
+        expected: [expected],
+        actual: [actual],
+        status,
+        ...(status === "fail" ? { detail: `expected ${expected}, got ${actual}` } : {}),
+        backends: { native: status }
+      };
     });
 }
 
@@ -269,6 +313,38 @@ export async function reactNative(
       () => ({}),
       () => ({ x: 0, y: 0 })
     ),
+    ...shapeCases({}, ""),
+    ...feedbackCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...movingCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...noticeCases({}, () => {
+      throw Error("No host");
+    }),
+    ...surroundCases(
+      {},
+      () => null,
+      () => ({}),
+      () => {
+        throw Error("No host");
+      },
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...tapCases(() => {
+      throw Error("No host");
+    }),
     ...interaction(() => ({})),
     ...editing(() => []),
     ...navigation(() => -1),
@@ -327,5 +403,7 @@ export async function reactNative(
   );
   results.push(...ignored(reference.features, results));
   results.push(...inherited(reference.features, results));
+  results.push(...unions(reference.features));
+  results.push(...witnessed(reference.features, results));
   return [...results, ...namespaces(reference.features, results)];
 }

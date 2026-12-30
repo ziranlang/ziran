@@ -45,7 +45,8 @@ const facts: Record<Look, (props: any) => any> = {
   ],
   place: ({ textAlignVertical }) => place[textAlignVertical],
   selects: ({ selectable }) => !!selectable,
-  tint: ({ tintColor }) => color(tintColor)
+  tint: ({ tintColor }) => color(tintColor),
+  cursor: ({ cursor }) => cursor
 };
 
 export const readLook: ReadLook = async (element, look) => {

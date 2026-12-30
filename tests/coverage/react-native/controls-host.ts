@@ -91,7 +91,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
     Modal: (nodes) => {
       const node = nodes.find(({ tag }) => tag === "dialog")!;
       return {
-        opacity: Number(style(node, "opacity") ?? 1),
+        opacity: Number(style(node.children[0], "opacity") ?? 1),
         test: node.props.id
       };
     },
@@ -118,6 +118,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         offset: rules.contentOffset,
         hold: rules.holdVisible && [rules.holdVisible.first, rules.holdVisible.top],
         throttle: rules.eventThrottle,
+        fill: color(style(node.children[1], "background-color")),
         bar: style(node, "scrollbar-width") !== "none",
         opacity: Number(style(nodes[at + 1], "opacity") ?? 1)
       };

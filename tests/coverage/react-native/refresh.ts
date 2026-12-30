@@ -7,6 +7,7 @@ import { scenes } from "./layout.ts";
 import { yoga } from "./reference/yoga.ts";
 import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
+import { aliases } from "./aliases.ts";
 import { unused } from "./platforms.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
@@ -156,6 +157,11 @@ try {
     save("names.json", exported(declarations));
   }
   save("inventory.json", inventory);
+  const types = inventory.features
+    .filter(({ category }) => category === "Declarations")
+    .map(({ id }) => id)
+    .filter((id, _, all) => !all.some((other) => other.startsWith(`${id}.`)));
+  save("aliases.json", aliases(declarations, types));
   console.log(`Recorded ${cases.length} cases from React Native ${version}`);
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

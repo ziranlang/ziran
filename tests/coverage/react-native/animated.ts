@@ -362,7 +362,7 @@ export const animated = (R: any): Case[] => [
         R.Animated.timing(v, {
           useNativeDriver: false,
           toValue: 10,
-          duration: 60
+          duration: 300
         }).start((r: any) => {
           log.push(r.finished);
           done();

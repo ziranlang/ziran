@@ -7,7 +7,9 @@ const bases: Record<string, string[]> = {
   ScrollViewProps: ["ScrollViewPropsAndroid"],
   TextInputProps: ["TextInputAndroidProps"],
   RefreshControlProps: ["RefreshControlPropsAndroid"],
-  ModalProps: ["ModalBaseProps", "ModalPropsAndroid"]
+  ModalProps: ["ModalBaseProps", "ModalPropsAndroid"],
+  // Text draws this very view, and here both names are one component.
+  TextProps: ["unstable_NativeTextProps"]
 };
 
 /** The results that RESULTS also give for the bases among FEATURES. */

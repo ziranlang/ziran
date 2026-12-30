@@ -27,7 +27,7 @@ export const interactionID = (name: string, variant: number) =>
 export const variants = (name: string) => [
   0,
   1,
-  ...(name === "Text" || name.startsWith("Touchable") ? [] : [2, 3]),
+  ...(name.endsWith("Text") || name.startsWith("Touchable") ? [] : [2, 3]),
   ...(name === "TextInput" ? [] : [4, 5]),
   ...(name.startsWith("Touchable") ? [] : [6, 7]),
   ...(resolvesID.includes(name) ? [8, 9] : [])
@@ -52,7 +52,7 @@ export function interactionTree(R: any, create: any, name: string, variant: numb
     }
     return controlTree(R, create, name, props);
   }
-  if (name !== "Text") {
+  if (!name.endsWith("Text")) {
     if (variant < 2 || resolvesTab.includes(name)) {
       props.focusable = variant < 2 ? active : !active;
     }
@@ -87,7 +87,7 @@ export function interaction(read: (name: string, variant: number) => any): Case[
     if (!name.startsWith("Touchable")) {
       keys.push("screenReaderFocusable");
     }
-    if (name !== "Text") {
+    if (!name.endsWith("Text")) {
       keys.push("hitSlop", "focusable");
     }
     if (!name.startsWith("Touchable")) {

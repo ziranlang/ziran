@@ -18,6 +18,17 @@ import { plainCases } from "./plain-props.ts";
 import { measureCases } from "./measures.ts";
 import { lookCases } from "./looks.ts";
 import { methodCases, scrollers } from "./methods.ts";
+import { shapeCases } from "./shapes.ts";
+import { feedbackCases } from "./feedback.ts";
+import { movingCases } from "./moving.ts";
+import { noticeCases } from "./notices.ts";
+import { surroundCases } from "./surround.ts";
+import { tapCases } from "./taps.ts";
+import { tapHost } from "./taps-host.ts";
+import { drawnHost, launchHost } from "./surround-host.ts";
+import { noticeHost } from "./notice-host.ts";
+import { moveHost } from "./moving-host.ts";
+import { holdHost } from "./feedback-host.ts";
 import { lookHost } from "./looks-host.ts";
 import { measureHost } from "./measures-host.ts";
 import { retention } from "./retention.ts";
@@ -64,6 +75,7 @@ import {
   AssetRegistry,
   BackHandler,
   Button,
+  Clipboard,
   DeviceEventEmitter,
   DeviceInfo,
   Dimensions,
@@ -105,6 +117,7 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   TurboModuleRegistry,
+  UIManager,
   UTFSequence,
   Vibration,
   View,
@@ -114,6 +127,7 @@ import {
   processColor,
   registerCallableModule,
   unstable_DEFAULT_INITIAL_NUM_TO_RENDER,
+  unstable_NativeText,
   unstable_VirtualArray,
   unstable_VirtualColumnGenerator,
   useAnimatedColor,
@@ -153,6 +167,7 @@ const native: any = {
   AssetRegistry,
   BackHandler,
   Button,
+  Clipboard,
   DeviceEventEmitter,
   DeviceInfo,
   Dimensions,
@@ -194,6 +209,7 @@ const native: any = {
   TouchableOpacity,
   TouchableWithoutFeedback,
   TurboModuleRegistry,
+  UIManager,
   UTFSequence,
   Vibration,
   View,
@@ -202,6 +218,7 @@ const native: any = {
   processColor,
   registerCallableModule,
   unstable_DEFAULT_INITIAL_NUM_TO_RENDER,
+  unstable_NativeText,
   unstable_VirtualArray,
   unstable_VirtualColumnGenerator,
   useAnimatedColor,
@@ -306,6 +323,39 @@ const Main = component(() => {
       ...methodCases(
         () => scrolls,
         (view) => ({ x: view.scrollLeft, y: view.scrollTop })
+      ),
+      ...shapeCases(native, imageOrigin),
+      ...feedbackCases(
+        native,
+        createElement,
+        holdHost(native, listHost(native, createElement, renderApplication, useState))
+      ),
+      ...movingCases(
+        native,
+        createElement,
+        moveHost(listHost(native, createElement, renderApplication, useState))
+      ),
+      ...noticeCases(
+        native,
+        noticeHost(
+          native,
+          createElement,
+          listHost(native, createElement, renderApplication, useState)
+        )
+      ),
+      ...surroundCases(
+        native,
+        createElement,
+        () => trees,
+        launchHost(native, renderApplication),
+        drawnHost(listHost(native, createElement, renderApplication, useState))
+      ),
+      ...tapCases(
+        tapHost(
+          native,
+          createElement,
+          listHost(native, createElement, renderApplication, useState)
+        )
       ),
       ...interaction(interactionHost(native, createElement, renderApplication)),
       ...editing(editingHost(native, createElement, renderApplication)),

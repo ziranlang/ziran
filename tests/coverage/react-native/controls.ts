@@ -169,6 +169,7 @@ const rows: Record<string, Row[]> = {
       ["hold"]
     ],
     ["scrollEventThrottle", [30, undefined], ["throttle"]],
+    ["endFillColor", colors, ["fill"]],
     ["showsVerticalScrollIndicator", [true, false, undefined], ["bar"]],
     [
       "showsHorizontalScrollIndicator",

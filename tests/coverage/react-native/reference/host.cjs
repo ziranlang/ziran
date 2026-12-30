@@ -26,13 +26,60 @@ const constants = {
   SourceCode: { scriptURL: "http://localhost/index.bundle" },
   StatusBarManager: { HEIGHT: 24, DEFAULT_BACKGROUND_COLOR: 0 },
   AppState: { initialAppState: "active" },
+  DialogManagerAndroid: {
+    buttonClicked: "clicked",
+    dismissed: "dismissed",
+    buttonPositive: "buttonPositive",
+    buttonNegative: "buttonNegative",
+    buttonNeutral: "buttonNeutral"
+  },
   ToastAndroid: { SHORT: 0, LONG: 1, TOP: 49, BOTTOM: 81, CENTER: 17 }
 };
 
 let scheme = "light";
+// The loader of pictures. Every one that exists is the size of tests/yellow.png.
+const loaded = new Set();
+const picture = (url, result) => {
+  if (url.includes("-error")) {
+    return Promise.reject(Error("no picture"));
+  }
+  return Promise.resolve(result);
+};
+const size = { width: 4, height: 4 };
 const answer = (value) => (done) => done(value);
+// What the phone shows over the page, its clipboard and its answer to every permission.
+const phone = { dialog: null, toast: null, clipboard: "" };
+globalThis.phone = phone;
+const toast = (...what) => {
+  phone.toast = what;
+};
 const services = {
+  DialogManagerAndroid: {
+    showAlert(config, fail, act) {
+      phone.dialog = { config, act };
+    }
+  },
+  ToastAndroid: {
+    show: toast,
+    showWithGravity: toast,
+    showWithGravityAndOffset: toast
+  },
+  Clipboard: {
+    getString: () => Promise.resolve(phone.clipboard),
+    setString(text) {
+      phone.clipboard = text;
+    }
+  },
+  PermissionsAndroid: {
+    checkPermission: () => Promise.resolve(false),
+    shouldShowRequestPermissionRationale: () => Promise.resolve(false),
+    requestPermission: () => Promise.resolve("denied"),
+    requestMultiplePermissions: (names) =>
+      Promise.resolve(Object.fromEntries(names.map((name) => [name, "denied"])))
+  },
   NativeDOMCxx: fabric.dom,
+  // The clock that events and animations read.
+  NativePerformanceCxx: { now: () => clock() },
   // A phone with no accessibility service or setting turned on.
   AccessibilityInfo: {
     isReduceMotionEnabled: answer(false),
@@ -42,6 +89,20 @@ const services = {
     isGrayscaleEnabled: answer(false),
     isHighTextContrastEnabled: answer(false),
     getRecommendedTimeoutMillis: (time, done) => done(time)
+  },
+  ImageLoader: {
+    getSize: (url) => picture(url, size),
+    getSizeWithHeaders: (url) => picture(url, size),
+    prefetchImage(url) {
+      loaded.add(url);
+      return picture(url, true);
+    },
+    queryCache: (urls) =>
+      Promise.resolve(
+        Object.fromEntries(
+          urls.filter((url) => loaded.has(url)).map((url) => [url, "disk"])
+        )
+      )
   },
   IntentAndroid: { getInitialURL: () => Promise.resolve(null) },
   Appearance: {
@@ -71,7 +132,7 @@ const modules = {};
 globalThis.__turboModuleProxy = (name) =>
   name.startsWith("Missing") ? null : (modules[name] ??= nativeModule(name));
 globalThis.__nativeComponentRegistry__hasComponent = (name) =>
-  !name.startsWith("Missing");
+  !/^(Missing|Nowhere)/.test(name);
 globalThis.__fbBatchedBridgeConfig = { remoteModuleConfig: [] };
 globalThis.RN$Bridgeless = true;
 globalThis.RN$registerCallableModule = () => {};

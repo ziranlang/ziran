@@ -102,7 +102,7 @@ export const tree = (create: any, native: any, component: string, refs: any) => 
 };
 
 /** Member name to a reading of it. Views are named by their place in the tree. */
-const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
+export const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
   pointerCapture: ({ first, second }) => {
     const state = () => [
       first.hasPointerCapture(7),
@@ -232,6 +232,13 @@ const readings: Record<string, (refs: any, name: (node: any) => any) => any> = {
   textContent: ({ first, third }) => [first.textContent, third.textContent]
 };
 
+/** Names a view by its place in the tree, or by its kind. */
+export const namer = (refs: any) => (node: any) =>
+  node === null
+    ? null
+    : (Object.keys(refs).find((key) => key !== "content" && refs[key] === node) ??
+      node.nodeName);
+
 function coverage(type: string, component: string, member: string) {
   if (member === "pointerCapture") {
     return ["setPointerCapture", "hasPointerCapture", "releasePointerCapture"].map(
@@ -260,13 +267,7 @@ export const elements = (trees: () => any, native: any): Case[] => [
       covers: coverage(type, component, member),
       run: () => {
         const refs = trees()[component];
-        const name = (node: any) =>
-          node === null
-            ? null
-            : (Object.keys(refs).find(
-                (key) => key !== "content" && refs[key] === node
-              ) ?? node.nodeName);
-        return read(refs, name);
+        return read(refs, namer(refs));
       }
     }))
   ),

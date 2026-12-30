@@ -1,0 +1,67 @@
+import type { HoldHost } from "./feedback.ts";
+import type { listHost, Node } from "./lists-host.ts";
+
+/** Presses a control with the events that the renderer of ZX sends to its element. */
+export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
+  return async (element) => {
+    const page = await mount(() => element);
+    const find = (id: string) =>
+      page.nodes().find((node: Node) => node.props.id === id)!.props;
+    const style = (props: any, name: string) =>
+      [...String(props.style ?? "").matchAll(/([^:;]+):([^;]*)/g)]
+        .filter((match) => match[1].trim() === name)
+        .at(-1)?.[2];
+    // A control can fade its child or a box around it.
+    const opacity = (node: Node): number =>
+      node.children.reduce(
+        (found, child) =>
+          found || child.props.id === "inner" || opacity(child)
+            ? found ||
+              Number(style(child.props, "opacity") ?? 1) *
+                (child.props.id === "inner" ? 1 : opacity(child))
+            : 0,
+        0
+      );
+    const send = (phase: string) => {
+      const event = {
+        pointerType: "touch",
+        clientX: 6,
+        clientY: 9,
+        offsetX: 2,
+        offsetY: 3
+      };
+      for (const capture of [true, false]) {
+        find("own").onResponder?.({
+          ...event,
+          target: { id: "own" },
+          currentTarget: { id: "own" },
+          capture,
+          rank: 0,
+          phase
+        });
+      }
+      const own = find("own"),
+        told = { ...event, target: { id: "own" } };
+      if (phase === "start") {
+        own.onPointerDown?.(told);
+      } else if (phase === "end") {
+        own.onPointerUp?.(told);
+      }
+    };
+    return {
+      press: () => send("start"),
+      release: () => {
+        send("end");
+        send("over");
+      },
+      look: () => {
+        const ground = style(find("own"), "background-color");
+        return {
+          ground: ground ? R.processColor(ground) >>> 0 : null,
+          inner: opacity(page.nodes().find(({ props }) => props.id === "own")!)
+        };
+      },
+      close: page.close
+    };
+  };
+}

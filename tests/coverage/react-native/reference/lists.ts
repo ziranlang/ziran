@@ -19,6 +19,10 @@ export async function show(element: any) {
   const rootTag = (tag += 10);
   renderElement({ element, rootTag, useFabric: true, useConcurrentRoot: true });
   await wait(5);
+  // A busy computer takes longer to mount it.
+  for (let i = 0; i < 200 && !(globalThis as any).fabricRoots.get(rootTag); i++) {
+    await wait(5);
+  }
   return rootTag;
 }
 

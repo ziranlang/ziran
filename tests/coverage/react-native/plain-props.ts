@@ -45,6 +45,14 @@ const controls = [
 /* These hand `hasTVPreferredFocus` to their view, which then takes the focus.
  * tests/ui/react_text_measures.py shows that in a window. */
 const focused = [
+  "ImageBackground",
+  "TextInput",
+  "Switch",
+  "ActivityIndicator",
+  "ProgressBarAndroid",
+  "DrawerLayoutAndroid",
+  "RefreshControl",
+  "KeyboardAvoidingView",
   "View",
   "Pressable",
   "Image",

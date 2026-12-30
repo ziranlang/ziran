@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { idleProperties, unsent, unsentEvents } from "./idle.ts";
+import { gone, idleProperties, unsent, unsentEvents } from "./idle.ts";
 
 /* The types mark these for iOS, but the Kotlin code of the pinned version has them too. */
 const onAndroid = new Set(
@@ -11,6 +11,26 @@ const onAndroid = new Set(
 
 /* What React Native has only on iOS: names with IOS in them, and what its types mark for
  * iOS without Android. Ziran follows Android, so the inventory leaves them out. */
+const words = (text: string) => new Set(text.split(" "));
+/* Methods that a component's class has because React calls them, and its own state. */
+const lifecycle = words(
+  "UNSAFE_componentWillMount UNSAFE_componentWillReceiveProps componentDidMount " +
+    "componentDidUpdate componentWillUnmount render state viewRef"
+);
+/* Without `enableImperativeFocus`, which is off in this version, only a text field takes
+ * the focus this way. reference/idle.ts proves it. */
+const focusing = words("blur focus");
+/* What only the iOS branch of a shared module reads, although the types don't say so. */
+const appleOnly = words(
+  "ShareOptions.subject ShareOptions.excludedActivityTypes ShareOptions.tintColor " +
+    "ShareOptions.anchor ShareContent.url AlertButton.isPreferred " +
+    "AlertOptions.userInterfaceStyle DeviceInfoConstants.isIPhoneX_deprecated " +
+    "UIManager.focus UIManager.blur UIManager.lazilyLoadView"
+);
+const appleTypes = words(
+  "ShareActionSheetError PushNotificationPermissions EdgeInsetsProp EdgeInsetsValue"
+);
+
 export function unused(types: string, ids: string[]): Map<string, string> {
   const program = ts.createProgram([types], {
     skipLibCheck: true,
@@ -51,6 +71,27 @@ export function unused(types: string, ids: string[]): Map<string, string> {
       continue;
     } else if (idle.has(id)) {
       found.set(id, "It has no effect in React Native on Android");
+      continue;
+    }
+    if (appleTypes.has(owner) || appleOnly.has(id)) {
+      found.set(id, "Only the iOS part of React Native uses it");
+      continue;
+    } else if (
+      lifecycle.has(member) &&
+      (owner.endsWith("Instance") || ids.includes(`${owner}Instance`))
+    ) {
+      found.set(id, "React calls it itself, never a program");
+      continue;
+    } else if (
+      focusing.has(member) &&
+      /Instance$|^DrawerLayoutAndroid$/.test(owner) &&
+      owner !== "TextInputInstance" &&
+      owner !== "HostInstance"
+    ) {
+      found.set(id, "It has no effect in React Native on Android");
+      continue;
+    } else if (owner === "UIManager" && gone.includes(member)) {
+      found.set(id, "It only reports that the new architecture has no such method");
       continue;
     }
     if (owner.startsWith("InputAccessoryView")) {

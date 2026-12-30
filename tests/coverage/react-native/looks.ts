@@ -14,7 +14,8 @@ export type Look =
   | "textShadow"
   | "place"
   | "selects"
-  | "tint";
+  | "tint"
+  | "cursor";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
 export type ReadLook = (element: any, look: Look) => Promise<any>;
 
@@ -38,6 +39,7 @@ const grounds: Record<string, [Look, any[]]> = {
   backgroundRepeat: ["repeat", ["no-repeat repeat", [{ x: "repeat", y: "no-repeat" }]]]
 };
 const shared: Record<string, [Look, any[], any?]> = {
+  cursor: ["cursor", ["pointer", "auto"]],
   boxShadow: [
     "shadow",
     [

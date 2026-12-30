@@ -112,7 +112,12 @@ const names = {
   AndroidProgressBar: "AndroidProgressBar"
 };
 
+const everything = (node) => [node, ...node.children.flatMap(everything)];
 const manager = {
+  findShadowNodeByTag_DEPRECATED: (tag) =>
+    [...roots.values()]
+      .flatMap((family) => everything(family.node))
+      .find((node) => node.family.tag === tag) ?? null,
   createNode: (tag, name, root, props, handle) =>
     make({ tag, name, handle }, { ...props }, []),
   cloneNode: (node) => make(node.family, node.props, node.children),

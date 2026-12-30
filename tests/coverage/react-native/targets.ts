@@ -27,8 +27,7 @@ export function targetTree(R: any, create: any, name: string, log: any[]) {
       own?.nodeName,
       event.target?.parentNode?.id ?? "none",
       own === refs[place].current,
-      // React Native leaves it out where Android sends no time.
-      ...(action.startsWith("onTouch") ? [typeof event.timeStamp] : [])
+      typeof event.timeStamp
     ]);
     // A listener that answers for the responder has to agree.
     return true;

@@ -159,6 +159,7 @@ const readers: Record<string, (page: Node[]) => Facts> = {
       offset: props.contentOffset,
       hold: hold && [hold.minIndexForVisible, hold.autoscrollToTopThreshold],
       throttle: props.scrollEventThrottle,
+      fill: color(props.endFillColor),
       bar:
         (across
           ? props.showsHorizontalScrollIndicator

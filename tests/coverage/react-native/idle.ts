@@ -55,3 +55,10 @@ export const idleProperties: [component: string, property: string][] = Object.en
 ).flatMap(([name, text]) =>
   text.split(" ").map((property): [string, string] => [name, property])
 );
+
+/* The old architecture had these. Now they only report that they are gone, which
+ * reference/idle.ts proves, too. */
+export const gone =
+  "createView updateView setChildren manageChildren setJSResponder clearJSResponder".split(
+    " "
+  );

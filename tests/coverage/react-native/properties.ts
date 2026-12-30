@@ -64,6 +64,8 @@ const needs: Record<string, string> = {
   onPressIn: "onPress: () => {}",
   onPressOut: "onPress: () => {}",
   delayPressIn: "onPressIn: () => {}",
+  onShowUnderlay: "onPress: () => {}",
+  onHideUnderlay: "onPress: () => {}",
   progressViewOffset: "refreshing: true, onRefresh: () => {}",
   stickyHeaderHiddenOnScroll:
     "stickyHeaderIndices: [0], stickySectionHeadersEnabled: true",
@@ -102,7 +104,6 @@ const quiet = new Set([
   "resizeMultiplier",
   "scrollPerfTag",
   "strictMode",
-  "testOnly_pressed",
   "updateCellsBatchingPeriod",
   "windowSize"
 ]);
@@ -164,6 +165,8 @@ const elsewhere: [string[], string[]][] = [
   [navigators, directions.map((direction) => `nextFocus${direction}`)],
   // presses.ts samples the press both before and after the configured delay.
   [["Pressable"], ["unstable_pressDelay"]],
+  // feedback.ts reads the state that a function gets.
+  [["Pressable"], ["testOnly_pressed"]],
   // retention.ts moves a finger out of the control and back.
   [
     [
@@ -218,7 +221,7 @@ const elsewhere: [string[], string[]][] = [
   [["RefreshControl"], ["onRefresh"]],
   [
     ["KeyboardAvoidingView"],
-    ["behavior", "contentContainerStyle", "enabled", "keyboardVerticalOffset"]
+    ["contentContainerStyle", "enabled", "keyboardVerticalOffset"]
   ],
   [
     ["DrawerLayoutAndroid"],

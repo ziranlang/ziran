@@ -16,7 +16,9 @@ export const controls = [
   "ImageBackground",
   "KeyboardAvoidingView",
   "DrawerLayoutAndroid",
-  "RefreshControl"
+  "RefreshControl",
+  "Text",
+  "unstable_NativeText"
 ];
 const contacts = ["TouchStart", "TouchMove", "TouchEnd", "TouchCancel"];
 export const pointerPhases = {
@@ -169,6 +171,9 @@ export const eventControl = (
   if (component === "DrawerLayoutAndroid") {
     props.renderNavigationView = () => create(native.View, {});
   }
+  if (component.endsWith("Text")) {
+    return create(native[component], props, "words");
+  }
   if (component === "RefreshControl") {
     props.refreshing = true;
     return create(native.ScrollView, {
@@ -262,7 +267,8 @@ export const events = (send: (component: string, action: string) => any): Case[]
       "Layout",
       ...(listeners(component).length ? ["Responder"] : []),
       ...(component === "View" ? ["CancelClick"] : []),
-      "Click"
+      // React Native's Text has no click of its own, only a press.
+      ...(component === "Text" ? [] : ["Click"])
     ].map((action) => ({
       id: `${component}.${action} dispatch`,
       covers:

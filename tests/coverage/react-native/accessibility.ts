@@ -4,7 +4,6 @@ import { controls } from "./events.ts";
 
 export const readers = [
   ...controls,
-  "Text",
   "TouchableOpacity",
   "TouchableHighlight",
   "TouchableWithoutFeedback",

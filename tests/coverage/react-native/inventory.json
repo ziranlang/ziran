@@ -990,12 +990,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ActivityIndicatorInstance.blur",
-      "name": "ActivityIndicatorInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ActivityIndicatorInstance.childElementCount",
       "name": "ActivityIndicatorInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -1058,12 +1052,6 @@
     {
       "id": "ActivityIndicatorInstance.firstElementChild",
       "name": "ActivityIndicatorInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ActivityIndicatorInstance.focus",
-      "name": "ActivityIndicatorInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -1794,12 +1782,6 @@
       "category": "Declarations"
     },
     {
-      "id": "AlertButton.isPreferred",
-      "name": "AlertButton.isPreferred",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "AlertButton.onPress",
       "name": "AlertButton.onPress",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -1838,12 +1820,6 @@
     {
       "id": "AlertOptions.onDismiss",
       "name": "AlertOptions.onDismiss",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "AlertOptions.userInterfaceStyle",
-      "name": "AlertOptions.userInterfaceStyle",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -2718,12 +2694,6 @@
       "category": "Declarations"
     },
     {
-      "id": "DeviceInfoConstants.isIPhoneX_deprecated",
-      "name": "DeviceInfoConstants.isIPhoneX_deprecated",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "DimensionValue",
       "name": "DimensionValue",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -2844,20 +2814,8 @@
       "category": "Declarations"
     },
     {
-      "id": "DrawerLayoutAndroid.blur",
-      "name": "DrawerLayoutAndroid.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "DrawerLayoutAndroid.closeDrawer",
       "name": "DrawerLayoutAndroid.closeDrawer",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "DrawerLayoutAndroid.focus",
-      "name": "DrawerLayoutAndroid.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -2886,12 +2844,6 @@
       "category": "Members"
     },
     {
-      "id": "DrawerLayoutAndroid.render",
-      "name": "DrawerLayoutAndroid.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "DrawerLayoutAndroid.setNativeProps",
       "name": "DrawerLayoutAndroid.setNativeProps",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -2904,20 +2856,8 @@
       "category": "Declarations"
     },
     {
-      "id": "DrawerLayoutAndroidInstance.blur",
-      "name": "DrawerLayoutAndroidInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "DrawerLayoutAndroidInstance.closeDrawer",
       "name": "DrawerLayoutAndroidInstance.closeDrawer",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "DrawerLayoutAndroidInstance.focus",
-      "name": "DrawerLayoutAndroidInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -3738,66 +3678,6 @@
       "category": "Declarations"
     },
     {
-      "id": "EdgeInsetsProp",
-      "name": "EdgeInsetsProp",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsProp.bottom",
-      "name": "EdgeInsetsProp.bottom",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsProp.left",
-      "name": "EdgeInsetsProp.left",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsProp.right",
-      "name": "EdgeInsetsProp.right",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsProp.top",
-      "name": "EdgeInsetsProp.top",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsValue",
-      "name": "EdgeInsetsValue",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsValue.bottom",
-      "name": "EdgeInsetsValue.bottom",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsValue.left",
-      "name": "EdgeInsetsValue.left",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsValue.right",
-      "name": "EdgeInsetsValue.right",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "EdgeInsetsValue.top",
-      "name": "EdgeInsetsValue.top",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "EmitterSubscription",
       "name": "EmitterSubscription",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -3972,12 +3852,6 @@
       "category": "Declarations"
     },
     {
-      "id": "FlatList.componentDidUpdate",
-      "name": "FlatList.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "FlatList.flashScrollIndicators",
       "name": "FlatList.flashScrollIndicators",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -4004,12 +3878,6 @@
     {
       "id": "FlatList.recordInteraction",
       "name": "FlatList.recordInteraction",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "FlatList.render",
-      "name": "FlatList.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -4050,12 +3918,6 @@
       "category": "Declarations"
     },
     {
-      "id": "FlatListInstance.componentDidUpdate",
-      "name": "FlatListInstance.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "FlatListInstance.flashScrollIndicators",
       "name": "FlatListInstance.flashScrollIndicators",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -4082,12 +3944,6 @@
     {
       "id": "FlatListInstance.recordInteraction",
       "name": "FlatListInstance.recordInteraction",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "FlatListInstance.render",
-      "name": "FlatListInstance.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -4908,12 +4764,6 @@
       "category": "Members"
     },
     {
-      "id": "ImageBackground.render",
-      "name": "ImageBackground.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "ImageBackground.setNativeProps",
       "name": "ImageBackground.setNativeProps",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -4922,12 +4772,6 @@
     {
       "id": "ImageBackgroundInstance",
       "name": "ImageBackgroundInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageBackgroundInstance.render",
-      "name": "ImageBackgroundInstance.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -5724,12 +5568,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageInstance.blur",
-      "name": "ImageInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageInstance.childElementCount",
       "name": "ImageInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -5792,12 +5630,6 @@
     {
       "id": "ImageInstance.firstElementChild",
       "name": "ImageInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageInstance.focus",
-      "name": "ImageInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -8442,68 +8274,8 @@
       "category": "Members"
     },
     {
-      "id": "KeyboardAvoidingView.componentDidMount",
-      "name": "KeyboardAvoidingView.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "KeyboardAvoidingView.componentDidUpdate",
-      "name": "KeyboardAvoidingView.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "KeyboardAvoidingView.componentWillUnmount",
-      "name": "KeyboardAvoidingView.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "KeyboardAvoidingView.render",
-      "name": "KeyboardAvoidingView.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "KeyboardAvoidingView.viewRef",
-      "name": "KeyboardAvoidingView.viewRef",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "KeyboardAvoidingViewInstance",
       "name": "KeyboardAvoidingViewInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewInstance.componentDidMount",
-      "name": "KeyboardAvoidingViewInstance.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewInstance.componentDidUpdate",
-      "name": "KeyboardAvoidingViewInstance.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewInstance.componentWillUnmount",
-      "name": "KeyboardAvoidingViewInstance.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewInstance.render",
-      "name": "KeyboardAvoidingViewInstance.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewInstance.viewRef",
-      "name": "KeyboardAvoidingViewInstance.viewRef",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -9708,12 +9480,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ModalInstance.blur",
-      "name": "ModalInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ModalInstance.childElementCount",
       "name": "ModalInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -9776,12 +9542,6 @@
     {
       "id": "ModalInstance.firstElementChild",
       "name": "ModalInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ModalInstance.focus",
-      "name": "ModalInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -11892,12 +11652,6 @@
       "category": "Declarations"
     },
     {
-      "id": "PressableInstance.blur",
-      "name": "PressableInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "PressableInstance.childElementCount",
       "name": "PressableInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -11960,12 +11714,6 @@
     {
       "id": "PressableInstance.firstElementChild",
       "name": "PressableInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PressableInstance.focus",
-      "name": "PressableInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -12810,12 +12558,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ProgressBarAndroidInstance.blur",
-      "name": "ProgressBarAndroidInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ProgressBarAndroidInstance.childElementCount",
       "name": "ProgressBarAndroidInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -12878,12 +12620,6 @@
     {
       "id": "ProgressBarAndroidInstance.firstElementChild",
       "name": "ProgressBarAndroidInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ProgressBarAndroidInstance.focus",
-      "name": "ProgressBarAndroidInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -13752,30 +13488,6 @@
       "category": "Declarations"
     },
     {
-      "id": "PushNotificationPermissions",
-      "name": "PushNotificationPermissions",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PushNotificationPermissions.alert",
-      "name": "PushNotificationPermissions.alert",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PushNotificationPermissions.badge",
-      "name": "PushNotificationPermissions.badge",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PushNotificationPermissions.sound",
-      "name": "PushNotificationPermissions.sound",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "Rationale",
       "name": "Rationale",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -13842,44 +13554,8 @@
       "category": "Members"
     },
     {
-      "id": "RefreshControl.componentDidMount",
-      "name": "RefreshControl.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "RefreshControl.componentDidUpdate",
-      "name": "RefreshControl.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "RefreshControl.render",
-      "name": "RefreshControl.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "RefreshControlInstance",
       "name": "RefreshControlInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "RefreshControlInstance.componentDidMount",
-      "name": "RefreshControlInstance.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "RefreshControlInstance.componentDidUpdate",
-      "name": "RefreshControlInstance.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "RefreshControlInstance.render",
-      "name": "RefreshControlInstance.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -14604,12 +14280,6 @@
       "category": "Declarations"
     },
     {
-      "id": "SafeAreaViewInstance.blur",
-      "name": "SafeAreaViewInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "SafeAreaViewInstance.childElementCount",
       "name": "SafeAreaViewInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -14672,12 +14342,6 @@
     {
       "id": "SafeAreaViewInstance.firstElementChild",
       "name": "SafeAreaViewInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SafeAreaViewInstance.focus",
-      "name": "SafeAreaViewInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -15174,12 +14838,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ScrollViewInstance.blur",
-      "name": "ScrollViewInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ScrollViewInstance.childElementCount",
       "name": "ScrollViewInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -15248,12 +14906,6 @@
     {
       "id": "ScrollViewInstance.flashScrollIndicators",
       "name": "ScrollViewInstance.flashScrollIndicators",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ScrollViewInstance.focus",
-      "name": "ScrollViewInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -16344,12 +15996,6 @@
       "category": "Members"
     },
     {
-      "id": "SectionList.render",
-      "name": "SectionList.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "SectionList.scrollToLocation",
       "name": "SectionList.scrollToLocation",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -16400,12 +16046,6 @@
     {
       "id": "SectionListInstance.recordInteraction",
       "name": "SectionListInstance.recordInteraction",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SectionListInstance.render",
-      "name": "SectionListInstance.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -16560,36 +16200,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ShareActionSheetError",
-      "name": "ShareActionSheetError",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareActionSheetError.code",
-      "name": "ShareActionSheetError.code",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareActionSheetError.domain",
-      "name": "ShareActionSheetError.domain",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareActionSheetError.message",
-      "name": "ShareActionSheetError.message",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareActionSheetError.userInfo",
-      "name": "ShareActionSheetError.userInfo",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ShareContent",
       "name": "ShareContent",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -16608,20 +16218,8 @@
       "category": "Declarations"
     },
     {
-      "id": "ShareContent.url",
-      "name": "ShareContent.url",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ShareOptions",
       "name": "ShareOptions",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareOptions.anchor",
-      "name": "ShareOptions.anchor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -16630,42 +16228,6 @@
       "name": "ShareOptions.dialogTitle",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
-    },
-    {
-      "id": "ShareOptions.excludedActivityTypes",
-      "name": "ShareOptions.excludedActivityTypes",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareOptions.subject",
-      "name": "ShareOptions.subject",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ShareOptions.tintColor",
-      "name": "ShareOptions.tintColor",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "StatusBar.componentDidMount",
-      "name": "StatusBar.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "StatusBar.componentDidUpdate",
-      "name": "StatusBar.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "StatusBar.componentWillUnmount",
-      "name": "StatusBar.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
     },
     {
       "id": "StatusBar.currentHeight",
@@ -16682,12 +16244,6 @@
     {
       "id": "StatusBar.pushStackEntry",
       "name": "StatusBar.pushStackEntry",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "StatusBar.render",
-      "name": "StatusBar.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -16718,30 +16274,6 @@
     {
       "id": "StatusBarInstance",
       "name": "StatusBarInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "StatusBarInstance.componentDidMount",
-      "name": "StatusBarInstance.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "StatusBarInstance.componentDidUpdate",
-      "name": "StatusBarInstance.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "StatusBarInstance.componentWillUnmount",
-      "name": "StatusBarInstance.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "StatusBarInstance.render",
-      "name": "StatusBarInstance.render",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -16932,12 +16464,6 @@
       "category": "Declarations"
     },
     {
-      "id": "SwitchInstance.blur",
-      "name": "SwitchInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "SwitchInstance.childElementCount",
       "name": "SwitchInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -17000,12 +16526,6 @@
     {
       "id": "SwitchInstance.firstElementChild",
       "name": "SwitchInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SwitchInstance.focus",
-      "name": "SwitchInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -19818,12 +19338,6 @@
       "category": "Declarations"
     },
     {
-      "id": "TextInstance.blur",
-      "name": "TextInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "TextInstance.childElementCount",
       "name": "TextInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -19886,12 +19400,6 @@
     {
       "id": "TextInstance.firstElementChild",
       "name": "TextInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TextInstance.focus",
-      "name": "TextInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -21486,12 +20994,6 @@
       "category": "Declarations"
     },
     {
-      "id": "TouchableHighlightInstance.blur",
-      "name": "TouchableHighlightInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "TouchableHighlightInstance.childElementCount",
       "name": "TouchableHighlightInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -21554,12 +21056,6 @@
     {
       "id": "TouchableHighlightInstance.firstElementChild",
       "name": "TouchableHighlightInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableHighlightInstance.focus",
-      "name": "TouchableHighlightInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -22092,68 +21588,8 @@
       "category": "Members"
     },
     {
-      "id": "TouchableNativeFeedback.componentDidMount",
-      "name": "TouchableNativeFeedback.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "TouchableNativeFeedback.componentDidUpdate",
-      "name": "TouchableNativeFeedback.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "TouchableNativeFeedback.componentWillUnmount",
-      "name": "TouchableNativeFeedback.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "TouchableNativeFeedback.render",
-      "name": "TouchableNativeFeedback.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "TouchableNativeFeedback.state",
-      "name": "TouchableNativeFeedback.state",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "TouchableNativeFeedbackInstance",
       "name": "TouchableNativeFeedbackInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableNativeFeedbackInstance.componentDidMount",
-      "name": "TouchableNativeFeedbackInstance.componentDidMount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableNativeFeedbackInstance.componentDidUpdate",
-      "name": "TouchableNativeFeedbackInstance.componentDidUpdate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableNativeFeedbackInstance.componentWillUnmount",
-      "name": "TouchableNativeFeedbackInstance.componentWillUnmount",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableNativeFeedbackInstance.render",
-      "name": "TouchableNativeFeedbackInstance.render",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableNativeFeedbackInstance.state",
-      "name": "TouchableNativeFeedbackInstance.state",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -22464,12 +21900,6 @@
       "category": "Declarations"
     },
     {
-      "id": "TouchableOpacityInstance.blur",
-      "name": "TouchableOpacityInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "TouchableOpacityInstance.childElementCount",
       "name": "TouchableOpacityInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -22532,12 +21962,6 @@
     {
       "id": "TouchableOpacityInstance.firstElementChild",
       "name": "TouchableOpacityInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TouchableOpacityInstance.focus",
-      "name": "TouchableOpacityInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -23346,26 +22770,8 @@
       "category": "Members"
     },
     {
-      "id": "UIManager.blur",
-      "name": "UIManager.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.clearJSResponder",
-      "name": "UIManager.clearJSResponder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "UIManager.configureNextLayoutAnimation",
       "name": "UIManager.configureNextLayoutAnimation",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.createView",
-      "name": "UIManager.createView",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -23378,12 +22784,6 @@
     {
       "id": "UIManager.findSubviewIn",
       "name": "UIManager.findSubviewIn",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.focus",
-      "name": "UIManager.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -23418,18 +22818,6 @@
       "category": "Members"
     },
     {
-      "id": "UIManager.lazilyLoadView",
-      "name": "UIManager.lazilyLoadView",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.manageChildren",
-      "name": "UIManager.manageChildren",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "UIManager.measure",
       "name": "UIManager.measure",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -23460,26 +22848,8 @@
       "category": "Members"
     },
     {
-      "id": "UIManager.setChildren",
-      "name": "UIManager.setChildren",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.setJSResponder",
-      "name": "UIManager.setJSResponder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "UIManager.setLayoutAnimationEnabledExperimental",
       "name": "UIManager.setLayoutAnimationEnabledExperimental",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
-      "id": "UIManager.updateView",
-      "name": "UIManager.updateView",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members"
     },
@@ -23598,12 +22968,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ViewInstance.blur",
-      "name": "ViewInstance.blur",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ViewInstance.childElementCount",
       "name": "ViewInstance.childElementCount",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -23666,12 +23030,6 @@
     {
       "id": "ViewInstance.firstElementChild",
       "name": "ViewInstance.firstElementChild",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ViewInstance.focus",
-      "name": "ViewInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -25911,6 +25269,20 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "ActivityIndicatorInstance.blur",
+      "name": "ActivityIndicatorInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ActivityIndicatorInstance.focus",
+      "name": "ActivityIndicatorInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "ActivityIndicatorProps.accessibilityElementsHidden",
       "name": "ActivityIndicatorProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26163,11 +25535,67 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "AlertButton.isPreferred",
+      "name": "AlertButton.isPreferred",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "AlertOptions.userInterfaceStyle",
+      "name": "AlertOptions.userInterfaceStyle",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
       "id": "ButtonProps.accessibilityLanguage",
       "name": "ButtonProps.accessibilityLanguage",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "DeviceInfoConstants.isIPhoneX_deprecated",
+      "name": "DeviceInfoConstants.isIPhoneX_deprecated",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "DrawerLayoutAndroid.blur",
+      "name": "DrawerLayoutAndroid.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "DrawerLayoutAndroid.focus",
+      "name": "DrawerLayoutAndroid.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "DrawerLayoutAndroid.render",
+      "name": "DrawerLayoutAndroid.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "DrawerLayoutAndroidInstance.blur",
+      "name": "DrawerLayoutAndroidInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "DrawerLayoutAndroidInstance.focus",
+      "name": "DrawerLayoutAndroidInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "DrawerLayoutAndroidProps.accessibilityElementsHidden",
@@ -26450,6 +25878,104 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "EdgeInsetsProp",
+      "name": "EdgeInsetsProp",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsProp.bottom",
+      "name": "EdgeInsetsProp.bottom",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsProp.left",
+      "name": "EdgeInsetsProp.left",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsProp.right",
+      "name": "EdgeInsetsProp.right",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsProp.top",
+      "name": "EdgeInsetsProp.top",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsValue",
+      "name": "EdgeInsetsValue",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsValue.bottom",
+      "name": "EdgeInsetsValue.bottom",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsValue.left",
+      "name": "EdgeInsetsValue.left",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsValue.right",
+      "name": "EdgeInsetsValue.right",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "EdgeInsetsValue.top",
+      "name": "EdgeInsetsValue.top",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "FlatList.componentDidUpdate",
+      "name": "FlatList.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "FlatList.render",
+      "name": "FlatList.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "FlatListInstance.componentDidUpdate",
+      "name": "FlatListInstance.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "FlatListInstance.render",
+      "name": "FlatListInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
       "id": "FlatListProps.strictMode",
       "name": "FlatListProps.strictMode",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26497,6 +26023,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "ImageBackground.render",
+      "name": "ImageBackground.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "ImageBackgroundInstance.render",
+      "name": "ImageBackgroundInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
     },
     {
       "id": "ImageBackgroundProps.accessibilityElementsHidden",
@@ -26700,6 +26240,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "ImageInstance.blur",
+      "name": "ImageInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImageInstance.focus",
+      "name": "ImageInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ImageProgressEventIOS",
@@ -27584,6 +27138,76 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "KeyboardAvoidingView.componentDidMount",
+      "name": "KeyboardAvoidingView.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingView.componentDidUpdate",
+      "name": "KeyboardAvoidingView.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingView.componentWillUnmount",
+      "name": "KeyboardAvoidingView.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingView.render",
+      "name": "KeyboardAvoidingView.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingView.viewRef",
+      "name": "KeyboardAvoidingView.viewRef",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingViewInstance.componentDidMount",
+      "name": "KeyboardAvoidingViewInstance.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingViewInstance.componentDidUpdate",
+      "name": "KeyboardAvoidingViewInstance.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingViewInstance.componentWillUnmount",
+      "name": "KeyboardAvoidingViewInstance.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingViewInstance.render",
+      "name": "KeyboardAvoidingViewInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "KeyboardAvoidingViewInstance.viewRef",
+      "name": "KeyboardAvoidingViewInstance.viewRef",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
       "id": "KeyboardAvoidingViewProps.accessibilityElementsHidden",
       "name": "KeyboardAvoidingViewProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -27736,6 +27360,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "ModalInstance.blur",
+      "name": "ModalInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ModalInstance.focus",
+      "name": "ModalInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ModalProps.accessibilityElementsHidden",
@@ -28291,6 +27929,20 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "PressableInstance.blur",
+      "name": "PressableInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "PressableInstance.focus",
+      "name": "PressableInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "PressableProps.accessibilityElementsHidden",
       "name": "PressableProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -28499,6 +28151,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "ProgressBarAndroidInstance.blur",
+      "name": "ProgressBarAndroidInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ProgressBarAndroidInstance.focus",
+      "name": "ProgressBarAndroidInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ProgressBarAndroidProps.accessibilityElementsHidden",
@@ -28935,6 +28601,76 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "PushNotificationPermissions",
+      "name": "PushNotificationPermissions",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "PushNotificationPermissions.alert",
+      "name": "PushNotificationPermissions.alert",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "PushNotificationPermissions.badge",
+      "name": "PushNotificationPermissions.badge",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "PushNotificationPermissions.sound",
+      "name": "PushNotificationPermissions.sound",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "RefreshControl.componentDidMount",
+      "name": "RefreshControl.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "RefreshControl.componentDidUpdate",
+      "name": "RefreshControl.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "RefreshControl.render",
+      "name": "RefreshControl.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "RefreshControlInstance.componentDidMount",
+      "name": "RefreshControlInstance.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "RefreshControlInstance.componentDidUpdate",
+      "name": "RefreshControlInstance.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "RefreshControlInstance.render",
+      "name": "RefreshControlInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
       "id": "RefreshControlProps.accessibilityElementsHidden",
       "name": "RefreshControlProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -29227,6 +28963,34 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "SafeAreaViewInstance.blur",
+      "name": "SafeAreaViewInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "SafeAreaViewInstance.focus",
+      "name": "SafeAreaViewInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ScrollViewInstance.blur",
+      "name": "ScrollViewInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ScrollViewInstance.focus",
+      "name": "ScrollViewInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ScrollViewProps.accessibilityElementsHidden",
@@ -29817,6 +29581,55 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "SectionList.render",
+      "name": "SectionList.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "SectionListInstance.render",
+      "name": "SectionListInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "ShareActionSheetError",
+      "name": "ShareActionSheetError",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareActionSheetError.code",
+      "name": "ShareActionSheetError.code",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareActionSheetError.domain",
+      "name": "ShareActionSheetError.domain",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareActionSheetError.message",
+      "name": "ShareActionSheetError.message",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareActionSheetError.userInfo",
+      "name": "ShareActionSheetError.userInfo",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
       "id": "ShareActionSheetIOSOptions",
       "name": "ShareActionSheetIOSOptions",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -29887,11 +29700,116 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "ShareContent.url",
+      "name": "ShareContent.url",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareOptions.anchor",
+      "name": "ShareOptions.anchor",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareOptions.excludedActivityTypes",
+      "name": "ShareOptions.excludedActivityTypes",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareOptions.subject",
+      "name": "ShareOptions.subject",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "ShareOptions.tintColor",
+      "name": "ShareOptions.tintColor",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "StatusBar.componentDidMount",
+      "name": "StatusBar.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBar.componentDidUpdate",
+      "name": "StatusBar.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBar.componentWillUnmount",
+      "name": "StatusBar.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBar.render",
+      "name": "StatusBar.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBarInstance.componentDidMount",
+      "name": "StatusBarInstance.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBarInstance.componentDidUpdate",
+      "name": "StatusBarInstance.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBarInstance.componentWillUnmount",
+      "name": "StatusBarInstance.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "StatusBarInstance.render",
+      "name": "StatusBarInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
       "id": "StatusBarProps.showHideTransition",
       "name": "StatusBarProps.showHideTransition",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "SwitchInstance.blur",
+      "name": "SwitchInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "SwitchInstance.focus",
+      "name": "SwitchInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "SwitchProps.accessibilityElementsHidden",
@@ -30706,6 +30624,20 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "TextInstance.blur",
+      "name": "TextInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "TextInstance.focus",
+      "name": "TextInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "TextProps.accessibilityElementsHidden",
       "name": "TextProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -30853,6 +30785,20 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "TouchableHighlightInstance.blur",
+      "name": "TouchableHighlightInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "TouchableHighlightInstance.focus",
+      "name": "TouchableHighlightInstance.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "TouchableHighlightProps.accessibilityElementsHidden",
       "name": "TouchableHighlightProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -30986,6 +30932,76 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "TouchableNativeFeedback.componentDidMount",
+      "name": "TouchableNativeFeedback.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedback.componentDidUpdate",
+      "name": "TouchableNativeFeedback.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedback.componentWillUnmount",
+      "name": "TouchableNativeFeedback.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedback.render",
+      "name": "TouchableNativeFeedback.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedback.state",
+      "name": "TouchableNativeFeedback.state",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedbackInstance.componentDidMount",
+      "name": "TouchableNativeFeedbackInstance.componentDidMount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedbackInstance.componentDidUpdate",
+      "name": "TouchableNativeFeedbackInstance.componentDidUpdate",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedbackInstance.componentWillUnmount",
+      "name": "TouchableNativeFeedbackInstance.componentWillUnmount",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedbackInstance.render",
+      "name": "TouchableNativeFeedbackInstance.render",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
+      "id": "TouchableNativeFeedbackInstance.state",
+      "name": "TouchableNativeFeedbackInstance.state",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React calls it itself, never a program"
+    },
+    {
       "id": "TouchableNativeFeedbackProps.accessibilityElementsHidden",
       "name": "TouchableNativeFeedbackProps.accessibilityElementsHidden",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -31079,6 +31095,20 @@
     {
       "id": "TouchableNativeFeedbackProps.role",
       "name": "TouchableNativeFeedbackProps.role",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "TouchableOpacityInstance.blur",
+      "name": "TouchableOpacityInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "TouchableOpacityInstance.focus",
+      "name": "TouchableOpacityInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "It has no effect in React Native on Android"
@@ -31275,6 +31305,83 @@
     {
       "id": "TouchableWithoutFeedbackProps.style",
       "name": "TouchableWithoutFeedbackProps.style",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "UIManager.blur",
+      "name": "UIManager.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "UIManager.clearJSResponder",
+      "name": "UIManager.clearJSResponder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.createView",
+      "name": "UIManager.createView",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.focus",
+      "name": "UIManager.focus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "UIManager.lazilyLoadView",
+      "name": "UIManager.lazilyLoadView",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "UIManager.manageChildren",
+      "name": "UIManager.manageChildren",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.setChildren",
+      "name": "UIManager.setChildren",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.setJSResponder",
+      "name": "UIManager.setJSResponder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "UIManager.updateView",
+      "name": "UIManager.updateView",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "It only reports that the new architecture has no such method"
+    },
+    {
+      "id": "ViewInstance.blur",
+      "name": "ViewInstance.blur",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ViewInstance.focus",
+      "name": "ViewInstance.focus",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "It has no effect in React Native on Android"

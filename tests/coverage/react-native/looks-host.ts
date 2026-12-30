@@ -78,6 +78,8 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
       return [x, y, blur, ink];
     } else if (look === "place") {
       return style("align-content") ?? "start";
+    } else if (look === "cursor") {
+      return style("cursor");
     } else if (look === "selects") {
       return style("user-select") === "contain";
     }

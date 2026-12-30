@@ -32,6 +32,9 @@ export const keyboard = (R: any, log: any[]): Case[] => [
       "KeyboardMetrics.screenY",
       "KeyboardMetrics.width",
       "KeyboardMetrics.height",
+      "AndroidKeyboardEvent.duration",
+      "AndroidKeyboardEvent.easing",
+      "AndroidKeyboardEvent.endCoordinates",
       "Keyboard.addListener",
       "Keyboard.metrics",
       "Keyboard.isVisible"

@@ -7,7 +7,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 REL = 'semantics/checking/held_types.h'
 HEADER = ROOT / 'src/compiler' / REL
-PREIMAGE = '607ae2fe30bd9327eb9a83e9c4d5a5f36c52a1778bf8d282bf5fbf34d6e2a111'
+PREIMAGE = 'c18dbee49bf58acbe1b0413e2916fef8718ce20372f84622a0bb672527050b1f'
+FRONTENDS = ('java', 'c99', 'lua', 'python', 'typescript', 'go', 'kotlin', 'pascalscript')
 FIELDS = 'visits actions eligible mutated type loose nullable symbol result member signature parameter requests'.split()
 
 
@@ -65,21 +66,32 @@ def instrument():
     after('      block = source_alloc(&h->scratch, sizeof *block);',
           '      h->meter.block_bytes += sizeof *block;')
     before('  if (h->round == 1) {', '  h->meter.row->actions++;')
-    before('static void held_types(HeldTypes *h, Node *n) {', '''static void held_observe(HeldTypes *h, Node *n) {
+    before('static void held_types(HeldTypes *h, Node *n) {', '''static void held_observe(HeldTypes *h, Node *n, Symbol *binding, int narrowed) {
   HeldMeter *m = &h->meter;
   if ((unsigned)n->kind >= N_TYPE_NAME) { abort(); }
   m->row = &m->rows[n->kind];
   m->row->visits++;
   m->eligible = m->mutated = 0;
-  held_node(h, n);
+  if (binding) {
+    m->row->actions++;
+    held_name(h, n, binding, narrowed);
+  } else {
+    held_node(h, n);
+  }
   m->row->eligible += m->eligible;
   m->row->mutated += m->mutated;
 }
 ''')
     replace('  h->function = outer;\n  held_node(h, n);',
-            '  h->function = outer;\n  held_observe(h, n);')
-    replace('          held_node(&h, block->entries[i].node);',
-            '          held_observe(&h, block->entries[i].node);')
+            '  h->function = outer;\n  held_observe(h, n, NULL, 0);')
+    replace('          held_node(&h, n);',
+            '          held_observe(&h, n, NULL, 0);')
+    replace('            held_name(&h, n, name, kind == HELD_NARROWED);',
+            '            held_observe(&h, n, name, kind == HELD_NARROWED);')
+    after('    size_t slots = kind == HELD_NODE ? 1 : 2;', '''    h->meter.slots += slots;
+    if (block && block->count + slots > HELD_SLOTS) {
+      h->meter.padding += HELD_SLOTS - block->count;
+    }''')
     after('    h.changed = 0;', '    held_begin(&h.meter);')
     replace('      continue;\n    }\n    for (SourceModule *m = f->modules;',
             '      held_finish(&h.meter, h.round, h.changed);\n      continue;\n    }\n    for (SourceModule *m = f->modules;')

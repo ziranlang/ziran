@@ -12,9 +12,11 @@ typedef struct {
 typedef struct {
   HeldCounts rows[N_TYPE_NAME], *row;
   unsigned eligible, mutated;
-  size_t block_bytes, result_bytes;
+  size_t block_bytes, result_bytes, slots, padding;
   uint64_t start;
 } HeldMeter;
+
+_Static_assert(N_RETURN == 9 && N_NAME == 21, "review diagnostic slot accounting");
 
 static uint64_t held_cpu(void) {
   struct timespec t;
@@ -34,9 +36,9 @@ static void held_finish(HeldMeter *meter, int round, int changed) {
   fprintf(stderr,
           "HELD_ROUND {\"round\":%d,\"changed\":%d,\"cpu_ns\":%" PRIu64
           ",\"kinds\":%d,\"meter_bytes\":%zu,\"block_bytes\":%zu,\"result_bytes\":%zu,"
-          "\"rows\":[",
+          "\"slots\":%zu,\"padding\":%zu,\"rows\":[",
           round, changed, elapsed, N_TYPE_NAME, sizeof *meter, meter->block_bytes,
-          meter->result_bytes);
+          meter->result_bytes, meter->slots, meter->padding);
   int comma = 0;
   for (int i = 0; i < N_TYPE_NAME; i++) {
     HeldCounts *r = &meter->rows[i];

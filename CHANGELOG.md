@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- CSS `text-shadow` draws, and `align-content` moves the lines of a block.
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around.
 - Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
 - Native programs no longer stop with "stack overflow" in a function that begins with a loop.

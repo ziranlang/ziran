@@ -3788,6 +3788,38 @@ static int text_paint(const char *name, const char *v, Style *s, const Style *pa
   return 1;
 }
 
+/* Up to three shadows, each with two lengths, a blur and a color. */
+static int text_shadow(const char *v, Style *s, const Style *parent) {
+  CssTextPaint *paint = &s->text_paint;
+  BoxShadows shadows = {0};
+  if (wide_keyword(v)) {
+    const int kept = parent && strcasecmp(v, "initial");
+    paint->shadow_count = kept ? parent->text_paint.shadow_count : 0;
+    if (kept) {
+      memcpy(paint->shadow, parent->text_paint.shadow, sizeof paint->shadow);
+    }
+    return 1;
+  }
+  if (!css_shadows(v, &shadows, s, parent)) {
+    return 0;
+  }
+  for (int i = 0; i < shadows.count; i++) {
+    if (shadows.layers[i].inset || shadows.layers[i].spread) {
+      return 0;
+    }
+  }
+  paint->shadow_count = (unsigned short)shadows.count;
+  for (int i = 0; i < shadows.count; i++) {
+    const BoxShadow *from = &shadows.layers[i];
+    paint->shadow[i].x = from->x;
+    paint->shadow[i].y = from->y;
+    paint->shadow[i].blur = from->blur;
+    paint->shadow[i].alpha = (unsigned short)(from->color >> 24);
+    paint->shadow[i].color = from->color & 0xffffff;
+  }
+  return 1;
+}
+
 int css_property_grammar(const char *p, const char *value) {
   const char *rule = property_parser(p).grammar;
   return rule && (wide_keyword(value) || (*rule && css_value_matches(value, rule)));
@@ -4005,6 +4037,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
 
   if (*p == '-' && !strncasecmp(p, "-webkit-text-", 13)) {
     return text_paint(p + 13, v, style, parent);
+  }
+  if (!strcasecmp(p, "text-shadow")) {
+    return text_shadow(v, style, parent);
   }
   /* Compat 3.4.4 maps properties, but the old grammar still applies after
    * variable substitution. Keep the orientation bit for legacy line clamping. */

@@ -960,6 +960,14 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if (n->h < 0) {
     n->h = 0;
   }
+  if (st->align_content) {
+    /* All lines and boxes of the block move as one. */
+    const int down = layout_field_offset(st, 1, n->h - (cy - by + pb));
+    layout_scene_shift(b, content->from, layout_scene_mark(b), 0, down);
+    for (int i = 0; down && i < n->nkids; i++) {
+      layout_shift_nodes(b, n->kids[i], 0, down);
+    }
+  }
   if (bgrect >= 0) {
     b->scene.rect[bgrect].h = n->h;
     css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);

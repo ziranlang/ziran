@@ -592,6 +592,49 @@ static void paint_run(Bundle *b, int x, int y, char *text, TextFont font,
   }
 }
 
+/* The shadows of a TEXT, below it. A blurred one is many equally faint copies, on a
+ * spiral that is as dense as a Gaussian curve of half the blur. */
+static void paint_shadows(Bundle *b, int x, int y, const char *text, TextFont font,
+                          const CssTextPaint *paint) {
+  enum { COPIES = 48, PER_PIXEL = 4, FAINTEST = 3 };
+
+  static const float golden_turn = 2.3999632f;
+
+  for (int i = paint->shadow_count - 1; i >= 0; i--) {
+    const float alpha = paint->shadow[i].alpha,
+                spread = (float)paint->shadow[i].blur / 2;
+    int count = 1 + paint->shadow[i].blur * PER_PIXEL, at[COPIES][3], used = 0;
+    const int visible = (int)(alpha / FAINTEST);
+    count = count < COPIES ? count : COPIES;
+    count = count < visible ? count : visible < 1 ? 1 : visible;
+    for (int j = 0; j < count; j++) {
+      const float inside = ((float)j + .5f) / (float)count,
+                  turn = (float)j * golden_turn;
+      const float far = count > 1 ? spread * sqrtf(-2 * logf(1 - inside)) : 0;
+      const int dx = paint->shadow[i].x + (int)lroundf(far * cosf(turn));
+      const int dy = paint->shadow[i].y + (int)lroundf(far * sinf(turn));
+      int same = 0;
+      while (same < used && (at[same][0] != dx || at[same][1] != dy)) {
+        same++;
+      }
+      if (same == used) {
+        at[used][0] = dx;
+        at[used][1] = dy;
+        at[used++][2] = 0;
+      }
+      at[same][2]++;
+    }
+    for (int j = 0; j < used; j++) {
+      const unsigned part = (unsigned)lroundf(alpha * (float)at[j][2] / (float)count);
+      if (part) {
+        add_line(b, x + at[j][0], y + at[j][1], font,
+                 style_background_color(paint->shadow[i].color, part), copy_text(text));
+        b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
+      }
+    }
+  }
+}
+
 /* The text of NODE from START to END as its lines show it, with its RUNS: parts in
  * another font or color, and boxes. Free it unless it is the text of the node. */
 static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
@@ -814,6 +857,8 @@ static void paint_piece(Bundle *b, const Node *node, size_t part, TextLayout *la
   const int width = owner ? text_layout_piece_width(layout, piece) : 0;
   size_t lead;
   char *text = text_layout_drawn(layout, piece->start, piece->end, piece->rtl, &lead);
+  paint_shadows(b, x, y + place.top, text, font,
+                &b->style[(owner ? owner : node)->style_id].text_paint);
   ui_selection_piece(b, index, part, layout, piece, lead, x, y, height, place.top);
   paint_run(b, x, y + place.top, text, font, run ? run->color : line->color,
             run ? run->decoration : line->decoration, run ? NULL : line->style);

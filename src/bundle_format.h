@@ -316,11 +316,20 @@ enum {
   CSS_BOX_MARGIN
 };
 
+enum { TEXT_SHADOWS = 3 };
+
 typedef struct {
   uint32_t fill, stroke;
   float width;
   unsigned char fill_set,
       stroke_set; /* Unset follows currentColor, even on descendants. */
+  unsigned short shadow_count;
+
+  struct {
+    short x, y, blur;
+    unsigned short alpha;
+    uint32_t color;
+  } shadow[TEXT_SHADOWS]; /* the first one is on top */
 } CssTextPaint;
 
 typedef struct {

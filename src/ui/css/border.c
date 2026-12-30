@@ -744,9 +744,12 @@ static void middle_line(MiddleLine *m, const AppRect *r) {
 static float line_place(const MiddleLine *m, int side, float x, float y, float *d) {
   for (int c = 0; c < 4; c++) {
     float rx = m->radius[2 * c], ry = m->radius[2 * c + 1];
+    if (rx <= 0 || ry <= 0) {
+      continue;
+    }
     float u = (c == 0 || c == 3 ? m->center[2 * c] - x : x - m->center[2 * c]) / rx;
     float v = (c < 2 ? m->center[2 * c + 1] - y : y - m->center[2 * c + 1]) / ry;
-    if (rx > 0 && ry > 0 && u > 0 && v > 0) {
+    if (u > 0 && v > 0) {
       *d = (u * u + v * v - 1) / (2 * hypotf(u / rx, v / ry));
       float begin = m->begin[2 * ((c + 3) % 4) + 1];
       return begin + (c % 2 ? arc(rx, ry, atan2f(u, v)) : arc(ry, rx, atan2f(v, u)));
@@ -764,9 +767,32 @@ static float line_place(const MiddleLine *m, int side, float x, float y, float *
  * begins and ends with a dash. */
 static float best_gap(float length, float dash, float gap, int closed) {
   float n = floorf((closed ? length : length + gap) / (dash + gap));
+  if (!closed && n == 1) {
+    return length - 2 * dash;
+  }
   float fewer = (length - n * dash) / (closed ? n : n - 1);
   float more = (length - (n + 1) * dash) / (closed ? n + 1 : n);
   return more <= 0 || fabsf(fewer - gap) < fabsf(more - gap) ? fewer : more;
+}
+
+/* For square dots at integer widths Chrome absorbs leftover pixels in
+ * the end gaps. Keep the interior on a fixed two-width pitch. */
+static int square_dot(int width, int length, float s) {
+  int pitch = 2 * width, remainder = length % pitch;
+  int wide = width == 3 && !remainder;
+  int end = width + wide;
+  if (length < pitch) {
+    return s < width || length > width + 1;
+  }
+  if (s < end || s >= length - end || length - pitch < width - 1) {
+    return 1;
+  }
+  int shift = remainder < width ? -1 : remainder > width;
+  if (wide) {
+    shift = 1;
+  }
+  return s >= pitch + shift && s < length - end - (width - 1) &&
+         fmodf(s - shift, pitch) < width;
 }
 
 /* Whether a dotted or dashed line of WIDTH and LENGTH covers the point S along it
@@ -775,20 +801,23 @@ static float best_gap(float length, float dash, float gap, int closed) {
  * width apart (square ones up to 3px), both spaced to fit the line. */
 static int broken(int style, float width, float length, int closed, float s, float d) {
   if (style == CSS_BORDER_DOTTED && width > 3) {
-    float period = 2 * width, k = 0;
-    if (length >= period) {
-      period = best_gap(length, width, width, closed) + width;
-    }
     if (!closed) {
-      s -= width / 2; /* the first dot fits inside the line's end */
+      s -= width / 2;
+      /* At exactly two widths Chromium strokes one round-ended segment.
+       * Shorter lines show only the first dot, clipped to the box. */
+      if (length == 2 * width) {
+        s -= fminf(width, fmaxf(0, s));
+      }
     }
-    if (period < 1e30f) {
-      k = fmaxf(0, roundf(s / period));
-    }
-    if (k) {
-      s -= k * period;
+    if (length > 2 * width || (closed && length == 2 * width)) {
+      float period = best_gap(length, width, width, closed) + width;
+      s -= roundf(s / period) * period;
     }
     return s * s + d * d <= width * width / 4;
+  }
+  if (!closed && style == CSS_BORDER_DOTTED &&
+      (width == 1 || width == 2 || width == 3)) {
+    return square_dot((int)width, (int)length, s);
   }
   float dash = width, gap = width;
   if (style == CSS_BORDER_DASHED) {
@@ -1011,8 +1040,10 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     return 0;
   }
   int even = even_edge(b, 0) && even_edge(b, 2);
-  for (int i = 0; i < 8; i++) {
-    if (b->radius[i] > 0 && !(even && even_edge(b, 1) && even_edge(b, 3))) {
+  /* Only a rounded inner corner needs a continuous path around the box. */
+  for (int i = 0; i < 8; i += 2) {
+    if (edge.inner[i] > 0 && edge.inner[i + 1] > 0 &&
+        !(even && even_edge(b, 1) && even_edge(b, 3))) {
       middle_line(&edge.line, r);
       break;
     }

@@ -12,6 +12,7 @@
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
+#include <fenv.h>
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
@@ -3954,6 +3955,49 @@ static void broken_border_test(void) {
   }
 }
 
+/* Chromium center rows for short spans and uneven end gaps. */
+static void dotted_span_test(void) {
+  static const struct {
+    int width;
+    const char *row;
+  } cases[] = {{6, "######....."},       {6, "############"}, {6, "######.######"},
+               {1, "##.#.#.#"},          {2, "##.##.##"},     {3, "###....###...###"},
+               {3, "####...###....####"}};
+
+  uint32_t pixels[32 * 32];
+  AppRect r = {.h = 32, .color = STYLE_TRANSPARENT};
+  r.css_box.active = 1;
+  r.css_box.color[0] = 0xff000000u;
+  r.css_box.style[0] = CSS_BORDER_DOTTED;
+  feclearexcept(FE_ALL_EXCEPT);
+  for (unsigned i = 0; i < sizeof cases / sizeof *cases; i++) {
+    int w = (int)strlen(cases[i].row);
+    r.w = w;
+    r.css_box.width[0] = cases[i].width;
+    assert(css_border_raster(&r, 0, 0, w, 32, pixels, 32, 0));
+    for (int x = 0; x < w; x++) {
+      assert(pixels[32 * (cases[i].width / 2) + x] ==
+             (cases[i].row[x] == '#' ? 0xff000000u : 0));
+    }
+  }
+  r.w = 32;
+  for (int i = 0; i < 4; i++) {
+    r.css_box.width[i] = 6;
+    r.css_box.style[i] = CSS_BORDER_DOTTED;
+    r.css_box.color[i] = 0xff000000u;
+    r.css_box.shape[i] = 1;
+    r.css_box.radius[2 * i] = r.css_box.radius[2 * i + 1] = 2;
+  }
+  assert(css_border_raster(&r, 0, 0, 32, 32, pixels, 32, 0));
+  assert(pixels[3 * 32 + 28] == 0xff000000u);
+  /* A rounded corner shares a path with collapsed and square corners. */
+  r.css_box.radius[0] = r.css_box.radius[1] = 12;
+  r.css_box.radius[2] = 0;
+  assert(css_border_raster(&r, 0, 0, 32, 32, pixels, 32, 0));
+  assert(pixels[3 * 32 + 12] == 0xff000000u);
+  assert(!fetestexcept(FE_DIVBYZERO | FE_INVALID));
+}
+
 /* A box drawn at once has the pixels of the same box drawn in small tiles. */
 static void border_tile_test(void) {
   enum { W = 90, H = 60 };
@@ -4186,6 +4230,7 @@ int main(void) {
   round_edge_test();
   border_tile_test();
   broken_border_test();
+  dotted_span_test();
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);

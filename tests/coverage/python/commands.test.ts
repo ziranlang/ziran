@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { freezePageInputs, verifyPageInputs } from "./commands.ts";
+
+test("page builds use the measured runtime and reject later damage to it", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "python-web-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const sdk = path.join(root, "sdk");
+  fs.mkdirSync(path.join(sdk, "modules"), { recursive: true });
+  fs.mkdirSync(path.join(root, "node_modules"));
+  const source = path.join(root, "source.c");
+  fs.writeFileSync(source, "runtime");
+  fs.mkdirSync(path.join(root, "src/zx"), { recursive: true });
+  fs.symlinkSync(source, path.join(root, "src/zx/value.c"));
+  fs.writeFileSync(path.join(sdk, "modules/library.c"), "library");
+  const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+  const { pageRoot, pageInputs } = freezePageInputs(root, root, sdk, [
+    { path: "src/zx/value.c", sha256: hash("runtime") },
+    { path: "modules/library.c", sha256: hash("library") }
+  ]);
+  assert.equal(pageInputs.length, 2);
+  fs.writeFileSync(source, "another build");
+  verifyPageInputs(pageRoot, pageInputs);
+  fs.writeFileSync(path.join(pageRoot, "src/zx/value.c"), "changed");
+  assert.throws(() => verifyPageInputs(pageRoot, pageInputs), /value.c/);
+});

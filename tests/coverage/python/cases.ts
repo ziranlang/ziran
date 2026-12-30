@@ -26,8 +26,17 @@ type Program = {
   receiver: string | null;
 };
 
-const { root, environment, scratch, directory, compiler, runner, worker, engine } =
-  workerData;
+const {
+  root,
+  pageRoot,
+  environment,
+  scratch,
+  directory,
+  compiler,
+  runner,
+  worker,
+  engine
+} = workerData;
 fs.mkdirSync(directory);
 const run = commands(root, directory, environment);
 // Worker executables load the same frozen HTML provider as the interpreter.
@@ -58,7 +67,8 @@ function runPage(expected: string) {
   const output = path.join(page, "index");
   // The page builder needs the whole SDK, not only the frozen imports.
   run("env", [
-    `ZIRAN_ROOT=${root}`,
+    `ZIRAN_ROOT=${pageRoot}`,
+    `XDG_CACHE_HOME=${scratch}/page-cache`,
     compiler,
     "build",
     image,
@@ -75,7 +85,7 @@ function runPage(expected: string) {
   fs.writeFileSync(path.join(directory, "page.txt"), stdout);
   const diagnostics = path.join(directory, "page.stderr");
   fs.writeFileSync(diagnostics, stderr);
-  const driver = path.join(root, "tests/zx-image/web_browser.mjs");
+  const driver = path.join(pageRoot, "tests/zx-image/web_browser.mjs");
   run(process.execPath, [driver, directory, "page", "--stderr", diagnostics]);
   return expected;
 }
@@ -124,9 +134,9 @@ for (const {
       if (!stdin && useCExecutor(webBindings(program))) {
         // Keep provenance errors outside the per-backend failure handler. A
         // mixed build invalidates the measurement, not the Python example.
-        verifyPageInputs(root, workerData.pageInputs);
+        verifyPageInputs(pageRoot, workerData.pageInputs);
         yield ["browser", () => runPage(expected)];
-        verifyPageInputs(root, workerData.pageInputs);
+        verifyPageInputs(pageRoot, workerData.pageInputs);
       } else {
         yield [
           "portable",

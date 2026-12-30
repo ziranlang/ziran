@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { freeze, freezeWebEngine } from "../freeze.ts";
-import { commands } from "./commands.ts";
+import { commands, freezePageInputs } from "./commands.ts";
 import type { Result } from "./cases.ts";
 import { verify } from "./verify.ts";
 
@@ -107,13 +107,11 @@ export async function python(
       throw Error(`Program changed while freezing ${input}`);
     }
   }
-  const pageInputs = capture.inputs.filter(
-    ({ path: file }) =>
-      file.startsWith("src/zx/") ||
-      file.startsWith("src/platform/web/") ||
-      file.startsWith("tools/web/") ||
-      file === "tests/zx-image/web_browser.mjs" ||
-      (file.startsWith("modules/") && /\.(?:c|h|ts|js|json)$/.test(file))
+  const { pageRoot, pageInputs } = freezePageInputs(
+    root,
+    directory,
+    sourceRoot,
+    capture.inputs
   );
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
@@ -139,6 +137,7 @@ export async function python(
             runner,
             worker,
             engine,
+            pageRoot,
             pageInputs,
             programs: programs.filter((_, i) => i % count === index)
           }

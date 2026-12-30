@@ -3,8 +3,52 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-// Unlike the frozen native executable, each Chromium page is built from the
-// checkout. Hash file contents, including the targets of ZX runtime symlinks.
+// Pages are built throughout the run, long after the compiler was frozen.
+// Use the measured SDK imports and stage the builder and its runtime beside
+// them. Dereference ZX source links so later edits cannot affect a page.
+export function freezePageInputs(
+  root: string,
+  directory: string,
+  sdk: string,
+  inputs: { path: string; sha256: string }[]
+) {
+  const pageRoot = path.join(directory, "page-sdk");
+  fs.mkdirSync(pageRoot);
+  fs.symlinkSync(path.join(sdk, "modules"), path.join(pageRoot, "modules"), "dir");
+  fs.symlinkSync(
+    path.join(root, "node_modules"),
+    path.join(pageRoot, "node_modules"),
+    "dir"
+  );
+  const pageInputs = inputs.filter(
+    ({ path: file }) =>
+      file.startsWith("src/zx/") ||
+      file.startsWith("src/platform/web/") ||
+      file.startsWith("tools/web/") ||
+      file.startsWith("modules/") ||
+      /^src\/[^/]+\.h$/.test(file) ||
+      [
+        "package.json",
+        "package-lock.json",
+        "src/pcre2.c",
+        "src/platform/window.h",
+        "src/platform/image.h",
+        "src/platform/image_file.h",
+        "src/platform/posix/image.h",
+        "tests/zx-image/web_browser.mjs"
+      ].includes(file)
+  );
+  for (const { path: file } of pageInputs) {
+    if (!file.startsWith("modules/")) {
+      const target = path.join(pageRoot, file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.join(root, file), target);
+    }
+  }
+  verifyPageInputs(pageRoot, pageInputs);
+  return { pageRoot, pageInputs };
+}
+
 export function verifyPageInputs(
   root: string,
   inputs: { path: string; sha256: string }[]

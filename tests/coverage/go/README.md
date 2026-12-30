@@ -17,7 +17,8 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
   ciphers and authenticated encryption
 - RSA key generation, PKCS #1 encoding, signatures and encryption
 - X.509 object identifiers, Ed25519 certificate requests, local chain and
-  hostname verification, certificate pools and signed revocation lists
+  hostname verification, certificate pools, signed revocation lists, EC keys
+  and legacy PEM round trips
 - Concurrency, maps, flags, time, structured logging, logger panics and fatal
   exits, arbitrary-precision numbers, pinning, panic recovery and type errors
 - Buffered I/O, file transfers, pipe deadlines and raw descriptor callbacks,
@@ -29,6 +30,11 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
   addresses, file descriptor passing, truncated control messages, HTTP messages,
   cookies, forms, multipart uploads, routing, origin checks, file serving and
   range requests
+
+The certificate test sets `SSL_CERT_FILE` and `SSL_CERT_DIR` only in its own
+process. It checks a failed bundle read and verifies a chain using a temporary
+local CA. `SetFallbackRoots` is tested only for rejection of nil input. The RSA
+example exercises `GenerateMultiPrimeKey` by checking an invalid prime count.
 
 The address checks use numeric inputs. DNS and Internet transports remain untested.
 The HTTP examples run locally without opening a listener or contacting a remote

@@ -1,7 +1,15 @@
+"use strict";
+
 function inspect(ctor) {
   const key = "prototype";
   const d = Object.getOwnPropertyDescriptor(ctor, key);
   const p = ctor[key];
+  try {
+    ctor.prototype = {};
+    console.log("unexpected write");
+  } catch (error) {
+    console.log(error instanceof TypeError, ctor.prototype === p);
+  }
   console.log(
     ctor.name,
     d.value === p,

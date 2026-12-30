@@ -65,6 +65,9 @@ async function checkEngine(name: string, provider: string, wasm: Buffer) {
       throw Error(`Missing ${entry} in ${name}`);
     }
   }
+  if (name.startsWith("assets-") && (!engine.FS?.mkdirTree || !engine.FS?.writeFile)) {
+    throw Error(`Missing asset filesystem in ${name}`);
+  }
   const address = engine._zx_web_alloc(32);
   if (!address) {
     throw Error(`Allocation failed in ${name}`);
@@ -83,7 +86,9 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(console|view)(-async)?(-patterns)?-(zones|provider)-[a-f0-9]{64}$/.test(name)
+    !/^(assets-)?(console|view)(-async)?(-patterns)?-(zones|provider)-[a-f0-9]{64}$/.test(
+      name
+    )
   ) {
     throw Error("Invalid web provider pack request");
   }
@@ -124,11 +129,19 @@ export async function saveProvider(
   pack(directory, name, files, [fs.readFileSync(glue), wasm]);
 }
 
-export async function buildStock(directory: string, names?: string[], preview = false) {
+export async function buildStock(
+  directory: string,
+  names?: string[],
+  preview = false,
+  assets = false
+) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
     const engines = new Map<string, [Buffer, Buffer]>();
-    const prefix = preview ? "preview-" : "";
+    if (preview && assets) {
+      throw Error("Asset packs require a fixed build");
+    }
+    const prefix = preview ? "preview-" : assets ? "assets-" : "";
     const variants =
       names ??
       (preview
@@ -141,6 +154,7 @@ export async function buildStock(directory: string, names?: string[], preview = 
         : undefined);
     const record = buildEngines(root, scratch, false, variants, {
       preview,
+      assets,
       receive(name, glue, wasm) {
         engines.set(name, [glue, wasm]);
       }
@@ -168,7 +182,7 @@ export async function buildStock(directory: string, names?: string[], preview = 
           view ? 123456789 : -1,
           locale,
           inputs,
-          preview ? "preview" : undefined
+          preview ? "preview" : assets ? "assets" : undefined
         );
         const js = fs.readFileSync(path.join(scratch, "main.js"));
         const marker = Buffer.from("123456789");
@@ -200,7 +214,7 @@ export async function buildStock(directory: string, names?: string[], preview = 
       // Instantiation checks imports and provider bindings as well as Wasm syntax.
       const provider = path.join(scratch, `${name}.mjs`);
       fs.writeFileSync(provider, glue);
-      await checkEngine(name, provider, wasm);
+      await checkEngine(prefix + name, provider, wasm);
       const reason = staleInput(root, record, name);
       if (reason) {
         throw Error(reason);
@@ -222,8 +236,9 @@ if (
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const preview = process.argv[3] === "--preview";
-  if (process.argv.length !== (preview ? 4 : 3)) {
-    throw Error("Usage: stock.ts DIRECTORY [--preview]");
+  const assets = process.argv[3] === "--assets";
+  if (process.argv.length !== (preview || assets ? 4 : 3)) {
+    throw Error("Usage: stock.ts DIRECTORY [--preview|--assets]");
   }
-  await buildStock(path.resolve(process.argv[2]), undefined, preview);
+  await buildStock(path.resolve(process.argv[2]), undefined, preview, assets);
 }

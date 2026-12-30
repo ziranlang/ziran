@@ -152,6 +152,18 @@ fixtures and compares native and Chromium output before and after edits. It
 traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
 services, extra artifacts, ports and application-specific compiled units.
 
+### Application files in fixed builds
+
+Run `node --experimental-transform-types tools/web/stock.ts build/web-stock --assets`
+to add filesystem engines and shells. For native provider packs also set
+`ZIRAN_WEB_PREPARE_ASSETS=1` during provider preparation. Leave `ZIRAN_WEB_ASSETS`
+unset until building the application. Then set it to a staging directory for
+one build or edit. The compiler writes a deterministic archive and embeds its
+SHA-256 in the entry script. The browser verifies it before mounting `/app`.
+Serve the page over HTTPS or localhost for Web Crypto. The directory may
+contain regular files and directories, including empty ones. Symbolic links
+are rejected. Check with `python3 -B tests/zx-image/web_assets.py build/web-stock`.
+
 ### Compile a numeric function directly to Wasm
 
 For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name

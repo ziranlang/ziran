@@ -264,6 +264,9 @@ export async function buildWeb(
       }
       const dependencies = new PreviewInputs();
       const started = Date.now();
+      if (program.provider.startsWith("assets-")) {
+        natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
+      }
       buildNatives(root, output, natives, dependencies);
       const { saveProvider } = await import("./stock.ts");
       await saveProvider(prepare, program.provider, output, dependencies, started);
@@ -351,6 +354,7 @@ export async function writeShell(
   inputs?: Set<string>,
   options:
     | "preview"
+    | "assets"
     | {
         runner: boolean;
         preview: boolean;
@@ -409,7 +413,7 @@ export async function writeShell(
     unbound,
     engine,
     exportNames
-  } = !options || options === "preview" ? stock : options;
+  } = typeof options === "object" ? options : stock;
   const appService = hosted.find((s) => s.name === "apps");
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
   const command = hosted.some((s) => s.name === "process");
@@ -426,6 +430,9 @@ export async function writeShell(
     })
     .join(",")}])`;
   const applicationEntry =
+    (options === "assets"
+      ? `import {withAssets} from './tools/web/assets.ts';\n`
+      : "") +
     (engineOnly
       ? `import {PageHost,pageServices} from './src/platform/web/page-host.ts';\n`
       : `import {decodeWeb} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
@@ -489,6 +496,9 @@ if(factory.zxTyped){
   factory=options=>createNativeModule({...options,zxTyped});
 }
 `
+          : "") +
+        (options === "assets"
+          ? `factory=await withAssets(factory,createNativeModule.zxAssets);\n`
           : "") +
         `const natives=await prepareNatives(${engineOnly ? "factory" : "createNativeModule"},()=>runtime${cExecutor ? ",bytes" : ""});\n${engineOnly ? "if(zxTyped&&!zxTyped.bound)throw Error('Compiled ZX binding unavailable');\n" : ""}runtime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (hostedView

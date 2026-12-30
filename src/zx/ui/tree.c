@@ -203,6 +203,24 @@ static uint64_t place_part(uint64_t place, const void *data, size_t size) {
   return place;
 }
 
+ZxValue zx_ui_element_props(int index) {
+  if (index < 0 || binding_values.type != ZX_ARRAY ||
+      (size_t)index >= binding_values.heap->length) {
+    return zx_void();
+  }
+  /* A function would make a new element here. */
+  ZxValue element = binding_values.heap->items[index];
+  return element.type == ZX_OBJECT ? zx_ui_get(element, "props") : zx_void();
+}
+
+void zx_ui_name_element(ZxValue packet, const char *name, int index) {
+  ZxRoots roots = {zx_ui.runtime->roots, &packet, 1};
+  zx_ui.runtime->roots = &roots;
+  zx_set(zx_ui.runtime, packet, zx_utf8(zx_ui.runtime, name),
+         zx_ui_element_props(index));
+  zx_ui.runtime->roots = roots.parent;
+}
+
 /* A control without an id gets one that it keeps between two builds. React names its
  * own, by the component that a control belongs to. */
 static void name_control(Node *node, ZxValue element) {

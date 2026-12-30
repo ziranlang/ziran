@@ -36,7 +36,7 @@ void zx_ui_touch_begin(int x, int y, const char *type) {
 
 /* Tells of a contact on the way in, from the outermost element, and on the way out.
  * Rank 0 is the outermost. Returns whether a handler changed the page. */
-static int tell(ZxValue packet, ZxValue handlers, ZxValue boxes) {
+static int tell(ZxValue packet, ZxValue handlers, ZxValue boxes, ZxValue elements) {
   ZxRuntime *r = zx_ui.runtime;
   size_t count = handlers.heap->length;
   int used = 0;
@@ -45,6 +45,7 @@ static int tell(ZxValue packet, ZxValue handlers, ZxValue boxes) {
     size_t at = inwards ? count - 1 - i : i - count;
     zx_set(r, packet, zx_utf8(r, "capture"), zx_boolean(inwards));
     zx_set(r, packet, zx_utf8(r, "rank"), zx_number((double)(count - 1 - at)));
+    zx_set(r, packet, zx_utf8(r, "listener"), elements.heap->items[at]);
     if (at < boxes.heap->length) {
       zx_set(r, packet, zx_utf8(r, "box"), boxes.heap->items[at]);
     }
@@ -59,16 +60,18 @@ static void contact(const char *phase, int x, int y, int responder) {
     return;
   }
   ZxRuntime *r = zx_ui.runtime;
-  ZxValue values[] = {zx_array(r, NULL, 0), zx_void(), zx_void()};
-  ZxRoots roots = {r->roots, values, 3};
+  ZxValue values[] = {zx_array(r, NULL, 0), zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, values, 4};
   r->roots = &roots;
   values[2] = zx_array(r, NULL, 0);
-  for (int at = ui_capture_find(zx_ui.bundle, touched); at >= 0;
-       at = zx_ui.bundle->node[at].parent) {
+  values[3] = zx_array(r, NULL, 0);
+  int hit = ui_capture_find(zx_ui.bundle, touched);
+  for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
     const Node *node = &zx_ui.bundle->node[at];
     if (listens(node, responder)) {
       int event = responder ? node->responder_event : node->touch_event;
       zx_array_push(r, values[0], zx_ui.events.heap->items[event]);
+      zx_array_push(r, values[3], zx_ui_element_props(at));
       if (responder && !strcmp(phase, "start")) {
         zx_array_push(r, values[2], zx_ui_node_box(node, x, y));
       }
@@ -77,7 +80,8 @@ static void contact(const char *phase, int x, int y, int responder) {
   if (values[0].heap->length) {
     values[1] = zx_ui_pointer_packet(x, y, 0, touched_by);
     zx_set(r, values[1], zx_utf8(r, "phase"), zx_utf8(r, phase));
-    if (tell(values[1], values[0], values[2])) {
+    zx_ui_name_element(values[1], "element", hit);
+    if (tell(values[1], values[0], values[2], values[3])) {
       zx_ui_update();
     }
   }

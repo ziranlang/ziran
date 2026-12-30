@@ -107,7 +107,6 @@ static ZxValue own_function(ZxRuntime *r, ZxValue object, ZxValue key) {
  * without a receiver; a class that overrides one reaches the original here. */
 static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
-  (void)fn;
   (void)count;
   ZxValue key = args[0], object = args[1].heap->items[0], method = zx_void();
   Node *node = zx_userdata_data(object, &node_class);
@@ -161,6 +160,16 @@ static ZxValue shared_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     method = field(r, object, name);
   }
   if (method.type != ZX_FUNCTION) {
+    /* EventTarget operations belong to their defining window, even when
+     * borrowed by a receiver in another frame. The child error constructor
+     * is installed after the shared prototypes. */
+    if (fn.heap->length) {
+      ZxValue ctor = field(r, fn.heap->items[0], "TypeError");
+      if (ctor.type == ZX_FUNCTION) {
+        ZxValue message = zx_utf8(r, "Illegal invocation");
+        zx_throw(r, zx_call(r, ctor, &message, 1));
+      }
+    }
     dom_exception(r, "TypeError", "Illegal invocation");
   }
   return zx_call(r, method, args[1].heap->items + 1, args[1].heap->length - 1);
@@ -283,6 +292,16 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
                   "postMessage start close");
     init_signal_interface(r, fields);
   }
-  share_methods(r, class_prototype(r, fields, "EventTarget"),
-                "addEventListener removeEventListener dispatchEvent");
+  ZxValue proto = class_prototype(r, fields, "EventTarget");
+  if (proto.type == ZX_OBJECT) {
+    const char *ops[] = {"addEventListener", "removeEventListener", "dispatchEvent"};
+    for (int i = 0; i < 3; i++) {
+      ZxValue key = zx_utf8(r, ops[i]);
+      ZxValue data[] = {zx_native_closure(r, shared_method, &fields, 1), key, key,
+                        zx_number(i == 2 ? 1 : 2)};
+      define_hidden(r, proto, ops[i],
+                    zx_call(r, zx_builtin(r, ZX_BUILTIN_RECEIVER_FUNCTION), data, 4),
+                    1);
+    }
+  }
 }

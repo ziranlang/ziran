@@ -54,6 +54,11 @@ def main():
         compare('command', run('build/ziran-run', image), expected)
         run('build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
         compare('native', run(native), expected)
+        typed = work / 'typed.ts'
+        typed.write_text('console.log(typeof globalThis, globalThis.globalThis === globalThis);')
+        run('build/ziran-compile', 'build', typed, '-o', image)
+        run('build/ziran-compile', 'build', image, '--target', 'native', '-o', native)
+        compare('typed native', run(native), 'object true\n')
     print('PASS worker scope, Node and native global identity, descriptors and writes')
 
 

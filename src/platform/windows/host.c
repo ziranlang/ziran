@@ -52,6 +52,22 @@ char *zx_windows_appdata(void) {
   return path;
 }
 
+int zx_windows_prefers_dark(const WCHAR *key) {
+  static const WCHAR personalize[] =
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+  DWORD light = 1, size = sizeof light;
+  if (RegGetValueW(HKEY_CURRENT_USER, key ? key : personalize, L"AppsUseLightTheme",
+                   RRF_RT_REG_DWORD, NULL, &light, &size) != ERROR_SUCCESS) {
+    return 0;
+  }
+  return light == 0;
+}
+
+int zx_windows_prefers_reduced_motion(void) {
+  BOOL animate = TRUE;
+  return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0) && !animate;
+}
+
 /* Resolve before adding the extended-length prefix: that namespace does not
    interpret relative components or forward slashes. */
 WCHAR *zx_windows_path(const char *path) {

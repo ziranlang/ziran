@@ -24,6 +24,7 @@ CONTRACTS = {
     'process_test': ['tests/windows/process.c', 'src/platform/files.c',
                      'src/platform/windows/files.c', 'src/platform/windows/process.c',
                      'src/platform/windows/host.c'],
+    'media_test': ['tests/windows/media.c', 'src/platform/windows/host.c'],
 }
 CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
 

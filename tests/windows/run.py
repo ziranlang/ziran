@@ -25,8 +25,9 @@ CONTRACTS = {
                      'src/platform/windows/files.c', 'src/platform/windows/process.c',
                      'src/platform/windows/host.c'],
     'media_test': ['tests/windows/media.c', 'src/platform/windows/host.c'],
+    'cursors_test': ['tests/windows/cursors.c'],
 }
-CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
+CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32', '-lgdi32']
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

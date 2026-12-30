@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Typed Go programs can list directories, use `os.Root` and `os.RemoveAll`, check file identity and free space, lock files, list network addresses and update environment variables.
+- Typed Go programs can list directories, use `os.Root` and `os.RemoveAll`, check file identity and free space, lock files, use pipes and Unix socket pairs, signal processes, list network addresses and update environment variables.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.
 - Rounded corners now stay with grid items as they scroll.

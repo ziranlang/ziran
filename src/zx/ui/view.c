@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../events.h"
 #include "../../accessibility.h"
+#include "../../platform/compat.h"
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>

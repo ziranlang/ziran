@@ -150,7 +150,8 @@ static UiPaintState paint(const App *a, AppPaint p) {
     values[5] = i->sy;
     values[6] = i->sw;
     values[7] = i->sh;
-    count = 8;
+    values[8] = i->blur;
+    count = 9;
     result.content = hash(result.content, &i->bytes, sizeof i->bytes);
     result.content = hash(result.content, &i->length, sizeof i->length);
     if (i->scene3d) {

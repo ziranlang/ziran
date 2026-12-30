@@ -160,6 +160,7 @@ export function imagePainter(
     const direct =
       raw &&
       props.imageColor === undefined &&
+      props.imageBlur === undefined &&
       props.srcX === undefined &&
       props.srcY === undefined &&
       props.srcWidth === undefined &&
@@ -221,6 +222,11 @@ export function imagePainter(
     } else {
       unmask(canvas);
     }
+    // Two means over 2 * radius + 1 pixels, as other hosts have, spread a pixel this far.
+    const radius = Math.floor(
+      Math.floor((evaluate(props.imageBlur) ?? 0) * devicePixelRatio) / 2
+    );
+    const blur = Math.sqrt((2 * ((2 * radius + 1) ** 2 - 1)) / 12);
     const signature = JSON.stringify([
       index,
       raw,
@@ -228,7 +234,8 @@ export function imagePainter(
       sy,
       sw,
       sh,
-      current ? "current" : color
+      current ? "current" : color,
+      blur
     ]);
     if (
       painted.get(canvas) === signature &&
@@ -252,7 +259,11 @@ export function imagePainter(
       painted.set(canvas, signature);
       return;
     }
+    if (blur) {
+      context.filter = `blur(${blur}px)`;
+    }
     context.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+    context.filter = "none";
     if (color !== undefined) {
       context.save();
       context.globalCompositeOperation = "source-in";

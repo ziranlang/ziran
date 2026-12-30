@@ -282,6 +282,7 @@ typedef struct AppImage {
   void (*result)(void *, int, int);
   void *source;
   unsigned short tinted, paged;
+  unsigned short blur; /* Dips over which the pixels of the picture run together. */
   unsigned short fade; /* Milliseconds in which a picture that comes late appears. */
   float frame_x,
       frame_y; /* Paint offsets in logical pixels, independent of hit testing. */

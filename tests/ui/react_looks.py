@@ -28,7 +28,7 @@ def dark(cell, rows):
 
 def check(image):
     white = (255, 255, 255)
-    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, *_ = cells(image)
+    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, sharp, soft_picture, *_ = cells(image)
     assert shadow(75, 75) == (255, 0, 0) and shadow(50, 50) == white, shadow(75, 75)
     assert shadow(25, 25) == white and shadow(85, 85) == white, shadow(85, 85)
     # The light comes from above, so that the shadow is stronger below.
@@ -49,6 +49,11 @@ def check(image):
     assert dark(middle, range(30, 70))
     green = (0, 255, 0)
     assert scaled(2, 2) == green and scaled(78, 78) == green and scaled(85, 40) == white
+    assert max(sharp(48, 50)) < 5 and min(sharp(51, 50)) > 250, (sharp(48, 50), sharp(51, 50))
+    # Two means over 21 pixels reach 20 pixels to each side of the edge.
+    row = [soft_picture(x, 50)[0] for x in range(100)]
+    assert row == sorted(row) and row[28] == 0 and row[71] == 255, row
+    assert 20 < row[40] < 50 and 110 < row[49] < 145, row
 
 
 def inside(image):

@@ -202,7 +202,7 @@ GROUPS = {
     'ui': ('UI', tuple(json.loads((ROOT / 'tests/coverage/ui.json').read_text()))),
     'gpu': ('GPU', tuple(evidence_ui.GPU_APIS)),
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'kotlin', 'lua', 'pascalscript')),
-    'assembly': ('Assembly', tuple(site_assembly.MODES)),
+    'assembly': ('Assembly', site_assembly.KEYS),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
 ui_cards = GROUPS['ui'][1]
@@ -237,6 +237,7 @@ REFERENCE_TAGS = {
 
 REFERENCE_TAGS.update(dict.fromkeys(evidence_ui.GPU_APIS, 'DOM'))
 REFERENCE_TAGS.update(site_databases.TAGS)
+REFERENCE_TAGS[site_assembly.EXECUTION] = 'GNU as'
 REFERENCE_TAGS.update(dict.fromkeys(site_assembly.MODES, 'iced-x86 1.21.0'))
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
@@ -529,7 +530,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         return
     section([], lambda: update_export_cards(catalog, read_snapshot('react')['react']))
     section(list(site_databases.TAGS), partial(site_databases.refresh, sys.modules[__name__], catalog))
-    section(list(site_assembly.MODES), partial(site_assembly.refresh, sys.modules[__name__], catalog))
+    section(site_assembly.KEYS, partial(site_assembly.refresh, sys.modules[__name__], catalog))
     for module in (site_network_text, site_numerics, site_dates):
         section(list(module.INFO), partial(module.publish, catalog, catalog_card, reference_tag_anchor,
                                            write_page, coverage_ring))
@@ -558,7 +559,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         marker = '  <url><loc>https://ziran.run/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran.run/coverage/{name}</loc></url>\n'
                           for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
-                                             site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() | site_databases.TAGS.keys() |
+                                             site_numerics.INFO.keys() | site_dates.INFO.keys() | set(site_assembly.KEYS) | site_databases.TAGS.keys() |
                                              {'android-ndk', 'windows', 'go-stdlib'}))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran.run/examples/[^<]+</loc></url>\n', '', text)

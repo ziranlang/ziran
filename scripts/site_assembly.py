@@ -1,6 +1,8 @@
 """Mode-specific x86 inventory and reusable coverage reports for native APIs."""
 from collections import Counter
 from html import escape
+import json
+from pathlib import Path
 
 MODES = {'x86-64': 64, 'x86-32': 32, 'x86-16': 16}
 TOTALS = {64: 4690, 32: 4169, 16: 4169}
@@ -71,10 +73,69 @@ def render(site, catalog, key, suite):
                  'fails the build before the instruction is reached. This test does not measure ELF32 linking.')
     if not suite['results']:
         note += ' This mode has inventory data only. No assembly results have been recorded.'
-    return report(site, catalog, key, suite, 'Assembly', f'x86 · {bits}-bit', 'Instruction forms',
+    return report(site, catalog, key, suite, 'Assembly', f'x86 · {bits}-bit', 'Instruction encoding',
                   REFERENCE, note, 'uv run --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 python -B tests/coverage/assembly/run.py')
+
+
+EXECUTION = 'x86-zx'
+KEYS = (EXECUTION, *MODES)
+GNU = 'https://sourceware.org/binutils/docs/as/i386_002dVariations.html'
+PROBES = Path(__file__).resolve().parents[1] / 'tests/coverage/assembly/probes.json'
+
+
+def programs():
+    for name, group, title, expected, att, intel in json.loads(PROBES.read_text()):
+        for syntax, body in [('AT&T', att), ('Intel', intel)]:
+            prefix = '.intel_syntax noprefix\n' if syntax == 'Intel' else ''
+            source = f'{prefix}.text\n.globl main\nmain:\n{body}\nret\n'
+            yield name + '/' + syntax, source, expected, group, title
+
+
+def execution_suite(observations, utc):
+    features, results = {}, []
+    for case, source, expected, group, title in programs():
+        name = case.split('/')[0]
+        row = features.setdefault(name, dict(id=name, name=title, category=group, url=GNU,
+                                             status='pass', cases=[]))
+        row['cases'].append(case)
+        actual = observations[case]
+        if actual['reference'] != expected or actual['source'] != source:
+            raise ValueError(f'Incorrect reference or stale program for {case}')
+        passed = actual == dict(source=source, reference=expected, build=0, zx=expected,
+                                export=0, native=expected)
+        if not passed:
+            row['status'] = 'fail'
+        detail = ' · '.join(f'{label} {actual.get(stage, "not run")}' for stage, label in (
+            ('reference', 'GNU'), ('build', 'ZX build'), ('zx', 'ZX run'),
+            ('export', 'Native build'), ('native', 'Native run')))
+        backends = {key: ('unresolved' if key not in actual else
+                          'pass' if actual[key] == expected else 'fail') for key in ('zx', 'native')}
+        results.append(dict(id=case, status='pass' if passed else 'fail', backends=backends,
+                            detail=detail + '\n' + source))
+    if observations.keys() != {item['id'] for item in results}:
+        raise ValueError('Unexpected assembly observations')
+    suite = dict(name=EXECUTION, features=list(features.values()), results=results, utc=utc, observations=observations)
+    validate(suite)
+    return suite
+
+
+def render_execution(site, catalog, suite):
+    if execution_suite(suite['observations'], suite['utc']) != suite:
+        raise ValueError('Inconsistent assembly execution evidence')
+    note = ('Each entry is one small Linux x86-64 main routine using 32-bit registers. Both GNU AT&T '
+            'and Intel noprefix sources must assemble with GNU as and build to a saved ZX image. '
+            'Running that image and its native export must match the system executable’s exit status '
+            '(the low eight bits of main). Build statuses must be zero. These samples measure only '
+            'the listed programs. Other operands, instructions and backends remain unmeasured. '
+            'The separate encoding inventories check object bytes without running instructions.')
+    table = site.validation.backend_table(suite, {'zx': 'Saved ZX image', 'native': 'Native export'},
+                                          'Cases by syntax', 'Assembly', site.evidence_ui.count)
+    return report(site, catalog, EXECUTION, suite, 'Assembly', 'x86-64 → ZX', 'Execution · ZX and native',
+                  GNU, note, 'python3 -B tests/coverage/assembly/execution.py',
+                  related=(('64-bit encoding', '/coverage/x86-64'),), details=table)
 
 
 def refresh(site, catalog):
     for key in MODES:
         render(site, catalog, key, site.read_snapshot(key)[key])
+    render_execution(site, catalog, site.read_snapshot(EXECUTION)[EXECUTION])

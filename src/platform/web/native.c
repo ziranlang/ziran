@@ -600,6 +600,10 @@ static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (own) {
     return own->call(r, own->state, request);
   }
+  return zx_web_forward_value_service(name, request);
+}
+
+ZxValue zx_web_forward_value_service(ZxValue name, ZxValue request) {
   ZxValue args[] = {name, request};
   return call_host(2, 0, args, 2);
 }

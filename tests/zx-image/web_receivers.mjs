@@ -1,0 +1,11 @@
+const set = sessionStorage.setItem;
+console.log(set === Storage.prototype.setItem, set === sessionStorage.setItem);
+set.call(sessionStorage, "receiver", "ok");
+console.log(sessionStorage.getItem("receiver"));
+sessionStorage.removeItem("receiver");
+const a = document.createElement("div");
+const b = document.createElement("span");
+const append = a.appendChild;
+console.log(append === b.appendChild, append === Node.prototype.appendChild);
+append.call(b, a);
+console.log(a.parentNode === b);

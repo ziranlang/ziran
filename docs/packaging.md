@@ -461,6 +461,21 @@ capabilities must still export its service.
 
 Linux UI packages carry `ziran-app-id` and the PNG from `[package].icon` or
 `assets/icon.png` next to the renderer. Keep those files with `ziran-ui`.
+To follow the Linux icon theme, declare a freedesktop icon name in the manifest.
+
+```toml
+[desktop]
+icon = "system-file-manager"
+```
+
+This desktop setting takes precedence over the packaged image. It needs GTK 3
+and PyGObject. Set `ZIRAN_ICON_THEME` to select a theme when installing outside
+a desktop session. The launcher keeps the icon name so theme changes apply.
+Refresh the window artwork with `python3 tools/linux-desktop.py --native /path/to/ziran.toml`
+for an existing standalone launcher, or `--native-theme APP_ID ICON_NAME` for
+a local executable without a manifest. Missing artwork stops a desktop install
+before the active revision changes.
+
 The default registry installer uses Python 3.11 and Pillow to publish seven
 hicolor sizes and update matching desktop launchers. It preserves arguments,
 localized names and actions. Private registries (`ZIRAN_APPS_ROOT`) and
@@ -472,8 +487,7 @@ priority over `ZIRAN_DESKTOP_ID`, the registry ID, the packaged ID and the
 executable name. Match `StartupWMClass` to that value. A standalone native
 binary can use a matching PNG under `icons/hicolor/512x512/apps` in the
 user data directory. Set `ZIRAN_DESKTOP_ICON` to an absolute PNG path to
-override the packaged artwork for a shared runner. The default UI icon is
-the Ziran capybara. Run `python3 tools/linux-desktop.py --mascot` to refresh
+override the packaged artwork for a shared runner. Run `python3 tools/linux-desktop.py --mascot` to refresh
 the ZX runner and `.zx` file association icons. This also reconnects a retired
 bootstrap launcher to the current SDK if its original executable is missing.
 

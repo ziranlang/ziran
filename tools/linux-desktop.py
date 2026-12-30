@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Publish Linux desktop metadata without replacing a customized launcher."""
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
+import os
 import re
 import subprocess
 import sys
@@ -30,38 +32,76 @@ def check_id(name):
         raise ValueError('invalid desktop application ID')
 
 
-def install(manifest):
+def theme_artwork(icon):
+    if not isinstance(icon, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', icon):
+        raise ValueError('invalid desktop icon name')
+    if icon in ('org.ziran_lang.zx', 'org.ziran_lang.capybara'):
+        raise ValueError('runner artwork is reserved for the ZX runner')
+    import gi
+    gi.require_version('Gtk', '3.0')
+    from gi.repository import Gtk
+    selected = os.environ.get('ZIRAN_ICON_THEME')
+    if selected:
+        theme = Gtk.IconTheme.new()
+        theme.set_custom_theme(selected)
+    else:
+        theme = Gtk.IconTheme.get_default()
+    if theme is None:
+        raise ValueError('resolving a desktop icon requires a GTK desktop session')
+    # Leave the launcher theme-aware. X11 and older SDL windows need pixels.
+    image = theme.load_icon(icon, 512, Gtk.IconLookupFlags.FORCE_SIZE)
+    return BytesIO(image.save_to_bufferv('png', [], [])[1])
+
+
+def artwork(manifest):
     info = tomllib.loads(manifest.read_text())
     name = info['app']['id']
     check_id(name)
     package = info.get('package', {})
+    desktop = info.get('desktop', {})
+    if 'icon' in desktop:
+        icon = desktop['icon']
+        return name, package, icon, theme_artwork(icon)
     source = manifest.parent / package.get('icon', 'assets/icon.png')
     if not source.resolve().is_relative_to(manifest.parent.resolve()):
         raise ValueError('icon must be inside the application directory')
-    if not source.exists() and 'icon' not in package:
-        installed = DATA / f'icons/hicolor/512x512/apps/{name}.png'
-        source = MASCOT
-        if installed.is_file():
-            # Preserve custom artwork but retire the old generic ZX icon.
-            digest = sha256(installed.read_bytes()).hexdigest()
-            if digest != 'ca3e549a08515bc6eaf3697dfe5a21b298a09a2bf9fac08de1c69328aa6b48c9':
-                source = installed
+    if not source.is_file():
+        raise ValueError(f'{name}: supply [desktop].icon, [package].icon or assets/icon.png')
+    from PIL import Image
+    with Image.open(source) as image:
+        if image.format != 'PNG' or max(image.size) > 4096:
+            raise ValueError(f'invalid PNG icon: {source}')
+        image.verify()
+    return name, package, name, source
+
+
+def install(manifest, check=False, native=False):
+    name, package, icon, source = artwork(manifest)
+    if check:
+        return
     apps = DATA / 'applications'
     runner = str(SDK / 'tools/open-app')
+    wrapper = Path.home() / '.local/bin' / name
+    packaged = manifest.parent.resolve() / 'build/linux/ziran-ui'
     matches = []
     for path in apps.glob('*.desktop'):
         if path.is_symlink() or not path.is_file():
             continue
         text = path.read_text(errors='replace')
         _, args = desktop_command(text)
-        if args != [runner, name]:
-            wrapper = Path.home() / '.local/bin' / name
-            if path.stem != name or args[:1] != [str(wrapper)] or not wrapper.is_file():
+        local = path.stem == name and args[:1] == [str(wrapper)] and wrapper.is_file()
+        if native:
+            if not local and not (args[:1] == [str(packaged)] and packaged.is_file()):
+                continue
+        elif args != [runner, name]:
+            if not local:
                 continue
             with wrapper.open('rb') as stream:
                 if f'export ZIRAN_INSTALLED_APP={name}'.encode() not in stream.read(4096).splitlines():
                     continue
         matches.append((path, text))
+    if not matches and native:
+        raise ValueError(f'no matching native launcher for {name}')
     if not matches:
         title = package.get('name', name.replace('-', ' ').title()).splitlines()[0]
         path = apps / f'org.ziran_lang.{name}.desktop'
@@ -72,7 +112,29 @@ def install(manifest):
         matches.append((path, text))
     icons(source, name)
     for path, text in matches:
-        launcher(path, text, name, name)
+        launcher(path, text, icon, name)
+
+
+def native_theme(name, icon):
+    """Update an existing local app without a manifest, including SDL wrappers."""
+    check_id(name)
+    entry = DATA / f'applications/{name}.desktop'
+    binary = Path.home() / '.local/bin' / name
+    if entry.is_symlink() or not entry.is_file() or not binary.is_file():
+        raise ValueError(f'missing local installation: {name}')
+    text = entry.read_text()
+    section, actions = sections(text)
+    _, args = desktop_command(text)
+    helper = Path.home() / '.local/libexec/ziran-sdl-icon'
+    if (len(args) == 3 and Path(args[0]).parent == helper and
+            re.fullmatch('[0-9a-f]{64}', Path(args[0]).name) and args[2] == str(binary)):
+        artwork = DATA / f'icons/hicolor/512x512/apps/{name}.png'
+        command = ' '.join(exec_path(p) for p in (args[0], artwork, binary))
+        section = re.sub(r'(?m)^Exec=.+$', lambda _: 'Exec=' + command, section)
+    elif args[:1] != [str(binary)]:
+        raise ValueError(f'preserving unrelated launcher: {entry}')
+    icons(theme_artwork(icon), name)
+    launcher(entry, section + actions, icon, name)
 
 
 def legacy_sdl(name):
@@ -118,6 +180,12 @@ def legacy_sdl(name):
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--legacy-sdl':
         legacy_sdl(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == '--native-theme':
+        native_theme(*sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == '--native':
+        install(Path(sys.argv[2]), native=True)
+    elif len(sys.argv) == 3 and sys.argv[1] == '--check':
+        install(Path(sys.argv[2]), check=True)
     elif sys.argv[1:] == ['--mascot']:
         mascot()
     else:

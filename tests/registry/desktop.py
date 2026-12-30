@@ -40,14 +40,29 @@ with tempfile.TemporaryDirectory() as tmp:
             assert image.size == (n, n) and image.getpixel((0, 0))[3] == 128
 
     manifest.write_text('[app]\nid="plain"\n')
-    subprocess.run(command, env=env, check=True)
+    missing = subprocess.run(command, env=env, capture_output=True, text=True)
+    assert missing.returncode and 'supply [desktop].icon' in missing.stderr
+    assert not (apps / 'org.ziran_lang.plain.desktop').exists()
+    manifest.write_text('[app]\nid="plain"\n[desktop]\nicon="system-file-manager"\n')
+    binary = root / '.local/bin/plain'
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    native = apps / 'plain.desktop'
+    main = f'[Desktop Entry]\nName=Plain\nExec="{binary}" %f\n'
+    native.write_text(main + 'Icon=plain\n' + action)
+    subprocess.run([*command[:-1], '--check', manifest], env=env, check=True)
+    assert native.read_text() == main + 'Icon=plain\n' + action
+    for _ in range(2):
+        subprocess.run([*command[:-1], "--native", manifest], env=env, check=True)
+    assert native.read_text() == main + 'Icon=system-file-manager\nStartupWMClass=plain\n' + action
+    assert not (apps / 'org.ziran_lang.plain.desktop').exists()
     runner = apps / 'org.ziran_lang.zx.desktop'
     old = root / 'data/ziran/bootstrap/build/bin/zx'
     runner.write_text(f'# retained\n[Desktop Entry]\nExec={old} %f\nTryExec={old}\n' + action)
     subprocess.run([*command[:-1], '--mascot'], env=env, check=True)
     theme = root / 'data/icons/hicolor'
     expected = (theme / '512x512/apps/org.ziran_lang.zx.png').read_bytes()
-    assert (theme / '512x512/apps/plain.png').read_bytes() == expected
+    assert (theme / '512x512/apps/plain.png').read_bytes() != expected
     assert (theme / '512x512/mimetypes/application-x-ziran-bundle.png').read_bytes() == expected
     assert (theme / '22x22/apps/org.ziran_lang.zx.png').is_file()
     assert 'StartupWMClass=org.ziran_lang.zx\n' in runner.read_text()

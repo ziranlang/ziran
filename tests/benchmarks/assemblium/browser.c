@@ -49,6 +49,39 @@ static int memory_io;
 static unsigned char bytes_in[1 + 2 * ROW_BYTES];
 static size_t pending;
 
+/* The pixel binding exchanges full i32 values in the same two host slots.
+ * Each residual must be read before the reconstructed pixel overwrites it. */
+static int pixels_io;
+static const unsigned char *previous;
+
+static enum { SELECT_ROW, RESIDUAL, ABOVE, RECONSTRUCTED } phase;
+
+static ZxValue read_pixel(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  require(!n && row && emitted < ROW_BYTES && phase != RECONSTRUCTED, "pixel input");
+  if (phase == SELECT_ROW) {
+    phase = RESIDUAL;
+    return zx_number(4); /* packed scanline entry */
+  }
+  const unsigned char *src = phase == RESIDUAL ? row : previous;
+  phase = phase == RESIDUAL ? ABOVE : RECONSTRUCTED;
+  uint32_t pixel = 0;
+  if (src) {
+    memcpy(&pixel, src + emitted, sizeof pixel);
+  }
+  return zx_number(pixel);
+}
+
+static ZxValue write_pixel(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  require(n == 1 && args[0].type == ZX_NUMBER && row && phase == RECONSTRUCTED &&
+              emitted < ROW_BYTES,
+          "pixel output");
+  uint32_t pixel = (uint32_t)args[0].number;
+  memcpy(row + emitted, &pixel, sizeof pixel);
+  emitted += sizeof pixel;
+  phase = RESIDUAL;
+  return args[0];
+}
+
 static ZxValue read_byte(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   require(!n && pending, "memory input underflow");
   return zx_number(bytes_in[--pending]);
@@ -67,10 +100,10 @@ static void bind_memory_io(ZxRuntime *r) {
     ZxFunction *f = &r->program.functions[i];
     char *name = zx_to_utf8(r, r->program.strings[f->name]);
     if (!strcmp(name, "__c_getchar_direct") && !f->arity) {
-      f->native = read_byte;
+      f->native = pixels_io ? read_pixel : read_byte;
       reads++;
     } else if (!strcmp(name, "__c_putchar_direct") && f->arity == 1) {
-      f->native = write_byte;
+      f->native = pixels_io ? write_pixel : write_byte;
       writes++;
     }
     free(name);
@@ -99,16 +132,22 @@ static void invoke(void) {
 void browser_row(unsigned char *current, const unsigned char *above, size_t size,
                  unsigned bpp) {
   require(size == ROW_BYTES && bpp == 4 && browser_rows, "RGBA scanline");
-  for (size_t i = size; i-- > 0;) {
-    supply(above ? above[i] : 0);
-    supply(current[i]);
+  if (pixels_io) {
+    previous = above;
+    phase = SELECT_ROW;
+  } else {
+    for (size_t i = size; i-- > 0;) {
+      supply(above ? above[i] : 0);
+      supply(current[i]);
+    }
+    supply(3);
   }
-  supply(3);
   row = current;
   emitted = 0;
   invoke();
   require(emitted == size, "incomplete scanline");
   row = NULL;
+  previous = NULL;
   calls++;
 }
 
@@ -211,6 +250,7 @@ static void benchmark(void) {
   if (!png) {
     require(!dom_init(doc), "dom_init");
   }
+  unsigned char warmup[128 * 128 * 4];
   unsigned count = png ? 3 : 100;
   uint64_t total = 0;
   for (unsigned i = 0; i <= count; i++) {
@@ -226,6 +266,9 @@ static void benchmark(void) {
               "png_decode");
       if (i) {
         total += duration;
+        require(!memcmp(warmup, pixels, sizeof warmup), "PNG changed between decodes");
+      } else {
+        memcpy(warmup, pixels, sizeof warmup);
       }
       if (i == count) {
         output(pixels, w * h * 4);
@@ -264,7 +307,10 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   browser_rows = !strcmp(name, "png-row");
   active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
-  if (!strcmp(getenv("BROWSER_IO"), "memory")) {
+  const char *io = getenv("BROWSER_IO");
+  pixels_io = !strcmp(io, "pixels");
+  require(!pixels_io || browser_rows, "pixel mode requires scanlines");
+  if (pixels_io || !strcmp(io, "memory")) {
     bind_memory_io(r);
   }
   require(r->program.entry >= 0, "ZX entry");

@@ -83,7 +83,7 @@ python3 tests/benchmarks/assemblium/browser.py --nasm-only
 The full comparison rotates `nasm direct` through the same rounds as the ZX
 executables. `native` runs the compiler's object. `reassembled` runs the
 exported `.s` assembled by `clang -c` and linked with the same host inputs.
-Each ZX executable runs twice per mode with different byte I/O bindings.
+Each ZX executable uses two byte I/O bindings and a PNG-specific pixel binding.
 
 - `console` uses the SDK stream functions and standard input pushback.
 - `memory` binds `__c_getchar_direct` and `__c_putchar_direct` to bounded
@@ -91,6 +91,8 @@ Each ZX executable runs twice per mode with different byte I/O bindings.
   checks input consumption and captures the same output bytes. The generated
   assembly and all browser calculations stay unchanged. The reported I/O
   speedup is the median of paired console-time/memory-time ratios.
+- `pixels` binds those same two i32 slots to a benchmark-specific RGBA
+  transport. This mode requires the memory host and runs only on PNG rows.
 
 The Linux host builds the pinned browser’s HTML, CSS, PNG, inflate, memory,
 utility and syscall modules directly from verified streams using anonymous
@@ -148,3 +150,24 @@ both modes against the same NASM pixel buffer. It reports the median of the
 11 within-round byte-time/row-time ratios for each executable. These ratios
 cover the complete decode, including inflate and all other filters. The
 per-block difference from NASM has a different denominator in each mode.
+
+
+### Packed PNG pixels
+
+```sh
+python3 tests/benchmarks/assemblium/browser.py --png-only
+```
+
+`png-row pixels` reads a filtered RGBA pixel and the pixel above it directly
+from the decoder buffers. ZX applies the upstream Paeth block independently
+to the four channels and returns one reconstructed pixel in place. The host
+checks the read/write order and bounds. The packed loop exchanges 384 data
+words per row instead of 1,536 individual bytes, plus one selector in both
+modes. All 62 Paeth rows still enter ZX. The remaining filters, inflate and
+pixel conversion run in the original assembly.
+
+The reported pixel speedup is the median of paired whole-decode times for
+`png-row memory` divided by `png-row pixels`. Every timed decode must match
+its warm-up buffer byte for byte outside the timer. The final buffer must
+also match direct NASM and the pinned digest. Add `--nasm-only` to measure
+the original assembly alone.

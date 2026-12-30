@@ -79,6 +79,9 @@ def split(files, abi):
 '''
     files['png'] = ('extern browser_rows, browser_row\n' +
                     files['png'].replace('.uf_paeth:\n', dispatch))
+    # Use a second copy of the extracted predictor with local labels scoped
+    # to the packed loop. r12 and r13 carry the left and upper-left pixels.
+    packed = re.sub(r'\.(\w+)', r'.rgba_\1', paeth)
     program = f''' .text
 .globl main
 main:
@@ -89,6 +92,8 @@ main:
     je predictor
     cmp eax, 3
     je scanline
+    cmp eax, 4
+    je packed
     call getchar
     mov edx, eax
 {tags}
@@ -100,6 +105,38 @@ main:
 color:
     call getchar
 {hex_body}
+packed:
+    xor r12d, r12d
+    xor r13d, r13d
+    mov r14d, 128
+.pixel:
+    call getchar
+    mov r15d, eax
+    call getchar
+    mov ebx, eax
+    mov edx, eax
+    mov ecx, 4
+.channel:
+    movzx r8d, r12b
+    movzx r9d, bl
+    movzx r10d, r13b
+{packed}
+.rgba_pa_add:
+    add r11d, r15d
+    shl r11d, 24
+    shr r12d, 8
+    or r12d, r11d
+    shr r13d, 8
+    shr ebx, 8
+    shr r15d, 8
+    dec ecx
+    jnz .channel
+    mov r13d, edx
+    mov edi, r12d
+    call putchar
+    dec r14d
+    jnz .pixel
+    jmp finished
 scanline:
     xor r12d, r12d
     xor r13d, r13d
@@ -204,6 +241,8 @@ def measure(paths, case):
     modes = [case, 'png-row'] if case == 'png' else [case]
     jobs = [reference] + [(path, mode, io) for mode in modes
                           for io in ('console', 'memory') for path in paths[1:]]
+    if case == 'png':
+        jobs.extend((path, 'png-row', 'pixels') for path in paths[1:])
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
@@ -232,7 +271,10 @@ def measure(paths, case):
             # the replacement block itself as well as crossing the runtime.
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
-            if mode == 'png-row':
+            if io == 'pixels':
+                ratios = [a / b for a, b in zip(samples[path, mode, 'memory'], times)]
+                cost += f', {statistics.median(ratios):.2f}x vs byte-stream rows'
+            elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
             if io == 'memory':
@@ -245,11 +287,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--nasm-only', action='store_true',
                         help='run the original Assemblium code directly without building ZX')
+    parser.add_argument('--png-only', action='store_true',
+                        help='time only PNG decoding, including both scanline transports')
     args = parser.parse_args()
     for name, digest in INPUTS.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise ValueError(name)
     with tempfile.TemporaryDirectory(dir=HERE) as tmp:
         paths = build(Path(tmp), args.nasm_only)
-        for case in ('html', 'css', 'png'):
+        for case in (('png',) if args.png_only else ('html', 'css', 'png')):
             measure(paths, case)

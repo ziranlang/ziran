@@ -544,6 +544,22 @@
     "example": true
   },
   {
+    "module": "gdx/shapes",
+    "source": "gdx/shapes.c",
+    "package": "ziran/gdx",
+    "entry": "shapes",
+    "example": false,
+    "unexercised": "Draws through a GL20 driver; tested by tests/coverage/libgdx/shape_cases.py."
+  },
+  {
+    "module": "gdx/batches",
+    "source": "gdx/batches.c",
+    "package": "ziran/gdx",
+    "entry": "batches",
+    "example": false,
+    "unexercised": "Draws through a GL20 driver; tested by tests/coverage/libgdx/batch_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

@@ -23,3 +23,19 @@ arrowstmt ReferenceError
 eval ReferenceError
 evalv ReferenceError
 evals ReferenceError
+fine 2
+not ctor TypeError
+default TypeError
+null TypeError
+other 2
+args TypeErrorarg
+null set TypeErrorargx
+null set2 TypeErrorargxy
+null get TypeError
+delete true,boolean
+false,false,0,0 object
+true,false
+
+true undefined
+undefined
+true true

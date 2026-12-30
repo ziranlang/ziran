@@ -51,7 +51,7 @@ def main():
     check(['global_object.mjs'], native=False, page=False)
     check(['computed_imports.mjs'], page=False)
     # A native program has no document.
-    check(['document_all.mjs'], native=False)
+    check(['document_all.mjs', 'global_values.mjs'], native=False)
     print('JavaScript functions PASS')
 
 

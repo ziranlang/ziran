@@ -194,3 +194,137 @@ t(
     }
   }
 );
+
+// The parent of a class, its strictness and new.target in parameters.
+
+class base {
+  constructor() {
+    this.b = 1;
+  }
+}
+class inst extends base {
+  constructor(...a) {
+    super(...a);
+  }
+}
+class dflt extends base {}
+show("fine", () => new inst().b + new dflt().b);
+Object.setPrototypeOf(inst, Math.sin);
+show("not ctor", () => new inst());
+Object.setPrototypeOf(dflt, Math.sin);
+show("default", () => new dflt());
+Object.setPrototypeOf(inst, null);
+show("null", () => new inst());
+Object.setPrototypeOf(
+  inst,
+  class {
+    constructor() {
+      this.b = 2;
+    }
+  }
+);
+show("other", () => new inst().b);
+let order = "";
+class Late extends Object {
+  constructor() {
+    super((order += "arg"));
+  }
+}
+Object.setPrototypeOf(Late, parseInt);
+show("args", () => {
+  try {
+    new Late();
+  } catch (e) {
+    return e.name + order;
+  }
+});
+class Null {
+  static m() {
+    super[0] = order += "x";
+  }
+  static n() {
+    super.q = order += "y";
+  }
+  static r() {
+    return super.q;
+  }
+}
+Object.setPrototypeOf(Null, null);
+show("null set", () => {
+  try {
+    Null.m();
+  } catch (e) {
+    return e.name + order;
+  }
+});
+show("null set2", () => {
+  try {
+    Null.n();
+  } catch (e) {
+    return e.name + order;
+  }
+});
+show("null get", () => Null.r());
+show("delete", () => {
+  const f = function () {
+    return delete new.target;
+  };
+  return (
+    f() +
+    "," +
+    typeof new (function () {
+      this.a = delete void typeof +-~!new.target;
+    })().a
+  );
+});
+class P {
+  constructor(x, y) {
+    this.x = x;
+  }
+}
+function check(a = new.target, b = () => new.target) {
+  return [a === check, b() === check, arguments.length, check.length];
+}
+console.log(String(check()), typeof new check());
+const seen = [];
+function Seen(x = new.target) {
+  seen.push(x === Seen);
+}
+new Seen();
+Seen();
+console.log(seen.join());
+function* turns(x = new.target) {
+  yield x;
+}
+console.log([...turns()].join());
+class Target {
+  constructor(x = new.target) {
+    this.t = x === Target;
+  }
+  m(x = new.target) {
+    return x;
+  }
+}
+console.log(new Target().t, new Target().m());
+const literal = {
+  m(x = new.target) {
+    return x;
+  }
+};
+console.log(literal.m());
+class K {
+  constructor() {
+    this.v = new (class {
+      constructor() {
+        this.q = 1;
+      }
+      get k() {
+        return super.constructor === Object;
+      }
+    })().k;
+  }
+  f() {
+    return new super.constructor();
+  }
+}
+console.log(new K().v, new K().f().constructor === Object);

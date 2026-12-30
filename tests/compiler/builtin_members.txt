@@ -1,0 +1,10 @@
+load,2,true,false,true
+store,3,true,false,true
+compareExchange,4,true,false,true
+waitAsync,4,true,false,true
+isLockFree,1,true,false,true
+0 true
+0 or
+toUTCString,0,true,false,true
+true
+at,copyWithin,entries,fill,find,findIndex,findLast,findLastIndex,flat,flatMap,includes,keys,toReversed,toSorted,toSpliced,values null

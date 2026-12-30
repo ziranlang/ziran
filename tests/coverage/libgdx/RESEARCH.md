@@ -1482,3 +1482,11 @@ contents, where upstream empties it. Deleting a tree removes a linked directory'
 and leaves what it points to, where upstream empties the target first. A program assigns
 `read` or `write` on a `FileHandleStream`, and an assigned `write` also replaces
 `write(InputStream, boolean)`. `map()` needs a mapped `ByteBuffer` and is not covered.
+
+### XML
+
+`xml_io_cases.py` parses about 95 documents three ways: the tree, the order of the
+protected events, and a second parse with the same reader after the first one failed.
+A failed parse leaves its open elements behind, and the next document then nests inside
+them. Attributes print in sorted order, because upstream's hash order is not reproduced.
+`XmlWriter` does not escape text on either side.

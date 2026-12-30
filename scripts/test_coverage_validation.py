@@ -1043,7 +1043,7 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_javascript_archive_proves_sources_edited_after_the_run(self):
         old = '40681e2776cb6607e95c5d47b9245f7772792ba9'
         new = site.git('rev-parse', 'HEAD')
-        edited = ['package.json', 'tests/coverage/README.md', 'tests/coverage/javascript/progress.ts']
+        edited = ['Makefile', 'package.json', 'tests/coverage/README.md', 'tests/coverage/javascript/progress.ts']
         runner = 'zx-runner/desktop.mk'
 
         def snapshot(revision, extra=()):

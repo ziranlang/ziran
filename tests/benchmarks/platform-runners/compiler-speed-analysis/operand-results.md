@@ -19,7 +19,7 @@ git -C src/compiler apply -R "$patch"
 unlink "$patch"
 make -j1 build/ziran-compile
 python3 "$d/operand-measure.py" "$TMPDIR/production.json.gz" --production "$TMPDIR/pairs.json.gz"
-python3 tests/compiler/operand_rounds.py
+python3 src/compiler/frontends/typescript/tests/sdk/operand_rounds.py
 ```
 
 `measure-cold.py` launches a fresh direct compiler with a new XDG directory and the C99 cache disabled. Locked source installation and `inspect` run outside the timer. Pair order alternates. `walk` selects the original traversal and `replay` selects ordered updates. Each compressed JSON file includes the compiler diff, input and binary hashes, raw rows and complete profiles. The driver rejects compiler replacement during a run. It records changes to compiler sources separately because an edit cannot affect the executable already measured. The `operand.mask` counter stores the rule mask plus one.

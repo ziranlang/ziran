@@ -58,7 +58,7 @@ def validate(log):
 
 
 def forward():
-    # Same collision and block boundary case as tests/compiler/held_results.py.
+    # Same collision and block boundary case as src/compiler/frontends/typescript/tests/sdk/held_results.py.
     lines = ['function invoke(f: () => void) { f(); }']
     for i in range(300):
         lines.append(f'function outer{i}() {{ const inner = () => read{i}(); return inner(); }}')

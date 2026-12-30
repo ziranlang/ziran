@@ -23,9 +23,15 @@ export function exerciseEvent(event: any) {
     event.bubbles,
     event.eventPhase,
     event.isTrusted,
-    event.dispatchConfig
+    event.dispatchConfig,
+    event.target?.id,
+    event.currentTarget?.id,
+    event.currentTarget?.nodeName
   ];
 }
+
+export const eventTargets = (type: string) =>
+  ["target", "currentTarget"].map((key) => `${type}.${key}`);
 
 export function eventMethods(type: string) {
   return [
@@ -41,5 +47,7 @@ export function eventMethods(type: string) {
     "dispatchConfig",
     "preventDefault",
     "stopPropagation"
-  ].map((key) => type + "." + key);
+  ]
+    .map((key) => type + "." + key)
+    .concat(eventTargets(type));
 }

@@ -17,6 +17,7 @@ import { keyboard } from "./keyboard.ts";
 import { pictures } from "./image-requests.ts";
 import { imageServer } from "./image-server.ts";
 import { events } from "./events.ts";
+import { targetCases } from "./targets.ts";
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
@@ -243,6 +244,7 @@ export async function reactNative(
     ...editing(() => []),
     ...navigation(() => -1),
     ...accessibility(() => ({})),
+    ...targetCases(() => []),
     ...events(() => []),
     ...layout(() => ({}))
   ];

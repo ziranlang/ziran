@@ -3,6 +3,7 @@ import { replacedCases } from "../replaced.ts";
 import { controlCases } from "../controls.ts";
 import { mountControl } from "./controls.ts";
 import { modalCases } from "../modal.ts";
+import { proveIdle } from "./idle.ts";
 import { mountDialog, mountList, shapeOf } from "./lists.ts";
 import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
 import { transferCases, transfers, transferTree } from "../transfer.ts";
@@ -31,6 +32,14 @@ import { keyboard, keyboardView } from "../keyboard.ts";
 import { pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
 import { controls, eventControl, events, pointerPhases } from "../events.ts";
+import {
+  targetCases,
+  targetControls,
+  targetEvents,
+  targetID,
+  targetTag,
+  targetTree
+} from "../targets.ts";
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
 import { components, elements, tree } from "../elements.ts";
@@ -196,6 +205,16 @@ for (const name of editors) {
     useConcurrentRoot: true
   });
 }
+const targetLogs: Record<string, any[]> = {};
+for (const name of targetControls) {
+  targetLogs[name] = [];
+  renderElement({
+    element: targetTree(native, createElement, name, targetLogs[name]),
+    rootTag: targetTag(name),
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 const eventLog: any[] = [];
 controls.forEach((component, index) => {
   renderElement({
@@ -311,6 +330,25 @@ measure(
         readerID(name, alias)
       )
     ),
+    ...targetCases((name) => {
+      const tag = targetTag(name),
+        id = targetID(name);
+      const send = (type: string, detail?: any) =>
+        (globalThis as any).sendControlEvent(tag, id, "top" + type, detail);
+      for (const event of targetEvents[name]) {
+        if (event === "Touch") {
+          send("TouchStart");
+          send("TouchEnd");
+        } else if (event === "Layout") {
+          send(event, { x: 1, y: 2, width: 3, height: 4 });
+        } else if (event === "AccessibilityAction") {
+          (globalThis as any).sendAccessAction(tag, id);
+        } else {
+          send(event);
+        }
+      }
+      return targetLogs[name];
+    }),
     ...events(async (component, action) => {
       if (action === "Focus") {
         responses.length = 0;
@@ -377,7 +415,12 @@ measure(
     })
   ],
   (line) => console.log(line)
-).then(() => {
+).then(async () => {
+  try {
+    await proveIdle();
+  } catch (error: any) {
+    console.log("broken " + error.message);
+  }
   // Flush the last case and completion marker before stopping native timers.
   const process = (globalThis as any).process;
   process.stdout.write("", () => process.exit(0));

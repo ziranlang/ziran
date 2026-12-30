@@ -28,6 +28,8 @@ import { keyboard, keyboardView } from "./keyboard.ts";
 import { env } from "ziran/process/command";
 import { pictures, requestTree } from "./image-requests.ts";
 import { events } from "./events.ts";
+import { targetHost } from "./target-host.ts";
+import { targetCases } from "./targets.ts";
 import { eventHost } from "./event-host.ts";
 import {
   component,
@@ -283,6 +285,7 @@ const Main = component(() => {
       ...editing(editingHost(native, createElement, renderApplication)),
       ...navigation(navigationHost(native, createElement, renderApplication)),
       ...accessibility(readerHost(native, createElement, renderApplication)),
+      ...targetCases(targetHost(native, createElement, renderApplication)),
       ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.

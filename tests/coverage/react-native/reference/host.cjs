@@ -2,6 +2,7 @@
 // Native calls that need no answer are accepted. Constants describe one fixed phone.
 const pixels = { width: 1080, height: 1920, scale: 2, fontScale: 1, densityDpi: 320 };
 const version = { major: 0, minor: 88, patch: 1, prerelease: null };
+const path = require("node:path");
 const fabric = require("./fabric.cjs");
 const constants = {
   PlatformConstants: {
@@ -111,6 +112,13 @@ for (const [name, value] of Object.entries(timers)) {
 }
 console.warn = console.error = () => {};
 
+globalThis.sendAccessAction = (tag, id) => {
+  const find = (node) =>
+    node.props.nativeID === id ? node.family : node.children.map(find).find(Boolean);
+  const target = find(fabric.roots.get(tag).node);
+  fabric.send(target, "topAccessibilityAction", { actionName: "activate" });
+};
+
 // Dispatch from the native side into React Native's actual Fabric event plugin.
 globalThis.sendControlEvent = (tag, id, type, detail) => {
   const find = (node) => {
@@ -175,6 +183,19 @@ globalThis.sendControlEvent = (tag, id, type, detail) => {
   }
   fabric.send(target, type, { target: target.tag, text: "input", pageX: 6, pageY: 9 });
 };
+
+/* The names in React Native's Kotlin and Java code: properties, events and switches. */
+const { readdirSync, readFileSync } = require("node:fs");
+const code = path.join(process.env.RN_FOLDER, "ReactAndroid/src/main/java");
+const sources = readdirSync(code, { recursive: true })
+  .filter((file) => /\.(kt|java)$/.test(file))
+  .map((file) => readFileSync(path.join(code, file), "utf8"));
+globalThis.androidNames = sources.flatMap((source) =>
+  [...source.matchAll(/"([\w-]+)"/g)].map((match) => match[1])
+);
+globalThis.androidKeys = !sources.some((source) =>
+  /enableKeyEvents\(\): Boolean = false/.test(source)
+);
 
 globalThis.fabricRoots = fabric.roots;
 globalThis.fabricSend = fabric.send;

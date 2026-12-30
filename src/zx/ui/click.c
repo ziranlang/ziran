@@ -7,16 +7,19 @@ static int dispatch(int index, int secondary, ZxValue payload) {
   ZxRoots guard = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &guard;
   int consumed = 0;
+  zx_ui_name_element(payload, "element", index);
   for (int at = index; at >= 0; at = zx_ui.bundle->node[at].parent) {
     const Node *node = &zx_ui.bundle->node[at];
     int handler = secondary ? node->context_event : node->event;
     if (handler != 0xffff && ui_dialog_pointer_allows(zx_ui.bundle, at) &&
         !zx_ui_node_flag(node, SEM_DISABLED) &&
-        !zx_ui_node_flag(node, SEM_ARIA_DISABLED) &&
-        zx_truth(
-            zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[handler], payload))) {
-      consumed = 1;
-      break;
+        !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
+      zx_ui_name_element(payload, "listener", at);
+      if (zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[handler],
+                                 payload))) {
+        consumed = 1;
+        break;
+      }
     }
   }
   zx_ui.runtime->roots = guard.parent;

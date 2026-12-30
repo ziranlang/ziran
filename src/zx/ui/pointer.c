@@ -390,10 +390,12 @@ static void pointer_contacts(ZxRuntime *r, ZxValue packet) {
 }
 
 ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type) {
+  int box = pointer_box(x, y);
   ZxValue packet =
       zx_pointer_event(zx_ui.runtime, x, y, button, platform_modifiers(), type);
   static const char *const names[] = {"offsetX", "offsetY"};
-  zx_ui_offset(packet, names, pointer_box(x, y), x, y);
+  zx_ui_offset(packet, names, box, x, y);
+  zx_ui_name_element(packet, "element", box);
   if (contacts.count) {
     pointer_contacts(zx_ui.runtime, packet);
   }
@@ -423,6 +425,7 @@ static int pointer_event_result(Node *node, int kind, int x, int y, ZxValue *tar
   }
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
   ZxValue packet = zx_ui_pointer_packet(x, y, zx_ui.pointer_button, zx_ui.pointer_type);
+  zx_ui_name_element(packet, "listener", (int)(node - zx_ui.bundle->node));
   if (!kind) {
     zx_set(zx_ui.runtime, packet, zx_utf8(zx_ui.runtime, "box"),
            zx_ui_node_box(node, x, y));

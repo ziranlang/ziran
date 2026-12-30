@@ -28,7 +28,7 @@ export function editingHost(R: any, create: any, render: any) {
           clientWidth: 180,
           clientHeight: 190
         };
-        const packet = { currentTarget, velocityX: 3, velocityY: 7 };
+        const packet = { currentTarget, element: props, velocityX: 3, velocityY: 7 };
         props.onScrollPhase({ ...packet, phase: "drag" });
         currentTarget.scrollTop = 40;
         props.onScroll(packet);

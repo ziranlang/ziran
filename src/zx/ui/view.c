@@ -28,8 +28,10 @@ static void box_size(const ScrollBox *box, int *width, int *height) {
 ZxValue zx_ui_scroll_payload(const ScrollBox *box) {
   int width, height;
   box_size(box, &width, &height);
-  return zx_scroll_event(zx_ui.runtime, ui_scroll_left(zx_ui.bundle, box), box->y,
-                         width, height, box->max_x, box->max_y);
+  ZxValue payload = zx_scroll_event(zx_ui.runtime, ui_scroll_left(zx_ui.bundle, box),
+                                    box->y, width, height, box->max_x, box->max_y);
+  zx_ui_name_element(payload, "element", box->index);
+  return payload;
 }
 
 /* Report only committed changes. ScrollBox survives keyed scene rebuilds, so
@@ -158,6 +160,7 @@ static int publish_layout(NotificationRange range) {
       y -= parent->y - (parent->scroll ? parent->scroll->y : 0);
     }
     ZxValue place = zx_layout_event(zx_ui.runtime, x, y, node->w, node->h);
+    zx_ui_name_element(place, "element", i);
     used |= zx_truth(zx_event_call(
         zx_ui.runtime, zx_ui.events.heap->items[node->layout_event], place));
   }

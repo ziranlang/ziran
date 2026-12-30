@@ -1,0 +1,102 @@
+import type { Case } from "./case.ts";
+import { eventTargets } from "./synthetic.ts";
+
+/** The views that events name: `target` is the touched one, `currentTarget` the one that
+ * listens. Each control stands in a view that hears of its touches, too. */
+export const targetControls = ["View", "Text", "Pressable"];
+export const targetID = (name: string) => `target-${name}`;
+export const targetTag = (name: string) => 8001 + 10 * targetControls.indexOf(name);
+
+const touches = ["onTouchStart", "onTouchStartCapture", "onTouchEnd"];
+/** What each control is sent, in this order. */
+export const targetEvents: Record<string, string[]> = {
+  View: ["Touch", "PointerMove", "Focus", "Click", "Layout", "AccessibilityAction"],
+  Text: ["Touch"],
+  Pressable: ["Touch"]
+};
+
+export function targetTree(R: any, create: any, name: string, log: any[]) {
+  const refs: any = { around: { current: null }, inside: { current: null } };
+  const watch = (place: string, action: string) => (event: any) => {
+    const own = event.currentTarget;
+    log.push([
+      place,
+      action,
+      event.target?.id,
+      own?.id,
+      own?.nodeName,
+      event.target?.parentNode?.id ?? "none",
+      own === refs[place].current,
+      // React Native leaves it out where Android sends no time.
+      ...(action.startsWith("onTouch") ? [typeof event.timeStamp] : [])
+    ]);
+    // A listener that answers for the responder has to agree.
+    return true;
+  };
+  const listen = (place: string, names: string[]) =>
+    Object.fromEntries(names.map((action) => [action, watch(place, action)]));
+  const own: Record<string, string[]> = {
+    View: [
+      ...touches,
+      "onStartShouldSetResponder",
+      "onResponderGrant",
+      "onResponderRelease",
+      "onPointerMove",
+      "onFocus",
+      "onClick",
+      "onLayout",
+      "onAccessibilityAction"
+    ],
+    Text: [...touches, "onPress"],
+    Pressable: [...touches, "onPress", "onPressIn"]
+  };
+  const props: any = {
+    nativeID: targetID(name),
+    ref: refs.inside,
+    ...listen("inside", own[name])
+  };
+  if (name === "View") {
+    props.accessibilityActions = [{ name: "activate" }];
+  } else if (name === "Text") {
+    props.children = "words";
+  }
+  return create(
+    R.View,
+    {
+      nativeID: "around-" + name,
+      ref: refs.around,
+      ...listen("around", [
+        ...touches,
+        "onStartShouldSetResponderCapture",
+        "onPointerMove",
+        "onFocus",
+        "onClick"
+      ]),
+      // The control inside keeps the contact.
+      onStartShouldSetResponderCapture: (event: any) => {
+        watch("around", "onStartShouldSetResponderCapture")(event);
+        return false;
+      }
+    },
+    create(R[name], props)
+  );
+}
+
+const types: Record<string, string[]> = {
+  View: ["ResponderSyntheticEvent", "AccessibilityActionEvent"],
+  Text: [],
+  Pressable: []
+};
+
+/** SEND lets the host tell a control of its events and answers what the listeners saw. */
+export const targetCases = (send: (name: string) => any): Case[] =>
+  targetControls.map((name) => ({
+    id: `${name} event targets`,
+    covers: [
+      ...types[name].flatMap(eventTargets),
+      ...(name === "View"
+        ? ["GestureResponderEvent.timeStamp", "NativeSyntheticEvent.timeStamp"]
+        : [])
+    ],
+    run: () => send(name)
+  }));

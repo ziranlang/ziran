@@ -7,7 +7,7 @@ import { scenes } from "./layout.ts";
 import { yoga } from "./reference/yoga.ts";
 import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
-import { appleOnly } from "./platforms.ts";
+import { unused } from "./platforms.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
@@ -35,7 +35,7 @@ const declarations = path.join(
   packages,
   "node_modules/react-native/types_generated/index.d.ts"
 );
-const apple = appleOnly(declarations, names);
+const without = unused(declarations, names);
 const row = (id: string) => {
   const owner = id.split(".")[0];
   const category = !pin.exports.includes(owner)
@@ -57,8 +57,8 @@ const inventory = {
       license: "MIT"
     }
   ],
-  features: names.filter((id) => !apple.has(id)).map(row),
-  excluded: [...apple].map(([id, reason]) => ({ ...row(id), reason }))
+  features: names.filter((id) => !without.has(id)).map(row),
+  excluded: [...without].map(([id, reason]) => ({ ...row(id), reason }))
 };
 
 const babel = require("@babel/core");
@@ -105,9 +105,18 @@ try {
   const host = path.join(here, "reference/host.cjs");
   const output = execFileSync(process.execPath, ["-r", host, bundle], {
     encoding: "utf8",
+    env: {
+      ...process.env,
+      RN_FOLDER: path.dirname(require.resolve("react-native/package.json"))
+    },
+    maxBuffer: 1 << 26,
     timeout: 60000
   });
   const lines = output.split("\n");
+  const broken = lines.find((line) => line.startsWith("broken "));
+  if (broken) {
+    throw Error(broken.slice(7));
+  }
   if (!lines.includes("complete")) {
     throw Error("React Native did not finish every case");
   }

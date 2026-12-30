@@ -56,17 +56,19 @@ export function eventHost(native: any, create: any, render: any) {
       clientX: 6,
       clientY: 9,
       offsetX: 2,
-      offsetY: 3
+      offsetY: 3,
+      element: props,
+      listener: props
     };
     if (action === "CancelClick") {
       props.onClick(event);
       return log.slice();
     }
     if (action === "Layout") {
-      const place = { x: 7, y: 11, width: 96, height: 42 };
+      const place = { x: 7, y: 11, width: 96, height: 42, element: layoutOwner };
       layoutOwner.onLayout(place);
       layoutOwner.onLayout({ ...place });
-      layoutOwner.onLayout({ x: 12, y: 9, width: 103, height: 48 });
+      layoutOwner.onLayout({ ...place, x: 12, y: 9, width: 103, height: 48 });
       return log.slice();
     }
     // ZX delivers pointer and touch notifications from the same contact.
@@ -125,10 +127,14 @@ export function eventHost(native: any, create: any, render: any) {
       return log.filter((row) => !row[0].startsWith("onPointer"));
     }
     if (action !== "Click") {
-      props[`on${action}Capture`]?.(event);
+      props[`on${action}Capture`]?.(id);
     }
     props[`on${action}`]?.(
-      action !== "Click" && component === "TextInput" ? "input" : event
+      action !== "Click" && component === "TextInput"
+        ? "input"
+        : action === "Click"
+          ? event
+          : id
     );
     if (action === "Click") {
       registry.unmountApplicationComponentAtRootTag(rootTag);

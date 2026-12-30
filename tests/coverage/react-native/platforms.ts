@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { idleProperties, unsent, unsentEvents } from "./idle.ts";
 
 /* The types mark these for iOS, but the Kotlin code of the pinned version has them too. */
 const onAndroid = new Set(
@@ -10,7 +11,7 @@ const onAndroid = new Set(
 
 /* What React Native has only on iOS: names with IOS in them, and what its types mark for
  * iOS without Android. Ziran follows Android, so the inventory leaves them out. */
-export function appleOnly(types: string, ids: string[]): Map<string, string> {
+export function unused(types: string, ids: string[]): Map<string, string> {
   const program = ts.createProgram([types], {
     skipLibCheck: true,
     strict: true,
@@ -40,8 +41,18 @@ export function appleOnly(types: string, ids: string[]): Map<string, string> {
     );
   };
   const found = new Map<string, string>();
+  const idle = new Set(
+    idleProperties.map(([name, property]) => `${name}Props.${property}`)
+  );
   for (const id of ids) {
     const [owner, member] = id.split(".");
+    if (unsentEvents.has(owner) || unsent.has(member)) {
+      found.set(id, "React Native doesn't send it on Android");
+      continue;
+    } else if (idle.has(id)) {
+      found.set(id, "It has no effect in React Native on Android");
+      continue;
+    }
     if (owner.startsWith("InputAccessoryView")) {
       found.set(id, "React Native only warns about it on Android");
       continue;

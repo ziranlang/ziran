@@ -651,6 +651,8 @@ Ziran follows React Native on Android. What React Native has for iOS alone isn't
 the target: `react-native/platforms.ts` finds it by name and by the `@platform ios` notes
 in React Native's types, and `inventory.json` lists it under `excluded` with the reason.
 Properties that are marked for iOS but that the Android code implements too stay in.
+What the types offer on every system but Android never uses is left out as well.
+`react-native/idle.ts` lists it, and recording the reference proves each entry again.
 
 ## Pinned definitions
 

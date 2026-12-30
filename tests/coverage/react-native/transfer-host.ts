@@ -10,6 +10,8 @@ export function contact(path: any[], phase: string, shift: number) {
         phase,
         rank,
         capture,
+        element: path[path.length - 1],
+        listener: path[rank],
         pointerType: "touch",
         clientX: 6 + shift,
         clientY: 9 + shift,

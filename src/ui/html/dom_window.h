@@ -96,7 +96,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (result.type == ZX_VOID) {
     int flags = property_flags(r, fn.heap->items[2], args[1]);
     if (flags & PROPERTY_LAZY) {
-      result = webgl_global(r, fn, name);
+      result = gpu_interface_name(name) ? gpu_type(r, gpu_scope(r, fields), name)
+                                        : webgl_global(r, fn, name);
       zx_set(r, fields, args[1], result);
       zx_set(r, fn.heap->items[2], args[1], zx_number(flags & ~PROPERTY_LAZY));
     } else if (!(flags & PROPERTY_GONE) && !zx_has(r, fields, args[1])) {
@@ -288,6 +289,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   capture_globals(r, fields);
   media_globals(r, fields);
   text_track_globals(r, fields);
+  gpu_install(r, fields, doc);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
   for (size_t i = 0; i < fields.heap->length; i++) {
@@ -298,6 +300,12 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
     }
   }
   /* Expose the names to ownKeys without allocating their constants for every page. */
+  for (int i = 0; gpu_interfaces[i].name; i++) {
+    const char *name = gpu_interfaces[i].name;
+    put(r, fields, name, zx_void());
+    put(r, captures[2], name,
+        zx_number(PROPERTY_WRITE | PROPERTY_CONFIG | PROPERTY_LAZY));
+  }
   for (int i = 0; i < WG_KINDS + 3; i++) {
     const char *name = i < WG_KINDS ? webgl_names[i] : webgl_interfaces[i - WG_KINDS];
     put(r, fields, name, zx_void());

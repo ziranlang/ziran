@@ -399,15 +399,15 @@
           <p class="eyebrow">Ziran SDK</p>
           <h1>Compatibility coverage</h1>
           <p class="catalog-lead">
-            Each language has its own measurement date. Package checks are reported
-            separately. Legacy runtimes can pass these checks. Portable frontend and
+            Each language shows its measurement dates. See Details for the tested syntax
+            and APIs. Legacy runtimes can pass these checks. Portable frontend and
             module support remains unverified.
             <a href="/coverage/method">How to read results</a>
           </p>
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>122</strong><span>entries</span></div>
+            <div><strong>121</strong><span>entries</span></div>
             <div><strong>14</strong><span>categories</span></div>
             <div><strong>75</strong><span>references</span></div>
           </div>
@@ -507,7 +507,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >122 entries</output
+            >121 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -9451,7 +9451,7 @@
         <section class="catalog-group" id="languages">
           <span id="frontends" class="catalog-anchor" aria-hidden="true"></span>
           <h2 class="coverage-category">
-            Languages<span aria-label="10 entries">10</span>
+            Languages<span aria-label="9 entries">9</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -9881,7 +9881,7 @@
               class="standard-card catalog-card"
               data-category="Languages"
               data-tags="Go"
-              data-search="go go languages go go1.27.4 · measured 2026-12-29"
+              data-search="go go languages go grammar + standard library · go1.27.4 · measured 2026-12-29 go-stdlib go libraries"
             >
               <div class="card-heading">
                 <h3 id="go-card-title">Go</h3>
@@ -9904,7 +9904,7 @@
                 aria-labelledby="go-diagram-title"
               >
                 <title id="go-diagram-title">
-                  Go · 166 passed, 0 failing, 0 untested
+                  Go · 764 passed, 0 failing, 1,878 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -9912,7 +9912,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="276.46015 276.46015"
+                  stroke-dasharray="79.94533 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -9921,10 +9921,10 @@
                   cy="60"
                   r="44"
                   stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-276.46015"
+                  stroke-dashoffset="-79.94533"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">28.9%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -9932,7 +9932,7 @@
               <ul class="chart-key" aria-label="Go">
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/go?state=pass#go-features">166</a></strong
+                    ><a href="/coverage/go?state=pass#go-features">764</a></strong
                   >
                 </li>
                 <li>
@@ -9942,97 +9942,14 @@
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    >0</strong
+                    ><a href="/coverage/go?state=untested#go-features">1,878</a></strong
                   >
                 </li>
               </ul>
               <div class="card-actions">
-                <small>go1.27.4 · Measured 2026-12-29</small
+                <small
+                  >Grammar + standard library · go1.27.4 · Measured 2026-12-29</small
                 ><a class="card-link" href="/coverage/go" aria-label="Go details"
-                  >Details</a
-                >
-              </div>
-            </article>
-            <article
-              id="go-stdlib-card"
-              class="standard-card catalog-card"
-              data-category="Languages"
-              data-tags="Go"
-              data-search="go-stdlib go libraries languages go go1.27.4 · measured 2026-12-29"
-            >
-              <div class="card-heading">
-                <h3 id="go-stdlib-card-title">Go libraries</h3>
-                <a
-                  class="card-tag"
-                  href="https://pkg.go.dev/fmt@go1.27.4"
-                  title="reference: Go · Go libraries go1.27.4"
-                  aria-label="reference: Go · Go libraries go1.27.4"
-                  ><span class="tag-prefix">reference:</span> Go<span
-                    class="tag-arrow"
-                    aria-hidden="true"
-                    >↗</span
-                  ></a
-                >
-              </div>
-              <svg
-                class="coverage-ring"
-                viewBox="0 0 120 120"
-                role="img"
-                aria-labelledby="go-stdlib-diagram-title"
-              >
-                <title id="go-stdlib-diagram-title">
-                  Go libraries · 598 passed, 0 failing, 2,029 untested
-                </title>
-                <circle class="ring-track" cx="60" cy="60" r="44" />
-                <circle
-                  class="ring-pass"
-                  cx="60"
-                  cy="60"
-                  r="44"
-                  stroke-dasharray="62.93231 276.46015"
-                  transform="rotate(-90 60 60)"
-                />
-                <circle
-                  class="ring-fail"
-                  cx="60"
-                  cy="60"
-                  r="44"
-                  stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-62.93231"
-                  transform="rotate(-90 60 60)"
-                />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">22.8%</text>
-                <text class="ring-label" x="60" y="73" text-anchor="middle">
-                  passed
-                </text>
-              </svg>
-              <ul class="chart-key" aria-label="Go libraries">
-                <li>
-                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                    ><a href="/coverage/go-stdlib?state=pass#go-stdlib-features"
-                      >598</a
-                    ></strong
-                  >
-                </li>
-                <li>
-                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
-                    >0</strong
-                  >
-                </li>
-                <li>
-                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                    ><a href="/coverage/go-stdlib?state=untested#go-stdlib-features"
-                      >2,029</a
-                    ></strong
-                  >
-                </li>
-              </ul>
-              <div class="card-actions">
-                <small>go1.27.4 · Measured 2026-12-29</small
-                ><a
-                  class="card-link"
-                  href="/coverage/go-stdlib"
-                  aria-label="Go libraries details"
                   >Details</a
                 >
               </div>

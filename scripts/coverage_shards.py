@@ -66,3 +66,10 @@ def restore(suite, read=None):
             rows.extend(json.loads(data, object_hook=original_input))
         suite[key] = rows
     return suite
+
+
+def restore_measurement(snapshot, name, read=None):
+    """A combined explorer retains its original measurement for future comparisons."""
+    if 'raw_suite' in snapshot:
+        snapshot[name] = snapshot.pop('raw_suite')
+    return restore(snapshot[name], read)

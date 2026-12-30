@@ -1,4 +1,12 @@
-# Go grammar coverage
+# Go coverage
+
+The [Go report](https://ziran.run/coverage/go) counts each grammar production
+and each selected standard library function or method once. The grammar and
+package runners keep independent source hashes and timestamps. Refreshing
+either measurement updates the combined card and searchable inventory.
+Third-party packages remain in the [package evidence](https://ziran.run/coverage/go-stdlib?depth=external#go-stdlib-features).
+
+## Grammar coverage
 
 Run `python3 tests/coverage/go/refresh.py` with Go 1.27.4 on PATH to rebuild
 all named EBNF productions from the toolchain's pinned `doc/go_spec.html`.
@@ -71,7 +79,7 @@ native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` type-checks the programs, collects their direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
 must pass for a function or method to earn credit. A method call through an
-interface earns none. The current 667 checks cover 598 distinct entries. The grammar score stays independent.
+interface earns none. The current 667 checks cover 598 distinct entries. The combined score includes the standard library entries.
 The logging example checks caller depth, file names, line numbers and prefix
 placement for both package functions and individual loggers.
 Binary and hexadecimal float checks include signed zero, exponent carry,

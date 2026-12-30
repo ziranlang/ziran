@@ -19,7 +19,7 @@ def artifacts(folder):
     return {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in folder.iterdir()}
 
 
-def compare(work, packs, source, expected, preview=False):
+def compare(work, packs, source, expected, *, view=False, preview=False):
     output = work / source.stem
     stock = output / 'stock'
     reference = output / 'reference'
@@ -42,9 +42,17 @@ def compare(work, packs, source, expected, preview=False):
     actual, wanted = artifacts(stock), artifacts(reference)
     assert actual == wanted, [key for key in actual.keys() | wanted.keys()
                               if actual.get(key) != wanted.get(key)]
+    standalone = output / 'standalone.zx'
+    subprocess.run([COMPILER, 'build', source, '-o', standalone], env=offline, check=True)
+    image = stock / 'index-web.zx'
+    assert image.read_bytes() == standalone.read_bytes(), source
+    if not view:
+        native = subprocess.run([ROOT / 'build/ziran-run', image], env=offline,
+                                text=True, capture_output=True, check=True, timeout=30)
+        assert expected in native.stdout.splitlines(), (native.stdout, native.stderr)
     edit = []
     if preview:
-        updated = 'changed view' if expected == 'preview view' else '73'
+        updated = 'changed view' if view else '73'
         source.write_text(source.read_text().replace(expected, updated))
         changed = output / 'changed.zx'
         subprocess.run([COMPILER, 'build', source, '-o', changed], env=offline, check=True)
@@ -125,7 +133,7 @@ def variants(work, packs):
         if view:
             text += 'export default <window title="example" w={200} h={200}><p>stock view {x}</p></window>;'
         source.write_text(text + '\n')
-        compare(work, packs, source, 'stock view 42' if view else '42')
+        compare(work, packs, source, 'stock view 42' if view else '42', view=view)
 
 
 def locales(work, packs):
@@ -138,7 +146,7 @@ def locales(work, packs):
             'const formatted = (42000).toLocaleString("en-US");' +
             ('export default <window title="example" w={200} h={200}><p>{formatted}</p></window>;'
              if view else 'console.log(formatted);'))
-        compare(work, packs, source, '42,000')
+        compare(work, packs, source, '42,000', view=view)
 
 
 def previews(work, packs):
@@ -150,7 +158,7 @@ def previews(work, packs):
         if view:
             text += 'export default <window title="example" w={200} h={200}><p>preview view</p></window>;'
         source.write_text(text + '\n')
-        compare(work, packs, source, 'preview view' if view else '42', preview=True)
+        compare(work, packs, source, 'preview view' if view else '42', view=view, preview=True)
 
 
 def main():
@@ -174,7 +182,7 @@ def main():
             source = work / name
             source.write_text(code + '\n')
             compare(work, packs, source, '42')
-        compare(work, packs, ROOT / 'examples/counter/main.tsx', 'count: 0')
+        compare(work, packs, ROOT / 'examples/counter/main.tsx', 'count: 0', view=True)
         reject_damaged(work, packs)
         variants(work, packs)
         locales(work, packs)

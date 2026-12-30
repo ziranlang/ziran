@@ -68,10 +68,13 @@ int main(void) {
   /* Catch up with the resize event, then update just the cursor again. */
   app.w = scene.w = 1100;
   app.h = scene.h = 750;
-  scene.cursor = 0;
-  assert(platform_apply(&scene) == 0);
-  run_commands();
-  geometry(1100, 750);
+  for (int kind = 0; kind < CURSOR_KINDS; kind++) {
+    scene.cursor = kind;
+    assert(platform_apply(&scene) == 0);
+    run_commands();
+    geometry(1100, 750);
+    assert(x11.cursor == kind && x11.cursors[kind] != None);
+  }
 
   /* Deliberate application size changes still reach the server. */
   scene.w = 900;

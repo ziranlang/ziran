@@ -157,13 +157,13 @@ CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS
 # Ziran compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_WHOLE),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
-$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode,$^) -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
+$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $^ -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
 endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
 # A compiler built with TCC=1 also builds the libraries of a program with TCC.
 CLI_CHECK_FLAGS = $(if $(TCC_INPUTS),-DZIRAN_HOST_TCC) '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
-$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES) | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES)
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
@@ -178,10 +178,11 @@ $(BUILD_DIR)/ziran-compile-spoil: $(BUILD_DIR)/ziran-compile
 	@$(call BUILD_CLI,"$@",-DZIRAN_SPOIL)
 
 # Make timestamps do not record permission changes. Repair a current compiler
-# before launchers hand it to native-env, preserving the owner umask.
-.PHONY: ziran-compiler-mode
-ziran-compiler-mode:
-	@if test -f $(BUILD_DIR)/ziran-compile && ! test -x $(BUILD_DIR)/ziran-compile; then chmod u+x $(BUILD_DIR)/ziran-compile; fi
+# before launchers hand it to native-env, preserving the owner umask. As a target
+# this would leave every package check with something to do.
+ifneq ($(wildcard $(BUILD_DIR)/ziran-compile),)
+$(shell test -x $(BUILD_DIR)/ziran-compile || chmod u+x $(BUILD_DIR)/ziran-compile)
+endif
 
 # Package images use this compiler. Report its preprocessing inputs with the
 # same sources and flags so the publisher can check untracked dependencies.

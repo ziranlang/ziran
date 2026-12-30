@@ -34,6 +34,7 @@ GROUPS = {
         'python3 -B tests/compiler/check.py --regressions',
         'python3 tests/compiler/image_table_alignment.py',
         'python3 tests/compiler/native_ir_hygiene.py',
+        'python3 tests/compiler/package_identity.py',
         'python3 tests/compiler/native_size.py',
         'python3 tests/compiler/native_patterns.py',
         'python3 tests/compiler/app_sizes.py',

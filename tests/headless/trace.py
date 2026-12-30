@@ -111,9 +111,7 @@ def main():
         temp_root = required_temp_root()
         targets = [runner, runner.parent / "zx-data.so", runner.parent / "ziran-compile"]
         assert os.access(targets[-1], os.X_OK), "Current compiler is not executable"
-        # This order-only phony target only restores the compiler executable
-        # bit; -q would otherwise always report stale even after a fresh make.
-        fresh_command = ["make", "-q", "-o", "ziran-compiler-mode",
+        fresh_command = ["make", "-q",
                          "BUILD_DIR=" + str(runner.parent), *map(str, targets)]
         fresh = subprocess.run(fresh_command,
                                cwd=ROOT, capture_output=True, text=True)

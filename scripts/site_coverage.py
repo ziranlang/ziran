@@ -410,7 +410,7 @@ def capture(name):
             directories.append("modules/mui")
             paths.add("node_modules/@mui/material/index.mjs")
         if name == "react":
-            paths.update({"tools/web-library.py", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
+            paths.update({"tools/web-library.py", "tools/native-env", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
             paths.update(package_sources(["javascript"]))
             directories += ["src/platform/posix", "src/ui/css"]
             for package in ("react", "react-dom", "scheduler"):

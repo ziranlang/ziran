@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Typed Go reports caller names, source lines and goroutine stacks, and supports changing the working directory.
 - Typed Go supports reflection calls and callbacks, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
 - Typed Go preserves deferred receivers and overlapping append arguments, and clears maps with NaN keys.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.

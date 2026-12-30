@@ -5435,6 +5435,12 @@ void css_declarations(const CssProperty *decls, Style *style, const Style *paren
       style->animation_important |= css_motion_properties(decl->name);
     }
   }
+  /* A legacy box that clamps its lines is a block, as in browsers. */
+  if (style->old_box &&
+      (style->display == STYLE_DISPLAY_FLEX || style->display == STYLE_DISPLAY_BLOCK)) {
+    style->display = style->old_vertical && style->line_clamp ? STYLE_DISPLAY_BLOCK
+                                                              : STYLE_DISPLAY_FLEX;
+  }
 }
 
 uint64_t css_keyframe_declarations(const CssProperty *text, Style *style,

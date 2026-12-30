@@ -15,6 +15,7 @@ UNEXERCISED = {
     'gdx/particles3d': 'Holds the channels of 3D particles; tested by tests/coverage/libgdx/channel_cases.py.',
     'gdx/compression': 'Packs and unpacks byte streams; tested by tests/coverage/libgdx/lzma_cases.py.',
     'gdx/rangecoder': 'Codes single bits; tested by tests/coverage/libgdx/lzma_cases.py.',
+    'gdx/buffers': 'Holds direct buffers for a graphics driver; tested by tests/coverage/libgdx/buffer_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }
 

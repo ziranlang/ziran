@@ -1583,3 +1583,13 @@ and the state of the emitter after each step. A ZX class may be made directly wh
 libGDX has an abstract class, so its constructors are compared with small JVM subclasses.
 `ParticleController.scale` is both a field and a method: ZX gives a vector that can be
 called. Billboard and point sprite batches, resource saving and `Json` are not covered.
+
+### Direct buffers and mesh drawing
+
+`buffer_cases.py` installs `GlTrace`, which records every GL20 and GL30 call with the
+bytes of its buffers, and compares the log on the JVM and on ZX. A Java array has no
+element type on ZX, so `BufferUtils.copy` into a `ByteBuffer` reads floats, or bytes in
+the form that sets the limit. A typed array or a typed target buffer selects its own
+type. A copy past the capacity throws; libGDX writes past the memory. A Java program on
+ZX uses `var` for a buffer, or binds the `java.nio` names to `buffers.c` in its own
+`java.bindings`, because the frontend does not declare those types itself.

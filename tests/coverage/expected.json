@@ -3,7 +3,7 @@
   "c": {"passes": 1461, "backends": {"compile": 7, "native": 1454, "portable": 1454, "zx": 1454}, "known": []},
   "collections": {"passes": 163, "backends": {"c-zx": 163, "java-zx": 163, "js-zx": 163, "lua-zx": 163, "py-native": 163, "py-zx": 163, "ts-zx": 163}, "known": []},
   "commonmark": {"passes": 697, "backends": {"typescript/zx": 697}, "known": []},
-  "css": {"passes": 3235, "backends": {"native": 3235}, "known": []},
+  "css": {"passes": 3244, "backends": {"native": 3244}, "known": []},
   "compression": {"passes": 140, "backends": {"c99/native": 140}, "known": []},
   "cui": {"passes": 895, "backends": {"browser": 22, "native": 873}, "known": []},
   "csv": {"passes": 49, "backends": {"typescript/zx": 49}, "known": []},

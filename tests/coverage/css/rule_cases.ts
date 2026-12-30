@@ -33,6 +33,12 @@ function containerQuery(feature: string, match: string, miss: string) {
   );
 }
 
+// A browser drops a rule it cannot use, with its whole selector list, and
+// keeps the rest of the sheet. The later #target rule must still apply.
+function skipped(id: string, sheet: string) {
+  return [`skip-${id}`, "properties/width", sheet, { width: 37 }, "sheet"] as const;
+}
+
 const registration =
   '@property --gap{syntax:"<length>";inherits:false;initial-value:37px}';
 const readGap = "#target{width:var(--gap)}";
@@ -174,5 +180,26 @@ export const ruleCases = [
   width(
     "types/style-query",
     ".container{--mode:wide}@container style(--mode:wide){#target{width:37px}}@container style(--mode:narrow){#target{width:91px}}"
-  )
+  ),
+  skipped("pseudo-element", ".card::-webkit-scrollbar{width:0}#target{width:37px}"),
+  skipped(
+    "selector-list",
+    "#target{width:37px}#target,.card::-webkit-scrollbar-thumb{width:91px}"
+  ),
+  skipped("pseudo-class", "#target{width:37px}#target:-moz-focusring,#target{width:91px}"),
+  skipped("nested-rule", "#target{&::-webkit-scrollbar{width:91px}width:37px}"),
+  skipped(
+    "block-at-rule",
+    '@page :first{margin:1in;@top-center{content:"}"}}#target{width:37px}'
+  ),
+  skipped(
+    "statement-at-rule",
+    '@charset "utf-8";@namespace svg url(http://www.w3.org/2000/svg);#target{width:37px}'
+  ),
+  skipped("declaration-at-rule", "#target{@apply --mixin;width:37px}"),
+  skipped(
+    "at-rule-in-media",
+    "@media (min-width:1px){@font-feature-values Foo{@swash{fancy:1}}@bogus;#target{width:37px}}"
+  ),
+  skipped("font-face", "@font-face{font-family:X;src:url(x.ttf)}#target{width:37px}")
 ];

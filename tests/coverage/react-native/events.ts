@@ -220,7 +220,8 @@ function eventCoverage(component: string, action: string) {
       ids.push(
         ...(action === "PointerMove" ? eventMethods("PointerEvent") : []),
         "PointerEvent.nativeEvent",
-        ...coordinates.map((k) => `NativePointerEvent.${k}`)
+        ...coordinates.map((k) => `NativePointerEvent.${k}`),
+        "NativeUIEvent.detail"
       );
     }
     return ids;

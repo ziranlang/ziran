@@ -16,6 +16,16 @@ export const hold: HoldHost = async (element) => {
     before = (globalThis as any).touchSounds ?? 0;
   const find = (id: string) =>
     nodes(rootTag).find((node) => node.props.nativeID === id)!.props;
+  // The commands that move and start Android's own circle.
+  let spot: number[] = [],
+    held = false;
+  (globalThis as any).commandSent = (name: string, args: any[]) => {
+    if (name === "hotspotUpdate") {
+      spot = [...args];
+    } else if (name === "setPressed") {
+      held = args[0];
+    }
+  };
   const send = (phase: string) =>
     (globalThis as any).sendControlEvent(rootTag, "own", `topTouch${phase}`, {
       shift: 0
@@ -44,6 +54,7 @@ export const hold: HoldHost = async (element) => {
       });
     },
     press: () => send("Start"),
+    blocks: () => (globalThis as any).nativeBlocked === true,
     release: () => send("End"),
     look: () => {
       const { backgroundColor, opacity } = find("own");
@@ -53,8 +64,32 @@ export const hold: HoldHost = async (element) => {
         own: Number((opacity ?? 1).toFixed(2))
       };
     },
+    ripple: () => {
+      const { nativeBackgroundAndroid: under, nativeForegroundAndroid: over } =
+          find("own"),
+        spec = over ?? under;
+      if (!spec || !held) {
+        return null;
+      }
+      // As ReactDrawableHelper makes the drawable.
+      const ink = spec.color == null ? null : spec.color >>> 0;
+      const part = Math.min(1, Math.max(0, spec.alpha ?? 1));
+      return {
+        over: over != null,
+        color:
+          ink === null
+            ? "theme"
+            : Math.round((ink >>> 24) * part) * 0x1000000 + (ink & 0xffffff),
+        cut: !(
+          spec.borderless || spec.attribute === "selectableItemBackgroundBorderless"
+        ),
+        radius: spec.rippleRadius ?? null,
+        from: spec.rippleRadius ? spot : null
+      };
+    },
     sounds: () => ((globalThis as any).touchSounds ?? 0) - before,
     close: () => {
+      (globalThis as any).commandSent = undefined;
       Timing.prototype.start = start;
     }
   };

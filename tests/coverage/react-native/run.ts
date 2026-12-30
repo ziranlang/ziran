@@ -17,6 +17,8 @@ import { shapeCases } from "./shapes.ts";
 import { feedbackCases } from "./feedback.ts";
 import { movingCases } from "./moving.ts";
 import { noticeCases } from "./notices.ts";
+import { logCases } from "./logs.ts";
+import { appearCases } from "./appear.ts";
 import { surroundCases } from "./surround.ts";
 import { askOf, phoneCases } from "./phone.ts";
 import { structureCases } from "./structure.ts";
@@ -93,8 +95,9 @@ async function windowed(env: NodeJS.ProcessEnv) {
         app.stderr.on("data", (data) => (errors += data));
         app.stdout.on("data", (data) => {
           output += data;
-          if (!started && /^case /m.test(output)) {
-            started = true;
+          // A busy computer may take long for all cases, but not for one of them.
+          started ||= /^case /m.test(output);
+          if (started) {
             clearTimeout(limit);
             limit = setTimeout(done, 90000);
           }
@@ -335,6 +338,17 @@ export async function reactNative(
     ...noticeCases({}, () => {
       throw Error("No host");
     }),
+    ...logCases({}, () => {
+      throw Error("No host");
+    }),
+    ...appearCases(
+      {},
+      () => null,
+      "",
+      () => {
+        throw Error("No host");
+      }
+    ),
     ...surroundCases(
       {},
       () => null,
@@ -398,6 +412,15 @@ export async function reactNative(
   }
   // Some cases also check what React Native does without a declaration.
   const known = new Set(reference.features.map((feature) => feature.id));
+  const unnamed = cases.filter(
+    ({ id, covers }) =>
+      !covers.some((feature) => known.has(feature)) &&
+      measured.get(id) !== recorded.cases[id]
+  );
+  if (unnamed.length) {
+    const ids = unnamed.map(({ id }) => id).join(", ");
+    throw Error(`These cases differ and name no feature of the list: ${ids}`);
+  }
   const results = cases.flatMap(({ id, covers }) =>
     [...new Set(covers)]
       .filter((feature) => known.has(feature))

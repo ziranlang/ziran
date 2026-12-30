@@ -26,7 +26,20 @@ const sizes = [
   "measureLayout"
 ];
 
-export function modalCases(R: any, create: any, mount: MountDialog): Case[] {
+/** Draws the element in a window that has a size, and answers how to take it away. */
+export type Stand = (dialog: any) => Promise<() => void>;
+
+export function modalCases(
+  R: any,
+  create: any,
+  mount: MountDialog,
+  stand: Stand = async (dialog) => {
+    const page = await mount(() => dialog);
+    page.ids();
+    await wait(20);
+    return page.close;
+  }
+): Case[] {
   const child = () => create(R.View, { nativeID: "child" });
   const shown = async (props: any) => {
     const page = await mount(() => create(R.Modal, props, child()));
@@ -54,6 +67,15 @@ export function modalCases(R: any, create: any, mount: MountDialog): Case[] {
       page.close();
     }
   };
+  const sized = async (look: (refs: any) => any) => {
+    const refs: any = {};
+    const close = await stand(tree(create, R, "Modal", refs));
+    try {
+      return look(refs);
+    } finally {
+      close();
+    }
+  };
   return [
     ...Object.keys(readings)
       .filter((member) => !sizes.includes(member))
@@ -67,6 +89,39 @@ export function modalCases(R: any, create: any, mount: MountDialog): Case[] {
             : [`ModalInstance.${member}`],
         run: () => open((refs) => readings[member](refs, namer(refs)))
       })),
+    ...sizes.map((member) => ({
+      id: `ModalInstance.${member}`,
+      covers: [`ModalInstance.${member}`],
+      // It fills the window, and stands beside the views of the page.
+      run: () =>
+        sized((refs) => {
+          const { width, height } = R.Dimensions.get("window"),
+            { first, root } = refs;
+          const name = (value: any): any =>
+            value === width ? "width" : value === height ? "height" : value;
+          if (member === "getBoundingClientRect") {
+            const box = first.getBoundingClientRect();
+            return [box.x, box.y, name(box.width), name(box.height)];
+          }
+          if (/^measure/.test(member)) {
+            const seen: any[] = [];
+            const done = (...places: any[]) => seen.push(...places.map(name));
+            if (member === "measureLayout") {
+              first.measureLayout(first, done);
+            } else {
+              first[member](done);
+            }
+            return seen;
+          }
+          if (member === "offsetParent") {
+            return namer(refs)(first.offsetParent);
+          }
+          // They count from the page's view, which stands elsewhere on each side.
+          const { x, y } = root.getBoundingClientRect(),
+            from = member === "offsetLeft" ? x : member === "offsetTop" ? y : 0;
+          return name(first[member] + from);
+        })
+    })),
     {
       id: "Modal comes in",
       covers: ["ModalProps.animationType", "ModalBaseProps.animationType"],

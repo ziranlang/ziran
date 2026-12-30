@@ -84,6 +84,12 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
       return style("direction") ?? "auto";
     } else if (look === "line") {
       return color(style("text-decoration-color")!);
+    } else if (look === "ground") {
+      return color(style("background-color")!);
+    } else if (look === "under") {
+      // The strip starts and ends with a clear part.
+      const ink = /(rgba?\([^)]*\)) 8px/.exec(style("background-image") ?? "")?.[1];
+      return ink ? color(ink) : null;
     } else if (look === "selects") {
       return style("user-select") === "contain";
     }

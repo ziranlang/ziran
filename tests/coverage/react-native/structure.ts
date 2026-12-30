@@ -43,6 +43,8 @@ export function structureCases(
     await shown(() => wrap(create(Reader, { key: "reader" })));
     return seen[0];
   };
+  let native: any;
+  const made: Record<string, any> = {};
   const rows = [3, 4, 5];
   const virtual = {
     data: rows,
@@ -58,6 +60,38 @@ export function structureCases(
       ["unstable_NativeView"],
       () => R.unstable_NativeView
     ),
+    named("SafeAreaView shows its children", ["SafeAreaView"], () => R.SafeAreaView),
+    {
+      id: "requireNativeComponent makes a component by its name",
+      covers: ["requireNativeComponent"],
+      run: () =>
+        broken(() => {
+          native ??= R.requireNativeComponent("RCTActivityIndicatorView");
+          return shown(() => create(native, { nativeID: "own" }));
+        })
+    },
+    {
+      id: "codegenNativeComponent makes a component by its name",
+      covers: ["codegenNativeComponent"],
+      run: async () => {
+        const make = (name: string, options?: any) =>
+          broken(() =>
+            shown(() =>
+              create(
+                (made[name + JSON.stringify(options)] ??= R.codegenNativeComponent(
+                  name,
+                  options
+                )),
+                { nativeID: "own" }
+              )
+            )
+          );
+        return [
+          await make("NowhereView", { paperComponentName: "RCTModalHostView" }),
+          await make("NowhereView", { paperComponentNameDeprecated: "NowhereOther" })
+        ];
+      }
+    },
     {
       id: "experimental_LayoutConformance shows its children",
       covers: [
@@ -211,6 +245,7 @@ export function structureCases(
         "unstable_VirtualCollection.at",
         "unstable_VirtualCollection.size",
         "unstable_VirtualItem",
+        "unstable_VirtualCollectionLayoutComponent",
         "unstable_VirtualCollectionViewComponent"
       ],
       run: async () => {

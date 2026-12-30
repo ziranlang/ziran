@@ -29,6 +29,10 @@ const rect = (node) => {
   if (family.root) {
     return [0, 0, 400, 800];
   }
+  if (family.name === "ModalHostView") {
+    // ModalHostViewComponentDescriptor.h gives it the size of the window.
+    return [0, 0, ...module.exports.window];
+  }
   const parent = family.parent.node;
   const [x, y, width, height] = rect(parent);
   const [top, right, bottom, left] = border(parent.props);
@@ -96,6 +100,87 @@ const scroll = (node, to) => {
   const place = [0, 0];
   place[across] = Math.min(most, Math.max(0, to[across] ?? most));
   scrolled.set(family, place);
+  lookAround(family);
+  if (inPage(family)) {
+    tellScroll(family, place);
+  }
+};
+/* The page of methods.ts hears of its places and of its scrolling. Other cases tell of
+ * them by hand. */
+const page = 90001;
+const inPage = (family) => {
+  let at = family;
+  while (at.parent) {
+    at = at.parent;
+  }
+  return at.tag === page;
+};
+const places = new Map();
+const tellPlaces = (node) => {
+  for (const child of node.children) {
+    tellPlaces(child);
+  }
+  if (!node.props.onLayout) {
+    return;
+  }
+  const { family } = node;
+  const [x, y, width, height] = rect(node);
+  const [left, top] = rect(family.parent.node);
+  const layout = { x: x - left, y: y - top, width, height };
+  if (places.get(family) !== JSON.stringify(layout)) {
+    places.set(family, JSON.stringify(layout));
+    module.exports.send(family, "topLayout", { target: family.tag, layout });
+  }
+};
+const tellScroll = (family, [x, y]) => {
+  const contents = family.node.children.find((child) => child.children.length);
+  const [, , width, height] = contents ? rect(contents) : [0, 0, 0, 0];
+  const [own, high] = inside(family.node);
+  module.exports.send(family, "topScroll", {
+    target: family.tag,
+    contentInset: { top: 0, bottom: 0, left: 0, right: 0 },
+    responderIgnoreScroll: true,
+    contentOffset: { x, y },
+    contentSize: { width, height },
+    layoutMeasurement: { width: own, height: high }
+  });
+};
+/* What Android's scroll view tells the virtual views in it: whether they are in sight,
+ * within five of its sizes, or further away. */
+const modes = new Map();
+const lookAround = (family) => {
+  const [x, y, width, height] = rect(family.node);
+  const [left, top] = scrolled.get(family) ?? [0, 0];
+  const across = family.name === "AndroidHorizontalScrollView";
+  const [dx, dy] = across ? [width * 5, 0] : [0, height * 5];
+  const box = (x, y, width, height) => ({ x, y, width, height });
+  const seen = box(left, top, width, height);
+  const near = box(left - dx, top - dy, width + 2 * dx, height + 2 * dy);
+  const meet = (a, b) =>
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height;
+  for (const node of everything(family.node)) {
+    if (!/^VirtualView/.test(node.family.name)) {
+      continue;
+    }
+    const [a, b, ...size] = rect(node);
+    const targetRect = box(a - x, b - y, ...size);
+    const mode = meet(targetRect, seen) ? 0 : meet(targetRect, near) ? 1 : 2;
+    const before = modes.get(node.family);
+    modes.set(node.family, mode);
+    // As ReactVirtualView.onModeChange.
+    const drawn = node.props.renderState === 1;
+    if (mode === before || (mode === 1 && before === 0)) {
+      continue;
+    }
+    if (mode === 0 && before === 1 && drawn) {
+      continue;
+    }
+    const thresholdRect = [seen, near, box(0, 0, 0, 0)][mode];
+    module.exports.send(node.family, "topModeChange", { mode, targetRect, thresholdRect });
+  }
 };
 const commands = {
   scrollTo: (node, [x, y]) => scroll(node, [x, y]),
@@ -145,16 +230,31 @@ const manager = {
     }
     roots.set(tag, family);
     attach(make(family, {}, children), null);
+    if (tag === page) {
+      setTimeout(() => tellPlaces(family.node), 0);
+    }
+    for (const node of everything(family.node)) {
+      if (/ScrollView$/.test(node.family.name) && rect(node)[2] && rect(node)[3]) {
+        setTimeout(() => connected(node) && lookAround(node.family), 0);
+      }
+    }
   },
   registerEventHandler(handler) {
     dispatch = handler;
   },
   measure(node, done) {
     const [pageX, pageY, width, height] = rect(node);
-    const [x, y] = module.exports.offset(node).slice(1).reverse();
+    // The place in its parent, which is the start for a dialog.
+    const [x, y] =
+      node.family.name === "ModalHostView"
+        ? [0, 0]
+        : module.exports.offset(node).slice(1).reverse();
     done(x, y, width, height, pageX, pageY);
   },
   measureInWindow: (node, done) => done(...rect(node)),
+  setIsJSResponder(node, responds, blocks) {
+    globalThis.nativeBlocked = responds && blocks;
+  },
   measureLayout(node, other, fail, done) {
     const [x, y, width, height] = rect(node);
     const [left, top] = rect(other);
@@ -184,6 +284,12 @@ const manager = {
       }
     }
     done(found?.family.handle ?? null);
+  },
+  sendAccessibilityEvent(node, name) {
+    globalThis.phoneServices.AccessibilityInfo.sendAccessibilityEvent?.(
+      node.props.nativeID,
+      name
+    );
   },
   setNativeProps(node, props) {
     const at = current(node);

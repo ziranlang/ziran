@@ -23,7 +23,8 @@ export function measureHost(R: any, mount: ReturnType<typeof listHost>): Host {
           lines: {
             lines: [{ text: "words", ...place, descent: 4, ascent: 12, size }]
           },
-          contents: { contentWidth: 90, contentHeight: 50, scrollX: 0, scrollY: 0 }
+          contents: { contentWidth: 90, contentHeight: 50, scrollX: 0, scrollY: 0 },
+          scrolled: { contentWidth: 90, contentHeight: 50, scrollX: 0, scrollY: 12 }
         };
         props.onLayout({ ...place, element: props, ...more[what] });
       },

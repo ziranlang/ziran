@@ -2897,6 +2897,30 @@ public class ZxActivity extends ResultActivity {
                     getParent().requestSendAccessibilityEvent(SceneView.this, event);
                 }
 
+                /** Sends an event of TYPE for the element with the id NAME. */
+                private boolean tellOf(String name, int type) {
+                    java.util.ArrayDeque<Integer> next = new java.util.ArrayDeque<>();
+                    next.add(0);
+                    while (!next.isEmpty()) {
+                        int at = next.remove();
+                        String[] data = nativeNode(at);
+                        if (data == null)
+                            continue;
+                        if (data[8].equals(name)) {
+                            int id = at == 0 ? HOST_VIEW_ID : at;
+                            AccessibilityNodeInfo node =
+                                createAccessibilityNodeInfo(id);
+                            announceFocus(id, node, type);
+                            node.recycle();
+                            return true;
+                        }
+                        for (String child : data[4].split(","))
+                            if (!child.isEmpty())
+                                next.add(Integer.parseInt(child));
+                    }
+                    return false;
+                }
+
                 // Subtree updates alone do not tell a screen reader which virtual
                 // control to speak. Dispatch only transitions the runtime accepted.
                 private boolean changeFocus(int id, int action) {
@@ -3070,6 +3094,11 @@ public class ZxActivity extends ResultActivity {
                 }
                 @Override
                 public boolean performAction(int id, int action, Bundle arguments) {
+                    // Not from a reader: a module of the program has an event for it.
+                    if (started && arguments != null
+                        && arguments.containsKey("ziran.event"))
+                        return tellOf(arguments.getString("ziran.element"),
+                            arguments.getInt("ziran.event"));
                     if (started
                         && (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
                             || action

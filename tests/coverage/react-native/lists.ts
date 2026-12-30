@@ -147,7 +147,11 @@ export function listCases(
     },
     {
       id: "SectionList separators",
-      covers: ["SectionListRenderItemInfo.section", "SectionListProps.keyExtractor"],
+      covers: [
+        "SectionListRenderItemInfo.section",
+        "SectionListProps.keyExtractor",
+        "Separators"
+      ],
       run: async () => {
         const result: any[] = [];
         for (const inverted of [false, true]) {

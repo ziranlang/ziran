@@ -27,6 +27,13 @@ export async function imageServer() {
     seen.set(key, hits);
     if (path.endsWith("-error")) {
       response.writeHead(404).end();
+    } else if (path.endsWith("-slow")) {
+      response.writeHead(200, {
+        "Content-Type": "image/png",
+        "Content-Length": png.length
+      });
+      response.write(png.subarray(0, png.length / 2));
+      setTimeout(() => response.end(png.subarray(png.length / 2)), 200);
     } else {
       response
         .writeHead(200, { "Content-Type": "image/png", "Content-Length": png.length })

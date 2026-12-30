@@ -1,4 +1,4 @@
-import { wait, type Case } from "./case.ts";
+import { fails, wait, type Case } from "./case.ts";
 
 /* Views whose style changes by itself: one that gives way to the keyboard, and the
  * animated ones. A host reads a few numbers from the style of "own" and "child". */
@@ -43,6 +43,32 @@ export function movingCases(R: any, create: any, mount: MoveHost): Case[] {
       seen.push(look(page));
       await keyboard("keyboardDidHide", 0);
       return [...seen, look(page)];
+    } finally {
+      page.close();
+    }
+  };
+  /** Values that tell LOG of every change. */
+  const values = (log: any[], count: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const value = new R.Animated.Value(0);
+      value.addListener((to: any) => log.push([i, to.value]));
+      return value;
+    });
+  /** RUN gets a view, and tells it that its layout starts at X. */
+  const layouts = async (
+    run: (view: any, tell: (x: number) => Promise<void>, log: any[]) => any
+  ) => {
+    const ref: any = { current: null },
+      log: any[] = [];
+    const page = await mount(create(R.View, { ref, nativeID: "own" }));
+    try {
+      const tell = async (x: number) => {
+        await wait(30);
+        page.layout({ x, y: x + 10, width: x + 20, height: x + 30 });
+        await wait(30);
+        log.push("told");
+      };
+      return [await run(ref.current, tell, log), log];
     } finally {
       page.close();
     }
@@ -141,6 +167,92 @@ export function movingCases(R: any, create: any, mount: MoveHost): Case[] {
         await wait(60);
         page.close();
         return [first, seen.at(-1), drawn];
+      }
+    },
+    {
+      id: "Animated.attachNativeEvent lets an event of a view move values",
+      covers: ["Animated.attachNativeEvent"],
+      run: () =>
+        layouts(async (view, tell, log) => {
+          const [x, size, unused] = values(log, 3);
+          const link = R.Animated.attachNativeEvent(view, "onLayout", [
+            { nativeEvent: { layout: { x, height: size } } }
+          ]);
+          await tell(3);
+          link.detach();
+          await tell(4);
+          const place = new R.Animated.ValueXY();
+          place.addListener((to: any) => log.push([to.x, to.y]));
+          const other = R.Animated.attachNativeEvent(view, "onLayout", [
+            { nativeEvent: { layout: place } }
+          ]);
+          await tell(5);
+          other.detach();
+          return fails(() =>
+            R.Animated.attachNativeEvent(view, "onLayout", [{ layout: { unused } }])
+          );
+        })
+    },
+    {
+      id: "Animated.Event hands an event to values and listeners",
+      covers: ["Animated.Event"],
+      run: () =>
+        layouts(async (view, tell, log) => {
+          const [x, y] = values(log, 2),
+            told = (event: any) => log.push(["told", event.nativeEvent.layout.x]),
+            more = () => log.push("more"),
+            map = [{ nativeEvent: { layout: { x } } }],
+            packet = (x: number) => ({ nativeEvent: { layout: { x } } });
+          const plain = new R.Animated.Event(map, {
+            useNativeDriver: false,
+            listener: told
+          });
+          plain.__getHandler()(packet(1));
+          plain.__addListener(more);
+          plain.__getHandler()(packet(2));
+          plain.__removeListener(told);
+          plain.__getHandler()(packet(3));
+          const native = new R.Animated.Event([{ nativeEvent: { layout: { y } } }], {
+            useNativeDriver: true
+          });
+          native.__attach(view, "onLayout");
+          await tell(6);
+          native.__detach(view, "onLayout");
+          await tell(7);
+          return [
+            fails(() => plain.__attach(view, "onLayout")),
+            fails(() => plain.__detach(view, "onLayout"))
+          ];
+        })
+    },
+    {
+      id: "Animated.Node tells its listeners of a value",
+      covers: ["Animated.Node"],
+      run: async () => {
+        const log: any[] = [],
+          value = new R.Animated.Value(2),
+          sum = R.Animated.add(value, 1);
+        const seen: any[] = [
+          value instanceof R.Animated.Node,
+          sum instanceof R.Animated.Node,
+          value instanceof R.Animated.Value,
+          sum instanceof R.Animated.Value,
+          new R.Animated.ValueXY() instanceof R.Animated.ValueXY,
+          new R.Animated.Color("red") instanceof R.Animated.Color,
+          new R.Animated.Color("red") instanceof R.Animated.Node,
+          value.interpolate({ inputRange: [0, 1], outputRange: [0, 2] }) instanceof
+            R.Animated.Interpolation,
+          value.hasListeners()
+        ];
+        value.addListener((to: any) => log.push(to.value));
+        const second = value.addListener((to: any) => log.push(-to.value));
+        value.setValue(4);
+        value.removeListener(second);
+        value.setValue(5);
+        seen.push(value.hasListeners());
+        value.removeAllListeners();
+        value.setValue(6);
+        return [...seen, value.hasListeners(), log, sum.toJSON(), value.toJSON()];
       }
     },
     ...["FlatList", "SectionList"].map((name) => ({

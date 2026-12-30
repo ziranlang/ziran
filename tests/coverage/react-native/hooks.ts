@@ -124,6 +124,17 @@ export const hooks = (R: any, renders: any): Case[] => {
       }
     },
     {
+      id: "usePressability leaves pointers to other events",
+      covers: ["onPointerEnter", "onPointerLeave"].map(
+        (name) => `PressabilityEventHandlers.${name}`
+      ),
+      // They need a switch of React Native that is off.
+      run: () =>
+        ["onPointerEnter", "onPointerLeave", "onMouseEnter", "onMouseLeave"].map(
+          (name) => typeof first.exclusive[name]
+        )
+    },
+    {
       id: "usePressability.exclusive",
       covers: [
         "PressabilityConfig.cancelable",

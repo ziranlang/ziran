@@ -4,6 +4,7 @@ const pixels = { width: 1080, height: 1920, scale: 2, fontScale: 1, densityDpi: 
 const version = { major: 0, minor: 88, patch: 1, prerelease: null };
 const path = require("node:path");
 const fabric = require("./fabric.cjs");
+fabric.window = [pixels.width / pixels.scale, pixels.height / pixels.scale];
 const constants = {
   PlatformConstants: {
     Version: 34,
@@ -55,7 +56,38 @@ globalThis.phone = phone;
 const toast = (...what) => {
   phone.toast = what;
 };
+/* The native animation module writes what an event of a view says into values, and tells
+ * JavaScript of them. */
+const drives = [];
+const { send } = fabric;
+fabric.send = (family, type, packet) => {
+  send(family, type, packet);
+  for (const { view, name, path: keys, value } of [...drives]) {
+    if (view === family.tag && name === type.replace(/^top/, "on")) {
+      const number = keys.reduce((at, key) => at?.[key], packet);
+      if (typeof number === "number") {
+        const event = { tag: value, value: number, offset: 0 };
+        globalThis.tellScript("onAnimatedValueUpdate", event);
+      }
+    }
+  }
+};
 const services = {
+  NativeAnimatedModule: {
+    // Calls come one by one.
+    queueAndExecuteBatchedOperations: null,
+    addAnimatedEventToView(view, name, { nativeEventPath, animatedValueTag }) {
+      drives.push({ view, name, path: nativeEventPath, value: animatedValueTag });
+    },
+    removeAnimatedEventFromView(view, name, value) {
+      const at = drives.findIndex(
+        (one) => one.view === view && one.name === name && one.value === value
+      );
+      if (at >= 0) {
+        drives.splice(at, 1);
+      }
+    }
+  },
   DialogManagerAndroid: {
     showAlert(config, fail, act) {
       phone.dialog = { config, act };
@@ -127,7 +159,7 @@ const nativeModule = (name) =>
     {},
     {
       get(_, key) {
-        if (services[name]?.[key]) {
+        if (services[name]?.[key] !== undefined) {
           return services[name][key];
         }
         if (key === "getConstants") {

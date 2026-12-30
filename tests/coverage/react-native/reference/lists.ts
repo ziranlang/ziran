@@ -11,7 +11,7 @@ const {
 } = require("react-native/Libraries/ReactNative/RendererImplementation");
 
 let tag = 23001;
-const all = (node: any): any[] => [node, ...node.children.flatMap(all)];
+export const all = (node: any): any[] => [node, ...node.children.flatMap(all)];
 export const nodes = (rootTag: number) =>
   all((globalThis as any).fabricRoots.get(rootTag).node).slice(1);
 

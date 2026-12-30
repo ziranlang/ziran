@@ -11,8 +11,6 @@ export const witnesses: Record<string, string[]> = {
   TouchableWithoutFeedback: ["TouchableWithoutFeedbackProps.onPress"],
   FilterFunction: ["ViewStyle.filter"],
   IgnorePattern: ["LogBox.ignoreLogs"],
-  ListViewToken: ["SectionListProps.onViewableItemsChanged"],
-  Separators: ["SectionListProps.ItemSeparatorComponent"],
   ImageSource: ["ImageProps.source"],
   ImageSourcePropType: ["ImageProps.source"],
   LayoutAnimationProperties: ["LayoutAnimation.Properties"],

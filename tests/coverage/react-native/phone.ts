@@ -115,6 +115,147 @@ export function phoneCases(R: any, ask: Ask, create: any, mount: any): Case[] {
         )
     },
     {
+      id: "AccessibilityInfo and UIManager send an event of a view",
+      covers: ["AccessibilityInfo", "UIManager"].map(
+        (name) => `${name}.sendAccessibilityEvent`
+      ),
+      run: async () => {
+        const ref: any = { current: null };
+        const page = await mount(() => create(R.View, { ref, nativeID: "own" }));
+        const seen = await told(
+          "AccessibilityInfo",
+          "sendAccessibilityEvent",
+          () => {},
+          () => {
+            for (const name of [
+              "click",
+              "focus",
+              "viewHoverEnter",
+              "windowStateChange"
+            ]) {
+              R.AccessibilityInfo.sendAccessibilityEvent(ref.current, name);
+            }
+            for (const code of [1, 8, 32, 128, 2]) {
+              const tag = R.findNodeHandle(ref.current);
+              R.UIManager.sendAccessibilityEvent(tag, code);
+            }
+          }
+        );
+        page.close();
+        return seen;
+      }
+    },
+    {
+      id: "usePressability makes a sound and keeps a finger nearby",
+      covers: ["android_disableSound", "hitSlop", "pressRectOffset"].map(
+        (name) => `PressabilityConfig.${name}`
+      ),
+      run: async () => {
+        const measure = (done: any) => done(0, 0, 50, 50, 100, 100);
+        const touch = (pageX: number, timestamp: number): any => ({
+          persist: () => true,
+          stopPropagation: () => true,
+          currentTarget: { measure },
+          nativeEvent: { pageX, pageY: 120, touches: [], changedTouches: [], timestamp }
+        });
+        const seen: any[] = [];
+        for (const config of [
+          {},
+          { android_disableSound: true },
+          { hitSlop: 15 },
+          { pressRectOffset: { right: 5 } },
+          { hitSlop: { right: 4 }, pressRectOffset: 40 }
+        ]) {
+          let handlers: any;
+          const Own = () => {
+            handlers = R.usePressability({
+              minPressDuration: 0,
+              onPress: () => {},
+              ...config
+            });
+            return null;
+          };
+          const page = await mount(() => create(Own, {}));
+          const row: any[] = [];
+          // The view ends at 150. Where does a finger stop to press it?
+          for (const x of [120, 152, 158, 168, 182, 192, 200]) {
+            const [calls] = await told(
+              "SoundManager",
+              "playTouchSound",
+              () => {},
+              async () => {
+                handlers.onResponderGrant(touch(120, 1));
+                await wait(10);
+                handlers.onResponderMove(touch(x, 2));
+                handlers.onResponderRelease(touch(x, 3));
+                await wait(10);
+              }
+            );
+            row.push(calls.length);
+          }
+          page.close();
+          seen.push(row);
+        }
+        return seen;
+      }
+    },
+    {
+      id: "PermissionsAndroid explains why it asks",
+      covers: ["title", "message", "buttonPositive", "buttonNegative", "buttonNeutral"]
+        .map((name) => `Rationale.${name}`)
+        .concat("PermissionsAndroid.request", "PermissionsAndroid.requestPermission"),
+      run: async () => {
+        const P = R.PermissionsAndroid,
+          { CAMERA } = P.PERMISSIONS;
+        const why = {
+          title: "Camera",
+          message: "To take a picture",
+          buttonPositive: "Fine",
+          buttonNegative: "No",
+          buttonNeutral: "Later"
+        };
+        const seen: any[] = [];
+        for (const shows of [true, false]) {
+          for (const act of ["read", "fail"]) {
+            for (const method of ["request", "requestPermission"]) {
+              const rows = ask(
+                "PermissionsAndroid",
+                "shouldShowRequestPermissionRationale",
+                later(shows)
+              );
+              const asked = ask(
+                "PermissionsAndroid",
+                "requestPermission",
+                later("granted")
+              );
+              const dialogs = ask(
+                "DialogManagerAndroid",
+                "showAlert",
+                (_: any, failed: any, done: any) =>
+                  act === "read" ? done("buttonClicked", -2) : failed("no window")
+              );
+              try {
+                const answer = await P[method](CAMERA, why).catch(
+                  (error: any) => error.message
+                );
+                seen.push([
+                  answer,
+                  rows.calls,
+                  asked.calls,
+                  dialogs.calls.map(([options]) => options)
+                ]);
+              } finally {
+                dialogs.end();
+                asked.end();
+                rows.end();
+              }
+            }
+          }
+        }
+        return seen;
+      }
+    },
+    {
       id: "The developer menu gets items and a reload",
       covers: [
         ...all("DevSettings", "addMenuItem onFastRefresh reload"),

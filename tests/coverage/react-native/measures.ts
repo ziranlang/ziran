@@ -3,7 +3,7 @@ import { eventMethods, exerciseEvent } from "./synthetic.ts";
 
 /* What only the host knows and tells: the lines of a text, the contents of a field, the
  * place of a view and the way of a drawer. */
-export type Told = "lines" | "contents" | "place";
+export type Told = "lines" | "contents" | "scrolled" | "place";
 export type Page = {
   /** Let the host tell the view named "own" of something. */
   tell: (what: Told) => void;
@@ -24,8 +24,8 @@ export function measureCases(R: any, create: any, mount: Host): Case[] {
     run: async () => {
       const log: any[] = [];
       const listen = (event: any) => {
-        const { target, ...payload } = event.nativeEvent;
-        log.push([payload, typeof target, exerciseEvent(event)]);
+        const { target, timestamp, ...payload } = event.nativeEvent;
+        log.push([payload, typeof target, typeof timestamp, exerciseEvent(event)]);
       };
       const props = { nativeID: "own", [handler]: listen, ...more };
       const page = await mount(create(R[name], props));
@@ -70,6 +70,7 @@ export function measureCases(R: any, create: any, mount: Host): Case[] {
       ...eventMethods("TextInputContentSizeChangeEvent"),
       "TextInputContentSizeChangeEvent.nativeEvent"
     ),
+    told("TextInput", "onScroll", "scrolled", { multiline: true }),
     told("Text", "onLayout", "place", { children: "words" }),
     told("TouchableOpacity", "onLayout", "place", { children: box() }),
     told("TouchableHighlight", "onLayout", "place", { children: box() }),
@@ -89,6 +90,32 @@ export function measureCases(R: any, create: any, mount: Host): Case[] {
         await opened({ drawerWidth: 180, drawerPosition: "right" }),
         await opened({ drawerWidth: 190, drawerLockMode: "locked-open" })
       ]
+    },
+    {
+      id: "DrawerLayoutAndroid closes the keyboard",
+      covers: ["DrawerLayoutAndroidProps.keyboardDismissMode"],
+      run: async () => {
+        const seen: any[] = [],
+          { State } = R.TextInput;
+        for (const keyboardDismissMode of ["none", "on-drag"]) {
+          const ref: any = { current: null },
+            field: any = { current: null };
+          const page = await mount(
+            drawer({
+              ref,
+              keyboardDismissMode,
+              drawerWidth: 150,
+              children: create(R.TextInput, { ref: field })
+            })
+          );
+          State.focusTextInput(field.current);
+          await page.move(true, ref.current);
+          seen.push(State.currentlyFocusedInput() === field.current);
+          State.blurTextInput(field.current);
+          page.close();
+        }
+        return seen;
+      }
     },
     {
       id: "DrawerLayoutAndroid events",

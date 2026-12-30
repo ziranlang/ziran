@@ -1,5 +1,5 @@
 import type { Controls, Facts } from "../controls.ts";
-import { nodes, show } from "./lists.ts";
+import { all, nodes, show } from "./lists.ts";
 
 declare const require: (name: string) => any;
 const { createElement } = require("react");
@@ -73,7 +73,7 @@ const readers: Record<string, (page: Node[]) => Facts> = {
   TextInput: (page) => {
     const { props } = find(page, "AndroidTextInput");
     return {
-      text: written ?? props.text ?? "",
+      text: written ?? props.text ?? words(all(find(page, "AndroidTextInput"))),
       placeholder: props.placeholder,
       placeholderColor: color(props.placeholderTextColor),
       editable: props.editable !== false,

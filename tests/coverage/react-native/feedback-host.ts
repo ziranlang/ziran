@@ -88,6 +88,7 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
         }
       },
       press: () => send("start"),
+      blocks: () => find("own").pointerYields === false,
       release: () => {
         send("end");
         send("over");
@@ -98,6 +99,30 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
           ground: ground ? R.processColor(ground) >>> 0 : null,
           inner: opacity(page.nodes().find(({ props }) => props.id === "own")!),
           own: Number(Number(style(find("own"), "opacity") ?? 1).toFixed(2))
+        };
+      },
+      ripple: () => {
+        const parts = page.nodes().find(({ props }) => props.id === "own")!.children,
+          at = parts.findIndex(
+            (part) =>
+              style(part.props, "position") === "absolute" &&
+              style(part.props, "pointer-events") === "none"
+          );
+        if (at < 0) {
+          return null;
+        }
+        const { props } = parts[at].children[0].children[0],
+          color = R.processColor(style(props, "background-color")) >>> 0,
+          radius = parseFloat(style(props, "border-radius") ?? "0");
+        return {
+          over: at > 0,
+          color: color === 0x1f000000 ? "theme" : color,
+          cut: style(parts[at].props, "overflow") === "hidden",
+          radius: radius || null,
+          // The circle of a view without a size stays in its middle.
+          from: radius
+            ? ["x", "y"].map((name) => parseFloat(style(props, `--rn-${name}`)!))
+            : null
         };
       },
       sounds: () => count,

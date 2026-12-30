@@ -1,8 +1,28 @@
 import type { Look, ReadLook } from "../looks.ts";
 import { nodes, show } from "./lists.ts";
 
+declare const require: (name: string) => any;
+const { processColor } = require("react-native");
 const color = (value: any) => (value ?? 0xff000000) >>> 0;
 const place: Record<string, string> = { top: "start", center: "center", bottom: "end" };
+
+/* Android's own colors, from the colors.xml of its SDK. */
+const phone: Record<string, number> = {
+  holo_blue_dark: 0xff0099cc,
+  white: 0xffffffff,
+  black: 0xff000000,
+  darker_gray: 0xffaaaaaa
+};
+/** What PlatformColorParser.h and ColorPropConverter.kt make of a color. */
+const ground = (value: any) => {
+  for (const path of value.resource_paths) {
+    const found = phone[path.replace("@android:color/", "")];
+    if (path.startsWith("@") && found !== undefined) {
+      return found;
+    }
+  }
+  return value.fallback ? processColor(value.fallback) >>> 0 : 0;
+};
 
 /* What the props of a view say in the terms of looks.ts. */
 const facts: Record<Look, (props: any) => any> = {
@@ -48,6 +68,8 @@ const facts: Record<Look, (props: any) => any> = {
   tint: ({ tintColor }) => color(tintColor),
   cursor: ({ cursor }) => cursor,
   way: ({ writingDirection }) => writingDirection ?? "auto",
+  ground: ({ backgroundColor }) => ground(backgroundColor),
+  under: ({ underlineColorAndroid: ink }) => (ink ? ink >>> 0 : null),
   line: ({ textDecorationColor }) => color(textDecorationColor)
 };
 

@@ -22,6 +22,9 @@ import { shapeCases } from "./shapes.ts";
 import { feedbackCases } from "./feedback.ts";
 import { movingCases } from "./moving.ts";
 import { noticeCases } from "./notices.ts";
+import { logCases, logHost } from "./logs.ts";
+import { appearCases } from "./appear.ts";
+import { appearHost } from "./appear-host.ts";
 import { surroundCases } from "./surround.ts";
 import { askOf, phoneCases } from "./phone.ts";
 import { structureCases } from "./structure.ts";
@@ -83,6 +86,10 @@ import {
   DevSettings,
   Networking,
   codegenNativeCommands,
+  codegenNativeComponent,
+  requireNativeComponent,
+  PlatformColor,
+  unstable_VirtualView,
   unstable_getScrollParent,
   DeviceEventEmitter,
   DeviceInfo,
@@ -188,6 +195,10 @@ const native: any = {
   DevSettings,
   Networking,
   codegenNativeCommands,
+  codegenNativeComponent,
+  requireNativeComponent,
+  PlatformColor,
+  unstable_VirtualView,
   unstable_getScrollParent,
   DeviceEventEmitter,
   DeviceInfo,
@@ -267,6 +278,13 @@ if (!imageOrigin) {
 }
 const images = requestTree(native, createElement, imageOrigin, loads);
 const scrolls: any = {};
+// A dialog has its size only where the window draws it.
+let stand: (dialog: any) => void;
+const Stand = component(() => {
+  const [dialog, setDialog] = useState<any>(null);
+  stand = setDialog;
+  return <View>{dialog}</View>;
+});
 const Trees = component(() => (
   <View>
     {images}
@@ -276,6 +294,7 @@ const Trees = component(() => (
       trees[name] ??= {};
       return <View key={name}>{tree(createElement, native, name, trees[name])}</View>;
     })}
+    <Stand />
   </View>
 ));
 
@@ -333,7 +352,12 @@ const Main = component(() => {
       ...modalCases(
         native,
         createElement,
-        dialogHost(native, createElement, renderApplication, useState)
+        dialogHost(native, createElement, renderApplication, useState),
+        async (dialog) => {
+          stand(dialog);
+          await wait(600);
+          return () => stand(null);
+        }
       ),
       ...replacedCases(native, createElement, shapeHost(native, renderApplication)),
       ...plainCases(native, createElement, shapeHost(native, renderApplication)),
@@ -375,6 +399,13 @@ const Main = component(() => {
           listHost(native, createElement, renderApplication, useState)
         )
       ),
+      ...logCases(native, logHost(native)),
+      ...appearCases(
+        native,
+        createElement,
+        imageOrigin,
+        appearHost(listHost(native, createElement, renderApplication, useState))
+      ),
       ...surroundCases(
         native,
         createElement,
@@ -414,7 +445,10 @@ const Main = component(() => {
         return measured();
       })
     ];
-    measure(cases, (line: any) => console.log(line));
+    // RN_CASES matches the names of the cases to try without the others.
+    const only = env("RN_CASES");
+    const tried = only ? cases.filter(({ id }) => id.match(only)) : cases;
+    measure(tried, (line: any) => console.log(line));
   }, [turn]);
   return boxes ? <Boxes /> : <Trees />;
 });

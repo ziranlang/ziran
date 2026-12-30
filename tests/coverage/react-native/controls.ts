@@ -33,6 +33,7 @@ const rows: Record<string, Row[]> = {
   TextInput: [
     ["value", ["sample", "", undefined], ["text"], { defaultValue: "first" }],
     ["defaultValue", ["sample", undefined], ["text"]],
+    ["children", ["sample", ["a", 1, "b"], undefined], ["text"]],
     ["placeholder", ["sample", undefined], ["placeholder"]],
     ["placeholderTextColor", ["red", "rgb(1, 2, 3)"], ["placeholderColor"]],
     ["editable", [...flag, undefined], ["editable"]],

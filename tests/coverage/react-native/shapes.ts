@@ -142,7 +142,9 @@ export const shapeCases = (R: any, imageOrigin: string): Case[] => {
           "PackagerAsset",
           "fileSystemLocation hash height httpServerLocation name scales type width"
         ),
-        ...all("ImageResolvedAssetSource", "uri width height scale")
+        ...all("ImageResolvedAssetSource", "uri width height scale"),
+        // Android reads none of these, so all that a program sees of them is here.
+        ...all("ImageURISource", "body method scale")
       ],
       run: () => {
         const asset = {
@@ -164,9 +166,35 @@ export const shapeCases = (R: any, imageOrigin: string): Case[] => {
           found.height,
           found.scale,
           /shape/.test(found.uri),
-          R.Image.resolveAssetSource({ uri: "a.png", width: 5, height: 6, scale: 2 })
+          R.Image.resolveAssetSource({ uri: "a.png", width: 5, height: 6, scale: 2 }),
+          R.Image.resolveAssetSource({ uri: "b.png", method: "POST", body: "a=1" })
         ];
       }
+    },
+    {
+      id: "Pictures that name their resolver",
+      covers: ["PackagerAsset.resolver"],
+      run: () =>
+        ["android", "generic"].map((resolver) => {
+          const id = R.AssetRegistry.registerAsset({
+            __packager_asset: true,
+            fileSystemLocation: "/home/me/img",
+            httpServerLocation: "/assets/img",
+            width: 12,
+            height: 34,
+            scales: [1],
+            hash: "abc",
+            name: "shape",
+            type: "png",
+            resolver
+          });
+          try {
+            const found = R.Image.resolveAssetSource(id);
+            return [found.width, found.height, found.scale, /shape/.test(found.uri)];
+          } catch (error: any) {
+            return error.message.split("\n")[0];
+          }
+        })
     },
     {
       id: "Constants of the device",

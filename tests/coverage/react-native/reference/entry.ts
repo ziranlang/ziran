@@ -16,6 +16,10 @@ import { structureCases } from "../structure.ts";
 import { tapCases } from "../taps.ts";
 import { tap } from "./taps.ts";
 import { noticePage } from "./notices.ts";
+import { logCases } from "../logs.ts";
+import { watchLogs } from "./logs.ts";
+import { appearCases } from "../appear.ts";
+import { appear } from "./appear.ts";
 import { move } from "./moving.ts";
 import { hold } from "./feedback.ts";
 import { readLook } from "./looks.ts";
@@ -139,6 +143,8 @@ renderElement({
   useFabric: true,
   useConcurrentRoot: true
 });
+(globalThis as any).tellScript = (name: string, event: any) =>
+  native.DeviceEventEmitter.emit(name, event);
 const responses: any[] = [];
 const imageOrigin = "http://127.0.0.1";
 const loads: any = {};
@@ -340,6 +346,8 @@ measure(
     ...feedbackCases(native, createElement, hold),
     ...movingCases(native, createElement, move),
     ...noticeCases(native, noticePage),
+    ...logCases(native, watchLogs),
+    ...appearCases(native, createElement, imageOrigin, appear),
     ...surroundCases(native, createElement, () => trees, launch, drawn),
     ...phoneCases(
       native,
@@ -349,7 +357,14 @@ measure(
     ),
     ...structureCases(native, createElement, mountList, useContext, async (run) => {
       // An error of a component only goes to the console, and leaves the page empty.
-      const report = console.error;
+      const report = console.error,
+        { getViewManagerConfig, getConstants } = native.UIManager;
+      // Android tells of a view by its name only where a program asks for the old way.
+      Object.assign(native.UIManager, {
+        getConstants: () => ({}),
+        getViewManagerConfig: (name: string) =>
+          !name.startsWith("Nowhere") ? { NativeProps: { nativeID: "String" } } : null
+      });
       let said: any;
       console.error = (error: any) => (said ??= error);
       try {
@@ -358,6 +373,7 @@ measure(
         return String(said?.message ?? error);
       } finally {
         console.error = report;
+        Object.assign(native.UIManager, { getViewManagerConfig, getConstants });
       }
     }),
     ...tapCases(tap),

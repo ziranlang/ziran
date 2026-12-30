@@ -18,9 +18,13 @@ export function tapHost(R: any, create: any, mount: ReturnType<typeof listHost>)
       .find(
         (node) => node.props.scrollRules && /rn-scroll/.test(node.props.className ?? "")
       )!;
+    if (on === "drag") {
+      const currentTarget = { scrollLeft: 0, scrollTop: 4 };
+      scroll.props.onScrollPhase?.({ phase: "drag", currentTarget });
+    }
     const rule = scroll.props.scrollRules.persistTaps;
     const pressed = on === "button" && rule !== "never";
-    if (rule === "never" || (rule === "handled" && on === "view")) {
+    if ((rule === "never" && on !== "drag") || (rule === "handled" && on === "view")) {
       State.blurTextInput(field.current);
     }
     const focused = State.currentlyFocusedInput() === field.current;

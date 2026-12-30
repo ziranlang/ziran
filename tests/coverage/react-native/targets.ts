@@ -7,6 +7,7 @@ export const targetControls = ["View", "Text", "Pressable", "TouchableWithoutFee
 export const targetID = (name: string) => `target-${name}`;
 export const targetTag = (name: string) => 8001 + 10 * targetControls.indexOf(name);
 
+const told = /^on(Touch|Focus|Blur|Responder(Grant|Release)|Layout)/;
 const touches = ["onTouchStart", "onTouchStartCapture", "onTouchEnd"];
 /** What each control is sent, in this order. */
 export const targetEvents: Record<string, string[]> = {
@@ -28,7 +29,11 @@ export function targetTree(R: any, create: any, name: string, log: any[]) {
       own?.nodeName,
       event.target?.parentNode?.id ?? "none",
       own === refs[place].current,
-      typeof event.timeStamp
+      typeof event.timeStamp,
+      // The host names the view by its number.
+      ...(told.test(action)
+        ? [event.nativeEvent.target === R.findNodeHandle(event.target)]
+        : [])
     ]);
     // A listener that answers for the responder has to agree.
     return true;
@@ -103,8 +108,15 @@ export const targetCases = (send: (name: string) => any): Case[] =>
       ...targetEvents[name]
         .filter((event) => name.startsWith("Touchable") && /Focus|Blur/.test(event))
         .map((event) => `${name}Props.on${event}`),
+      // The order of a press among the listeners of touches.
+      ...(name === "Text" || name === "Pressable" ? [`${name}Props.onPress`] : []),
       ...(name === "View"
-        ? ["GestureResponderEvent.timeStamp", "NativeSyntheticEvent.timeStamp"]
+        ? [
+            "GestureResponderEvent.timeStamp",
+            "NativeSyntheticEvent.timeStamp",
+            "NativeTouchEvent.target",
+            "TargetedEvent.target"
+          ]
         : [])
     ],
     run: () => send(name)

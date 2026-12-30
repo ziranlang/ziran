@@ -196,11 +196,12 @@ const elsewhere: [string[], string[]][] = [
     ],
     ["pressRetentionOffset"]
   ],
-  // Android ripple drawing needs a native window.
-  [["Pressable"], ["android_ripple"]],
-  [["TouchableNativeFeedback"], ["background"]],
-  // Android field styling is checked by modules/react/tests/underline.py.
-  [["TextInput"], ["underlineColorAndroid"]],
+  // Its ripple follows each press, so the elements stay the same. feedback.ts and
+  // presses.ts press it, and tests/ui/react_ripple.py looks at the circle.
+  [
+    ["TouchableNativeFeedback"],
+    ["background", "onLongPress", "onPressIn", "onPressOut", "useForeground"]
+  ],
   // image-requests.ts verifies the selected path and headers at the HTTP server.
   [
     ["Image", "ImageBackground"],
@@ -268,7 +269,6 @@ const elsewhere: [string[], string[]][] = [
     ],
     [
       "activeOpacity",
-      "blockNativeResponder",
       "cancelable",
       "delayLongPress",
       "delayPressIn",

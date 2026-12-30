@@ -9,6 +9,17 @@ export type Held = {
   finger: (phase: "start" | "move" | "end", id: number, down: number[]) => void;
   /** The ground as 0xAARRGGBB, or null, and the opacity of the inner view and its own. */
   look: () => { ground: number | null; inner: number; own: number };
+  /** Android's circle in the pressed view: over or under its contents, its color or the
+   * theme's, whether the edge of the view cuts it, its radius and the finger's place. */
+  ripple: () => null | {
+    over: boolean;
+    color: number | "theme";
+    cut: boolean;
+    radius: number | null;
+    from: number[] | null;
+  };
+  /** Whether a held control keeps the finger from native views, such as scroll views. */
+  blocks: () => boolean;
   /** How often a press made a sound since the control was mounted. */
   sounds: () => number;
   close: () => void;
@@ -50,6 +61,23 @@ export function feedbackCases(R: any, create: any, mount: HoldHost): Case[] {
     } finally {
       page.close();
     }
+  };
+  const ripples = async (rows: any[], draw: (props: any) => any) => {
+    const seen: any[] = [];
+    for (const props of rows) {
+      const page = await mount(draw({ onPress() {}, ...props }));
+      page.press();
+      // A busy computer takes longer.
+      for (let i = 0; i < 20 && (i < 3 || !page.ripple()); i++) {
+        await wait(20);
+      }
+      seen.push(page.ripple());
+      page.release();
+      // A press lasts 130 ms at least, and its end must not reach the next page.
+      await wait(150);
+      page.close();
+    }
+    return seen;
   };
   const sounds = async (name: string, props: any) => {
     const page = await mount(
@@ -134,6 +162,76 @@ export function feedbackCases(R: any, create: any, mount: HoldHost): Case[] {
         await pressed("Button", { title: "go" }, "testID"),
         await pressed("Button", { title: "go", disabled: true }, "testID")
       ]
+    },
+    {
+      id: "Pressable keeps the finger from native views",
+      covers: ["PressableProps.blockNativeResponder"],
+      run: async () => {
+        const seen: boolean[] = [];
+        for (const blockNativeResponder of [undefined, false, true]) {
+          const props = { nativeID: "own", onPress() {}, blockNativeResponder };
+          const page = await mount(create(R.Pressable, props, inner()));
+          page.press();
+          await wait(20);
+          seen.push(page.blocks());
+          page.release();
+          await wait(150);
+          page.close();
+        }
+        return seen;
+      }
+    },
+    {
+      id: "Pressable spreads a circle from the finger",
+      covers: [
+        ...["alpha", "borderless", "color", "foreground", "radius"].map(
+          (name) => `PressableAndroidRippleConfig.${name}`
+        ),
+        "PressableProps.android_ripple"
+      ],
+      run: () =>
+        ripples(
+          [
+            { color: "red" },
+            { color: "red", alpha: 0.5 },
+            { color: "rgba(0, 0, 255, 0.5)", alpha: 0.5, borderless: true },
+            { color: "red", alpha: 7, radius: 30 },
+            { borderless: false, alpha: 0.5 },
+            { radius: 20, foreground: true },
+            { foreground: true },
+            {}
+          ].map((android_ripple) => ({ android_ripple })),
+          (props) => create(R.Pressable, { nativeID: "own", ...props }, inner())
+        )
+    },
+    {
+      id: "TouchableNativeFeedback spreads a circle from the finger",
+      covers: [
+        "TouchableNativeFeedback.canUseNativeForeground",
+        "TouchableNativeFeedbackInstance",
+        ...["background", "nativeID", "useForeground"].map(
+          (name) => `TouchableNativeFeedbackProps.${name}`
+        )
+      ],
+      run: async () => {
+        const T = R.TouchableNativeFeedback;
+        return [
+          T.canUseNativeForeground(),
+          await ripples(
+            [
+              {},
+              { useForeground: true },
+              { background: null },
+              { background: T.Ripple("red", false, 30) },
+              { background: T.Ripple("blue", true), useForeground: true },
+              { background: T.SelectableBackground(25) },
+              { background: T.SelectableBackgroundBorderless() }
+            ],
+            (props) =>
+              create(T, { nativeID: "own", ...props }, create(R.View, {}, inner()))
+          )
+        ];
+      }
     },
     {
       id: "TouchableHighlight shows its underlay while it is held",

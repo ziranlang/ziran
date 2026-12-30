@@ -17,7 +17,9 @@ export type Look =
   | "tint"
   | "cursor"
   | "way"
-  | "line";
+  | "line"
+  | "ground"
+  | "under";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
 export type ReadLook = (element: any, look: Look) => Promise<any>;
 
@@ -80,30 +82,74 @@ const styles: Record<string, Record<string, [Look, any[], any?]>> = {
   },
   Image: { ...shared, tintColor: ["tint", [red, "rgba(0, 0, 255, 0.5)"]] }
 };
+/** A color of the phone by name, alone and with others. */
+const phoneColors = (R: any): any[] => {
+  const name = (color: string) => `@android:color/${color}`;
+  return [
+    R.PlatformColor(name("holo_blue_dark")),
+    R.PlatformColor(name("nowhere"), name("white"), name("black")),
+    R.PlatformColor(name("nowhere"), { fallback: "rgba(255, 0, 0, 0.5)" }),
+    R.PlatformColor(name("darker_gray"), { fallback: "blue" }),
+    R.PlatformColor("white", { fallback: "blue" }),
+    R.PlatformColor(name("nowhere"))
+  ];
+};
 const fields = ["blurRadius", "color", "inset", "offsetX", "offsetY", "spreadDistance"];
 
 export function lookCases(R: any, create: any, read: ReadLook): Case[] {
-  return Object.entries(styles).flatMap(([name, properties]) =>
-    Object.entries(properties).map(([property, [look, values, base]]) => ({
-      id: `${name} look ${property}`,
-      covers: [
-        `${name}Style.${property}`,
-        ...(name === "View" && property === "boxShadow"
-          ? fields.map((field) => `BoxShadowValue.${field}`)
-          : [])
-      ],
+  const view = (props: any, name = "View") =>
+    create(R[name], { nativeID: "own", ...props });
+  return [
+    {
+      id: "PlatformColor is the first color that the phone knows",
+      covers: ["PlatformColor", "NativeColorValue", "OpaqueColorValue"],
       run: async () => {
         const seen: any[] = [];
-        for (const value of values) {
-          const props: any = { nativeID: "own", style: { ...base, [property]: value } };
-          if (name === "Image") {
-            props.source = { uri: "a.png" };
-          }
-          const child = name === "Text" ? "words" : null;
-          seen.push(await read(create(R[name], props, child), look));
+        for (const backgroundColor of phoneColors(R)) {
+          seen.push(await read(view({ style: { backgroundColor } }), "ground"));
         }
         return seen;
       }
-    }))
-  );
+    },
+    {
+      id: "TextInput draws a line under its text",
+      covers: ["TextInputProps", "TextInputAndroidProps"].map(
+        (name) => `${name}.underlineColorAndroid`
+      ),
+      run: async () => {
+        const seen: any[] = [];
+        for (const color of [undefined, "red", "rgba(0, 0, 255, 0.5)"]) {
+          const element = view({ underlineColorAndroid: color }, "TextInput");
+          seen.push(await read(element, "under"));
+        }
+        return seen;
+      }
+    },
+    ...Object.entries(styles).flatMap(([name, properties]) =>
+      Object.entries(properties).map(([property, [look, values, base]]) => ({
+        id: `${name} look ${property}`,
+        covers: [
+          `${name}Style.${property}`,
+          ...(name === "View" && property === "boxShadow"
+            ? fields.map((field) => `BoxShadowValue.${field}`)
+            : [])
+        ],
+        run: async () => {
+          const seen: any[] = [];
+          for (const value of values) {
+            const props: any = {
+              nativeID: "own",
+              style: { ...base, [property]: value }
+            };
+            if (name === "Image") {
+              props.source = { uri: "a.png" };
+            }
+            const child = name === "Text" ? "words" : null;
+            seen.push(await read(create(R[name], props, child), look));
+          }
+          return seen;
+        }
+      }))
+    )
+  ];
 }

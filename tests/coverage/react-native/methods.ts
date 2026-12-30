@@ -29,7 +29,13 @@ export function scrollers(R: any, create: any, refs: Record<string, any>) {
     { style: { ...box, overflow: "hidden" } },
     create(
       R.ScrollView,
-      { ...keep("ScrollView"), contentContainerStyle: long },
+      {
+        ...keep("ScrollView"),
+        contentContainerStyle: { ...long, width: 90 },
+        onContentSizeChange: (width: number, height: number) => {
+          (refs.contents ??= []).push([width, height]);
+        }
+      },
       create(
         R.View,
         { style: long },
@@ -46,6 +52,24 @@ export function scrollers(R: any, create: any, refs: Record<string, any>) {
       { ...keep("across"), horizontal: true, contentContainerStyle: wide },
       create(R.View, { style: wide })
     ),
+    create(
+      R.ScrollView,
+      { ...keep("virtual"), contentContainerStyle: long },
+      create(
+        R.View,
+        { style: long },
+        ...[0, 50].map((top, i) =>
+          create(R.unstable_VirtualView, {
+            key: top,
+            nativeID: `virtual ${top}`,
+            style: { position: "absolute", top, left: 0, width: 80, height: 50 },
+            onModeChange: (event: any) => {
+              (refs.modes ??= [[], []])[i].push(event);
+            }
+          })
+        )
+      )
+    ),
     create(R.FlatList, {
       ...shared,
       ...keep("FlatList"),
@@ -59,6 +83,14 @@ export function scrollers(R: any, create: any, refs: Record<string, any>) {
         { key: "a", data: rows.slice(0, 18) },
         { key: "b", data: rows.slice(20, 38) }
       ],
+      viewabilityConfig: { itemVisiblePercentThreshold: 60, minimumViewTime: 1 },
+      onViewableItemsChanged: (info: any) => {
+        (refs.shown ??= []).push(info);
+      },
+      onEndReachedThreshold: 1,
+      onEndReached: (info: any) => {
+        (refs.ends ??= []).push(info);
+      },
       contentContainerStyle: long
     })
   );
@@ -255,6 +287,78 @@ export function methodCases(
       },
       (ref) => ref.scrollTo({ y: 0, ...still })
     ),
+    {
+      id: "ScrollView tells of the size of its contents",
+      covers: ["ScrollViewProps.onContentSizeChange"],
+      run: async () => {
+        for (let i = 0; i < 100 && !refs().contents; i++) {
+          await wait(20);
+        }
+        return refs().contents;
+      }
+    },
+    {
+      id: "SectionList tells which rows are in sight",
+      covers: ["ListViewToken"],
+      run: async () => {
+        const seen: any[] = [];
+        const token = ({ item, key, index, isViewable, section }: any) => [
+          typeof item === "object" ? item.key : item,
+          typeof key === "object" ? key.key : key,
+          index,
+          isViewable,
+          section.key
+        ];
+        for (const y of [100, 860, 0]) {
+          view("SectionList").scrollTo({ y, ...still });
+          await wait(300);
+          const { viewableItems, changed } = refs().shown.at(-1);
+          seen.push([viewableItems.map(token), changed.map(token)]);
+        }
+        return seen;
+      }
+    },
+    {
+      id: "SectionList tells of its end",
+      covers: ["SectionListProps.onEndReached"],
+      run: async () => {
+        const list = () => view("SectionList"),
+          seen: any[] = [];
+        for (const y of [0, 900, 1900, 0]) {
+          list().scrollTo({ y, ...still });
+          await wait(300);
+          seen.push(refs().ends?.length ?? 0);
+        }
+        return [seen, refs().ends];
+      }
+    },
+    {
+      id: "unstable_VirtualView tells how near it is",
+      covers: [
+        "unstable_VirtualView",
+        ...["mode", "renderState", "target"].map((name) => `ModeChangeEvent.${name}`),
+        ...["initial", "next"].map(
+          (name) => `unstable_VirtualCollectionGenerator.${name}`
+        )
+      ],
+      run: async () => {
+        for (const y of [1500, 300, 0, 1500, 0]) {
+          await moved("virtual", (ref) => ref.scrollTo({ y, ...still }));
+        }
+        const [first, second] = refs().modes;
+        const { initial, next } = library().unstable_VirtualColumnGenerator;
+        // Seven items of the first guess fill the window.
+        const guess = initial.spacerStyle(initial.itemCount).height / height();
+        const plan = next(second.at(-1));
+        return [
+          ...[first, second].map((events) =>
+            events.map(({ target, ...event }: any) => [event, target.nodeType])
+          ),
+          [initial.itemCount, Math.round(guess * 100) / 100],
+          [plan.itemCount, plan.spacerStyle(3)]
+        ];
+      }
+    },
     {
       id: "The scroll view around a view",
       covers: ["unstable_getScrollParent"],

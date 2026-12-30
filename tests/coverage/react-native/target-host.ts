@@ -26,33 +26,34 @@ export function targetHost(R: any, create: any, render: any) {
       };
       const tell = (props: any, handler: string, more: any = {}) =>
         props[handler]?.({ ...packet, listener: props, ...more });
-      const touch = (phase: string) => {
-        for (const handler of ["onResponder", "onTouch"]) {
-          const all = [around, inside].filter((props) => props[handler]);
-          const contact = { ...packet, phase };
-          for (const capture of [true, false]) {
-            const order = capture ? all : [...all].reverse();
-            for (const props of order) {
-              Object.assign(contact, {
-                capture,
-                listener: props,
-                rank: all.indexOf(props)
-              });
-              props[handler](contact);
-            }
+      const contact = (handler: string, phase: string) => {
+        const all = [around, inside].filter((props) => props[handler]);
+        const event = { ...packet, phase };
+        for (const capture of [true, false]) {
+          const order = capture ? all : [...all].reverse();
+          for (const props of order) {
+            Object.assign(event, {
+              capture,
+              listener: props,
+              rank: all.indexOf(props)
+            });
+            props[handler](event);
           }
         }
       };
       for (const event of targetEvents[name]) {
         if (event === "Touch") {
-          touch("start");
+          // As pointer.c does it: the responder, the press, the listeners of touches.
+          contact("onResponder", "start");
           tell(inside, "onPointerDown");
-          touch("end");
-          tell(inside, "onPointerUp");
+          contact("onTouch", "start");
+          contact("onResponder", "end");
           if (name === "Text") {
             tell(inside, "onClick");
           }
-          touch("over");
+          tell(inside, "onPointerUp");
+          contact("onTouch", "end");
+          contact("onResponder", "over");
         } else if (event === "PointerMove" || event === "Click") {
           tell(inside, "on" + event);
           tell(around, "on" + event);

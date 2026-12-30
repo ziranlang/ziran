@@ -29,7 +29,8 @@ from wire_framing import inspect_graph  # noqa: E402
 def measure(compiler, path):
     data = path.read_bytes()
     magic, revision, size, features = struct.unpack_from('<4sIII', data)
-    if magic != b'ZX01' or revision not in (1, 2) or size != len(data) or features != 7:
+    # Parents and Lines are optional tables in both compact revisions.
+    if magic != b'ZX01' or revision not in (1, 2) or size != len(data) or features & ~(16 | 32) != 7:
         raise ValueError(f'{path}: not a current ZX01 image')
     graph = inspect_graph(compiler, path)
     counts = dict(bytes=len(data), gzip_9=len(gzip.compress(data, 9, mtime=0)),
@@ -103,13 +104,13 @@ def main():
         parser.error(f'Build the SDK compiler first. Missing {compiler}')
     groups = {
         'examples': [ROOT / name for name in EXAMPLES],
-        'applications': [ROOT / f'site-kryon/live/{app}/index-web.zx' for app in APPS],
+        'applications': [ROOT / f'../../kryon/website/live/{app}/index-web.zx' for app in APPS],
     }
     result = {'zlib': zlib.ZLIB_RUNTIME_VERSION,
               'sdk': subprocess.check_output(['git', '-C', ROOT, 'rev-parse', 'HEAD'], text=True).strip(),
               'repositories': {name: subprocess.check_output(
                   ['git', '-C', ROOT / name, 'rev-parse', 'HEAD'], text=True).strip()
-                  for name in ('src/compiler', 'zx-runtime', 'spec/zx-spec')},
+                  for name in ('src/compiler', 'zx-runtime', 'spec/zx-spec', 'website', '../../kryon/website')},
               'compiler_sha256': hashlib.sha256(compiler.read_bytes()).hexdigest()}
     result.update({name: group(compiler, paths) for name, paths in groups.items()})
     if args.json:

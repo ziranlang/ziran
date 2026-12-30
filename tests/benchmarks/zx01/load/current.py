@@ -57,7 +57,7 @@ def main():
         if args.cpu not in os.sched_getaffinity(0):
             p.error('CPU outside the managed affinity budget')
         os.sched_setaffinity(0, {args.cpu})
-    images = {name: (ROOT / f'site-kryon/live/{name}/index-web.zx', None)
+    images = {name: (ROOT / f'../../kryon/website/live/{name}/index-web.zx', None)
               for name in ('explorer', 'kanban', 'terminal', 'workbook')}
     images.update({name: (ROOT / f'build/zx01-uxn-{name}.zx', reference(rounds))
                    for name, rounds in (('startup', 0), ('workload', 60000))})

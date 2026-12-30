@@ -1,5 +1,6 @@
 """Application lifecycle, posted work, logging and timers on a running application."""
 from pathlib import Path
+import headless_audio_cases
 
 ROOT = Path(__file__).resolve().parents[3]
 G = 'com.badlogic.gdx.'
@@ -100,6 +101,8 @@ def timers():
 def fixtures():
     yield from applications()
     yield from timers()
+    for owner, method, setup, result in headless_audio_cases.observations():
+        yield owner, method, run(f'if(frame==1) {{ var a=Gdx.audio; {setup}trace.add(""+({result})); Gdx.app.exit(); }}')
 
 
 def type_checks():
@@ -117,6 +120,7 @@ def convert(body):
     body = body.replace('new AppStep() { public void at(int frame) {', '(frame:number)=>{').replace(' } }); return trace.log', ' }); return trace.log').replace('->', '=>').replace('for(int ', 'for(let ').replace('var ', 'let ').replace('Runnable ', 'let ')
     body = body.replace('catch(Exception e)', 'catch(e:any)').replace('e.getMessage()', 'e.message')
     import re
+    body = re.sub(r'new (?:short|float)\[\]\{([^}]*)\}', r'[\1]', body)
     return re.sub(r'(?<=\d)f\b', '', body)
 
 
@@ -233,8 +237,10 @@ export class AppTrace {
     host(listener:ApplicationListener){
         this.hold();
         closeViewHost();
+        const previousAudio=Gdx.audio;
         const host=createApplication(listener,ApplicationType.HeadlessDesktop);
         while(host.frame(Date.now(),640,360)) {}
+        if(Gdx.audio!==previousAudio) throw new Error("headless audio leaked past disposal");
         this.end();
     }
     run(script:AppStep|((frame:number)=>void)){

@@ -1322,6 +1322,13 @@ clients record it in a ResultDialog. Compare the focus restored after hiding,
 the results from nested buttons, `cancel` and actions that finish later.
 Stage.act reads Gdx.app, so probes that advance time need the desktop fixture.
 
+`headless_audio_cases.py` exercises only the pinned `HeadlessApplication`
+backend. It tests silent voice IDs, unchanged recorder buffers, empty output
+lists, and music state after controls. The ZX host checks audio restoration on
+disposal. These cases establish no live playback, capture, timing, routing or
+completion behavior. The listener fixture separately calls a listener with a
+music object and checks its identity.
+
 Run Application and Timer probes on the pinned headless backend and on a real
 ZX host. One script drives both, from create to dispose. The headless backend
 calls no `resize`, so leave it out of the log. Keep timer deadlines at least 20

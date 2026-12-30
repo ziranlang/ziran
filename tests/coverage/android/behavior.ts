@@ -26,13 +26,31 @@ const limit = args.includes("--limit")
 let sourceRoot = root;
 
 function run(command: string, args: string[], timeout = 120000) {
-  const result = spawnSync(command, args, {
+  const options = {
     cwd: root,
     env: { ...process.env, ZIRAN_ROOT: sourceRoot, ZIRAN_JAVA_ENUM_SDK: enumSdk },
-    encoding: "utf8",
+    encoding: "utf8" as const,
     timeout,
     maxBuffer: 16 * 1024 * 1024
-  });
+  };
+  let result = spawnSync(command, args, options);
+  // Make can read a partially written header while enumerating dependencies.
+  // Retry only that scan. The caller still compares every captured digest.
+  if (
+    command === "python3" &&
+    args[0] === "scripts/site_coverage.py" &&
+    args[1] === "capture" &&
+    args[2] === "java"
+  ) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (result.status !== 1 || !result.stderr.includes("ziran-compiler-inputs]")) {
+        break;
+      }
+      console.warn(`Retrying Android dependency scan (${attempt}/2)`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 1000);
+      result = spawnSync(command, args, options);
+    }
+  }
   if (result.error || result.status !== 0) {
     throw Error(
       `${path.basename(command)}: ${result.error ?? result.stderr.replaceAll(directory, "<scratch>").slice(0, 1000)}`

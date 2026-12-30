@@ -19,6 +19,8 @@ void zx_web_register_async_service(const char *name, ZxWebAsyncService call,
 void zx_web_service_complete(int ticket, const uint16_t *reply, ptrdiff_t length);
 void zx_web_register_value_service(const char *name, ZxWebValueService call,
                                    void *state, ZxWebServiceDispose dispose);
+/* Delegate a request to the browser half of a Wasm value provider. */
+ZxValue zx_web_forward_value_service(ZxValue name, ZxValue request);
 /* Translate an ID in a portable service request to the local Wasm table. */
 int zx_web_service_resource(int index);
 void zx_web_request_units(size_t start, size_t end, uint16_t *units);

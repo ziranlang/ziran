@@ -29,11 +29,14 @@ fetch() {
 build() {
     project=$1
     shift
+    # Keep the random folder out of the debug data, which the build ID covers. The
+    # 32-bit ARM decoder has assembly sources besides C++.
+    paths="-ffile-prefix-map=$work=/ziran/heif -ffile-prefix-map=$ndk=/ziran/ndk"
     cmake -S "$work/$project" -B "$work/$project-build" \
         -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-21 \
         -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-        -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$work=/ziran/heif -ffile-prefix-map=$ndk=/ziran/ndk" \
+        -DCMAKE_CXX_FLAGS="$paths" -DCMAKE_C_FLAGS="$paths" -DCMAKE_ASM_FLAGS="$paths" \
         -DCMAKE_SHARED_LINKER_FLAGS='-Wl,-z,max-page-size=16384 -Wl,--exclude-libs,ALL' \
         -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=TRUE "$@"
     cmake --build "$work/$project-build" --parallel "${ZIRAN_BUILD_JOBS:-2}"

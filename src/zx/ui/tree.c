@@ -1554,7 +1554,8 @@ static void build_children(ZxValue element, Node *parent, int depth,
   build(children, parent, depth + 1, css);
   int id = parent->arg;
   int provider_images = 0, scenes = 0;
-  if (!zx_ui_interrupted() && revision == css_revision() &&
+  /* One that a full view cut short is built again, as it may have room then. */
+  if (!zx_ui_interrupted() && !b->left_out && revision == css_revision() &&
       b->nstyle - style == b->nnode - id - 1 && (!drawn || reads == zx_ui_reads) &&
       can_retain_region(id, frame_count, drawn, &provider_images, &scenes)) {
     size_t end = zx_ui.events.heap->length;
@@ -1906,9 +1907,16 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     binding_invalid = 1;
     return;
   }
-  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE) {
-    zx_error("the view has element %d, but at most %d are possible",
-             zx_ui.bundle->nnode + 1, BUNDLE_MAX_NODE);
+  /* Child indices have 16 bits. A view beyond them shows its first elements in document
+   * order: nothing after the first one left out, even if it needs less room. A refresh
+   * of one binding stays within the elements that it has. */
+  if (!building_bindings &&
+      (zx_ui.bundle->left_out || zx_ui.bundle->nnode >= BUNDLE_MAX_NODE ||
+       zx_ui.bundle->nstyle +
+               ((zx_ui_key_is(tag, "input") || zx_ui_key_is(tag, "textarea")) ? 2 : 1) >
+           BUNDLE_MAX_STYLE)) {
+    bundle_leave_out(zx_ui.bundle);
+    return;
   }
   node_room(zx_ui.bundle, zx_ui.bundle->nnode + 1);
   reserve_style();
@@ -2430,6 +2438,8 @@ static void clear_tree(int keep) {
   /* Font IDs in cached computed styles remain valid for the UI lifetime. */
   b->has_window = b->modal_root = b->overlay_root = 0;
   b->nnode = b->nrootkids = b->nstyle = b->nlines = 0;
+  b->left_before = b->left_out != 0;
+  b->left_out = 0;
   body_css.first_child = NULL;
   body_css.child_elements = body_css.child_count = 0;
   if (!b->nfontstacks) {

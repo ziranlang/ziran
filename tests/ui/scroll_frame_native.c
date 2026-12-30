@@ -970,6 +970,79 @@ static void wheel_checks(void) {
   assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
 }
 
+static int hit_in(const char *id, int x, int y) {
+  return ui_node_contains(zx_ui.bundle, ui_node_find(zx_ui.bundle, id),
+                          ui_pointer_hit(zx_ui.bundle, x, y));
+}
+
+/* The rows of a round overflow clip take the pointer inside its corners. */
+static void round_rows(void) {
+  const Node *card = node("card"), *top = node("top"), *bottom = node("bottom");
+  assert(card->shape_count && card->shape.kind == APP_SHAPE_ROUND);
+  assert(card->shape.y == card->y && card->shape.x == card->x);
+  assert(top->shape_count && !memcmp(&top->shape, &card->shape, sizeof top->shape));
+  int middle = card->x + card->w / 2;
+  assert(hit_in("top", middle, top->y + 30));
+  assert(hit_in("bottom", middle, bottom->y + 30));
+  assert(!hit_in("card", card->x, card->y));
+}
+
+/* Every paint of the contents keeps the corners that cut it: those of the card move
+ * with it, and those of the frame around the scrollport stay. */
+static void round_paints(void) {
+  const App *scene = &zx_ui.bundle->scene;
+  const LayoutContents *content = &node("scroll")->scroll->content;
+  const AppShape *card = &node("card")->shape, *frame = &node("frame")->shape;
+  int inner = 0, outer = 0, wrong = 0;
+  for (int i = content->from.paint; i < content->to.paint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    int of_card = !memcmp(&paint->shape, card, sizeof *card);
+    int of_frame = !memcmp(&paint->shape, frame, sizeof *frame);
+    inner += paint->shape_count && of_card;
+    outer += paint->shape_count && of_frame;
+    wrong += !paint->shape_count || (!of_card && !of_frame);
+  }
+  if (!inner || !outer || wrong) {
+    fprintf(stderr, "paints: %d in the card, %d in the frame, %d wrong\n", inner, outer,
+            wrong);
+    abort();
+  }
+}
+
+/* The card sits in the second row of a grid, which measures it in the first. A
+ * retained scroll moves its corners with it; the round frame around the
+ * scrollport stays in place. */
+static void round_checks(void) {
+  round_rows();
+  round_paints();
+  int card_y = node("card")->y;
+  unsigned long updates = zx_ui_update_count();
+  assert(zx_ui_frame(100) == ZX_UI_PIXELS);
+  assert(zx_ui_update_count() == updates);
+  assert(node("scroll")->scroll->layout_y == 100);
+  assert(node("card")->y == card_y - 100);
+  round_rows();
+  round_paints();
+  const Node *frame = node("frame"), *below = node("below");
+  assert(frame->shape_count && frame->shape.y == frame->y);
+  assert(below->shape_count &&
+         !memcmp(&below->shape, &frame->shape, sizeof below->shape));
+  int last = frame->y + frame->h - 1;
+  assert(hit_in("below", frame->x + frame->w / 2, last));
+  assert(!hit_in("below", frame->x, last));
+
+  /* A finger slides the contents within the same corners. */
+  zx_ui_pointer_down(frame->x + 100, last - 20, "touch");
+  zx_ui_pan_finger(18, 100.5f, 200.5f);
+  zx_ui_pan(0, 10);
+  zx_ui_update();
+  const AppAhead *ahead = zx_ui.bundle->scene.ahead;
+  assert(ahead && ahead->slides == 1);
+  assert(!memcmp(&ahead->slide->shape, &node("frame")->shape, sizeof(AppShape)));
+  zx_ui_pan_end(0, 0, 10, 1);
+  zx_ui_pointer_up(frame->x + 100, last - 20, 0);
+}
+
 static int fired;
 
 static int input_after_first(void) {
@@ -1003,7 +1076,8 @@ static void timer_input_checks(void) {
 int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
-         !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel"));
+         !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel") ||
+         !strcmp(mode, "round"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -1037,6 +1111,14 @@ int main(int argc, char **argv) {
     zx_dispose(&runtime);
     free(bytes);
     puts("Native wheel: every step moves at once, told and drawn once a frame");
+    return 0;
+  }
+  if (!strcmp(mode, "round")) {
+    round_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native round clips: grid rows and retained scrolls keep their corners");
     return 0;
   }
   if (!strcmp(mode, "field")) {

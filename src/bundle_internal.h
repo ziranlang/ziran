@@ -159,6 +159,9 @@ typedef struct Bundle {
   int fontstack_len[BUNDLE_MAX_FONTSTACKS];
   char fontstacks[BUNDLE_MAX_FONTSTACKS][BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
   int nstyle;
+  /* How often the last build and its layouts left something out of a full view, and
+   * whether the build before did, too. */
+  unsigned left_out, left_before;
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
   /* Borrowed from UiScroll for the same lifetime as Node.scroll. */
@@ -194,6 +197,16 @@ static inline void bundle_link_children(Bundle *b) {
 void bundle_fatal(const char *fmt, ...);
 /* Writes a line to the log and goes on. */
 void bundle_note(const char *fmt, ...);
+
+/* A full view shows its first elements and leaves out the rest instead of ending the
+ * app. Says so when it begins, not again for every frame. */
+static inline void bundle_leave_out(Bundle *b) {
+  if (!b->left_out && !b->left_before) {
+    bundle_note("the view is full with %d elements; the rest are left out", b->nnode);
+  }
+  b->left_out++;
+}
+
 Bundle *bundle_active(void);
 int bundle_tag_valid(int tag);
 void bundle_layout_all(Bundle *b);

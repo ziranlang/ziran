@@ -136,8 +136,9 @@ void layout_scene_restore(Bundle *b, LayoutMark mark) {
   b->scene.npaint = mark.paint;
 }
 
-/* A layout shift moves the clips with the contents. During retained scrolling
- * the viewport stays put. Set the pan clip here so a second pass need not
+/* A layout shift moves the clips and round corners with the contents. During retained
+ * scrolling the viewport stays put: its own corners and those around it, too, and the
+ * caller moves the ones inside. Set the pan clip here so a second pass need not
  * undo or replace clip translations on every paint command. */
 static void shift_scene(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy,
                         int move_clips, const AppClip *port) {
@@ -148,7 +149,7 @@ static void shift_scene(Bundle *b, LayoutMark from, LayoutMark to, int dx, int d
       b->scene.paint[i].clip.x += dx;
       b->scene.paint[i].clip.y += dy;
     }
-    if (b->scene.paint[i].shape_count) {
+    if (move_clips && b->scene.paint[i].shape_count) {
       b->scene.paint[i].shape.x += dx;
       b->scene.paint[i].shape.y += dy;
     }
@@ -228,6 +229,22 @@ static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
   port->clips[port->clip_count++] = (ScrollClip){index, clip};
 }
 
+/* A shape that a paint or an element has before the scrollport's own pass came from the
+ * contents and moves with them. The port's corners and those of its ancestors,
+ * inherited later, stay with the viewport. */
+static void remember_shape(ScrollBox *port, int index) {
+  if (port->shaped_count == port->shaped_capacity) {
+    int capacity = port->shaped_capacity ? port->shaped_capacity * 2 : 16;
+    int *items = realloc(port->shaped, (size_t)capacity * sizeof *items);
+    if (!items) {
+      bundle_fatal("cannot retain scroll shapes");
+    }
+    port->shaped = items;
+    port->shaped_capacity = capacity;
+  }
+  port->shaped[port->shaped_count++] = index;
+}
+
 /* Whether an element that leaves the flow has its containing block in the scrollport
  * or is placed by the scrollport itself. Then it moves with the contents. */
 static int placed_within(const Bundle *b, int index, int port) {
@@ -259,6 +276,9 @@ static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
     }
     if (n->clipped) {
       remember_clip(b, port, index, n->clip);
+    }
+    if (n->transformed ? n->outer_shape_count : n->shape_count) {
+      remember_shape(port, index);
     }
   }
   if (n->transformed) {
@@ -326,6 +346,9 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   const Style *style = &b->style[n->style_id];
   ScrollBox *port = n->scroll;
   int radius = 0;
+  if (port) {
+    port->shaped_count = port->shaped_paints = 0;
+  }
   if (style->border_css.radius_set || style->radius) {
     CssBorderPaint border;
     css_border_prepare(style, n->w, n->h, style->color, &border);
@@ -371,6 +394,9 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
     if (port && i >= port->content.from.paint && p->clipped) {
       remember_clip(b, port, i, p->clip);
     }
+    if (port && i >= port->content.from.paint && p->shape_count) {
+      remember_shape(port, i);
+    }
     if (style->html && radius > 0 && p->kind == PaintImage) {
       AppImage *image = &b->scene.image[p->index];
       if (image->x == clip.x && image->y == clip.y && image->w == clip.w &&
@@ -397,6 +423,7 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   }
   if (port) {
     port->paint_clips = port->clip_count;
+    port->shaped_paints = port->shaped_count;
     port->shape = (AppShape){0};
   }
   AppShape inherit = {0};

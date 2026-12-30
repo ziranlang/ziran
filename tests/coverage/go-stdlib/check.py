@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if args.typed:
         typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
                  'commands', 'ed25519_verify', 'faults', 'files', 'flags', 'integers', 'interfaces',
-                 'json_api', 'mapping', 'pixels', 'precision', 'process', 'radix', 'random',
+                 'json_api', 'mapping', 'panics', 'pixels', 'precision', 'process', 'radix', 'random',
                  'regexp', 'sockets', 'standard_packages', 'structured', 'synchronization', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name

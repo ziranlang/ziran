@@ -15,7 +15,8 @@ JSON, Ed25519, random bytes, binary and text encodings, regular expressions,
 URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
 I/O, file operations, subprocess pipes, process control, signals, memory mapping,
 network interfaces, IP addresses, network errors, local sockets and
-arbitrary-precision numbers.
+arbitrary-precision numbers. Runtime checks include panic recovery and type
+assertion diagnostics.
 
 Append example names such as `files json_stream` for a focused check. Use
 `native_files` and `native_process` for the frontend's own `files.go` and

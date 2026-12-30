@@ -154,7 +154,11 @@ services, extra artifacts, ports and application-specific compiled units.
 
 ### Compile a numeric function directly to Wasm
 
-For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name.
+For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name
+or `@selected` to compile the project and package `compiled-functions.txt`
+selection in image order. The selected functions share one module and common
+callees. An empty selection or a single unsupported entry rejects the group.
+Without this option, synchronous lists still use the LLVM path.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
 Globals, service calls and suspension are outside this subset. Typed loads and
@@ -165,7 +169,8 @@ outputs cannot use this option.
 
 The browser checks both SHA-256 digests before initializing the program. Serve
 from a secure context such as HTTPS or localhost for Web Crypto. The module
-exports `run` with the current ZX call depth followed by the function arguments.
+exports `run`, `run1` and so on, each taking the current ZX call depth followed
+by the function arguments.
 It imports named helpers from `zx.typed.v1`. The engine supplies those helpers
 and a small adapter for its own frame layout. Rebuild older packs before use.
 

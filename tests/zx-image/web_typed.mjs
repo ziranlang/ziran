@@ -30,7 +30,7 @@ function build(base) {
 static int fib(int n){return n < 2 ? n + ${base} : fib(n-1)+fib(n-2);}
 static int compute(int *values){values[1]=fib(values[0]);return values[1]+1;}
 static void print_result(int n){printf("fib %d\\n",n);}
-int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]);return 0;}`
+int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]+fib(10));return 0;}`
   );
   execFileSync(
     "/usr/bin/strace",
@@ -60,10 +60,8 @@ int main(void){int values[2];values[0]=20;int result=compute(values);print_resul
 
 let browser;
 try {
-  const edited = build(1);
-  const original = build(0);
-  assert.notEqual(edited.output, original.output);
-  assert.deepEqual(build(0), original);
+  const single = build(0);
+
   for (const [name, reason] of [
     ["absent", "unknown"],
     ["main", "ambiguous"],
@@ -77,8 +75,33 @@ try {
       result.stderr.toString(),
       new RegExp(reason + " compiled ZX function")
     );
-    assert.deepEqual(read("index-typed.wasm"), original.code);
+    assert.deepEqual(read("index-typed.wasm"), single.code);
   }
+  const list = path.join(work, "compiled-functions.txt");
+  fs.writeFileSync(
+    path.join(work, "ziran.toml"),
+    '[package]\nname = "Numbers"\nentry = "test.c"\n'
+  );
+  const header = "# ziran-compiled-functions-v1\n";
+  fs.writeFileSync(list, header + "test.c\tcompute\ntest.c\tfib\n");
+  env.ZIRAN_WEB_TYPED = "@selected";
+  const edited = build(1);
+  const original = build(0);
+  assert.equal(original.output, single.output);
+  assert.notEqual(edited.output, original.output);
+  assert.deepEqual(build(0), original);
+  assert.deepEqual(
+    WebAssembly.Module.exports(new WebAssembly.Module(original.code)).map(
+      (e) => e.name
+    ),
+    ["run", "run1"]
+  );
+  fs.appendFileSync(list, "test.c\tprint_result\n");
+  const bad = spawnSync(compiler, args, { env });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr.toString(), /unsupported compiled ZX function/);
+  assert.deepEqual(read("index-typed.wasm"), original.code);
+  fs.unlinkSync(list);
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   for (const mode of ["original", "image", "code", "probe"]) {
     const page = await browser.newPage();

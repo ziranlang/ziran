@@ -26,6 +26,7 @@ def main():
     sdk = Path(os.environ.get('ANDROID_SDK_ROOT') or Path.home() / 'Android/Sdk')
     ndk = Path(os.environ.get('ANDROID_NDK_HOME') or sorted((sdk / 'ndk').iterdir())[-1])
     tools = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+    sqlite = Path(os.environ.get("SQLITE_HOME", Path.home() / ".local/sqlite3"))
     with tempfile.TemporaryDirectory(prefix='ziran-crypto-') as directory:
         work = Path(directory)
         builder = work / 'android-crypto'
@@ -45,6 +46,7 @@ def main():
                 target_object = work / 'module.o'
                 run(*cc, '-std=gnu11', f'-I{ROOT}/src', f'-I{ROOT}/src/zx', f'-I{source.parent}',
                     f'-I{ROOT}/modules/crypto', f'-I{ROOT}/modules/host',
+                    f'-I{sqlite}/include',
                     '-c', source, '-o', target_object)
                 needed = re.findall(r'U ((?:EVP|OSSL|RAND|OPENSSL|CRYPTO|ERR)_\w+)', run(
                     tools / 'llvm-nm', target_object, stdout=subprocess.PIPE).stdout)

@@ -27,7 +27,17 @@ try {
     { env: { ...process.env, ZIRAN_ROOT: process.cwd() } }
   );
   const env = { PATH: "", HOME: work };
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  let base = 80;
   const helpers = {
+    memory,
+    zx_memory_base: () => base,
+    zx_memory_size: () => 128,
+    zx_wasm_memory_check(address, width, line, id) {
+      if ((address >>> 0) + width > 128) {
+        throw Error(`bounds ${width} line ${line} function ${id}`);
+      }
+    },
     zx_ir_typed_trap(code, line, id) {
       throw Error(`trap ${code} line ${line} function ${id}`);
     },
@@ -40,7 +50,7 @@ try {
     assert.deepEqual(bytes, execFileSync(executable, [image, name], { env }));
     const module = new WebAssembly.Module(bytes);
     for (const entry of WebAssembly.Module.imports(module)) {
-      assert.equal(entry.kind, "function");
+      assert.equal(entry.kind, entry.name === "memory" ? "memory" : "function");
       assert.equal(entry.module, "zx.typed.v1");
     }
     assert.throws(() => new WebAssembly.Instance(module, {}));
@@ -68,13 +78,25 @@ try {
     assert.equal(wide(0, Number(i)), value);
     value = BigInt.asIntN(64, value * 1103515245n + i / 3n - ((value >> 7n) % 1000n));
   }
-  for (const name of ["sum", "primes"]) {
+  const add = compile("sum");
+  for (const address of [80, 65536]) {
+    if (address === 65536) {
+      memory.grow(1);
+    }
+    base = address;
+    const words = new Int32Array(memory.buffer, base, 32);
+    words.set([3, 5, 7], 29);
+    assert.equal(add(0, 116, 3), 15);
+    assert.throws(() => add(0, 117, 3), /bounds 4 line/);
+    assert.throws(() => add(0, -1, 1), /bounds 4 line/);
+  }
+  for (const name of ["primes"]) {
     const refused = spawnSync(executable, [image, name], { env });
     assert.equal(refused.status, 2, refused.stderr.toString());
     assert.equal(refused.stdout.length, 0);
   }
   console.log(
-    "PASS direct Wasm from verified ZX: recursion, depth trap, i32, f32, i64 and refusals"
+    "PASS direct Wasm from verified ZX: recursion, depth trap, i32, f32, i64, checked memory growth and refusals"
   );
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

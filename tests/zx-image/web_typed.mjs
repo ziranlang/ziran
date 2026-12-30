@@ -16,7 +16,7 @@ const env = {
   PATH: "",
   XDG_CACHE_HOME: path.join(work, "cache"),
   ZIRAN_WEB_STOCK: packs,
-  ZIRAN_WEB_TYPED: "fib"
+  ZIRAN_WEB_TYPED: "compute"
 };
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const read = (name) => fs.readFileSync(path.join(work, name));
@@ -28,8 +28,9 @@ function build(base) {
     source,
     `#include <stdio.h>
 static int fib(int n){return n < 2 ? n + ${base} : fib(n-1)+fib(n-2);}
+static int compute(int *values){values[1]=fib(values[0]);return values[1]+1;}
 static void print_result(int n){printf("fib %d\\n",n);}
-int main(void){print_result(fib(20));return 0;}`
+int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]);return 0;}`
   );
   execFileSync(
     "/usr/bin/strace",

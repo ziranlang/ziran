@@ -544,6 +544,23 @@ static void live_trap(uint32_t code, uint32_t line, uint32_t id) {
   zx_ir_typed_trap(&live.runtime->memory, code, line, id);
 }
 
+static uint32_t live_memory_base(void) {
+  return (uintptr_t)live.runtime->memory.base;
+}
+
+static uint32_t live_memory_size(void) {
+  return live.runtime->memory.size;
+}
+
+static void live_memory_check(uint32_t address, uint32_t width, uint32_t line,
+                              uint32_t id) {
+  zx_wasm_memory_check(&live.runtime->memory, address, width, line, id);
+}
+
+static uint32_t live_memory(uint32_t op, uint32_t a, uint32_t b, uint32_t c) {
+  return zx_ir_memory(&live.runtime->memory, op, a, b, c);
+}
+
 EM_JS(int, live_typed_id, (void), {
   const typed = Module['zxTyped'];
   return typed ? typed.id : -1;
@@ -552,9 +569,10 @@ EM_JS(void, live_typed_link, (unsigned slot, const unsigned *helpers), {
   const typed = Module['zxTyped'];
   const names = [
     'zx_ir_typed_trap', 'zx_ir_missing_return', 'zx_wasm_word', 'zx_wasm_remainder',
-    'zx_wasm_power', 'zx_wasm_fmodf', 'zx_wasm_fmod'
+    'zx_wasm_power', 'zx_wasm_fmodf', 'zx_wasm_fmod', 'zx_memory_base',
+    'zx_memory_size', 'zx_wasm_memory_check', 'zx_ir_memory'
   ];
-  const imports = {};
+  const imports = {memory : wasmMemory};
   for (let i = 0; i < names.length; i++) {
     imports[names[i]] = wasmTable.get(HEAPU32[(helpers >> 2) + i]);
   }
@@ -564,10 +582,13 @@ EM_JS(void, live_typed_link, (unsigned slot, const unsigned *helpers), {
 });
 
 static void live_typed(ZxRuntime *r, uint32_t id) {
-  const unsigned helpers[] = {(uintptr_t)live_trap,     (uintptr_t)zx_ir_missing_return,
-                              (uintptr_t)zx_wasm_word,  (uintptr_t)zx_wasm_remainder,
-                              (uintptr_t)zx_wasm_power, (uintptr_t)zx_wasm_fmodf,
-                              (uintptr_t)zx_wasm_fmod};
+  const unsigned helpers[] = {
+      (uintptr_t)live_trap,        (uintptr_t)zx_ir_missing_return,
+      (uintptr_t)zx_wasm_word,     (uintptr_t)zx_wasm_remainder,
+      (uintptr_t)zx_wasm_power,    (uintptr_t)zx_wasm_fmodf,
+      (uintptr_t)zx_wasm_fmod,     (uintptr_t)live_memory_base,
+      (uintptr_t)live_memory_size, (uintptr_t)live_memory_check,
+      (uintptr_t)live_memory};
   uint32_t slot = live_slots(2);
   ZxWasmModule adapter;
   if (!zx_wasm_adapter(r, id, slot, slot + 1, &adapter)) {

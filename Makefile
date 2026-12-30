@@ -131,26 +131,19 @@ COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 # Frontend packages publish their host units as archives rebuilt from these
 # sources and headers. Keep the complete source inventory for Windows and
 # dependency reporting. Each archive precedes the packages it imports from:
-# Java and Python import parsers from the TypeScript archive.
-FRONTEND_PACKAGES := java c99 lua python typescript
+# Kotlin imports Java, and the TypeScript parser follows all its consumers.
+FRONTEND_PACKAGES := kotlin java c99 go lua pascalscript python typescript
+FRONTEND_PREFIXES := $(shell echo $(FRONTEND_PACKAGES) | tr a-z A-Z)
 FRONTEND_CACHE := $(PROJECT_CACHE)/frontends/$(shell printf '%s' '$(abspath $(BUILD_DIR))' | sha256sum | cut -c1-16)
-JAVA_FRONTEND_CACHE := $(FRONTEND_CACHE)
-C99_FRONTEND_CACHE := $(FRONTEND_CACHE)
-PYTHON_FRONTEND_CACHE := $(FRONTEND_CACHE)
-LUA_FRONTEND_CACHE := $(FRONTEND_CACHE)
-TYPESCRIPT_FRONTEND_CACHE := $(FRONTEND_CACHE)
-JAVA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
-C99_FRONTEND_FLAGS := $(COMPILER_FLAGS)
-PYTHON_FRONTEND_FLAGS := $(COMPILER_FLAGS)
-LUA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
-TYPESCRIPT_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+$(foreach p,$(FRONTEND_PREFIXES),$(eval $(p)_FRONTEND_CACHE := $(FRONTEND_CACHE)))
+$(foreach p,$(FRONTEND_PREFIXES),$(eval $(p)_FRONTEND_FLAGS := $(COMPILER_FLAGS)))
 FRONTEND_MAKEFILES := $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/frontend.mk)
 include $(FRONTEND_MAKEFILES)
 # Generated in the project cache and included by the frontend makefiles. Their
 # sources and headers reach the input list through COMPILER_SRCS instead.
-FRONTEND_DEPENDENCY_FILES := $(JAVA_FRONTEND_DEPENDENCIES) $(C99_FRONTEND_DEPENDENCIES) $(LUA_FRONTEND_DEPENDENCIES) $(PYTHON_FRONTEND_DEPENDENCIES) $(TYPESCRIPT_FRONTEND_DEPENDENCIES)
-FRONTEND_ARCHIVES := $(JAVA_FRONTEND_ARCHIVE) $(C99_FRONTEND_ARCHIVE) $(LUA_FRONTEND_ARCHIVE) $(PYTHON_FRONTEND_ARCHIVE) $(TYPESCRIPT_FRONTEND_ARCHIVE)
-FRONTEND_HOST_SRCS := src/compiler/frontends/java/parser.c $(C99_FRONTEND_SOURCES) $(LUA_FRONTEND_SOURCES) $(PYTHON_FRONTEND_SOURCES) $(TYPESCRIPT_FRONTEND_SOURCES)
+FRONTEND_DEPENDENCY_FILES := $(foreach p,$(FRONTEND_PREFIXES),$($(p)_FRONTEND_DEPENDENCIES))
+FRONTEND_ARCHIVES := $(foreach p,$(FRONTEND_PREFIXES),$($(p)_FRONTEND_ARCHIVE))
+FRONTEND_HOST_SRCS := src/compiler/frontends/java/parser.c $(foreach p,$(FRONTEND_PREFIXES),$($(p)_FRONTEND_SOURCES))
 CLI_COMPILER_SRCS := $(filter-out $(FRONTEND_HOST_SRCS),$(COMPILER_SRCS))
 ASSEMBLER_SOURCES := tools/assemble.c modules/asm/ziran_asm.c modules/elf/ziran_elf.c modules/cpp/cpp.c
 ASSEMBLER_HEADERS := modules/bytes/ieee754.h $(wildcard modules/asm/*.h modules/asm/*.inc modules/elf/*.h modules/cpp/*.h)

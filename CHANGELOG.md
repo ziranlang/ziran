@@ -1,15 +1,14 @@
 # Changelog
 ## [Unreleased]
+- `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
 - Compile scalar x86-64 assembly to ZX. Select native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, view selection and callbacks.
 - Go adds hexadecimal encoding and decoding, typed sort methods and reader fixes. Coverage combines grammar and standard library APIs. Compiler tests run by language.
 - Typed Go supports `testing.Main`, `debug.SetTraceback`, execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Typed Go allocates each channel and buffer together, speeds up map deletion and NaN insertion and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and busy-loop timers. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments. Dead arguments and stale ZX interpreter registers no longer delay them in common calls.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
-- `text-wrap-style: balance` gives the lines of a text similar lengths.
-- Elements take the CSS effects `filter` (all functions except `url()`), `mix-blend-mode` and `isolation`.
-- Text lines can be `double`, `dotted`, `dashed` or `wavy` (`text-decoration-style`), and a text with elements inside keeps the color of its line.
-- Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
+- CSS adds balanced line wrapping, filters except `url()`, `mix-blend-mode` and `isolation`.
+- Text decorations support double, dotted, dashed and wavy lines and keep their color across child elements. Dotted and dashed borders fit each side and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time. `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.

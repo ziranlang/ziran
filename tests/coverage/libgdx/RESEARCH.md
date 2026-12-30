@@ -1506,3 +1506,20 @@ stores a whole number as an integer.
 
 A `long` beyond 2^53 is rounded by `readLong()`. The `StreamUtils` overloads that copy
 into a `ByteBuffer` are not covered.
+
+### Binary data, UBJSON and property files
+
+`data_cases.py` compares the exact bytes that `DataOutput` and `UBJsonWriter` write.
+A ZX number does not say whether a program holds an int, a float or a double.
+`UBJsonWriter` therefore writes a whole number as an int, or as a long beyond 32 bits,
+and any other number as a float when that keeps its value and as a double otherwise. The
+JVM picks the type of the variable, so `value(2.0)` writes other bytes there and reads
+back as the same number. The overloads for `byte`, `short`, `char` and their arrays are
+not covered.
+
+`UBJsonReader` closes a plain stream twice, as upstream does. `PropertiesUtils.store`
+writes its date in UTC; the cases check the form of that line and not the time.
+
+A program can create the three exception types, and `causedBy` follows the causes. What
+the adapter itself throws is a plain record with the same `name`, `message` and `cause`,
+without the methods.

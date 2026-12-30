@@ -67,6 +67,7 @@ enum {
 
 static void free_range(void *);
 static void free_iterator(void *);
+static ZxValue call_all(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static const ZxClass list_classes[LIST_CLASSES] = {
     {"HTMLCollection", NULL, NULL},
@@ -74,7 +75,7 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"RadioNodeList", NULL, NULL},
     {"HTMLOptionsCollection", NULL, NULL},
     {"HTMLFormControlsCollection", NULL, NULL},
-    {"HTMLAllCollection", NULL, NULL},
+    {"HTMLAllCollection", NULL, NULL, call_all},
     {"DOMTokenList", NULL, NULL},
     {"DOMStringList", NULL, NULL},
     {"DOMRectList", NULL, NULL},
@@ -525,6 +526,19 @@ static ZxValue list_method(ZxRuntime *r, ZxValue list, const char *name,
     result = list_at(r, list, collection_index(r, args[0]));
   }
   return result.type == ZX_VOID ? zx_null() : result;
+}
+
+/* document.all(name) */
+static ZxValue call_all(ZxRuntime *r, ZxValue list, const ZxValue *args, size_t count) {
+  if (!count || args[0].type == ZX_VOID) {
+    return zx_null();
+  }
+  ZxValue name = zx_text(r, args[0]);
+  char text[64];
+  member_name(name, text);
+  double index = named_index(text);
+  ZxValue found = index < 0 ? list_named(r, list, name) : list_at(r, list, index);
+  return found.type == ZX_VOID ? zx_null() : found;
 }
 
 /* The attributes whose words are a list. */

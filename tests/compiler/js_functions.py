@@ -49,6 +49,8 @@ def main():
     # A page's runner itself needs the names that this deletes.
     check(['global_object.mjs'], native=False, page=False)
     check(['computed_imports.mjs'], page=False)
+    # A native program has no document.
+    check(['document_all.mjs'], native=False)
     print('JavaScript functions PASS')
 
 

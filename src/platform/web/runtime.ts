@@ -2932,7 +2932,11 @@ export class Runtime extends PageHost<ZxProgram> {
           case OP.CALL:
           case OP.CALL_SPREAD: {
             const callee = op === OP.DIRECT ? this.direct(a[2]) : read(a[2]);
-            if (typeof callee !== "function") {
+            // The page's document.all can be called, although its type is "undefined".
+            if (
+              typeof callee !== "function" &&
+              (callee === undefined || typeof callee !== "undefined")
+            ) {
               throw new TypeError("value is not callable");
             }
             // The common zero- and one-argument calls need no argument array.

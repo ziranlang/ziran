@@ -189,3 +189,99 @@ def boundaries(widths):
                              ins('imul', suffix, acc, other),
                              [ins('setc', '', 'al'), ins('seto', '', 'dl'), ins('add', 'b', 'al', 'dl')],
                              2 if multiplier == -1 else 0)
+
+
+def direction_vectors():
+    # GAS defaults to the other ModRM direction for two registers. The prefix
+    # selects the load opcode without introducing a memory operand.
+    for suffix, acc, other in [('b', 'al', 'dl'), ('w', 'ax', 'dx'),
+                               ('l', 'eax', 'edx'), ('q', 'rax', 'rdx')]:
+        for op, expected in [('add', 68), ('sub', 22), ('and', 45 & 23), ('or', 45 | 23),
+                             ('xor', 45 ^ 23), ('mov', 23), ('cmp', 1)]:
+            target = tuple('{load} ' + text for text in ins(op, suffix, acc, other))
+            observe = [ins('seta', '', 'al')] if op == 'cmp' else []
+            yield Vector([mov('eax', 45), mov('edx', 23)], target, observe, expected)
+    # The immediate-to-r/m opcodes use a real stack slot. Avoid spills across
+    # putchar and restore RSP before the next call.
+    for suffix, size in [('b', 'byte'), ('w', 'word'), ('l', 'dword')]:
+        target = (f'mov{suffix} $43, (%rsp)', f'mov {size} ptr [rsp], 43')
+        yield Vector([ins('push', 'q', 0)], target, [ins('pop', 'q', 'rax')], 43)
+    yield Vector([mov('eax', 39)], ('rex.W nop',) * 2, [], 39)
+
+
+def carry_vectors():
+    # Use only baseline x86-64 operations. CMP makes the incoming carry explicit.
+    for width, suffix, acc, other in [(8, 'b', 'al', 'dl'), (16, 'w', 'ax', 'dx'),
+                                      (32, 'l', 'eax', 'edx'), (64, 'q', 'rax', 'rdx')]:
+        mask = (1 << width) - 1
+        for op, direction in [('adc', 1), ('sbb', -1)]:
+            combinations = [(acc, other), (other, 23), (acc, 171 if width == 8 else 347)]
+            if width > 8:
+                combinations.append((other, 347))
+            for dest, src in combinations:
+                right = 23 if src == other else src
+                setup = [mov('eax', 45), mov('edx', 23 if src == other else 45),
+                         mov('ecx', 0), ins('cmp', 'l', 'ecx', 1)]
+                observe = [mov('eax', 'edx')] if dest == other else []
+                expected = (45 + direction * (right + 1)) & 255
+                target = ins(op, suffix, dest, src)
+                yield Vector(setup, target, observe, expected)
+                if src == other:
+                    yield Vector(setup, tuple('{load} ' + text for text in target), observe, expected)
+        for op in ('rol', 'ror', 'rcl', 'rcr'):
+            through_carry = op in ('rcl', 'rcr')
+            bits = width + int(through_carry)
+            # Rotate the operand and, for RCL/RCR, the extra high carry bit.
+            value = (1 << (width - 2)) | 0x25
+            ring = value | (int(through_carry) << width)
+            for count, amount in [(1, 1), (3, 3), ('cl', 2)]:
+                shift = amount if op in ('rol', 'rcl') else bits - amount
+                rotated = (ring << shift) | (ring >> (bits - shift))
+                setup = [ins('mov', suffix, acc, value), mov('ecx', 2), ins('cmp', 'l', 'ecx', 3)]
+                observe = []
+                result = rotated & mask
+                if op in ('ror', 'rcr'):
+                    # The wrapped bits are at the high end after a right rotate.
+                    if width > 8:
+                        observe.append(ins('shr', suffix, acc, width - 8))
+                    result >>= width - 8
+                yield Vector(setup, ins(op, suffix, acc, count), observe, result & 255)
+
+
+def integer_vectors():
+    for op, carry in [('clc', 0), ('stc', 1), ('cmc', 0)]:
+        setup = [mov('eax', 1), ins('cmp', 'l', 'eax', 1 if op == 'stc' else 2)]
+        yield Vector(setup, (op, op), [ins('setc', '', 'al')], carry)
+    for width, suffix, acc, other, count in [(8, 'b', 'al', 'dl', 'cl'), (16, 'w', 'ax', 'dx', 'cx'),
+                                             (32, 'l', 'eax', 'edx', 'ecx'), (64, 'q', 'rax', 'rdx', 'rcx')]:
+        # A one-operand product writes the high half to AH or the D register.
+        for op, expected in [('mul', 2), ('imul', 255)]:
+            yield Vector([ins('mov', suffix, acc, -1), mov('ecx', 3)], ins(op, suffix, count),
+                         [ins('mov', 'b', 'al', 'ah' if width == 8 else 'dl')], expected)
+        # Small exact double-width dividends and nonzero divisors prevent #DE.
+        for op, dividend, quotient, remainder in [('div', 47, 9, 2), ('idiv', -47, -9, -2)]:
+            setup = [ins('mov', 'q', 'rax', dividend), ins('mov', 'q', 'rdx', dividend >> 63), mov('ecx', 5)]
+            yield Vector(setup, ins(op, suffix, count), [ins('add', 'b', 'al', 'ah' if width == 8 else 'dl')],
+                         (quotient + remainder) & 255)
+        yield Vector([mov('eax', 33), mov('edx', 9)], ins('xadd', suffix, acc, other),
+                     [ins('sub', 'b', 'al', 'dl')], 9)
+        for initial in (13, 31):
+            yield Vector([mov('eax', initial), mov('edx', 13), mov('ecx', 41)],
+                         ins('cmpxchg', suffix, other, count), [ins('add', 'b', 'al', 'dl')],
+                         54 if initial == 13 else 26)
+        if width == 8:
+            continue
+        for op, expected in [('bsf', 2), ('bsr', 6)]:
+            yield Vector([mov('eax', 0), mov('edx', 68)], ins(op, suffix, acc, other), [], expected)
+        for op, initial, expected in [('bt', 36, 1), ('bts', 4, 36), ('btr', 36, 4), ('btc', 36, 4)]:
+            for index in (5, other):
+                yield Vector([mov('eax', initial), mov('edx', 5)], ins(op, suffix, acc, index),
+                             [ins('setc', '', 'al')] if op == 'bt' else [], expected)
+        for op in ('shld', 'shrd'):
+            for amount in (3, 'cl'):
+                setup = [mov('eax', 43), ins('mov', suffix, other, -3), mov('ecx', 3)]
+                observe = [] if op == 'shld' else [ins('shr', suffix, acc, width - 8)]
+                expected = (43 << 3 | 7) & 255 if op == 'shld' else (5 << 5)
+                yield Vector(setup, ins(op, suffix, acc, other, amount), observe, expected)
+        if width >= 32:
+            yield Vector([ins('mov', suffix, acc, 37 << (width - 8))], ins('bswap', suffix, acc), [], 37)

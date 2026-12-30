@@ -5,6 +5,7 @@ import ctypes
 import datetime
 from importlib.metadata import version
 from io import BytesIO
+from itertools import chain
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -15,7 +16,7 @@ import iced_x86 as x86
 import execution
 from execution import ROOT, assembly, site
 import run as encoding
-from scalar import vectors
+from scalar import carry_vectors, direction_vectors, integer_vectors, vectors
 
 DIALECTS = ('AT&T', 'Intel')
 CODES = {value: name for name, value in vars(x86.Code).items() if type(value) is int}
@@ -80,11 +81,20 @@ def decode(source, count):
         yield CODES[inst.code], raw.hex()
 
 
-def measure(saved=None):
-    batches, targets = {}, defaultdict(list)
+def programs():
     items = list(vectors())
     for start in range(0, len(items), 12):
-        batch = items[start:start + 12]
+        yield start, items[start:start + 12]
+    # Isolate probes for instruction groups still under development.
+    # A rejected statement should never suppress another form's result.
+    isolated = chain(direction_vectors(), carry_vectors(), integer_vectors())
+    for start, vector in enumerate(isolated, len(items)):
+        yield start, [vector]
+
+
+def measure(saved=None):
+    batches, targets = {}, defaultdict(list)
+    for start, batch in programs():
         expected = ''.join(chr(v.expected) for v in batch)
         previous = None
         for dialect, syntax in enumerate(DIALECTS):

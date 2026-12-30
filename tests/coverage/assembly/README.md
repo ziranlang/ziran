@@ -37,6 +37,18 @@ byte. Signed multiply checks only its defined carry and overflow flags. Shift
 counts that mask to zero check preservation of the operand and incoming carry.
 These tests do not assert equivalence of all registers, flags or possible operands.
 
+The GNU `{load}` selector tests the opposite ModRM direction for register pairs.
+Immediate stores use an allocated stack slot, and `rex.W nop` selects the 64-bit
+no-op. Carry and borrow tests set CF with CMP. Rotates use a width-sized ring,
+including an extra carry bit for RCL and RCR. Separate integer probes check
+bit scans and updates, double shifts, byte swaps, exchange, the high product
+half, and a sum of quotient and remainder. Division uses small double-width
+dividends and a fixed nonzero divisor. Each of these cases builds separately
+so a rejection only affects that form.
+If the ZX build rejects a controlled program, the report includes the assembler
+diagnostic when available. Both execution results are missing, and the form
+fails. `--check-saved` also exits nonzero when it confirms such failures.
+
 The GNU executable must match the expected bytes before we compare the saved
 ZX and native runs. A missing byte, unexpected length, failed stage or wrong
 status cannot pass. The catalog counts one form once across all vectors and

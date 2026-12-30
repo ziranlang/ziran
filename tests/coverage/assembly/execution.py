@@ -50,6 +50,12 @@ def probe(source, expected, console):
                 break
             evidence[stage] = result.returncode
             if stage in ('build', 'export') and result.returncode:
+                # Retain the assembler's source diagnostic without temporary paths.
+                prefix = f'ziran: {path}: expanded line '
+                for line in result.stderr.decode(errors='replace').splitlines():
+                    if line.startswith(prefix):
+                        evidence['diagnostic'] = line[len(f'ziran: {path}: '):][:500]
+                        break
                 print(stage, result.stderr[:500], file=sys.stderr)
                 break
             if stage == 'build':

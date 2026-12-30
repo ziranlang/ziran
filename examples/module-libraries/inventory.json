@@ -568,6 +568,22 @@
     "unexercised": "Reads and writes real files; tested by tests/coverage/libgdx/file_cases.py."
   },
   {
+    "module": "gdx/compression",
+    "source": "gdx/compression.c",
+    "package": "ziran/gdx",
+    "entry": "compression",
+    "example": false,
+    "unexercised": "Packs and unpacks byte streams; tested by tests/coverage/libgdx/lzma_cases.py."
+  },
+  {
+    "module": "gdx/rangecoder",
+    "source": "gdx/rangecoder.c",
+    "package": "ziran/gdx",
+    "entry": "rangecoder",
+    "example": false,
+    "unexercised": "Codes single bits; tested by tests/coverage/libgdx/lzma_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

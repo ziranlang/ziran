@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-301 example entries / 337 manifest library entries outside the Python compatibility inventory.
+301 example entries / 339 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,6 +85,8 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:shapes` | [gdx/shapes.c](../../modules/gdx/shapes.c) | U | U | U | U | U | U |
 | `ziran/gdx:batches` | [gdx/batches.c](../../modules/gdx/batches.c) | U | U | U | U | U | U |
 | `ziran/gdx:files` | [gdx/files.c](../../modules/gdx/files.c) | U | U | U | U | U | U |
+| `ziran/gdx:compression` | [gdx/compression.c](../../modules/gdx/compression.c) | U | U | U | U | U | U |
+| `ziran/gdx:rangecoder` | [gdx/rangecoder.c](../../modules/gdx/rangecoder.c) | U | U | U | U | U | U |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
 | `ziran/gnumeric:workbook` | [gnumeric/workbook.ts](../../modules/gnumeric/workbook.ts) | P | P | P | P | P | P |

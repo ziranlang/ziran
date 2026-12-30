@@ -1523,3 +1523,18 @@ writes its date in UTC; the cases check the form of that line and not the time.
 A program can create the three exception types, and `causedBy` follows the causes. What
 the adapter itself throws is a plain record with the same `name`, `message` and `cause`,
 without the methods.
+
+### LZMA compression
+
+`lzma_cases.py` compares the exact packed bytes for five kinds of data and for each
+encoder setting, unpacks them again, and steps the windows, the match finder and the
+range coder on their own. libGDX names a class `Encoder` and one `Decoder` in both
+`compression.lzma` and `compression.rangecoder`, so ZX has them in two modules:
+`ziran/gdx/compression` and `ziran/gdx/rangecoder`.
+
+ZX reads the whole input of `Encoder.Code` before it packs. libGDX reads it in parts, so
+a stream that fails late has already written output there and has written none on ZX.
+
+libGDX does not finish when it unpacks a packed empty stream: `compress` stores no size
+and no end mark for it. The cases leave that out. The fields of `BinTree` that hold its
+tables are not visible on ZX.

@@ -24,11 +24,27 @@ CASES = {
     'min-ref': ('src/render/h264.asm', 'h264_min_pos_ref'),
     'vp8': ('src/render/vp8.asm', 'vp8_clamp_qidx'),
     'regex': ('src/js/regex.asm', 're_decode_esc_char'),
+    'ulaw': ('src/render/audio_dec.asm', 'g711_ulaw_to_s16'),
+    'alaw': ('src/render/audio_dec.asm', 'g711_alaw_to_s16'),
+    'ident-start': ('src/js/vm.asm', 'is_ident_start'),
+    'ident-char': ('src/js/vm.asm', 'is_ident_char'),
+    'ttf-byte': ('src/render/ttf.asm', '_ttf_map_byte'),
+    'ttf-size': ('src/render/ttf.asm', '_ttf_clamp_px'),
+    'rtl': ('src/render/ttf.asm', '_ttf_is_rtl'),
+    'neutral': ('src/render/ttf.asm', '_ttf_is_bidi_neutral'),
+    'vp8-encode': ('src/net/vp8_enc.asm', 'vp8e_clamp_u8'),
 }
 LIMITS = {'png': 2048, 'paeth': 4096, 'opacity': 65536, 'median': 32768,
-          'min-ref': 32768, 'vp8': 512}
+          'min-ref': 32768, 'vp8': 512, 'vp8-encode': 1024,
+          'ttf-size': 512, 'rtl': 65536, 'neutral': 65536}
 SHORT = 2**22
 LONG = 8 * SHORT
+
+
+def counts(case):
+    # Complete G.711 sweeps cancel to zero at both power-of-two counts.
+    # End at distinct partial sweeps so a silent decoder cannot pass timing.
+    return (SHORT + 17, LONG + 31) if case in ('ulaw', 'alaw') else (SHORT, LONG)
 
 
 def reference(case, i):
@@ -37,10 +53,32 @@ def reference(case, i):
     if case == 'base64':
         alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
         return {'=': -2, '-': 62, '_': 63}.get(chr(i), alphabet.find(chr(i)))
-    if case == 'framebuffer':
+    if case in ('framebuffer', 'ttf-byte'):
         if 32 <= i <= 126 or i >= 160:
             return i
         return {128: 0x20ac, 149: 0x2022, 150: 0x2013, 151: 0x2014}.get(i, 32)
+    if case in ('ident-start', 'ident-char'):
+        start = chr(i).isascii() and (chr(i).isalpha() or chr(i) in '_$')
+        return int(start or (case == 'ident-char' and 48 <= i <= 57))
+    if case == 'ulaw':
+        segment, mantissa = divmod(127 - (i & 127), 16)
+        sample = (132 + 8 * mantissa) * 2**segment - 132
+        return sample if i >= 128 else -sample
+    if case == 'alaw':
+        segment, mantissa = divmod((i & 127) ^ 0x55, 16)
+        sample = (2 * mantissa + 1) * 8
+        if segment:
+            sample = (sample + 256) * 2**(segment - 1)
+        return sample if i >= 128 else -sample
+    if case == 'rtl':
+        return int(0x590 <= i <= 0x65f or 0x66a <= i <= 0x6ff or
+                   0xfb50 <= i <= 0xfdff or 0xfe70 <= i <= 0xfeff)
+    if case == 'neutral':
+        return int(i == 160 or (32 <= i <= 126 and not chr(i).isalnum()))
+    if case == 'ttf-size':
+        return min(72, max(10, i - 256))
+    if case == 'vp8-encode':
+        return min(255, max(0, i - 512))
     if case == 'regex':
         return dict(zip(b'nrtfv', b'\n\r\t\f\v')).get(i, i)
     if case == 'vp8':
@@ -71,11 +109,17 @@ def program(case, body, nasm, count):
         body = re.sub(r"'(.)'(?: - (\d+))?",
                       lambda m: str(ord(m[1]) - int(m[2] or 0)), body)
         body = re.sub(r';.*', '', body)
+        # NASM scopes dot labels under each non-local label. The portable
+        # parser has one namespace, including both JS identifier helpers.
+        routines = re.split(r'(?=^\w+:)', body, flags=re.M)
+        body = ''.join(re.sub(r'\.(\w+)', section.partition(':')[0] + r'_\1', section)
+                       for section in routines if section)
     check = count is None
     # lay_paeth uses r8-r10 as scratch. None of the selected bodies writes r11.
     counter = 'r11d' if case == 'paeth' else 'r8d'
     index = 'r12d' if check else counter
-    dest = 'edi' if case == 'framebuffer' else 'eax'
+    edi_cases = ('framebuffer', 'ttf-byte', 'ttf-size', 'rtl', 'neutral', 'ulaw', 'alaw')
+    dest = 'edi' if case in edi_cases else 'eax'
     setup = f'mov {dest}, {index}'
     if case == 'png':
         setup += f'\n    mov ecx, {index}\n    shr ecx, 9\n    and ecx, 3\n    add ecx, 5'
@@ -93,8 +137,11 @@ def program(case, body, nasm, count):
         setup = '\n    '.join(args)
     elif case == 'opacity':
         setup += f'\n    shl eax, 24\n    or eax, 0x123456\n    mov ecx, {index}\n    shl ecx, 16'
-    elif case == 'vp8':
-        setup += '\n    and eax, 511\n    sub eax, 256'
+    elif case in ('vp8', 'vp8-encode', 'ttf-size'):
+        size = LIMITS[case]
+        setup += f'\n    and {dest}, {size - 1}\n    sub {dest}, {size // 2}'
+    elif case in ('rtl', 'neutral'):
+        setup += '\n    and edi, 65535'
     elif case == 'regex':
         setup += '\n    and eax, 255'
     if check:
@@ -166,17 +213,20 @@ def checksum(table, count):
     result = 0
     for _ in range(count // len(table)):
         result = (result * scale + offset) & mask
+    for value in table[:count % len(table)]:
+        result = (result * 33 + value) & mask
     return result.to_bytes(4, 'little')
 
 
-def measure(short, long, table):
-    expected = {n: checksum(table, n) for n in (SHORT, LONG)}
+def measure(short, long, table, lengths):
+    first, last = lengths
+    expected = {n: checksum(table, n) for n in lengths}
     samples = {p.name: [] for p in short}
     pairs = list(zip(short, long, strict=True))
     for n in range(12):
         for pair in pairs[n % len(pairs):] + pairs[:n % len(pairs)]:
             times = {}
-            jobs = list(zip(pair, (SHORT, LONG)))
+            jobs = list(zip(pair, lengths))
             for path, count in jobs[::-1] if n % 2 else jobs:
                 start = time.perf_counter_ns()
                 actual = subprocess.check_output([path], timeout=60)
@@ -184,12 +234,12 @@ def measure(short, long, table):
                 if actual != expected[count]:
                     raise ValueError(f'{path}: {actual!r} != {expected[count]!r}')
             if n:
-                samples[path.name].append((times[SHORT], times[LONG]))
+                samples[path.name].append((times[first], times[last]))
     for count, value in expected.items():
         print(f"{count} calls, checksum {int.from_bytes(value, 'little'):08x}")
     for name, values in samples.items():
         short_ms, long_ms = (statistics.median(col) / 1e6 for col in zip(*values))
-        delta = statistics.median(b - a for a, b in values) / (LONG - SHORT)
+        delta = statistics.median(b - a for a, b in values) / (last - first)
         print(f'{name} medians {short_ms:.3f} ms / {long_ms:.3f} ms, '
               f'paired {delta:.3f} ns/call, n={len(values)}', flush=True)
 
@@ -219,7 +269,7 @@ def build(work, case, body, count, export):
         env.update(ASSEMBLIUM_OBJECT=str(rebuilt), ASSEMBLIUM_PROGRAM=str(executable))
         paths.append(executable)
     run('./ziran', 'build', image, '--target', 'native', '-o', native, env=env)
-    if count == SHORT:
+    if count == counts(case)[0]:
         text('app.o', sections.read_text())
         print(f'ZX image {image.stat().st_size} bytes')
         for path in [obj, *paths] + ([rebuilt] if export else []):
@@ -230,12 +280,16 @@ def build(work, case, body, count, export):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--baseline', action='store_true', help='only compare NASM and native')
+    parser.add_argument('--check-only', action='store_true', help='verify outputs without timing')
     parser.add_argument('--case', choices=CASES, action='append')
     args = parser.parse_args()
     for case in args.case or CASES:
         path, label = CASES[case]
         print(f'\n{case} ({label})', flush=True)
         body = fetch(path, label).decode('ascii')
+        if case == 'ident-char':
+            # The digit test tail-jumps to the identifier-start predicate.
+            body += fetch(path, 'is_ident_start').decode('ascii')
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:
             def compile_case(count):
                 return build(Path(tmp) / str(count), case, body, count, not args.baseline)
@@ -247,7 +301,9 @@ def main():
                 if actual != expected:
                     raise ValueError(f'{binary} failed exhaustive check')
             print(f'All {len(table)} results matched for every executable')
-            measure(compile_case(SHORT), compile_case(LONG), table)
+            if not args.check_only:
+                lengths = counts(case)
+                measure(compile_case(lengths[0]), compile_case(lengths[1]), table, lengths)
 
 
 if __name__ == '__main__':

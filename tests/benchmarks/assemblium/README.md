@@ -13,8 +13,8 @@ reassembles it with `clang -c` and links the object with the same runtime and
 host providers. Both checks run on that executable too. Temporary inputs and outputs are removed.
 
 Use `--case` to select a routine. Repeat it to select several. The default
-runs all ten. For example, compare the original layout predictor and opacity
-blend without the hybrid decoder’s Linux-specific host bindings.
+runs all 19. Add `--check-only` to verify every output without timing.
+For example, compare the original layout predictor and opacity blend without the hybrid decoder’s Linux-specific host bindings.
 
 ```sh
 python3 tests/benchmarks/assemblium/run.py --case paeth --case opacity
@@ -32,6 +32,15 @@ python3 tests/benchmarks/assemblium/run.py --case paeth --case opacity
 | `min-ref` | `h264_min_pos_ref` | Same triples, including invalid reference indices |
 | `vp8` | `vp8_clamp_qidx` | Every integer from −256 through 255 |
 | `regex` | `re_decode_esc_char` | All 256 bytes |
+| `ulaw` | `g711_ulaw_to_s16` | All 256 µ-law codes |
+| `alaw` | `g711_alaw_to_s16` | All 256 A-law codes |
+| `ident-start` | `is_ident_start` | All 256 bytes |
+| `ident-char` | `is_ident_char` with `is_ident_start` | All 256 bytes |
+| `ttf-byte` | `_ttf_map_byte` | All 256 bytes |
+| `ttf-size` | `_ttf_clamp_px` | Every integer from −256 through 255 |
+| `rtl` | `_ttf_is_rtl` | All 65,536 16-bit values |
+| `neutral` | `_ttf_is_bidi_neutral` | All 65,536 16-bit values |
+| `vp8-encode` | `vp8e_clamp_u8` | Every integer from −512 through 511 |
 
 The scalar Paeth case measures the upstream layout routine unchanged.
 The full PNG test below separately measures scanline reconstruction.
@@ -39,8 +48,9 @@ The full PNG test below separately measures scanline reconstruction.
 The script streams [pinned Assemblium sources](https://github.com/abedelez/assemblium/tree/67c98aa08a0b9a313a447895b96bc55201c1e301/src)
 and checks each complete file against `sources.py` before using a routine.
 NASM gets the original body. Portable Intel input uses numeric character
-expressions and GNU section and symbol directives and omits NASM comments. Both paths use the same
-caller and keep the original `adc edx, 0` in `_png_bitrev`. The portable
+expressions and GNU section and symbol directives. It omits NASM comments
+and qualifies local labels by routine to preserve their scope. Both paths
+use the same caller and keep the original `adc edx, 0` in `_png_bitrev`. The portable
 source is deleted before native builds.
 
 Untimed programs check all 32 result bits against Python for each listed input.
@@ -52,7 +62,10 @@ bytes locally. The decoder itself is unchanged.
 After one warm-up, 11 paired rounds rotate executable order and alternate
 short and long runs. Each executable must emit the correct checksum and exit
 successfully every time. The first two medians cover launch to exit for
-4,194,304 and 33,554,432 calls. The median paired difference divided by the
+4,194,304 and 33,554,432 calls. For G.711, complete sweeps at these counts
+produce zero for both checksums. The short and long audio runs therefore
+include 17 and 31 extra calls respectively, with both partial sweeps checked.
+The median paired difference divided by the
 additional calls estimates ns/call including loop and checksum work, cancelling
 constant process overhead. System load and differences in code layout can
 still affect this estimate.
@@ -63,6 +76,20 @@ for code before host linking, including the caller and any generated helpers.
 `CC` (default `cc`) once per object with identical host inputs. The `nasm` and `native` executable sizes
 include startup and linked runtime code. `output.o` measures the Clang
 reassembly separately.
+
+## Additional NASM compatibility probes
+
+```sh
+python3 tests/benchmarks/assemblium/probe.py
+```
+
+This separate compile-only check assembles each original routine with NASM
+before trying the portable frontend. It reports all ZX diagnostics and exits
+nonzero if any routine fails. The pinned `chrome_tab_width` uses `div`,
+`_fb_round_inset` uses `cvtsi2sd`, and `_ttf_floor` and `_ttf_ceil` use
+`cvttsd2si`. These four are outside the timed set until the frontend supports
+them and their outputs have been checked. The probes never run the routines
+with uninitialized arguments.
 
 ## Earlier CSS measurements on Linux x86-64 (unrolled output)
 

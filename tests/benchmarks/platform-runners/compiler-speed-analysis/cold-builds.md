@@ -31,6 +31,8 @@ flock -s build/.compiler-write.lock python3 -B "$bench/cold-current.py" --output
 
 The runner retains partial results with `valid` set to `false` on failure. It rejects changes in inputs, packages, image bytes or diagnostics. Use a paired experiment with identical sources to attribute a change to a compiler optimization. This single-compiler run measures current absolute times only.
 
+The [December 30 rejected run](cold-20261230.rejected.json) stopped at the input check after installing Breeze dependencies. The app sources changed during the run. No compiler timings or peak memory samples were collected.
+
 ## Single-function edits and unchanged builds
 
 From the SDK root with a freshly built `build/ziran-compile`, run

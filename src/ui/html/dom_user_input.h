@@ -39,7 +39,7 @@ static struct {
   double x, y, press_x, press_y;
   int buttons, tried, dragging;
   size_t from, to; /* the dragged part of a text control */
-  char operation[8], allowed[16];
+  char operation[64], allowed[64];
   char languages[256];
   unsigned generation;
 } user_input;
@@ -198,7 +198,7 @@ static const char *default_effect(ZxRuntime *r) {
 
 /* Fires the drag-and-drop event NAME. EFFECT gets what the page chose for it. */
 static int drag_event(ZxRuntime *r, const char *name, Hit hit, Node *related,
-                      char effect[8]) {
+                      char effect[64]) {
   int start = !strcmp(name, "dragstart"), end = !strcmp(name, "dragend");
   int mode = start                   ? TRANSFER_WRITE
              : !strcmp(name, "drop") ? TRANSFER_READ
@@ -226,14 +226,11 @@ static int drag_event(ZxRuntime *r, const char *name, Hit hit, Node *related,
     set_part(r, event, "cancelable", zx_boolean(0));
   }
   int done = send_input(r, hit.node, event, 0);
-  char value[32];
-  member_name(field(r, own, "dropEffect"), value);
   if (effect) {
-    snprintf(effect, 8, "%s", value);
+    member_name(field(r, own, "dropEffect"), effect);
   }
   if (start) {
-    member_name(field(r, own, "effectAllowed"), value);
-    snprintf(user_input.allowed, sizeof user_input.allowed, "%s", value);
+    member_name(field(r, own, "effectAllowed"), user_input.allowed);
   }
   store.heap->items[0] = zx_number(TRANSFER_CLOSED);
   r->roots = roots.parent;
@@ -388,7 +385,7 @@ static void drag_finish(ZxRuntime *r, Hit hit, int given_up) {
     }
     strcpy(operation, "none");
   } else {
-    char effect[8];
+    char effect[64];
     if (!drag_event(r, "drop", at, NULL, effect)) {
       strcpy(operation, effect);
     } else if (text_target(target) && dragged_text(r).type == ZX_STRING) {
@@ -460,7 +457,7 @@ static void drag_turn(ZxRuntime *r, Hit hit) {
     strcpy(operation, "none");
     return;
   }
-  char effect[8];
+  char effect[64];
   if (drag_event(r, "dragover", (Hit){target, hit.x, hit.y}, NULL, effect)) {
     int text = text_target(target) && dragged_text(r).type == ZX_STRING;
     strcpy(operation, !text ? "none"

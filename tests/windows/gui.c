@@ -3,7 +3,8 @@
  * One driver run covers one app flavor: it spawns the app, waits for its
  * window by process and title, then walks the fixture's scripted checks —
  * click +1 twice, a click outside the button, a resize, a cover/uncover
- * round trip and a clean close — printing one progress marker per line so
+ * round trip, a maximize that holds across a re-render and its restore,
+ * and a clean close — printing one progress marker per line so
  * tests/windows/gui.py can capture pixels between steps. All input is
  * posted as window messages, so no real pointer ever moves. The app path
  * goes straight to CreateProcessW and is passed as a Windows path (Z:/...
@@ -126,6 +127,67 @@ static void cover_round(HWND app) {
   pump(900);
 }
 
+static void client_on_screen(HWND window, RECT *client) {
+  GetClientRect(window, client);
+  MapWindowPoints(window, NULL, (POINT *)client, 2);
+}
+
+/* A maximized client spans the work area of its monitor below the title bar;
+ * the frame's borders hang outside it. */
+static void check_maximized(HWND window, const char *marker) {
+  MONITORINFO monitor = {.cbSize = sizeof monitor};
+  if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
+    fail("GetMonitorInfoW");
+  }
+  RECT work = monitor.rcWork, client;
+  client_on_screen(window, &client);
+  char detail[160];
+  snprintf(detail, sizeof detail, "client %ld,%ld-%ld,%ld work %ld,%ld-%ld,%ld",
+           (long)client.left, (long)client.top, (long)client.right, (long)client.bottom,
+           (long)work.left, (long)work.top, (long)work.right, (long)work.bottom);
+  if (!IsZoomed(window) || client.left != work.left || client.right != work.right ||
+      client.bottom != work.bottom || client.top < work.top ||
+      client.top >= work.top + 100) {
+    fprintf(stderr, "gui: %s window does not fill the work area: %s%s\n", marker,
+            detail, IsZoomed(window) ? "" : " (not maximized)");
+    exit(8);
+  }
+  emit(marker, detail);
+}
+
+/* The maximize box is what the button, a title-bar double-click and Win+Up
+ * need; all of them end in SC_MAXIMIZE. The frames laid out after the state
+ * change and after the resize, and a re-render after a click, must leave the
+ * window filling the work area; restoring returns to the size it had. */
+static void maximize_round(HWND app) {
+  if (!(GetWindowLongW(app, GWL_STYLE) & WS_MAXIMIZEBOX)) {
+    fprintf(stderr, "gui: the maximizable window has no maximize box\n");
+    exit(8);
+  }
+  RECT before, after;
+  GetWindowRect(app, &before);
+  PostMessageW(app, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
+  pump(1200);
+  check_maximized(app, "maximized");
+  post_click(app, click_x, click_y);
+  wait_title(app, "count: 3", 5000);
+  pump(600);
+  check_maximized(app, "rerendered");
+  PostMessageW(app, WM_SYSCOMMAND, SC_RESTORE, 0);
+  pump(1200);
+  GetWindowRect(app, &after);
+  char detail[128];
+  snprintf(detail, sizeof detail, "%ld,%ld %ldx%ld", (long)after.left, (long)after.top,
+           (long)(after.right - after.left), (long)(after.bottom - after.top));
+  if (IsZoomed(app) || after.right - after.left != before.right - before.left ||
+      after.bottom - after.top != before.bottom - before.top) {
+    fprintf(stderr, "gui: restored to %s, wanted %ldx%ld\n", detail,
+            (long)(before.right - before.left), (long)(before.bottom - before.top));
+    exit(8);
+  }
+  emit("restored", detail);
+}
+
 int wmain(int argc, wchar_t **argv) {
   if (argc < 10) {
     fprintf(stderr,
@@ -240,6 +302,8 @@ int wmain(int argc, wchar_t **argv) {
   cover_round(app_window);
   emit("exposed", NULL);
   pump(1200);
+
+  maximize_round(app_window);
 
   PostMessageW(app_window, WM_CLOSE, 0, 0);
   if (WaitForSingleObject(process.hProcess, 10000) != WAIT_OBJECT_0) {

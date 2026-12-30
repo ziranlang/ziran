@@ -1,7 +1,10 @@
 # Changelog
 ## [Unreleased]
-- Go programs can capture child output, transfer data with `sendfile` and `splice`, read files at an offset, read symlink targets and get the working directory and kernel version. C and Go programs can read a child process’s CPU time and memory usage with `wait4` on Linux.
-- Typed Go programs can clone maps with `maps.Clone`, list directories, use `os.Root`, `os.RemoveAll` and `syscall.Unlinkat`, check file identity and free space, lock files, use nonblocking pipes, Unix socket pairs, abstract listeners and batched datagrams, signal processes, receive signals raised inside the image, list network interfaces and addresses, and update environment variables.
+- Typed Go programs can use `maps.Clone` and `crypto/rand.Read`.
+- Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
+- Go programs can capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
+- Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries.
+- Go programs can signal child processes and receive signals raised inside the image.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.
 - Rounded corners now stay with grid items as they scroll.

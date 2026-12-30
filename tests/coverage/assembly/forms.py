@@ -16,6 +16,7 @@ import iced_x86 as x86
 import execution
 from execution import ROOT, assembly, site
 import run as encoding
+from packed import load_vectors, packed_vectors, require_host
 from scalar import carry_vectors, direction_vectors, integer_vectors, vectors
 
 DIALECTS = ('AT&T', 'Intel')
@@ -87,7 +88,7 @@ def programs():
         yield start, items[start:start + 12]
     # Isolate probes for instruction groups still under development.
     # A rejected statement should never suppress another form's result.
-    isolated = chain(direction_vectors(), carry_vectors(), integer_vectors())
+    isolated = chain(direction_vectors(), carry_vectors(), integer_vectors(), packed_vectors(), load_vectors())
     for start, vector in enumerate(isolated, len(items)):
         yield start, [vector]
 
@@ -130,6 +131,8 @@ def main():
     args = parser.parse_args()
     if version('iced-x86') != '1.21.0':
         raise ValueError('Expected iced-x86 1.21.0')
+    if not args.check_saved:
+        require_host()
     encoding.check_saved('x86-64', 64)
     inventory = site.read_snapshot('x86-64')['x86-64']
     checks = lowering(inventory)

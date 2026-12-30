@@ -3,7 +3,9 @@
 ## Per-form ZX execution
 
 The execution denominator is every x86-64 instruction form in iced-x86 1.21.0.
-Run on Linux x86-64 from the SDK root with `cc`, GNU `as` and `uv`.
+Run on Linux x86-64 from the SDK root with `cc`, GNU `as` and `uv`. Running
+all GNU references requires MMX, SSE2, SSE4.1/4.2, AVX2, AVX-512F/BW/DQ/VL.
+`--check-saved` assembles and decodes the examples without executing SIMD code.
 
 ```sh
 uv run --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 python -B tests/coverage/assembly/forms.py --require-complete
@@ -45,9 +47,18 @@ bit scans and updates, double shifts, byte swaps, exchange, the high product
 half, and a sum of quotient and remainder. Division uses small double-width
 dividends and a fixed nonzero divisor. Each of these cases builds separately
 so a rejection only affects that form.
-If the ZX build rejects a controlled program, the report includes the assembler
-diagnostic when available. Both execution results are missing, and the form
-fails. `--check-saved` also exits nonzero when it confirms such failures.
+`packed.py` computes each integer lane in Python, with signed conversion, wrap,
+saturation or rounding as required by the operation. The GNU program loads two
+registers from temporary stack slots. It stores the result and combines all
+64-bit differences with OR. Only an exact match returns 1. The same source is
+used for ZX. The programs restore the stack and clear MMX state before calling
+`putchar`. VEX and EVEX forms are decoded separately, including the unmasked
+128- and 256-bit EVEX forms selected with `{evex}`.
+
+If the ZX build rejects the marked target, the report includes the assembler
+diagnostic when available and the form fails. When the diagnostic identifies a
+setup line before the target, the form remains untested. Neither case supplies
+backend output. `--check-saved` exits nonzero when it confirms failures.
 
 The GNU executable must match the expected bytes before we compare the saved
 ZX and native runs. A missing byte, unexpected length, failed stage or wrong

@@ -13,8 +13,8 @@ compare the shared standard library examples through the typed compiler and
 C99 frontend on ZX. The typed suite adds programs from the Go frontend for
 JSON, Ed25519, random bytes, binary and text encodings, regular expressions,
 URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
-I/O, file operations, process control, signals, memory mapping, network
-interfaces and local sockets.
+I/O, file operations, subprocess pipes, process control, signals, memory mapping, network
+interfaces, IP addresses, network errors and local sockets.
 
 Append example names such as `files json_stream` for a focused check. Use
 `native_files` and `native_process` for the frontend's own `files.go` and

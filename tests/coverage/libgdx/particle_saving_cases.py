@@ -75,6 +75,8 @@ def kept():
                         ('on', I+'SpawnInfluencer'), ('on', MESH), ('off', MESH), ('controller', P+'ParticleController'), ('effect', P+'ParticleEffect')):
         for member in KEEP:
             yield owner, member, BEGIN+safe(f'g.keep("{part}");')+END
+            if part == 'region':
+                yield DATA+'$Configurable', member, BEGIN+safe('g.keep("region");')+END
     for member in IO:
         yield DATA, member, BEGIN+'g.resources();'+END
         yield DATA+'$SaveData', member, BEGIN+'g.resources();'+END

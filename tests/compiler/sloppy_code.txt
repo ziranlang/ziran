@@ -62,3 +62,4 @@ refused TypeError,TypeError
 leaving ReferenceError,ReferenceError,2,3,5,5,5
 names 4,4,5,d
 names block,2,3,6
+window name function

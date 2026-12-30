@@ -203,3 +203,11 @@ out = [];
 print("names", out.join());
 `
 )(console.log);
+
+// A window has this name, a program without a page can assign it.
+class Unused {
+  close() {
+    closed = true;
+  }
+}
+console.log("window name", typeof new Unused().close);

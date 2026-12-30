@@ -401,7 +401,8 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
              state->background != a->bg || state->fonts != fonts ||
              memcmp(state->glow, a->glow, sizeof a->glow) ||
              memcmp(state->bar, a->bar, sizeof a->bar) ||
-             memcmp(&state->stretch, &a->stretch, sizeof a->stretch);
+             memcmp(&state->stretch, &a->stretch, sizeof a->stretch) ||
+             memcmp(state->fade, a->fade, sizeof a->fade);
   int aligned = paint_scene(state, a);
   UiPaintState *next_paints = state->pending;
 
@@ -549,6 +550,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   state->editor = editor_box;
   memcpy(state->glow, a->glow, sizeof a->glow);
   state->stretch = a->stretch;
+  memcpy(state->fade, a->fade, sizeof a->fade);
   memcpy(state->bar, a->bar, sizeof a->bar);
   if (state->picture) {
     *out = full ? a->picture.box : app_clip_intersect(*out, a->picture.box);

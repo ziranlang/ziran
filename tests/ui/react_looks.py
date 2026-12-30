@@ -28,7 +28,7 @@ def dark(cell, rows):
 
 def check(image):
     white = (255, 255, 255)
-    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, sharp, soft_picture, *_ = cells(image)
+    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, sharp, soft_picture, fading = cells(image)
     assert shadow(75, 75) == (255, 0, 0) and shadow(50, 50) == white, shadow(75, 75)
     assert shadow(25, 25) == white and shadow(85, 85) == white, shadow(85, 85)
     # The light comes from above, so that the shadow is stronger below.
@@ -54,6 +54,12 @@ def check(image):
     row = [soft_picture(x, 50)[0] for x in range(100)]
     assert row == sorted(row) and row[28] == 0 and row[71] == 255, row
     assert 20 < row[40] < 50 and 110 < row[49] < 145, row
+    # Both ends of a black list over white, for 20 and 40 pixels.
+    column = [fading(50, y)[0] for y in range(100)]
+    assert column[:21] == sorted(column[:21], reverse=True) and column[0] > 240, column
+    assert column[60:] == sorted(column[60:]) and column[99] > 240, column
+    assert not any(column[21:59]) and abs(column[10] - 121) < 8, column
+    assert abs(column[80] - 131) < 8, column
 
 
 def inside(image):
@@ -86,4 +92,4 @@ with tempfile.TemporaryDirectory(prefix='ziran-react-looks-') as directory:
             '-o', image], cwd=ROOT, env=env, check=True)
     sp.run([ROOT / 'tools/private-display', '-s', f'-screen 0 {WIDTH}x{HEIGHT}x24',
             sys.executable, __file__, image], cwd=ROOT, env=env, check=True, timeout=240)
-print('PASS shadows, elevation, gradients, origins, text shadows and places')
+print('PASS fading lists, shadows, elevation, gradients, origins, text shadows and places')

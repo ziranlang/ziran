@@ -341,6 +341,7 @@ void zx_ui_redraw(void) {
   App *scene = &zx_ui.bundle->scene;
   zx_ui_ahead_publish(scene);
   zx_ui_place_bars(scene);
+  zx_ui_place_fades(scene);
   zx_ui_place_glow(scene);
   double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
   platform_redraw(scene);

@@ -146,6 +146,7 @@ int zx_ui_scroll_box(ScrollBox *, int down, int place);
 void zx_ui_place_glow(App *);
 /* Puts the bars of moving lists into the scene. */
 void zx_ui_place_bars(App *);
+void zx_ui_place_fades(App *);
 /* Whether a finger on an element moves something along one axis. */
 int zx_ui_pan_dragging(void);
 int zx_ui_pan_takes(int index, int vertical);

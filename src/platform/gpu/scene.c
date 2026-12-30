@@ -2079,6 +2079,109 @@ static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
   return 1;
 }
 
+/* A box that a transform turns or that a motion carries keeps its sharp ends. */
+static int fade_begin(GpuBuilder *b, const AppFade *f) {
+  const float *m = b->state.matrix;
+  if (!shifts_only(b) || m[4] != 0 || m[5] != 0 || b->moving || b->sliding ||
+      b->group_count == GPU_MAX_GROUPS) {
+    return 0;
+  }
+  if (!gpu_builder_push(b, NULL, &f->clip)) {
+    return 0;
+  }
+  int ok = group_begin(b, 65535);
+  gpu_builder_pop(b);
+  return ok;
+}
+
+/* The rows from A to Z of a layer that fills BOX, at one strength. */
+static int fade_part(GpuBuilder *b, const AppFade *f, int end, const float *span,
+                     float a, float z, float strength) {
+  const AppClip *box = &f->box;
+  if (z <= a) {
+    return 1;
+  }
+  float color[4] = {strength, strength, strength, strength};
+  float at[4] = {f->down ? box->x : a, f->down ? a : box->y,
+                 f->down ? box->x + box->w : z, f->down ? z : box->y + box->h};
+  float uv[4];
+  group_uv(uv, at, span);
+  if (!emit(b, identity, at[0], at[1], at[2] - at[0], at[3] - at[1], 0, 0, 1, color,
+            uv)) {
+    return 0;
+  }
+  GpuScene *s = b->scene;
+  for (int k = 1; k <= 6; k++) {
+    float *whole = s->vertices[s->vertex_count - k].box;
+    whole[0] = box->x;
+    whole[1] = box->y;
+    whole[2] = box->w;
+    whole[3] = box->h;
+  }
+  s->batches[end].count += 6;
+  return 1;
+}
+
+/* Each strip is so thin that its step in strength is not seen. */
+static int fade_end(GpuBuilder *b, const AppFade *f) {
+  enum { STRIPS = 64 };
+
+  GpuScene *s = b->scene;
+  int open = b->groups[--b->group_count];
+  const AppClip *box = &f->box;
+  float bounds[4] = {box->x, box->y, box->x + box->w, box->y + box->h}, span[2];
+  group_area(s, bounds, s->batches[open].bounds);
+  if (!close_group(b, open)) {
+    return 0;
+  }
+  int end = s->batches[open].end;
+  s->batches[end].stretched = 1;
+  gpu_scene_span(s, span);
+  float from = f->down ? box->y : box->x, to = from + (f->down ? box->h : box->w);
+  float length[2] = {f->start > 1 ? f->start : 0, f->end > 1 ? f->end : 0};
+  int ok = fade_part(b, f, end, span, from + length[0], to - length[1], 1);
+  for (int side = 0; ok && side < 2; side++) {
+    int count = (int)fminf(STRIPS, ceilf(length[side] * 2));
+    for (int i = 0; ok && i < count; i++) {
+      float near = length[side] * i / count, far = length[side] * (i + 1) / count;
+      ok = side
+               ? fade_part(b, f, end, span, to - far, to - near, (i + .5f) / count)
+               : fade_part(b, f, end, span, from + near, from + far, (i + .5f) / count);
+    }
+  }
+  return ok;
+}
+
+/* The inner of two lists that end at the same paint ends first. */
+static int fades_end(GpuBuilder *b, const App *a, int at, unsigned *open) {
+  for (;;) {
+    int last = -1;
+    for (int i = 0; i < a->nfade; i++) {
+      if ((*open >> i & 1) && a->fade[i].to == at &&
+          (last < 0 || a->fade[i].from >= a->fade[last].from)) {
+        last = i;
+      }
+    }
+    if (last < 0) {
+      return 1;
+    }
+    *open &= ~(1u << last);
+    if (!fade_end(b, &a->fade[last])) {
+      return 0;
+    }
+  }
+}
+
+static int fades_begin(GpuBuilder *b, const App *a, int at, unsigned *open) {
+  for (int i = 0; i < a->nfade; i++) {
+    const AppFade *f = &a->fade[i];
+    if (f->from == at && f->to > at) {
+      *open |= (unsigned)fade_begin(b, f) << i;
+    }
+  }
+  return !b->failed;
+}
+
 static int three(GpuBuilder *b, const AppImage *im) {
   static const float white[4] = {1, 1, 1, 1}, uv[4] = {0, 1, 1, 0};
   GpuScene *s = b->scene;
@@ -2435,13 +2538,23 @@ static AppFollow slide_window(const AppSlide *slide) {
   return f;
 }
 
+/* A list whose rows hold a fading one is drawn anew while it moves. */
+static int holds_fade(const App *a, int from, int to) {
+  for (int i = 0; i < a->nfade; i++) {
+    if (a->fade[i].from > from && a->fade[i].to <= to) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* Slides start at paint AT. Those in others are left to the program. */
 static int slide_begin(GpuBuilder *b, const App *a, int at, int depth, Slide *open) {
   for (int i = 0; a->ahead && i < a->ahead->slides && !open->slide; i++) {
     const AppSlide *s = &a->ahead->slide[i];
     if (s->from != at || s->from >= s->to || (s->count < 2 && !s->follow.gesture) ||
         (a->stretch.amount && a->stretch.from < s->to && s->from < a->stretch.to) ||
-        !app_transform_determinant(b->state.matrix)) {
+        holds_fade(a, s->from, s->to) || !app_transform_determinant(b->state.matrix)) {
       continue;
     }
     const AppPaint frame = {.clipped = 1,
@@ -3093,6 +3206,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   int motion[GPU_MAX_GROUPS];
   int depth = 0;
   Slide open = {0};
+  unsigned fading = 0; /* The fades of the scene that began. */
   if (picture) {
     b.state.matrix[4] = -a->picture.box.x;
     b.state.matrix[5] = -a->picture.box.y;
@@ -3110,6 +3224,9 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     if (ending) {
       slide_end(&b, &open);
     }
+    if (!picture && !fades_end(&b, a, i, &fading)) {
+      break;
+    }
     if (!picture && !bars(&b, a, i, ending ? &open : NULL)) {
       break;
     }
@@ -3120,7 +3237,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
         ((stretches && i == a->stretch.to && !stretch_end(&b, &a->stretch)) ||
          !glows(&b, a, i) ||
          (stretches && i == a->stretch.from && !stretch_begin(&b, &a->stretch)) ||
-         !slide_begin(&b, a, i, depth, &open))) {
+         !fades_begin(&b, a, i, &fading) || !slide_begin(&b, a, i, depth, &open))) {
       break;
     }
     if (i == a->npaint) {

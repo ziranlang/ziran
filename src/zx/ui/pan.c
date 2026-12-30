@@ -378,6 +378,37 @@ void zx_ui_place_bars(App *scene) {
   }
 }
 
+/* Android fades both ends by the same length, and by the part of it that each end asks
+ * for. Two fades that would meet share the box. */
+static void place_fade(App *scene, const ScrollBox *box) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  float most = fmaxf(node->fade[0], node->fade[1]);
+  int down = ui_scroll_axis(zx_ui.bundle, box->index);
+  if (most <= 0 || down < 0 || scene->nfade == APP_FADES) {
+    return;
+  }
+  AppClip whole = {node->x, node->y, node->w, node->h};
+  float size = down ? node->h : node->w, length = fminf(most, size / 2);
+  AppFade *fade = &scene->fade[scene->nfade++];
+  fade->from = box->content.from.paint;
+  fade->to = box->content.to.paint;
+  fade->down = down;
+  /* From right to left the start of the contents is on the right. */
+  int turned = !down && zx_ui.bundle->style[node->style_id].text_direction == 1;
+  fade->start = length * node->fade[turned] / most;
+  fade->end = length * node->fade[!turned] / most;
+  fade->box = whole;
+  fade->clip = node->clipped ? app_clip_intersect(whole, node->clip) : whole;
+}
+
+void zx_ui_place_fades(App *scene) {
+  memset(scene->fade, 0, sizeof scene->fade);
+  scene->nfade = 0;
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    place_fade(scene, box);
+  }
+}
+
 /* How far the light reaches at most, for contents of this size. Its color is the main
  * one of the theme that React Native apps start with. */
 static float glow_depth(const AppClip *box, float *radius) {

@@ -5,6 +5,7 @@
 #include "../bidi.h"
 #include "../css/border.h"
 #include "../css/css.h"
+#include "../decoration.h"
 #include <limits.h>
 #include <stdint.h>
 #include "../../../modules/text/case.h"
@@ -148,7 +149,7 @@ void layout_paint_row(Bundle *b, TextLayout *layout, size_t row, int x, int y,
              text_layout_drawn(layout, piece->start, piece->end, piece->rtl, &lead));
     AppText *text = &b->scene.text[b->scene.ntext - 1];
     text->letter_spacing = part.font.spacing;
-    text->decoration = part.decoration & 3;
+    text->decoration = part.decoration & DECORATION_LINES ? part.decoration : 0;
     text->decoration_color = part.color;
   }
 }
@@ -213,6 +214,7 @@ int layout_field_line(const Style *s, TextFont font) {
 typedef struct {
   unsigned long background;
   unsigned decoration;
+  const Style *lined; /* Whose lines these are, or NULL. */
   int owner, object, height, placed;
   int select; /* 0, 1, or 2 and the element that is selected as a whole. */
   int frame;  /* See TextRun. */
@@ -281,6 +283,7 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
         previous->color == color && !meta.object &&
         !runs->meta[runs->count - 1].object &&
         previous->decoration == meta.decoration &&
+        runs->meta[runs->count - 1].lined == meta.lined &&
         runs->meta[runs->count - 1].owner == meta.owner &&
         runs->meta[runs->count - 1].select == meta.select &&
         runs->meta[runs->count - 1].frame == meta.frame &&
@@ -308,7 +311,7 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
 static unsigned layout_decoration(const Bundle *b, const Node *node) {
   for (unsigned lines = 0;; node = &b->node[node->parent]) {
     const Style *style = &b->style[node->style_id];
-    lines |= style->decoration;
+    lines = decoration_with(style->decoration, lines);
     if (node->parent < 0 || node->inline_object || style->inline_box ||
         layout_out_of_flow(style)) {
       return lines;
@@ -358,7 +361,10 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
     if ((style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT) {
       next.background = style->bg;
     }
-    next.decoration |= style->decoration;
+    next.decoration = decoration_with(next.decoration, style->decoration);
+    if (style->decoration & DECORATION_LINES) {
+      next.lined = style;
+    }
     next.frame =
         child->inline_object ? meta.frame : inline_frame(runs, style, meta.frame);
     next.select = run_select(b, node->kids[i], meta.select);
@@ -577,17 +583,18 @@ static LayoutLine line_text(LayoutLine line, TextFont font) {
   return text;
 }
 
-/* Paints a TEXT that the scene frees. */
+/* Paints a TEXT that the scene frees. FILL can color it, and LINED its lines. */
 static void paint_run(Bundle *b, int x, int y, char *text, TextFont font,
-                      unsigned long color, unsigned lines, const Style *style) {
-  add_line(b, x, y, font, style ? style_text_fill(style, color) : color, text);
+                      unsigned long color, unsigned lines, const Style *fill,
+                      const Style *lined) {
+  add_line(b, x, y, font, fill ? style_text_fill(fill, color) : color, text);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
   /* Text decoration draws with the text color unless a color is declared. */
-  if (lines) {
+  if (lines & DECORATION_LINES) {
     b->scene.text[b->scene.ntext - 1].decoration = lines;
     b->scene.text[b->scene.ntext - 1].decoration_color =
-        style && (style->decoration_color_set || style->decoration_color)
-            ? style->decoration_color
+        lined && (lined->decoration_color_set || lined->decoration_color)
+            ? lined->decoration_color
             : color;
   }
 }
@@ -669,6 +676,7 @@ static char *flow_text(Bundle *b, const Node *node, size_t start, size_t end,
                                 .owner = -1,
                                 .select = run_select(b, (int)(node - b->node), 0),
                                 .frame = runs->whole,
+                                .lined = style,
                                 .decoration = layout_decoration(b, node)});
       break;
     }
@@ -861,7 +869,8 @@ static void paint_piece(Bundle *b, const Node *node, size_t part, TextLayout *la
                 &b->style[(owner ? owner : node)->style_id].text_paint);
   ui_selection_piece(b, index, part, layout, piece, lead, x, y, height, place.top);
   paint_run(b, x, y + place.top, text, font, run ? run->color : line->color,
-            run ? run->decoration : line->decoration, run ? NULL : line->style);
+            run ? run->decoration : line->decoration, run ? NULL : line->style,
+            run ? meta->lined : line->style);
   if (!owner || width <= 0) {
     return;
   }
@@ -1071,7 +1080,7 @@ static int text_range(Bundle *b, Node *node, size_t start, size_t end, int width
     }
     if (ellipsis) {
       paint_run(b, rtl ? x : x + text_width, y + top, copy_text("…"), font, box->color,
-                lines, style);
+                lines, style, style);
     }
     y += height;
   }

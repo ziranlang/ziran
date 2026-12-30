@@ -1,4 +1,5 @@
 #include "gpu_text.h"
+#include "../gpu/decoration.h"
 #include "../../ui/text_input.h"
 #include <math.h>
 #include <stdint.h>
@@ -241,6 +242,12 @@ int windows_gpu_text(GpuBuilder *builder, WindowsTextFont *font, const AppText *
                      text->y + font->ascent - font->ascent / 3};
     for (int i = 0; i < 2; ++i) {
       if (!(text->decoration & kinds[i])) {
+        continue;
+      }
+      if (text->decoration & DECORATION_STYLES) {
+        if (!gpu_decoration_line(builder, text, (float)y[i], (float)raster->width)) {
+          return 0;
+        }
         continue;
       }
       AppClip line =

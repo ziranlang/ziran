@@ -1,5 +1,6 @@
 #include "text_field.h"
 #include "../../ui/text_field.h"
+#include "../../ui/decoration.h"
 #include <math.h>
 #include <string.h>
 
@@ -51,6 +52,14 @@ static int canvas_fill(void *context, int x, int y, int w, int h, unsigned long 
   return 1;
 }
 
+static int canvas_line(void *context, float x, float y, float w, float h) {
+  const Canvas *canvas = context;
+  Place from = place(canvas->draw, x, y, canvas->scale),
+        to = place(canvas->draw, x + w, y + h, canvas->scale);
+  cairo_rectangle(canvas->draw, from.x, from.y, to.x - from.x, to.y - from.y);
+  return 1;
+}
+
 static int canvas_text(void *context, const AppText *text, int width) {
   const Canvas *canvas = context;
   cairo_t *draw = canvas->draw;
@@ -63,11 +72,17 @@ static int canvas_text(void *context, const AppText *text, int width) {
   if (text->decoration) {
     cairo_set_source_rgba(draw, ink.color.red / 65535.0, ink.color.green / 65535.0,
                           ink.color.blue / 65535.0, ink.color.alpha / 65535.0);
-    if (text->decoration & 1) {
-      box(draw, text->x, text->y + face->ascent + 1, width, 1, canvas->scale);
-    }
-    if (text->decoration & 2) {
-      box(draw, text->x, text->y + face->ascent / 2, width, 1, canvas->scale);
+    const int tops[] = {text->y + face->ascent + 1, text->y + face->ascent / 2};
+    for (int i = 0; i < 2; i++) {
+      if (!(text->decoration >> i & 1)) {
+        continue;
+      }
+      if (text->decoration & DECORATION_STYLES) {
+        decoration_line(text->decoration, (float)text->x, (float)tops[i], (float)width,
+                        -INFINITY, INFINITY, canvas_line, context);
+      } else {
+        box(draw, text->x, tops[i], width, 1, canvas->scale);
+      }
     }
     cairo_fill(draw);
   }

@@ -496,7 +496,17 @@ enum {
 
 enum { VISIBILITY_VISIBLE = 0, VISIBILITY_HIDDEN };
 
-enum { DECORATION_UNDERLINE = 1, DECORATION_LINE_THROUGH = 2 };
+/* The lines of a text, and above them the way they look. */
+enum {
+  DECORATION_UNDERLINE = 1,
+  DECORATION_LINE_THROUGH = 2,
+  DECORATION_LINES = 3,
+  DECORATION_DOUBLE = 1 << 2,
+  DECORATION_DOTTED = 2 << 2,
+  DECORATION_DASHED = 3 << 2,
+  DECORATION_WAVY = 4 << 2,
+  DECORATION_STYLES = 7 << 2
+};
 
 enum {
   POSITION_STATIC = 0,

@@ -58,6 +58,26 @@ def split(files, abi):
     end = png.index('.pa_add:\n', start)
     paeth = png[start:end]
     files['png'] = png[:start] + bridge(2, ['mov esi, r8d', 'mov edx, r9d', 'mov ecx, r10d']) + png[end:]
+    # Keep the byte-level comparison in the same binary. In row mode the
+    # decoder supplies the same live scanline pointers used by .uf_paeth_loop.
+    dispatch = '''.uf_paeth:
+    cmp dword [rel browser_rows], 0
+    je .byte_mode
+    mov rdi, rbx
+    mov rsi, r14
+    mov rdx, r15
+    mov ecx, [rbp - 180]
+    push rbp
+    mov rbp, rsp
+    and rsp, -16
+    call browser_row
+    mov rsp, rbp
+    pop rbp
+    jmp .unfilt_next_y
+.byte_mode:
+'''
+    files['png'] = ('extern browser_rows, browser_row\n' +
+                    files['png'].replace('.uf_paeth:\n', dispatch))
     program = f''' .text
 .globl main
 main:
@@ -66,6 +86,8 @@ main:
     je color
     cmp eax, 2
     je predictor
+    cmp eax, 3
+    je scanline
     call getchar
     mov edx, eax
 {tags}
@@ -77,21 +99,50 @@ main:
 color:
     call getchar
 {hex_body}
+scanline:
+    xor r12d, r12d
+    xor r13d, r13d
+    mov r14d, 512
+.next_byte:
+    call getchar
+    mov r15d, eax
+    call getchar
+    mov r9d, eax
+    mov r8d, r12d
+    shr r8d, 24
+    mov r10d, r13d
+    shr r10d, 24
+    shl r13d, 8
+    or r13d, r9d
+    jmp choose
 predictor:
+    xor r14d, r14d
     call getchar
     mov r8d, eax
     call getchar
     mov r9d, eax
     call getchar
     mov r10d, eax
+choose:
 {paeth}
 .pa_add:
     mov eax, r11d
-    ret
+    test r14d, r14d
+    jz emit
+    add eax, r15d
+    and eax, 255
+    shl r12d, 8
+    or r12d, eax
+    mov edi, eax
+    call putchar
+    dec r14d
+    jnz .next_byte
+    jmp finished
 '''
     return program.replace('    ret\n', '    jmp emit\n') + '''emit:
     mov edi, eax
     call putchar
+finished:
     xor eax, eax
     ret
 '''
@@ -139,40 +190,48 @@ def build(work):
     return [reference, native, rebuilt]
 
 
+# Counts for the pinned fixtures, including 62 RGBA rows of 512 bytes each.
+CALLS = {'html': 69, 'css': 12, 'png': 62 * 512, 'png-row': 62}
+
+
 def measure(paths, case):
     expected = None
-    calls_per_op = None
-    samples = {p: [] for p in paths}
+    reference = (paths[0], case)
+    jobs = [(path, case) for path in paths]
+    if case == 'png':
+        jobs.extend((path, 'png-row') for path in paths[1:])
+    samples = {job: [] for job in jobs}
     for i in range(12):
-        for path in paths[i % 3:] + paths[:i % 3]:
-            proc = subprocess.run([path], cwd=ROOT, env=dict(os.environ, BROWSER_CASE=case),
+        offset = i % len(jobs)
+        for path, mode in jobs[offset:] + jobs[:offset]:
+            proc = subprocess.run([path], cwd=ROOT, env=dict(os.environ, BROWSER_CASE=mode),
                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
             if proc.returncode or not proc.stdout:
-                raise ValueError((case, path.name, proc.returncode, proc.stderr[:500]))
+                raise ValueError((mode, path.name, proc.returncode, proc.stderr[:500]))
             elapsed, count, calls = map(int, proc.stderr.split())
             if expected is None:
                 expected = proc.stdout
                 if hashlib.sha256(expected).hexdigest() != OUTPUTS[case]:
                     raise ValueError(f'{case} reference output changed')
                 print(case, len(expected), 'verified bytes', flush=True)
-            if path != paths[0]:
-                if calls_per_op is None:
-                    calls_per_op = calls // (count + 1)
-                    print(f'{calls_per_op} ZX block calls per operation')
-                if calls != calls_per_op * (count + 1):
-                    raise ValueError(f'{case} inconsistent block count: {calls}')
-            if proc.stdout != expected or (path != paths[0] and not calls):
-                raise ValueError((case, path.name, 'wrong output or no ZX calls', calls))
+            required = 0 if path == paths[0] else CALLS[mode] * (count + 1)
+            if calls != required:
+                raise ValueError(f'{mode}: expected {required} ZX calls, got {calls}')
+            if proc.stdout != expected:
+                raise ValueError(f'{mode}: {path.name} output differs from NASM')
             if i:
-                samples[path].append(elapsed / count / 1000)
-    for path, times in samples.items():
+                samples[path, mode].append(elapsed / count / 1000)
+    for (path, mode), times in samples.items():
         cost = ''
         if path != paths[0]:
             # Pair each run with its reference in the same round. This includes
             # the replacement block itself as well as crossing the runtime.
-            delta = statistics.median(t - ref for t, ref in zip(times, samples[paths[0]]))
-            cost = f', {1000 * delta / calls_per_op:+.1f} ns/block vs NASM'
-        print(case, path.name, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
+            delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
+            cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
+            if mode == 'png-row':
+                ratios = [byte / row for byte, row in zip(samples[path, 'png'], times)]
+                cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
+        print(mode, path.name, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
 
 
 if __name__ == '__main__':

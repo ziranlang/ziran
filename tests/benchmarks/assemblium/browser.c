@@ -26,11 +26,41 @@ static unsigned calls;
 static ZxRuntime *runtime;
 static int result;
 static int active;
+int browser_rows;
+static unsigned char *row;
+static size_t emitted;
+
+enum { ROW_BYTES = 128 * 4 };
 
 static void capture(void *host, const char *bytes, size_t length) {
   (void)host;
+  if (row) {
+    require(length == 1 && emitted < ROW_BYTES, "scanline output");
+    row[emitted++] = (unsigned char)bytes[0];
+    return;
+  }
   require(length == 1 && result == -1, "scalar output");
   result = (unsigned char)bytes[0];
+}
+
+/* The pinned RGBA image has four bytes per pixel. Feed the residual and
+ * prior scanline in pairs. ZX retains the left and upper-left pixels. */
+void browser_row(unsigned char *current, const unsigned char *above, size_t size,
+                 unsigned bpp) {
+  require(size == ROW_BYTES && bpp == 4 && browser_rows, "RGBA scanline");
+  for (size_t i = size; i-- > 0;) {
+    require(ungetc(above ? above[i] : 0, stdin) != EOF &&
+                ungetc(current[i], stdin) != EOF,
+            "scanline input");
+  }
+  require(ungetc(3, stdin) != EOF, "scanline selector");
+  row = current;
+  emitted = 0;
+  ZxProgram *p = &runtime->program;
+  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  require(emitted == size, "incomplete scanline");
+  row = NULL;
+  calls++;
 }
 
 /* Supply each live block's input bytes to the portable console in read order. */
@@ -120,7 +150,8 @@ static void document(const unsigned char *doc, int css) {
 
 static void benchmark(void) {
   const char *name = getenv("BROWSER_CASE");
-  int css = !strcmp(name, "css"), png = !strcmp(name, "png");
+  int css = !strcmp(name, "css"),
+      png = !strcmp(name, "png") || !strcmp(name, "png-row");
   size_t len, css_len = 0;
   unsigned char *data = input(
       png ? "examples/account-forms/flower.png" : "tests/ui/page_look.html", &len);
@@ -180,7 +211,8 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   runtime = r;
   r->write = capture;
   const char *name = getenv("BROWSER_CASE");
-  active = !strcmp(name, "png") ? 2 : !strcmp(name, "css");
+  browser_rows = !strcmp(name, "png-row");
+  active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
   require(r->program.entry >= 0, "ZX entry");
   benchmark();

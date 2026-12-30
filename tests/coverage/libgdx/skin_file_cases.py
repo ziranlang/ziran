@@ -142,7 +142,7 @@ import com.badlogic.gdx.utils.Array;
 import java.io.*;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
-public final class SkinTrace extends ObjectTrace {
+public class SkinTrace extends ObjectTrace {
     private Texture sheet;
     @Override public String text(Object o) { return o == null ? "null" : super.text(o); }
     public Skin skin(String text, int way) {

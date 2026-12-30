@@ -122,6 +122,8 @@ def classify(name, source):
     if len(source.encode()) <= 16384 and javascript(name, source) is None:
         return {}
     mode = {'includes': data['includes'], 'strict': strict, 'async': 'async' in flags}
+    if 'immutable-arraybuffer' in data['features']:
+        mode['immutable'] = True
     if timer_agent:
         mode['timerAgent'] = True
     if 'CanBlockIsTrue' in flags:

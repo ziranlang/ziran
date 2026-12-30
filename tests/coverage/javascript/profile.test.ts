@@ -873,3 +873,38 @@ test("real agents share memory, acknowledge broadcasts and report in order", () 
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /No agent started/);
 });
+
+test("immutable buffer scripts enable the proposal in the specification interpreter", () => {
+  const options = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-B",
+        "-c",
+        String.raw`
+import json
+from profile262 import classify
+print(json.dumps(classify('test/built-ins/TypedArrayConstructors/example.js',
+    '/*---\nfeatures: [TypedArray, immutable-arraybuffer]\nflags: [noStrict]\nincludes: [testTypedArray.js]\n---*/\n')))
+`
+      ],
+      { cwd: import.meta.dirname, encoding: "utf8" }
+    )
+  );
+  assert.equal(options.immutable, true);
+  const engine = path.resolve(import.meta.dirname, "../conformance/engine262.ts");
+  const output = execFileSync(process.execPath, [engine], {
+    input: JSON.stringify({
+      ...options,
+      helpers: "var __checks = 0;",
+      source: `
+      var view = new Uint8Array(new ArrayBuffer(1).transferToImmutable());
+      var receiver = Object.create(view);
+      if (Reflect.set(view, "0", 1, receiver) === false) __checks++;
+      receiver[0] = 1;
+      if (!Object.hasOwn(receiver, "0") && view[0] === 0) __checks++;`
+    }),
+    encoding: "utf8"
+  });
+  assert.equal(output.trim(), "2");
+});

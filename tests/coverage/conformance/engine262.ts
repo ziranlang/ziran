@@ -106,7 +106,9 @@ if (input.deferredResolution) {
 } else {
   const { source, harness, helpers } = input;
   // The default agent enables proposals from stage 3 onward.
-  setSurroundingAgent(new Agent());
+  setSurroundingAgent(
+    new Agent(input.immutable ? { features: ["immutable-arraybuffer"] } : {})
+  );
   const realm = new ManagedRealm({});
 
   function inRealm<T>(action: () => T) {

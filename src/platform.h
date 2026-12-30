@@ -39,8 +39,9 @@ enum { PlatformRendererGpu = 1, PlatformRendererCpu = 2 };
 
 typedef struct {
   int decorated, maximized, fullscreen, always_on_top, minimized;
-  int utility;  /* Outside task lists and on every workspace. */
-  int renderer; /* PlatformRendererGpu, PlatformRendererCpu or 0. */
+  int maximizable; /* Offer the maximize control without starting maximized. */
+  int utility;     /* Outside task lists and on every workspace. */
+  int renderer;    /* PlatformRendererGpu, PlatformRendererCpu or 0. */
   /* Borrowed through platform_open. */
   char *window_class, *role, *startup_id, *display;
 } PlatformWindowOptions;

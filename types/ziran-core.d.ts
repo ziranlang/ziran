@@ -334,6 +334,9 @@ declare namespace JSX {
     /** Initial desktop window policy. Android and browsers retain host policy. */
     decorated?: boolean;
     maximized?: boolean;
+    /** Windows: offer maximize (button, title-bar double-click, Win+Up) without
+     * starting maximized. `maximized` implies it; X11 window managers always offer it. */
+    maximizable?: boolean;
     fullscreen?: boolean;
     alwaysOnTop?: boolean;
     minimized?: boolean;

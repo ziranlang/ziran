@@ -413,6 +413,12 @@ Sizes and positions in an app are layout units. At a display scale of 100 % one
 unit is one pixel; at 150 % a window of 400 × 300 units has 600 × 450 pixels.
 Letters and SVG images are drawn at this real size and never enlarged afterwards.
 A window that moves to a display with another scale keeps its size in units.
+
+`w` and `h` give the window's first size and the size it returns to. People can
+drag its edges. Only `maximizable={true}` or `maximized={true}` gives it the maximize
+button, the title-bar double-click and Win+Up; `maximized` also opens it maximized.
+A maximized window fills the work area of its display, and the app's frames never
+change the size that someone gave the window.
 Windows 10 version 1703 or later is needed.
 
 `tests/windows/text.py` checks all of this. It reads the pixels of drawn text,

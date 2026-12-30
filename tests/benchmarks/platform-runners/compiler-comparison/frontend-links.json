@@ -229,9 +229,6 @@
     "symbol token_take": 14,
     "symbol typescript_predefined_type": 1
   },
-  "semantics/checking/check.c": {
-    "include typescript/parser.h": 1
-  },
   "semantics/checking/check_expression.c": {
     "ending .ts": 1,
     "ending .tsx": 1,
@@ -246,8 +243,7 @@
     "symbol parse_pair_computed_accessors": 1
   },
   "semantics/checking/check_flow.c": {
-    "include c99/c99.h": 1,
-    "include typescript/parser.h": 1
+    "include c99/c99.h": 1
   },
   "semantics/checking/flow_effects.h": {
     "symbol c99_only_reads": 1

@@ -646,8 +646,14 @@ def compiler_sources(name):
         if not separator or target != "ziran-compile":
             raise ValueError(f"Invalid compiler dependency: {rule}")
         paths.update(os.path.normpath(file) for file in shlex.split(sources))
-    paths = {p for p in paths if p.startswith("src/compiler/")}
-    if not paths:
+    # The portable Go compiler links the SDK HTML parser. Follow the actual
+    # includes, including the shared text implementation, without pulling in
+    # the separate DOM provider, host Go compiler or unrelated test programs.
+    if name in {'go', 'go-stdlib'}:
+        paths = {p for p in paths if p.startswith(('src/', 'modules/'))}
+    else:
+        paths = {p for p in paths if p.startswith("src/compiler/")}
+    if not any(p.startswith('src/compiler/') for p in paths):
         raise ValueError("Missing compiler dependencies")
     paths.add("src/compiler/tools/sources.list")
     paths.update(directory_inputs(ROOT, "src/compiler/frontends/c99/include"))
@@ -709,8 +715,13 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
-    compiler = (compiler_sources(name) if name in {"c", "java", "python", "typescript"}
+    compiler = (compiler_sources(name) if name in {"c", "java", "python", "typescript", "go", "go-stdlib"}
                 or name in PY_LIB_SUITES else None)
+    if name in {'go', 'go-stdlib'}:
+        # The lowered Go programs also import these value operations at link time.
+        paths.update('modules/javascript/' + file for file in (
+            'zx-package.json', 'parents.c', 'string-number.c', 'operands.c', 'operators.c'))
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / 'modules/javascript').glob('*.h'))
     if name == "go-stdlib":
         paths.update({"modules/bytes/bytes.c", "modules/bytes/bytes.c.d.ts", "modules/bytes/ziran_bytes.h"})
         paths.update(f"modules/process/{file}" for file in ("streams.c", "system.c", "inspection.c", "facts.h", "arguments.h",
@@ -974,6 +985,8 @@ def capture(name):
         # The web engine always links the JSON host (tools/web/natives.ts).
         if "modules/json" not in directories:
             directories.append("modules/json")
+    if name in {'go', 'go-stdlib'}:
+        directories.remove('src/ui/html')  # compiler_sources includes the linked parser
     for directory in directories:
         if compiler is None or directory != "src/compiler":
             paths.update(directory_inputs(ROOT, directory))

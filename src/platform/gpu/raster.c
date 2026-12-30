@@ -3,6 +3,7 @@
  * state does, so the two agree to a step or two of rounding (tests/gpu_raster_test.c
  * holds them to that). Clip settling and damage follow renderer.c as well; a frame
  * here always keeps its last contents, as a buffer of age 1 does there. */
+#include "effect_cpu.h"
 #include "raster.h"
 #include "internal.h"
 #include <float.h>
@@ -1057,6 +1058,16 @@ int gpu_raster_draw(GpuRaster *r, const GpuScene *s, int force) {
     if (b->kind == GPU_GROUP_END) {
       if (!depth) {
         return fail(r, "CPU group mismatch");
+      }
+      if (b->effect && b->count) {
+        const float *box = s->vertices[b->first].box;
+        float held[4] = {box[0], box[1], box[0] + box[2], box[1] + box[3]};
+        int rect[4];
+        physical(held, sx, sy, w, h, rect);
+        if (!effect_apply(targets[depth], targets[depth - 1], w, rect, b->effect,
+                          b->sigma * sx, b->shift[0] * sx, b->shift[1] * sy)) {
+          return fail(r, "CPU effect allocation failed");
+        }
       }
       p.tex = (const unsigned char *)targets[depth--];
       p.layer = 1;

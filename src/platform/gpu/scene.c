@@ -1941,13 +1941,25 @@ static int box(GpuBuilder *b, const AppRect *r) {
                           STYLE_TRANSPARENT, r->border_color);
 }
 
-static int group_begin(GpuBuilder *b, int opacity) {
+static int group_begin(GpuBuilder *b, int opacity, const AppEffect *effect) {
   if (b->group_count == GPU_MAX_GROUPS) {
     return fail(b, "opacity nesting exceeded");
   }
   GpuBatch *g = batch(b, GPU_GROUP_BEGIN, -1);
   if (!g) {
     return 0;
+  }
+  g->effect = effect;
+  g->sigma = g->shift[0] = g->shift[1] = 0;
+  if (effect && (effect->kind == EFFECT_BLUR || effect->kind == EFFECT_SHADOW)) {
+    const float *m = b->state.matrix, *way = effect->value;
+    g->sigma = effect_reach(effect) / 3 * sqrtf(fabsf(m[0] * m[3] - m[1] * m[2]));
+    if (effect->kind == EFFECT_SHADOW) {
+      g->shift[0] = m[0] * way[0] + m[2] * way[1];
+      g->shift[1] = m[1] * way[0] + m[3] * way[1];
+    }
+    /* A pixel depends on those around it. */
+    b->scene->stretched = 1;
   }
   int top = b->group_count++;
   b->groups[top] = (int)(g - b->scene->batches);
@@ -1957,10 +1969,15 @@ static int group_begin(GpuBuilder *b, int opacity) {
   return 1;
 }
 
-/* The pixels a group covers, from the BOUNDS of what it holds. */
-static void group_area(const GpuScene *s, const float *bounds, float *out) {
-  float span[2];
+/* The pixels a group covers, from the BOUNDS of what it holds. OPEN begins it. */
+static void group_area(const GpuScene *s, const GpuBatch *open, const float *held,
+                       float *out) {
+  float span[2], bounds[4], reach = 3 * open->sigma;
   gpu_scene_span(s, span);
+  for (int i = 0; i < 2; i++) {
+    bounds[i] = fminf(held[i], held[i] + open->shift[i] - reach);
+    bounds[i + 2] = fmaxf(held[i + 2], held[i + 2] + open->shift[i] + reach);
+  }
   out[0] = fmaxf(0, floorf(bounds[0]) - 1);
   out[1] = fmaxf(0, floorf(bounds[1]) - 1);
   out[2] = fminf(span[0], ceilf(bounds[2]) + 1);
@@ -1988,6 +2005,10 @@ static int close_group(GpuBuilder *b, int open) {
   if (!batch_with_clips(b, GPU_GROUP_END, -1, clips, count)) {
     return 0;
   }
+  GpuBatch *end = &s->batches[s->batch_count - 1];
+  end->effect = s->batches[open].effect;
+  end->sigma = s->batches[open].sigma;
+  memcpy(end->shift, s->batches[open].shift, sizeof end->shift);
   s->batches[open].end = (int)s->batch_count - 1;
   return 1;
 }
@@ -2001,7 +2022,7 @@ static int group_end(GpuBuilder *b) {
   GpuBatch *begin = &s->batches[b->groups[top]];
   float span[2];
   gpu_scene_span(s, span);
-  group_area(s, b->bounds[top], begin->bounds);
+  group_area(s, begin, b->bounds[top], begin->bounds);
   float x0 = begin->bounds[0], y0 = begin->bounds[1], x1 = begin->bounds[2],
         y1 = begin->bounds[3];
   float uv[4];
@@ -2029,7 +2050,7 @@ static int stretch_begin(GpuBuilder *b, const AppStretch *s) {
   if (!gpu_builder_push(b, NULL, &s->clip)) {
     return 0;
   }
-  int ok = group_begin(b, 65535);
+  int ok = group_begin(b, 65535, NULL);
   gpu_builder_pop(b);
   return ok;
 }
@@ -2043,7 +2064,7 @@ static int stretch_end(GpuBuilder *b, const AppStretch *stretch) {
   int open = b->groups[--b->group_count];
   const AppClip *box = &stretch->box;
   float bounds[4] = {box->x, box->y, box->x + box->w, box->y + box->h};
-  group_area(s, bounds, s->batches[open].bounds);
+  group_area(s, &s->batches[open], bounds, s->batches[open].bounds);
   if (!close_group(b, open)) {
     return 0;
   }
@@ -2089,7 +2110,7 @@ static int fade_begin(GpuBuilder *b, const AppFade *f) {
   if (!gpu_builder_push(b, NULL, &f->clip)) {
     return 0;
   }
-  int ok = group_begin(b, 65535);
+  int ok = group_begin(b, 65535, NULL);
   gpu_builder_pop(b);
   return ok;
 }
@@ -2130,7 +2151,7 @@ static int fade_end(GpuBuilder *b, const AppFade *f) {
   int open = b->groups[--b->group_count];
   const AppClip *box = &f->box;
   float bounds[4] = {box->x, box->y, box->x + box->w, box->y + box->h}, span[2];
-  group_area(s, bounds, s->batches[open].bounds);
+  group_area(s, &s->batches[open], bounds, s->batches[open].bounds);
   if (!close_group(b, open)) {
     return 0;
   }
@@ -2280,6 +2301,9 @@ static void finish(GpuScene *s) {
     int need_clips = g->clip_count;
     const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
     uint64_t texture = t ? (t->id ? t->id : t->hash) : 0;
+    if (g->effect) {
+      texture = hash((const unsigned char *)g->effect, sizeof *g->effect);
+    }
     g->translated_fill = g->kind == GPU_DRAW;
     g->simple = g->kind == GPU_DRAW || g->kind == GPU_GROUP_END;
     for (int v = g->first; v < g->first + g->count; v += 6) {
@@ -2915,7 +2939,7 @@ static void regroup(GpuScene *s) {
       float *area = s->batches[open[depth--]].bounds;
       if (!g->stretched) {
         g->dirty = 1;
-        group_area(s, bounds[depth + 1], area);
+        group_area(s, &s->batches[open[depth + 1]], bounds[depth + 1], area);
       }
       if (g->count && !g->stretched) {
         GpuVertex *v = s->vertices + g->first;
@@ -3296,7 +3320,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       continue;
     }
     if (p->kind == PaintOpacityBegin) {
-      group_begin(&b, p->index);
+      group_begin(&b, p->index, p->effect);
     } else if (!paint(&b, a, p)) {
       fail(&b, "capture provider failed");
     }

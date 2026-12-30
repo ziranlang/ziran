@@ -330,6 +330,90 @@ static void card_list_test(GpuRenderer *renderer) {
   gpu_raster_destroy(raster);
 }
 
+/* Bars of several colors below one square for each of the COUNT effects. */
+static GpuScene *effects_scene(const AppEffect *effects, int count, int shift) {
+  static const unsigned long colors[] = {0x1976d2, 0xffe0b0, 0x202020, 0x8bc34a};
+  memset(list, 0, sizeof *list);
+  list->w = 400;
+  list->h = 300;
+  list->bg = 0xffffff;
+  for (int i = 0; i < 24; i++) {
+    list_rect(0, i * 12 + shift, 400, 12, 0, 0, colors[i % 4], 0, 0);
+  }
+  for (int i = 0; i < count; i++) {
+    int x = 10 + i % 6 * 64, y = 10 + i / 6 * 64;
+    list->paint[list->npaint++] = (AppPaint){.kind = PaintOpacityBegin,
+                                             .index = i % 3 ? 65535 : 40000,
+                                             .effect = &effects[i]};
+    list_rect(x, y, 30, 40, 6, 0, 0xd32f2f, 0, 0);
+    list_rect(x + 14, y + 8, 30, 24, 0, 0, 0x40c080, 0, 0);
+    list->paint[list->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  }
+  GpuCapture capture = {
+      .text = list_text, .scale = SCALE, .output_width = 500, .output_height = 375};
+  char error[256];
+  GpuScene *scene = gpu_scene_capture(list, &capture, error, sizeof error);
+  assert(scene);
+  return scene;
+}
+
+static void effects_test(GpuRenderer *renderer) {
+  AppEffect exact[BLEND_PLUS_LIGHTER + 1] = {{EFFECT_COLORS,
+                                              {.4f, .3f, .2f, 0, .1f, .1f, .6f, .1f, 0,
+                                               0, 0, .2f, .9f, 0, -.1f, 0, 0, 0, .7f}}};
+  for (int i = 1; i <= BLEND_PLUS_LIGHTER; i++) {
+    exact[i] = (AppEffect){EFFECT_BLEND, {(float)i}};
+  }
+  static const AppEffect soft[] = {{EFFECT_BLUR, {1}},
+                                   {EFFECT_BLUR, {4}},
+                                   {EFFECT_BLUR, {7.5f}},
+                                   {EFFECT_SHADOW, {6, 9, 0, 0, 0, 0, 1}},
+                                   {EFFECT_SHADOW, {-4, 6, 3, .8f, .2f, .1f, .7f}}};
+  char error[128];
+  int w, h;
+  GpuRaster *raster = gpu_raster_create(error, sizeof error),
+            *whole = gpu_raster_create(error, sizeof error);
+  assert(raster && whole);
+  gpu_renderer_viewport(renderer, 500, 375);
+  gpu_raster_viewport(raster, 500, 375);
+  gpu_raster_viewport(whole, 500, 375);
+  GpuScene *s = effects_scene(exact, BLEND_PLUS_LIGHTER + 1, 0);
+  assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  assert(gpu_raster_draw(raster, s, 1) == 1);
+  compare("colors and blending", gpu_raster_pixels(raster, &w, &h), 500, 375, 1);
+  gpu_scene_destroy(s);
+  /* What changes below a blended layer changes the layer. */
+  for (int step = 1; step < 4; step++) {
+    s = effects_scene(exact, BLEND_PLUS_LIGHTER + 1, step);
+    assert(gpu_raster_draw(raster, s, 0) == 1 && gpu_raster_draw(whole, s, 1) == 1);
+    assert(!memcmp(gpu_raster_pixels(raster, &w, &h), gpu_raster_pixels(whole, &w, &h),
+                   (size_t)w * h * 4));
+    gpu_scene_destroy(s);
+  }
+  /* The GPU looks up fewer places than the CPU to blur. */
+  s = effects_scene(soft, 5, 0);
+  assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  assert(gpu_raster_draw(raster, s, 1) == 1);
+  const uint32_t *cpu = gpu_raster_pixels(raster, &w, &h);
+  unsigned char *gl = malloc((size_t)w * h * 4);
+  assert(gl);
+  glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, gl);
+  long off = 0;
+  for (int i = 0; i < w * h; i++) {
+    const unsigned char *g = gl + ((size_t)(h - 1 - i / w) * w + i % w) * 4;
+    int far = abs(g[0] - (int)(cpu[i] >> 16 & 255)) > 12 ||
+              abs(g[1] - (int)(cpu[i] >> 8 & 255)) > 12 ||
+              abs(g[2] - (int)(cpu[i] & 255)) > 12;
+    off += far;
+  }
+  printf("effects: %ld pixels of blurs and shadows off by more than 12\n", off);
+  assert(off < 200);
+  free(gl);
+  gpu_scene_destroy(s);
+  gpu_raster_destroy(raster);
+  gpu_raster_destroy(whole);
+}
+
 int main(void) {
   list = calloc(1, sizeof *list);
   assert(list);
@@ -370,6 +454,7 @@ int main(void) {
     abort();
   }
   card_list_test(renderer);
+  effects_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);

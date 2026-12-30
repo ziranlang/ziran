@@ -6,6 +6,7 @@
 #include "outline.h"
 #include "shadow_values.h"
 #include "text_decoration.h"
+#include "effect.h"
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
@@ -3992,6 +3993,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 1;
   }
   case PROP_GENERAL:
+    result = css_effect_declaration(p, v, style, parent, &image_context);
     break;
   }
   if (result) {

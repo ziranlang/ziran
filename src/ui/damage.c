@@ -1,3 +1,4 @@
+#include "effect.h"
 #include "damage.h"
 #include "svg.h"
 #include "scene3d.h"
@@ -63,6 +64,9 @@ static UiPaintState paint(const App *a, AppPaint p) {
   if (p.kind == PaintOpacityBegin || p.kind == PaintOpacityEnd ||
       p.kind == PaintTransformBegin || p.kind == PaintTransformEnd) {
     result.content = hash(result.content, &p.index, sizeof p.index);
+    if (p.kind == PaintOpacityBegin && p.effect) {
+      result.content = hash(result.content, p.effect, sizeof *p.effect);
+    }
     return result;
   }
   /* Measurement-only text still has layout bounds, but no pixels to hash,
@@ -296,6 +300,21 @@ static TransformSpace open_space(const TransformSpace *outer, const AppPaint *p,
   return space;
 }
 
+/* The box that an effect paints when it changes what is in BOX. */
+static void effect_box(AppClip *box, const AppEffect *effect) {
+  if (box->w <= 0 || box->h <= 0) {
+    return;
+  }
+  int reach = (int)ceilf(effect_reach(effect)) + 1;
+  AppClip far = {box->x - reach, box->y - reach, box->w + 2 * reach,
+                 box->h + 2 * reach};
+  if (effect->kind == EFFECT_SHADOW) {
+    far.x += (int)floorf(effect->value[0]);
+    far.y += (int)floorf(effect->value[1]);
+  }
+  add(box, far);
+}
+
 void ui_damage_dispose(UiDamage *state) {
   free(state->paints);
   free(state->pending);
@@ -367,7 +386,12 @@ static int paint_scene(UiDamage *state, const App *scene) {
       layers[depth++] = i;
     } else {
       if (next.kind == PaintOpacityEnd || next.kind == PaintTransformEnd) {
-        next.box = paints[layers[--depth]].box;
+        int opened = layers[--depth];
+        next.box = paints[opened].box;
+        if (next.kind == PaintOpacityEnd && scene->paint[opened].effect) {
+          effect_box(&next.box, scene->paint[opened].effect);
+          paints[opened].box = next.box;
+        }
         if (next.kind == PaintTransformEnd) {
           spaces--;
         }

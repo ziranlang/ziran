@@ -458,6 +458,8 @@ typedef struct {
   /* The size comes from px or rem, and the family is monospace alone: see css_page. */
   unsigned char size_fixed, monospace;
   CssTextPaint text_paint;
+  const struct AppFilter *filter;
+  unsigned char blend, isolated; /* A BLEND_ mode of ui/effect.h, or 0. */
 } Style;
 
 static inline unsigned long style_text_fill(const Style *style, unsigned long color) {

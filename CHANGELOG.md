@@ -6,6 +6,7 @@
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments, and release dead call arguments earlier.
 - Typed Go improves map deletion and NaN insertion speed and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and timers in busy loops.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
+- Elements take the CSS effects `filter` (all functions except `url()`), `mix-blend-mode` and `isolation`.
 - Text lines can be `double`, `dotted`, `dashed` or `wavy` (`text-decoration-style`), and a text with elements inside keeps the color of its line.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.

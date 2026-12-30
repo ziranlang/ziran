@@ -4005,9 +4005,15 @@ function adaptProperty(obj, key, value) {
     return cloneWithState;
   }
   if (typeof window !== "undefined" && obj === window && timerNames.has(key)) {
-    return (...args: unknown[]) => callTimer(member, args);
+    let timer = windowTimers.get(member);
+    if (!timer) {
+      timer = (...args: unknown[]) => callTimer(member, args);
+      windowTimers.set(member, timer);
+    }
+    return timer;
   }
-  // DOM methods check their receiver, whereas ZX calls pass only arguments.
+  // DOM methods check their receiver, whereas ZX calls pass only arguments. Those of a
+  // window use it when they get none, and each of them is one function.
   return typeof member === "function" &&
     key !== "constructor" &&
     !obj[realmPrototype] &&
@@ -4016,11 +4022,6 @@ function adaptProperty(obj, key, value) {
       obj instanceof Error ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node) ||
-      (typeof window !== "undefined" &&
-        obj === window &&
-        typeof key === "string" &&
-        /^[a-z]/.test(key) &&
-        !Object.hasOwn(member, "prototype")) ||
       (typeof NodeList !== "undefined" && obj instanceof NodeList) ||
       (typeof TreeWalker !== "undefined" && obj instanceof TreeWalker) ||
       (typeof NodeIterator !== "undefined" && obj instanceof NodeIterator) ||
@@ -4324,6 +4325,8 @@ const timerNames = new Set([
   "queueMicrotask",
   "requestAnimationFrame"
 ]);
+/* One function for each timer of the window, as programs compare them. */
+const windowTimers = new WeakMap<Function, Function>();
 
 function callTimer(timer: Function, args: unknown[]) {
   const callback = args[0];

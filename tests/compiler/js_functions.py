@@ -13,7 +13,8 @@ NAMES = ('arguments_object.mjs', 'new_target.mjs', 'generator_scopes.mjs',
          'builtin_members.mjs', 'emoji_patterns.mjs',
          'array_receivers.mjs', 'linked_arguments.mjs', 'realm_scripts.mjs',
          'module_objects.mjs', 'tail_calls.mjs',
-         'function_details.mjs', 'shared_eval.mjs', 'generator_requests.mjs')
+         'function_details.mjs', 'shared_eval.mjs', 'generator_requests.mjs',
+         'old_syntax.mjs')
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 
@@ -53,7 +54,7 @@ def main():
     check(['global_object.mjs'], native=False, page=False)
     check(['computed_imports.mjs'], page=False)
     # A native program has no document.
-    check(['document_all.mjs', 'global_values.mjs'], native=False)
+    check(['document_all.mjs', 'global_values.mjs', 'run_scripts.mjs'], native=False)
     print('JavaScript functions PASS')
 
 

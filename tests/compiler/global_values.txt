@@ -10,3 +10,4 @@ set __proto__
 set x
 get
 get
+true,true,true,true true

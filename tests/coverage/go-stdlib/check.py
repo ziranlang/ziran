@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sources = {file.stem: file for file in sorted(shared.glob('*.go'))}
     if args.typed:
         typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
-                 'commands', 'crypto_api', 'ed25519_verify', 'faults', 'files', 'flags',
+                 'commands', 'crypto_api', 'ed25519_verify', 'embedded', 'faults', 'files', 'flags',
                  'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
                  'json_records', 'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
                  'radix', 'random', 'regexp', 'sockets', 'standard_packages', 'structured',

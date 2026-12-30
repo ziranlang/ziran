@@ -14,7 +14,8 @@ C99 frontend on ZX. The typed suite adds programs from the Go frontend for
 JSON, Ed25519, HMAC, HKDF, PEM, random numbers, the `crypto/subtle` API,
 binary and text encodings, regular expressions,
 URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
-I/O, file operations, subprocess pipes, process control, signals, memory mapping,
+I/O, file operations, `//go:embed` strings, byte slices and filesystems,
+subprocess pipes, process control, signals, memory mapping,
 network interfaces, IP addresses, network errors, local sockets, HTTP message
 parsing and serialization, cookies, form data, multipart uploads, routing,
 origin checks, local file serving, range requests and arbitrary-precision numbers. Runtime checks include pinning, panic

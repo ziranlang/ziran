@@ -8,6 +8,13 @@ case "$directory" in
     *) ZIRAN_ROOT=$(CDPATH= cd -- "${directory:-/}" && pwd) ;;
 esac
 export ZIRAN_ROOT
+# Only named SDK tools may dispatch from the first command argument.
+case "${1:-}" in
+    zx2native|zx2wasm|zx2apk|zx2exe)
+        converter=$1
+        shift
+        exec "$ZIRAN_ROOT/$converter" "$@" ;;
+esac
 if [ "${1:-}" = . ]; then
     set -- run "$@"
 fi

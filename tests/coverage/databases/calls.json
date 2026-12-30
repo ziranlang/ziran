@@ -81,7 +81,7 @@
     "modules/mysql/mysql.h": "1e6e4094ad49590c06b26a015f2ec1245a869f9e5dd8f1e3aa1e3bd4334831e0",
     "modules/mysql/mysql/client_plugin.h": "9caf32f1754e7e126fcedb6d2a7a8cf4047339b2e369c319c83f685dc26336e6",
     "modules/mysql/tests/client.c": "bc242c9e1752bee418099558a1d165ff5876a152cd37759f3245e42d8ef58ea6",
-    "modules/mysql/tests/connection.c": "8b342745c601e3939e387d90a3765eb1c5f2b2ad8d62c1cf47cee65fb5d922c6",
+    "modules/mysql/tests/connection.c": "cf20f21b54736e68457c047b671fb2d02772eea370bd1ae4ca348b5bdea2f594",
     "modules/mysql/tests/download.py": "0e8390b56a6829cbf60a66042860de556dd0fb4afc1390888a48f0173984d24a",
     "modules/mysql/tests/files.c": "629383e9d366f9e11944a7aa1263dd562f896df7c5bd84eb45d66def7a8d552b",
     "modules/mysql/tests/mariadb.c": "49701519bc7b03937b3082aea214fa9b612e3e151aca8fda499cc02f7d9c5594",
@@ -148,7 +148,7 @@
     "src/compiler/frontends/c99/include/mysql.h": "55002e44430eee08608663182eda227714119bd1ac6b5e90f0ce6c65bf2ac7f3",
     "src/compiler/frontends/c99/include/mysql/client_plugin.h": "4c81b2c5e71aecee6381e57de2f9224794cbabfc8d2505f470dde4f321b8f716",
     "src/compiler/frontends/c99/include/sqlite3.h": "8990b76bb7f45ba86f77e2e6d7abb1020ce434aab5ac1ada6062fd80fd4862b4",
-    "tests/coverage/databases/calls.py": "d2a4bbd9f0d257942552a85e5dc82f23da8904b23f645485fa4b9041e80ca3c6",
+    "tests/coverage/databases/calls.py": "d2c07498a3a3562c2d2804fd608ed55d6de2e3dcd16f1f304b2cf04fe98735c9",
     "tests/coverage/databases/example.c": "80f8037af81ba602b865c0a06e77073ecac1a337fd9b93da545a8ddb056c050f",
     "tests/coverage/databases/inventory.py": "9e4c1a0598d6975b47b8084a69bddccb3123722834b85fb598c6a9e2d1b033c7"
   },
@@ -1153,7 +1153,7 @@
         ]
       },
       "modules/mysql/tests/connection.c": {
-        "sha256": "8b342745c601e3939e387d90a3765eb1c5f2b2ad8d62c1cf47cee65fb5d922c6",
+        "sha256": "cf20f21b54736e68457c047b671fb2d02772eea370bd1ae4ca348b5bdea2f594",
         "native": true,
         "calls": [
           "mysql_change_user",

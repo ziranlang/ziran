@@ -5,8 +5,9 @@ runs as a native C program, and both must print the same text.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import UTC, datetime
+from difflib import unified_diff
 from hashlib import sha256
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
@@ -17,6 +18,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 from client import DATA, ENV, ROOT
 from inventory import FIXTURES, call_inputs, headers
@@ -45,6 +47,8 @@ WRAPPERS = {'modules/mysql/tests/service.c': 'modules/mysql/tests/service.py',
             'modules/sqlite/tests/extension.c': 'modules/sqlite/tests/extension.py'}
 # The ziran.toml of a client that needs a setting of its app.
 SETTINGS = {'modules/sqlite/tests/extension.c': '[app]\nnative_extensions = "sqlite"\n'}
+# The clients of one server take turns, because they list its tables and read its logs.
+TURNS = {key: Lock() for key in SERVERS}
 TRACE = b'\nZX-CALLS '
 
 
@@ -131,16 +135,20 @@ int main(void) {{
     image = work / 'instrument.zx'
     subprocess.run([ROOT / 'build/ziran-compile', 'build', wrapper, '--target', 'zx', '-o', image],
                    cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL, timeout=90)
-    text = output(source, [ROOT / 'ziran', 'run', image], work / 'zx', env)
+    with TURNS.get(key, nullcontext()):
+        text = output(source, [ROOT / 'ziran', 'run', image], work / 'zx', env)
     if native(key, source):
         home = ROOT / 'modules' / FIXTURES[key][0] / 'build/linux'
         binary = work / 'native'
         subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', wrapper, '-I', home / 'include', '-L', home / 'lib',
                         f'-Wl,-rpath,{home / "lib"}', *NATIVE[key], '-lm', '-o', binary], check=True, timeout=90)
-        reference = output(source, [binary], work / 'reference', env)
+        with TURNS.get(key, nullcontext()):
+            reference = output(source, [binary], work / 'reference', env)
         # A test can call more on the native side, for example to check the library version.
-        if reference.partition(TRACE)[0] != text.partition(TRACE)[0]:
-            raise RuntimeError(f'{source.name} printed different text on ZX and natively')
+        printed = [each.partition(TRACE)[0].decode(errors='replace').splitlines() for each in (reference, text)]
+        if printed[0] != printed[1]:
+            raise RuntimeError('\n'.join([f'{source.name} printed different text on ZX and natively',
+                                          *unified_diff(*printed, 'native', 'zx', lineterm='', n=1)][:60]))
     match = re.search(rb'\nZX-CALLS 0 ([01]+)\n\Z', text)
     if not match or len(match[1]) != len(names) or b'1' not in match[1]:
         raise RuntimeError(f'{source.name} produced no valid call trace')

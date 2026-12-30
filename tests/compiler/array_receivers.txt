@@ -1,0 +1,9 @@
+true 1,2 {"0":5}
+true 2 {"0":5,"length":7}
+true 2 {"0":5,"9":1,"length":7}
+false true 9
+false
+false
+set:1 getOwnPropertyDescriptor:1 defineProperty:1 set:length getOwnPropertyDescriptor:length defineProperty:length set:3 getOwnPropertyDescriptor:3 defineProperty:3 set:name getOwnPropertyDescriptor:name defineProperty:name
+[9,null,null,2] list
+9 4 0,length

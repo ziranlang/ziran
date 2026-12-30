@@ -162,7 +162,7 @@ export function main() {
                 assert result.returncode != 0 and "TS" in result.stdout + result.stderr, (bad, result.stdout, result.stderr)
             consumer.write_text(imports + 'overloaded<number>(null).current.toFixed();')
             result = command("check", consumer)
-            assert result.returncode != 0 and "TS18047" in result.stdout + result.stderr, (result.stdout, result.stderr)
+            assert result.returncode != 0 and "TS2531" in result.stdout + result.stderr, (result.stdout, result.stderr)
 
         verify("c")
         erase(api, saved)

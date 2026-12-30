@@ -73,6 +73,8 @@ the server gains a library.
 Each source digest covers the selected Go files in filename order, including
 filenames and byte lengths.
 
+The quick check first verifies shared C99 module reuse through compiled image module IDs; src/compiler/frontends/go/tests/reuse_check.py also runs standalone.
+
 The [examples](../go-stdlib/programs) run directly with Go. The quick check
 builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.

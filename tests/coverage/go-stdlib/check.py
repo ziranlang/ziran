@@ -8,6 +8,7 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 root = here.parents[2]
 os.environ['GOROOT'] = subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip()
+subprocess.check_call(['python3', str(root / 'src/compiler/frontends/go/tests/reuse_check.py')])
 passed = set()
 failed = set()
 with tempfile.TemporaryDirectory() as tmp:

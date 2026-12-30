@@ -334,7 +334,7 @@ export function finishedEngine(
 }
 
 /** The path of a source in the SDK, also if a link there leads elsewhere. */
-function sourcePath(root: string, file: string) {
+export function sourcePath(root: string, file: string) {
   const within = (directory: string, target: string) => {
     const relative = path.relative(directory, target);
     return relative.startsWith("..") || path.isAbsolute(relative)

@@ -39,6 +39,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 
 // Emitted in the private staging directory by compiler/driver/web_inputs.h.
 interface EngineInputs extends ZxExports {
+  provider?: string;
   asyncResult: boolean;
   operations: number[];
   builtins: number[];
@@ -245,7 +246,30 @@ export async function buildWeb(
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    buildNatives(root, output, natives, inputs, units, ahead);
+    const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
+    if (prepare !== undefined) {
+      if (
+        !("provider" in program) ||
+        !program.provider ||
+        !engineOnly ||
+        hosted.length ||
+        nativeServices.length ||
+        units.length ||
+        natives.ports.length ||
+        ahead ||
+        preview ||
+        opens
+      ) {
+        throw Error("This web engine cannot be packaged independently of its app");
+      }
+      const dependencies = new PreviewInputs();
+      const started = Date.now();
+      buildNatives(root, output, natives, dependencies);
+      const { saveProvider } = await import("./stock.ts");
+      await saveProvider(prepare, program.provider, output, dependencies, started);
+    } else {
+      buildNatives(root, output, natives, inputs, units, ahead);
+    }
     if (cExecutor && !fitted) {
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;

@@ -6,8 +6,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { writeShell } from "./build.ts";
-import { buildEngines, staleInput } from "./engines.ts";
+import { buildEngines, staleInput, sourcePath } from "./engines.ts";
+import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
 
+const zoneRoot = "/usr/share/zoneinfo/";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const hash = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
@@ -23,7 +25,9 @@ function chunk(bytes: Buffer) {
 
 function pack(directory: string, name: string, files: string[], payload: Buffer[]) {
   const inputs = [...new Set(files)].sort().map((file) => {
-    const relative = path.relative(root, file).split(path.sep).join("/");
+    const relative = file.startsWith(zoneRoot)
+      ? "@zoneinfo/" + file.slice(zoneRoot.length)
+      : path.relative(root, file).split(path.sep).join("/");
     if (!relative || relative.startsWith("../") || path.isAbsolute(relative)) {
       throw Error(`External stock input ${file}`);
     }
@@ -46,6 +50,78 @@ function pack(directory: string, name: string, files: string[], payload: Buffer[
   } finally {
     fs.rmSync(temp, { force: true });
   }
+}
+
+async function checkEngine(name: string, provider: string, wasm: Buffer) {
+  const { default: createModule } = await import(pathToFileURL(provider).href);
+  const engine = await createModule({ wasmBinary: wasm });
+  for (const entry of [
+    "_zx_web_init",
+    "_zx_web_dispose",
+    "_zx_web_alloc",
+    "_zx_web_free"
+  ]) {
+    if (typeof engine[entry] !== "function") {
+      throw Error(`Missing ${entry} in ${name}`);
+    }
+  }
+  const address = engine._zx_web_alloc(32);
+  if (!address) {
+    throw Error(`Allocation failed in ${name}`);
+  }
+  engine._zx_web_free(address);
+}
+
+// Keep the raw, uncut provider combination. Each consuming program fits it
+// again from its own verified ZX graph, including after edits.
+export async function saveProvider(
+  directory: string,
+  name: string,
+  output: string,
+  inputs: PreviewInputs,
+  started: number
+) {
+  if (
+    !directory ||
+    !/^(console|view)(-async)?(-patterns)?-(zones|provider)-[a-f0-9]{64}$/.test(name)
+  ) {
+    throw Error("Invalid web provider pack request");
+  }
+  const glue = path.join(output, "native-module.mjs");
+  const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
+  for (const entry of nativeArtifacts) {
+    if (
+      entry !== "native-module.mjs" &&
+      entry !== "native-module.wasm" &&
+      fs.existsSync(path.join(output, entry))
+    ) {
+      throw Error(`Additional provider artifact requires a source build: ${entry}`);
+    }
+  }
+  await checkEngine(name, glue, wasm);
+  const files = ["stock", "engines", "build", "services"].map((file) =>
+    path.join(root, `tools/web/${file}.ts`)
+  );
+  if (name.includes("-zones-")) {
+    files.push(zoneRoot + "tzdata.zi");
+  }
+  for (const file of inputs) {
+    if (inputs.tools.has(file)) {
+      continue;
+    }
+    const stat = fs.statSync(file);
+    if (!stat.isFile()) {
+      continue;
+    }
+    if (stat.ctimeMs >= started) {
+      throw Error(`Provider input changed during preparation: ${file}`);
+    }
+    files.push(
+      file.startsWith(zoneRoot) ? file : path.join(root, sourcePath(root, file))
+    );
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  pack(directory, name, files, [fs.readFileSync(glue), wasm]);
 }
 
 export async function buildStock(directory: string, names?: string[], preview = false) {
@@ -124,23 +200,7 @@ export async function buildStock(directory: string, names?: string[], preview = 
       // Instantiation checks imports and provider bindings as well as Wasm syntax.
       const provider = path.join(scratch, `${name}.mjs`);
       fs.writeFileSync(provider, glue);
-      const { default: createModule } = await import(pathToFileURL(provider).href);
-      const engine = await createModule({ wasmBinary: wasm });
-      for (const entry of [
-        "_zx_web_init",
-        "_zx_web_dispose",
-        "_zx_web_alloc",
-        "_zx_web_free"
-      ]) {
-        if (typeof engine[entry] !== "function") {
-          throw Error(`Missing ${entry} in ${name}`);
-        }
-      }
-      const address = engine._zx_web_alloc(32);
-      if (!address) {
-        throw Error(`Allocation failed in ${name}`);
-      }
-      engine._zx_web_free(address);
+      await checkEngine(name, provider, wasm);
       const reason = staleInput(root, record, name);
       if (reason) {
         throw Error(reason);

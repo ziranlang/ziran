@@ -23,10 +23,11 @@ def fingerprint(items):
     return hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()
 
 
-def snapshot():
+def snapshot(names=APPS):
     inputs = dict(compiler=digest(BIN), revision=H['git'](ROOT / 'src/compiler', 'rev-parse', 'HEAD'),
                   references=fingerprint(H['references']()), apps={})
-    for name, app in APPS.items():
+    for name in names:
+        app = APPS[name]
         marker = app / 'modules/.ziran-installed'
         H['check'](marker.is_file() and list(marker.parent.iterdir()) == [marker],
                    'expected a managed, source-only installation')
@@ -125,7 +126,12 @@ def capture(work, row, inputs, expected):
     row['image'] = dict(sha256=digest(image), bytes=image.stat().st_size)
     command([BIN, 'inspect', image], ROOT, env, row.setdefault('inspect', {}), 60)
     H['check'](digest(image) == row['image']['sha256'] and row['image']['bytes'] > 0, 'image changed')
-    H['check'](packages(work, app) == row['packages'] and snapshot() == inputs, 'post-build drift')
+    H['check'](packages(work, app) == row['packages'], 'post-build package drift')
+    current = snapshot(inputs['apps'])
+    changed = [key for key in inputs if inputs[key] != current[key]]
+    if changed:
+        row['after'] = current
+        raise H['Rejected']('post-build drift: ' + ', '.join(changed))
     identity = (row['image'], row['packages'], row['stderr_sha256'], row['inspect']['stderr_sha256'])
     H['check'](expected.setdefault(name, identity) == identity, 'image, packages or diagnostics changed')
 
@@ -147,9 +153,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--check', action='store_true', help='Check inputs only')
     mode.add_argument('--output', type=Path)
+    parser.add_argument('--probe', choices=APPS, help='One cold and one sampled build, no score')
     args = parser.parse_args()
+    names = [args.probe] if args.probe else list(APPS)
     if args.check:
-        print(json.dumps(snapshot(), indent=2))
+        print(json.dumps(snapshot(names), indent=2))
         memory(os.getpid())
         return
     H['check'](not args.output.exists() and args.output.parent.is_dir(), 'need new output path')
@@ -157,16 +165,22 @@ def main():
                   runner=digest(HERE / 'cold-current.py'), load=os.getloadavg())
     expected = {}
     try:
-        inputs = result['inputs'] = snapshot()
-        for i in range(ROUNDS + 1):
-            for name in list(APPS)[::(-1 if i % 2 else 1)]:
-                row = dict(app=name, round=i, sampled=i == ROUNDS)
+        rounds = 1 if args.probe else ROUNDS
+        result['mode'] = 'probe' if args.probe else 'series'
+        inputs = result['inputs'] = snapshot(names)
+        for i in range(rounds + 1):
+            for name in names[::(-1 if i % 2 else 1)]:
+                row = dict(app=name, round=i, sampled=i == rounds)
                 result['rows'].append(row)
                 with tempfile.TemporaryDirectory(prefix='cold-zx-', dir=os.environ['TMPDIR']) as tmp:
                     capture(Path(tmp), row, inputs, expected)
                 print(name, i, row.get('elapsed_ms', row.get('sampled_peaks_kib')), flush=True)
-        result['summary'] = summarize(result['rows'])
+        if not args.probe:
+            result['summary'] = summarize(result['rows'])
         result['valid'] = True
+    except H['Rejected'] as error:
+        result['rejection'] = str(error)
+        raise
     finally:
         result['end_load'] = os.getloadavg()
         H['publish'](args.output, result)

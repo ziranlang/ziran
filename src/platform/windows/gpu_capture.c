@@ -157,8 +157,8 @@ const GpuCapture *windows_gpu_capture(void) {
   return &host.capture;
 }
 
-GpuScene *windows_gpu_capture_scene(const App *app, const GpuCapture *capture, char *error,
-                                    size_t capacity) {
+GpuScene *windows_gpu_capture_scene(const App *app, const GpuCapture *capture,
+                                    char *error, size_t capacity) {
   GpuScene *scene = gpu_scene_capture(app, capture, error, capacity);
   if (scene) {
     windows_gpu_text_end_frame();

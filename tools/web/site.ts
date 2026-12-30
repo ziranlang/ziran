@@ -93,6 +93,9 @@ export async function publishSite(program: ZxProgram, staging: string, output: s
   if (manifest?.mime !== siteIndex) {
     return false;
   }
+  if (process.env.ZIRAN_WEB_AOT === "1") {
+    throw Error("WebAssembly AOT requires an application image, received a website");
+  }
   const {
     files: routes,
     scripts,

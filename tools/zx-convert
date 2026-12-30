@@ -1,0 +1,53 @@
+#!/bin/sh
+# Invoked through the three checkout entry points.
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+command=${0##*/}
+usage() {
+    echo "usage: $command IMAGE.zx [-o OUTPUT]" >&2
+    exit 2
+}
+case $# in
+    1) ;;
+    3) [ "$2" = -o ] && [ -n "$3" ] || usage ;;
+    *) usage ;;
+esac
+case $1 in *.zx) ;; *) usage ;; esac
+case $1 in /*) image=$1 ;; *) image=$PWD/$1 ;; esac
+[ -f "$image" ] || { echo "$command: no image at $image" >&2; exit 1; }
+if [ $# = 3 ]; then
+    case $3 in /*) output=$3 ;; *) output=$PWD/$3 ;; esac
+    [ ! "$image" -ef "$output" ] || { echo 'output would overwrite input' >&2; exit 1; }
+    set -- -o "$output"
+else
+    set --
+fi
+case $command in
+    zx2native) exec "$root/ziran" build "$image" --target native "$@" ;;
+    zx2wasm)
+        if [ "${ZIRAN_WEB_RUNNER:-0}" = 1 ] || [ -n "${ZIRAN_WEB_PREVIEW:-}" ]; then
+            echo 'zx2wasm requires an application build without preview' >&2
+            exit 1
+        fi
+        if [ $# = 2 ]; then
+            stem=${output%.wasm}
+            case $stem in */) usage ;; esac
+            if [ "$image" -ef "$stem-web.zx" ] || [ "$image" -ef "$stem.wasm" ]; then
+                echo 'web output would overwrite input' >&2
+                exit 1
+            fi
+            set -- -o "$stem"
+        fi
+        export ZIRAN_WEB_AOT=1
+        exec "$root/ziran" build "$image" --target web "$@" ;;
+    zx2apk)
+        if [ -n "${ZIRAN_ANDROID_BUNDLE:-}" ] || [ "${ZIRAN_ANDROID_RUNNER:-0}" != 0 ]; then
+            echo 'zx2apk requires an application APK build' >&2
+            exit 1
+        fi
+        if [ $# = 2 ]; then
+            export ZIRAN_ANDROID_APK=$output
+        fi
+        exec "$root/android/build.sh" build "$image" ;;
+    *) usage ;;
+esac

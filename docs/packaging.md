@@ -3,12 +3,37 @@
 Declare the entry point, identity and dependencies in `ziran.toml`.
 Build one image for [native](architecture.md#native-compilation), web and Android.
 
+For a standard Android APK, select the direct distribution when creating the
+image. Use that same file for every target. If you already have a compatible
+image, start with the converter commands.
+
 ```sh
-./ziran build examples/counter/main.tsx -o build/counter.zx
-./ziran build build/counter.zx --target native -o build/counter
-./ziran build build/counter.zx --target web -o build/counter-web
-./android/build.sh build build/counter.zx
+ZIRAN_DISTRIBUTION=direct ./ziran build examples/counter/main.tsx -o build/counter.zx
+./zx2native build/counter.zx -o build/counter
+./zx2wasm build/counter.zx -o build/counter.wasm
+./zx2apk build/counter.zx -o build/counter.apk
+./zx2exe build/counter.zx -o build/counter.exe
 ```
+
+`zx2native`, `zx2wasm` and `zx2apk` take one saved `.zx` and an optional
+`-o OUTPUT`. Relative paths start in the caller’s directory. Omit `-o` for the
+packager’s default name under `build/`. `make install-cli` includes the three
+commands alongside `zx2exe`. To run the image directly, use `./ziran run build/counter.zx`.
+
+- `zx2native` uses `ziran build --target native` for the current host.
+- `zx2wasm` uses `ziran build --target web` with `ZIRAN_WEB_AOT=1`. It compiles
+  the saved program into the WebAssembly engine. Serve the generated HTML,
+  JavaScript, `.wasm`, `-web.zx` and other companion files together. The output
+  name can be a stem or end in `.wasm`. Whole-program compilation requires a
+  fixed C engine and rejects websites, resumable calls and native profiles.
+- `zx2apk` runs `android/build.sh build` without installing. Keep the image under
+  a project with `ziran.toml` or a Git root. The distribution and payment
+  capability embedded in the image must match the Android edition and settings.
+  A mismatch fails the build. Conversion never rewrites the image or recompiles
+  its original source.
+
+Run `tests/zx-image/converters.sh` with the native, web and Android toolchains
+available to exercise all three commands after deleting the example source.
 
 The Android script uses the SDK and NDK, builds the native providers listed by
 the linked app and signs a development APK by default. Projects can supply an

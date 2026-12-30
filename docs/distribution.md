@@ -128,3 +128,26 @@ not change. It publishes the engines in this order, before `VERSION` changes:
    The release stops if a source of the engines has
    changed since or an engine is not published, which
    `python3 scripts/check_web_engines.py` also tells before.
+
+### Engines with native providers
+
+Prepare the stock shells first. For a fixed application with SDK native
+providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to the same absolute pack directory
+for one source build. The build also saves the uncut engine. Later builds with
+`ZIRAN_WEB_STOCK` can fit that engine to other ZX images and edits that use the
+same registration order, native paths, features, scheduler and pattern support.
+A changed provider selection needs a new pack. Each selected pack verifies the
+SDK files it used. Engines that embed time zones also check the database index
+and included files under `/usr/share/zoneinfo`.
+
+```sh
+packs="$PWD/build/web-stock"
+ZIRAN_WEB_PREPARE_PROVIDER="$packs" ZIRAN_WEB_ENGINE=build ./ziran build tests/coverage/python/programs/loop_sendfile.py --target web -o build/sample
+ZIRAN_WEB_STOCK="$packs" ./ziran build build/sample-web.zx --target web -o build/offline
+python3 -B tests/zx-image/web_providers.py "$packs"
+```
+
+Python source parsing still uses Python 3. The last check builds both Python
+fixtures and compares native and Chromium output before and after edits. It
+traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
+services, extra artifacts, ports and application-specific compiled units.

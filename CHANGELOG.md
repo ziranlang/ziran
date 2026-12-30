@@ -3,7 +3,7 @@
 - GTK 3 icon and tree views support renderer hit testing and selection in portable apps.
 - Go coverage combines grammar and standard library APIs in one searchable report. Compiler tests now run by language.
 - Typed Go supports mapped files, page protection, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
-- Go reflection adds calls, callbacks, array and struct constructors and local types in generic functions. Finalizers and cancelable cleanups honor `runtime.KeepAlive` and variadic pointer lifetimes.
+- Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Finalizers and cancelable cleanups honor `runtime.KeepAlive` and variadic pointer lifetimes.
 - Typed Go improves map deletion and NaN insertion speed and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and timers in busy loops.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.

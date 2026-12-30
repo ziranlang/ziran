@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Java and Kotlin load Android and JDK constants on demand, reducing the portable compiler by about 2.5 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.

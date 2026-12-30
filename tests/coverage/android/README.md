@@ -51,8 +51,8 @@ report, downloads and coverage card. This does not run the probes again.
   Regenerate the index after changing `tests/coverage/java/constants.tsv`. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
-  `android_constants.h`, `android_types.h` and `android_enums.h` under `src/compiler/frontends/java`
-  with `python3 tests/coverage/android/constants.py`. Add `--check` to verify all three.
+  `src/compiler/shared/jvm/constants.bin` and its digest alongside the Java type and enum headers
+  with `python3 tests/coverage/android/constants.py`. Add `--check` to verify them against the pinned Android SDK and JDK.
 - The behavior runner generates comparison programs from the pinned jar and
   compiles them independently with javac against that jar. Each field has its
   own assertion and backend outcomes. For batches outside `android.*`, javac

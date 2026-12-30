@@ -64,4 +64,31 @@ assert m.gdk_event_is_scroll_stop_event(smooth) == True, "m.gdk_event_is_scroll_
 assert m.gdk_events_get_center(origin, press).y == 2, "m.gdk_events_get_center(origin, press).y"
 assert m.gdk_events_get_distance(origin, press) == 5, "m.gdk_events_get_distance(origin, press)"
 assert m.gdk_events_get_angle(origin, _record("type", 3, "x", 1, "y", 0)) == 0, "m.gdk_events_get_angle(origin, {\"type\":3,\"x\":1,\"y\":0})"
+display = m.gdk_display_open(_record("width", 640, "height", 480))
+assert m.gdk_display_get_n_monitors(display) == 1, "m.gdk_display_get_n_monitors(display)"
+screen = m.gdk_display_get_default_screen(display)
+assert m.gdk_screen_get_width(screen) == 640, "m.gdk_screen_get_width(screen)"
+assert m.gdk_screen_get_height(screen) == 480, "m.gdk_screen_get_height(screen)"
+monitor = m.gdk_display_get_monitor(display, 0)
+assert m.gdk_monitor_get_geometry(monitor).width == 640, "m.gdk_monitor_get_geometry(monitor).width"
+assert m.gdk_monitor_get_scale_factor(monitor) == 1, "m.gdk_monitor_get_scale_factor(monitor)"
+win = m.gdk_window_new(m.gdk_screen_get_root_window(screen), _record("width", 160, "height", 90, "window_type", 1, "event_mask", 0), 0)
+assert m.gdk_window_get_width(win) == 160, "m.gdk_window_get_width(win)"
+m.gdk_window_resize(win, 250, 150)
+assert m.gdk_window_get_height(win) == 150, "m.gdk_window_get_height(win)"
+m.gdk_window_show(win)
+assert m.gdk_window_is_visible(win) == True, "m.gdk_window_is_visible(win)"
+m.gdk_window_hide(win)
+assert m.gdk_window_is_visible(win) == False, "m.gdk_window_is_visible(win)"
+atom = m.gdk_atom_intern_static_string("UTF8_STRING")
+assert m.gdk_atom_name(atom) == "UTF8_STRING", "m.gdk_atom_name(atom)"
+m.gdk_set_program_class("Example")
+assert m.gdk_get_program_class() == "Example", "m.gdk_get_program_class()"
+color = m.gdk_rgba_parse("#ff0000")
+assert m.gdk_rgba_to_string(color) == "rgb(255,0,0)", "m.gdk_rgba_to_string(color)"
+assert m.gdk_rgba_equal(color, m.gdk_rgba_copy(color)) == True, "m.gdk_rgba_equal(color, m.gdk_rgba_copy(color))"
+m.gdk_window_destroy(win)
+assert m.gdk_window_is_destroyed(win) == True, "m.gdk_window_is_destroyed(win)"
+m.gdk_display_close(display)
+assert m.gdk_display_is_closed(display) == True, "m.gdk_display_is_closed(display)"
 print("PASS gtk3/gdk -> modules/gtk3/gdk.c")

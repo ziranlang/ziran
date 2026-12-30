@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time.
 - On web pages, `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.

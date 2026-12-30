@@ -1016,6 +1016,7 @@ static void notch_checks(void) {
     step = last - box->y;
     last = box->y;
   }
+  zx_ui.pointer.y += 12; /* Still in the same box. */
   zx_ui_wheel_turn(0, -100, 1, start + 50);
   zx_ui_frame(time += 16);
   assert(last - box->y + 1 >= step && step > 0);
@@ -1052,6 +1053,23 @@ static void notch_checks(void) {
   zx_ui_wheel_turn(0, 100, 1, time);
   zx_ui_wheel_turn(0, 7, 0, time);
   assert(box->y == 107 && !zx_ui_wheel_glides());
+
+  /* A new notch over another container must not inherit the unsent part of
+   * the first one, even before the first frame. */
+  for (int elapsed = 0; elapsed <= 64; elapsed += 64) {
+    int before = box->y, outside = node("outside")->scroll->y;
+    zx_ui.pointer.y = node("told")->y + 10;
+    zx_ui_wheel_turn(0, 100, 1, time);
+    if (elapsed) {
+      zx_ui_frame(time += elapsed);
+      assert(box->y > before && box->y < before + 100);
+    }
+    zx_ui.pointer.y = node("outside")->y + 130;
+    zx_ui_wheel_turn(0, 80, 1, time);
+    zx_ui_frame(time += 300);
+    assert(node("outside")->scroll->y == outside + 80);
+    assert(box->y == before + 100);
+  }
 }
 
 static int hit_in(const char *id, int x, int y) {

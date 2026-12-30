@@ -48,30 +48,79 @@ if (
     } else if (process.argv.includes("--secure-window")) {
       await secureWindow(page);
     }
-    await page.addScriptTag({ type: "module", content: __ZIRAN_PAGE_RUNTIME__ });
-    await page.waitForFunction(
-      () => typeof (globalThis as any).runImage === "function"
-    );
-    process.stdout.write(
-      await page.evaluate(
-        ({
-          input,
-          asyncTest,
-          wasm
+    // CanBlock agents need a real dedicated worker, including for the test
+    // driver itself. A cross-origin isolated Window still cannot suspend.
+    const payload = {
+      input: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+      wasm: engine,
+      asyncTest: process.argv.includes("--test262-async")
+    };
+    if (process.argv.includes("--test262-worker")) {
+      const result = await page.evaluate(
+        async ({
+          runtime,
+          payload: message
         }: {
-          input: Uint8Array;
-          asyncTest: boolean;
-          wasm: typeof engine;
-        }) => (globalThis as any).runImage(input, asyncTest, wasm),
-        {
-          // A typed array travels as one binary payload. Serializing an object
-          // per byte exhausts the worker heap on larger Test262 images.
-          input: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
-          wasm: engine,
-          asyncTest: process.argv.includes("--test262-async")
-        }
-      )
-    );
+          runtime: string;
+          payload: typeof payload;
+        }) => {
+          // Chromium needs the creator's event loop to start a worker. The
+          // page owns all agents so a blocking caller never stalls a launch.
+          const entry = `let next = 0;
+        self.__startTest262Agent = (url) => {
+          const id = next++;
+          self.postMessage({id, url});
+          return { postMessage(value) { self.postMessage({id, value}); } };
+        };
+        self.onmessage = async ({ data }) => {
+          try {
+            self.postMessage({ output: await self.runImage(data.input, data.asyncTest, data.wasm) });
+          } catch (error) {
+            self.postMessage({ error: String(error) + "\\n" + error.stack });
+          }
+        };`;
+          const url = URL.createObjectURL(
+            new Blob([runtime, "\n", entry], { type: "text/javascript" })
+          );
+          const agent = new Worker(url, { type: "module" });
+          const children: Worker[] = [];
+          try {
+            return await new Promise<string>((resolve, reject) => {
+              agent.onerror = (event) => reject(Error(event.message));
+              agent.onmessage = ({ data }) => {
+                if (data.url) {
+                  const child = new Worker(data.url);
+                  child.onerror = agent.onerror;
+                  children[data.id] = child;
+                } else if ("id" in data) {
+                  children[data.id].postMessage(data.value);
+                } else if (data.error) reject(Error(data.error));
+                else resolve(data.output);
+              };
+              agent.postMessage(message);
+            });
+          } finally {
+            for (const child of children) child.terminate();
+            agent.terminate();
+            URL.revokeObjectURL(url);
+          }
+        },
+        { runtime: __ZIRAN_PAGE_RUNTIME__, payload }
+      );
+      process.stdout.write(result);
+    } else {
+      await page.addScriptTag({ type: "module", content: __ZIRAN_PAGE_RUNTIME__ });
+      await page.waitForFunction(
+        () => typeof (globalThis as any).runImage === "function"
+      );
+      process.stdout.write(
+        await page.evaluate(
+          ({ input, asyncTest, wasm }: typeof payload) =>
+            (globalThis as any).runImage(input, asyncTest, wasm),
+          payload
+        )
+      );
+    }
   } finally {
     await browser.close();
   }

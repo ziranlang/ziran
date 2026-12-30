@@ -111,7 +111,9 @@ export const targetAgentHost = `${parent}
   $262.agent = startAgents(function(source, control, reports) {
     const file = new Blob([${JSON.stringify(workerPrefix)}, source, '\\n};'], {type:'text/javascript'});
     const url = URL.createObjectURL(file);
-    const task = new Worker(url);
+    const task = globalThis.__startTest262Agent
+      ? globalThis.__startTest262Agent(url)
+      : new Worker(url);
     task.postMessage([control, reports]);
     return {
       send: message => task.postMessage(message),

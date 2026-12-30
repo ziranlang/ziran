@@ -13,7 +13,7 @@
     "check": "python3 -B tests/compiler/check.py",
     "check:all": "python3 -B tests/check_all.py",
     "check:windows": "make -s -j2 windows",
-    "check:runner": "make -s runner && python3 tests/runtime/runner_libraries.py && python3 tests/runtime/provider_abi.py",
+    "check:runner": "make -s runner && python3 tests/runtime/runner_libraries.py && python3 tests/runtime/provider_abi.py && python3 modules/http/tests/chunks.py",
     "check:packages": "make -s build/ziran-compile build/ziran-run && python3 tools/packages/tests/name_imports.py && python3 tools/packages/tests/shared_files.py && python3 tools/packages/tests/source_files.py && python3 tests/coverage/behavior/shared_graph.py && python3 tests/coverage/behavior/signatures.py",
     "check:package-images": "make -s build/ziran-compile && python3 tools/packages/tests/all_images.py",
     "check:installed-packages": "make -s build/ziran-compile build/ziran-run && python3 tools/packages/tests/installed_round.py",

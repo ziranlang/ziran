@@ -1,0 +1,240 @@
+{
+ "compiler": "clang -O2, with uncommitted edits of the checkout",
+ "date": "2026-12-29",
+ "machine": "32 threads, busy: load 16 to 43",
+ "note": "all_c99_lex wraps c99_lex at link time to time headers as well; stages.py measures the rest",
+ "programs": {
+  "large": {
+   "all_c99_lex": {
+    "bytes": 18572390,
+    "calls": 1189,
+    "milliseconds": 72.09,
+    "runs": 5,
+    "wall": 2426.86
+   },
+   "native": {
+    "llvm_ir_bytes": 271052033,
+    "runs": 1,
+    "stages": {
+     "clang units": 9170.0,
+     "clang whole program": 15538.0,
+     "final link": 293.0,
+     "other": 505.075,
+     "runtime from cache": 155.0,
+     "wall": 28758.051,
+     "write LLVM IR": 3096.976
+    }
+   },
+   "zx": {
+    "bytes": 17570816,
+    "counts": {
+     "c99.header.guard.hits": 5476,
+     "c99.header.guard.tokens_skipped": 5650012,
+     "c99.header.lex.bytes_read": 14522998,
+     "c99.header.lex.bytes_reused": 71986745,
+     "c99.header.lex.hits": 12017,
+     "c99.header.lex.misses": 637,
+     "c99.header.storage.bytes_reused": 71986745,
+     "c99.macro.lookups": 2386003,
+     "c99.macro.probes": 449686,
+     "c99.modules.parsed": 69,
+     "c99.names.lookups": 3441533,
+     "c99.names.probes": 7416617,
+     "c99.tokens.lexed": 846208,
+     "c99.tokens.preprocessed": 7961002,
+     "commands": 1,
+     "functions.after_link": 5718,
+     "functions.before_link": 8441,
+     "image.bytes": 17570816,
+     "modules.after_link": 68,
+     "modules.before_link": 67,
+     "modules.discovered": 69
+    },
+    "runs": 7,
+    "stages": {
+     "c99.lex": 24.201,
+     "c99.lower": 463.834,
+     "c99.parse": 471.232,
+     "c99.prepare": 415.894,
+     "c99.preprocess": 374.865,
+     "descriptors": 0.531,
+     "discovery": 6.446,
+     "encode": 157.172,
+     "encode.analysis": 59.046,
+     "encode.bind": 9.084,
+     "encode.clean": 93.418,
+     "encode.constants": 11.1,
+     "encode.emit": 21.24,
+     "encode.lower": 97.027,
+     "encode.promote": 0.396,
+     "encode.prune": 11.448,
+     "encode.typed": 33.387,
+     "encode.words": 0.968,
+     "link": 97.727,
+     "other": 6.162,
+     "publish": 3.92,
+     "setup": 0.024,
+     "types": 0.049,
+     "wall": 2454.211
+    }
+   }
+  },
+  "middle": {
+   "all_c99_lex": {
+    "bytes": 4579001,
+    "calls": 432,
+    "milliseconds": 29.49,
+    "runs": 5,
+    "wall": 2247.37
+   },
+   "native": {
+    "llvm_ir_bytes": 180890592,
+    "runs": 1,
+    "stages": {
+     "clang units": 13394.0,
+     "clang whole program": 20831.0,
+     "final link": 528.0,
+     "other": 115.126,
+     "runtime from cache": 250.0,
+     "wall": 37995.762,
+     "write LLVM IR": 2877.637
+    }
+   },
+   "zx": {
+    "bytes": 5928696,
+    "counts": {
+     "c99.header.guard.hits": 3020,
+     "c99.header.guard.tokens_skipped": 4058566,
+     "c99.header.lex.bytes_read": 3335124,
+     "c99.header.lex.bytes_reused": 42573955,
+     "c99.header.lex.hits": 5808,
+     "c99.header.lex.misses": 346,
+     "c99.header.storage.bytes_reused": 42573955,
+     "c99.macro.lookups": 1331180,
+     "c99.macro.probes": 364046,
+     "c99.modules.parsed": 86,
+     "c99.names.lookups": 1950778,
+     "c99.names.probes": 3968861,
+     "c99.tokens.lexed": 283524,
+     "c99.tokens.preprocessed": 4754781,
+     "commands": 1,
+     "functions.after_link": 6610,
+     "functions.before_link": 9237,
+     "image.bytes": 5928696,
+     "modules.after_link": 86,
+     "modules.before_link": 85,
+     "modules.discovered": 102,
+     "source.attempts": 1
+    },
+    "runs": 7,
+    "stages": {
+     "c99.lex": 6.33,
+     "c99.lower": 224.648,
+     "c99.parse": 221.397,
+     "c99.prepare": 130.604,
+     "c99.preprocess": 161.858,
+     "descriptors": 1.996,
+     "discovery": 0.118,
+     "encode": 76.395,
+     "encode.analysis": 24.537,
+     "encode.bind": 5.507,
+     "encode.clean": 48.7,
+     "encode.constants": 5.327,
+     "encode.counter": 0.007,
+     "encode.emit": 7.751,
+     "encode.lower": 45.239,
+     "encode.promote": 5.42,
+     "encode.prune": 7.144,
+     "encode.typed": 12.393,
+     "encode.words": 0.72,
+     "frontend.check": 0.003,
+     "frontend.parse": 0.702,
+     "link": 96.726,
+     "other": 2.343,
+     "publish": 0.931,
+     "setup": 0.024,
+     "source": 4.203,
+     "types": 0.106,
+     "wall": 1073.569
+    }
+   }
+  },
+  "small": {
+   "all_c99_lex": {
+    "bytes": 151502,
+    "calls": 30,
+    "milliseconds": 1.07,
+    "runs": 5,
+    "wall": 6.36
+   },
+   "native": {
+    "llvm_ir_bytes": 49357,
+    "runs": 5,
+    "stages": {
+     "clang units": 32.0,
+     "clang whole program": 54.0,
+     "final link": 21.0,
+     "other": 89.934,
+     "runtime from cache": 178.0,
+     "wall": 371.734,
+     "write LLVM IR": 1.926
+    }
+   },
+   "zx": {
+    "bytes": 1012,
+    "counts": {
+     "c99.header.guard.hits": 21,
+     "c99.header.guard.tokens_skipped": 15853,
+     "c99.header.lex.bytes_read": 151227,
+     "c99.header.lex.bytes_reused": 138346,
+     "c99.header.lex.hits": 21,
+     "c99.header.lex.misses": 29,
+     "c99.header.storage.bytes_reused": 138346,
+     "c99.macro.lookups": 8581,
+     "c99.macro.probes": 1554,
+     "c99.modules.parsed": 1,
+     "c99.names.lookups": 12011,
+     "c99.names.probes": 22596,
+     "c99.tokens.lexed": 78,
+     "c99.tokens.preprocessed": 27447,
+     "commands": 1,
+     "functions.after_link": 5,
+     "functions.before_link": 7,
+     "image.bytes": 1012,
+     "modules.after_link": 1,
+     "modules.before_link": 1,
+     "modules.discovered": 1,
+     "source.attempts": 1
+    },
+    "runs": 7,
+    "stages": {
+     "c99.lex": 0.012,
+     "c99.lower": 0.05,
+     "c99.parse": 1.098,
+     "c99.prepare": 0.007,
+     "c99.preprocess": 1.397,
+     "descriptors": 0.009,
+     "discovery": 0.038,
+     "encode": 0.045,
+     "encode.analysis": 0.007,
+     "encode.bind": 0.001,
+     "encode.clean": 0.016,
+     "encode.constants": 0.002,
+     "encode.emit": 0.005,
+     "encode.lower": 0.018,
+     "encode.promote": 0.001,
+     "encode.prune": 0.001,
+     "encode.typed": 0.004,
+     "encode.words": 0.0,
+     "link": 0.034,
+     "other": 0.272,
+     "publish": 0.042,
+     "setup": 0.019,
+     "source": 0.151,
+     "types": 0.039,
+     "wall": 4.612
+    }
+   }
+  }
+ }
+}

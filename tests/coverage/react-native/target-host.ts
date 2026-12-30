@@ -60,9 +60,9 @@ export function targetHost(R: any, create: any, render: any) {
           inside.onLayout({ x: 1, y: 2, width: 3, height: 4, element: inside });
         } else if (event === "AccessibilityAction") {
           inside.accessibilityActions.perform("activate");
-        } else if (event === "Focus") {
-          inside.onFocusCapture?.(id);
-          around.onFocusCapture?.(id);
+        } else if (event === "Focus" || event === "Blur") {
+          inside[`on${event}Capture`]?.(id);
+          around[`on${event}Capture`]?.(id);
         }
       }
       return log;

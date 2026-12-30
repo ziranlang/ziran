@@ -7,6 +7,8 @@ export type Page = {
   ids: () => string[];
   /** Whether a scroll view runs sideways, a view is mirrored, or has the test's margin. */
   marks: () => { across: boolean; turned: boolean; spaced: number };
+  /** How far the contents fade at both ends of the first scroll view. */
+  fades: () => number[];
   /** What the refresh control shows, and a pull that lets go. */
   refresh: () => { refreshing: boolean; offset: number };
   pull: () => void;
@@ -197,6 +199,22 @@ export function listCases(
         return result;
       }
     },
+    ...lists.map((name) => ({
+      id: `${name} fades its ends`,
+      covers: [`${name}Props.fadingEdgeLength`],
+      run: async () => {
+        const seen: any[] = [];
+        for (const fadingEdgeLength of [15, { start: 4, end: 9 }, undefined]) {
+          const page = await mount(() =>
+            create(R[name], { ...base(name), fadingEdgeLength })
+          );
+          page.ids();
+          seen.push(page.fades());
+          page.close();
+        }
+        return seen;
+      }
+    })),
     ...[...lists, "ScrollView"].map((name) => ({
       id: `${name} pull to refresh`,
       covers: [

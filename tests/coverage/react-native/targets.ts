@@ -3,7 +3,7 @@ import { eventTargets } from "./synthetic.ts";
 
 /** The views that events name: `target` is the touched one, `currentTarget` the one that
  * listens. Each control stands in a view that hears of its touches, too. */
-export const targetControls = ["View", "Text", "Pressable"];
+export const targetControls = ["View", "Text", "Pressable", "TouchableWithoutFeedback"];
 export const targetID = (name: string) => `target-${name}`;
 export const targetTag = (name: string) => 8001 + 10 * targetControls.indexOf(name);
 
@@ -12,7 +12,8 @@ const touches = ["onTouchStart", "onTouchStartCapture", "onTouchEnd"];
 export const targetEvents: Record<string, string[]> = {
   View: ["Touch", "PointerMove", "Focus", "Click", "Layout", "AccessibilityAction"],
   Text: ["Touch"],
-  Pressable: ["Touch"]
+  Pressable: ["Touch"],
+  TouchableWithoutFeedback: ["Focus", "Blur"]
 };
 
 export function targetTree(R: any, create: any, name: string, log: any[]) {
@@ -47,7 +48,8 @@ export function targetTree(R: any, create: any, name: string, log: any[]) {
       "onAccessibilityAction"
     ],
     Text: [...touches, "onPress"],
-    Pressable: [...touches, "onPress", "onPressIn"]
+    Pressable: [...touches, "onPress", "onPressIn"],
+    TouchableWithoutFeedback: ["onFocus", "onBlur"]
   };
   const props: any = {
     nativeID: targetID(name),
@@ -58,6 +60,10 @@ export function targetTree(R: any, create: any, name: string, log: any[]) {
     props.accessibilityActions = [{ name: "activate" }];
   } else if (name === "Text") {
     props.children = "words";
+  } else if (name === "TouchableWithoutFeedback") {
+    // It has no view of its own and gives its handlers to the one inside.
+    props.children = create(R.View, { ref: props.ref });
+    delete props.ref;
   }
   return create(
     R.View,
@@ -84,7 +90,8 @@ export function targetTree(R: any, create: any, name: string, log: any[]) {
 const types: Record<string, string[]> = {
   View: ["ResponderSyntheticEvent", "AccessibilityActionEvent"],
   Text: [],
-  Pressable: []
+  Pressable: [],
+  TouchableWithoutFeedback: []
 };
 
 /** SEND lets the host tell a control of its events and answers what the listeners saw. */
@@ -93,6 +100,9 @@ export const targetCases = (send: (name: string) => any): Case[] =>
     id: `${name} event targets`,
     covers: [
       ...types[name].flatMap(eventTargets),
+      ...targetEvents[name]
+        .filter((event) => name.startsWith("Touchable") && /Focus|Blur/.test(event))
+        .map((event) => `${name}Props.on${event}`),
       ...(name === "View"
         ? ["GestureResponderEvent.timeStamp", "NativeSyntheticEvent.timeStamp"]
         : [])

@@ -52,6 +52,12 @@ export const mountDialog: MountDialog = async (draw) => {
         spaced: props.filter((one) => one.marginTop === 7).length
       };
     },
+    fades: () => {
+      const { fadingEdgeLength: length } = nodes(rootTag).find((node) =>
+        /ScrollView$/.test(node.family.name)
+      ).props;
+      return [length?.start ?? length ?? 0, length?.end ?? length ?? 0];
+    },
     refresh: () => ({
       refreshing: control().props.refreshing,
       offset: control().props.progressViewOffset

@@ -78,6 +78,12 @@ export function listHost(R: any, create: any, render: any, useState: any) {
           spaced: styles.filter((style) => /margin-top:7px/.test(style)).length
         };
       },
+      fades: () => {
+        const rules = nodes()
+          .map((node) => node.props.scrollRules)
+          .find((one) => one?.fadeStart != null);
+        return [rules?.fadeStart ?? 0, rules?.fadeEnd ?? 0];
+      },
       refresh: () => {
         // The disc is 40 high. It turns 64 below the place above the list.
         const disc = nodes()

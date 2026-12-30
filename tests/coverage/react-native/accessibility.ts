@@ -62,6 +62,14 @@ export function readerTree(R: any, create: any, name: string, alias: boolean) {
       ? Object.fromEntries(fields(name, true).map((k) => [k, (aliases as any)[k]]))
       : {})
   };
+  if (name === "TouchableWithoutFeedback") {
+    // Of this control accessibilityLiveRegion wins where both are given.
+    if (alias) {
+      delete props.accessibilityLiveRegion;
+    } else {
+      props["aria-live"] = "off";
+    }
+  }
   return controlTree(R, create, name, props);
 }
 
@@ -103,7 +111,7 @@ const fields = (name: string, alias: boolean) => {
       ? ["aria-label"]
       : []),
     ...(view || picture ? ["aria-labelledby"] : []),
-    ...(view || (touch && name !== "TouchableWithoutFeedback") ? ["aria-live"] : []),
+    ...(view || touch ? ["aria-live"] : []),
     ...(view || picture || text || (touch && name !== "TouchableHighlight")
       ? states.map((k) => `aria-${k}`)
       : []),

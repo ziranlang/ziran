@@ -1354,6 +1354,17 @@ class CoverageEvidenceTest(unittest.TestCase):
                 evidence.historical_runtimes(suite, current, pins)
             inputs[1] = header
 
+    def test_material_inputs_keep_shared_react_and_separate_native(self):
+        native = {'modules/react/native.c', 'modules/react/native.d.ts',
+                  'modules/react/native_touch.h'}
+        shared = {'modules/react/index.c', 'modules/react/dom.c', 'modules/react/later.h',
+                  'modules/react/zx-package.json', 'modules/ui/components.h'}
+        for name in ('mui', 'x-charts', 'react-native'):
+            with self.subTest(name=name):
+                paths = {item['path'] for item in site.capture(name)['inputs']}
+                self.assertFalse(shared - paths)
+                self.assertEqual(native & paths, native if name == 'react-native' else set())
+
     def test_html_and_react_capture_shared_parser(self):
         for name in ('cui', 'html', 'love', 'mui', 'react', 'x-charts'):
             with self.subTest(name=name):

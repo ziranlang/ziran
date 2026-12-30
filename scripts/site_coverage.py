@@ -911,6 +911,11 @@ def capture(name):
             directories.append("modules/json")
     for directory in directories:
         paths.update(directory_inputs(ROOT, directory))
+    if name in {"mui", "x-charts"}:
+        # The browser probes import React and React DOM. The separate native
+        # entry and its private headers are compiled only for React Native.
+        paths = {p for p in paths if not re.fullmatch(
+            r"modules/react/native(?:\.c|\.d\.ts|\.css|_\w+\.h)", p)}
     if name in {"ip", "tcpip", "re", "requests"}:
         # These programs are headless. ZX_RUN_SRCS links timers, while the
         # other UI implementations belong to ZX_WINDOW_SRCS and web views.

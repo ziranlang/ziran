@@ -34,5 +34,11 @@ FILE *zx_windows_open_regular(const char *path);
 int zx_windows_file_directory(FILE *file);
 FILE *zx_windows_open_beneath(int directory, const char *path);
 int zx_windows_relative_link(const char *path, char *target, size_t size);
+/* Whether apps should draw dark: the Personalize key of the current user holds
+ * AppsUseLightTheme as 0. KEY names that key under HKEY_CURRENT_USER, NULL for the real
+ * one. A missing key or value is light, as Windows treats it. */
+int zx_windows_prefers_dark(const WCHAR *key);
+/* Whether the user turned off animation in the client area of windows. */
+int zx_windows_prefers_reduced_motion(void);
 
 #endif

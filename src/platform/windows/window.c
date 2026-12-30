@@ -34,6 +34,24 @@ void platform_window_options(const PlatformWindowOptions *options) {
   window_options = *options;
 }
 
+/* The answers that platform_media gave last, to tell a changed setting from the many
+ * that Windows announces. */
+static struct {
+  int dark, reduced;
+} media;
+
+const char *platform_media(const char *feature) {
+  if (!strcmp(feature, "prefers-color-scheme")) {
+    media.dark = zx_windows_prefers_dark(NULL);
+    return media.dark ? "dark" : "light";
+  }
+  if (!strcmp(feature, "prefers-reduced-motion")) {
+    media.reduced = zx_windows_prefers_reduced_motion();
+    return media.reduced ? "reduce" : "no-preference";
+  }
+  return NULL;
+}
+
 enum { EVENT_SLOTS = 256, WAKE_SLOTS = 8, CURSOR_KINDS = 6 };
 
 typedef struct {
@@ -450,6 +468,12 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
   case WM_DISPLAYCHANGE: /* perhaps with the panel turned */
   case WM_SETTINGCHANGE: /* perhaps the ClearType settings */
     measure_window();
+    /* Or the theme (ImmersiveColorSet) or the animation of windows. */
+    if (message == WM_SETTINGCHANGE &&
+        (zx_windows_prefers_dark(NULL) != media.dark ||
+         zx_windows_prefers_reduced_motion() != media.reduced)) {
+      emit(PlatformMedia, 0, 0, 0, NULL);
+    }
     break;
   case WM_CLOSE:
     modifiers();

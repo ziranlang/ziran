@@ -716,6 +716,13 @@
     "example": true
   },
   {
+    "module": "graphics/shader",
+    "source": "graphics/shader.c",
+    "package": "ziran/graphics",
+    "entry": "shader",
+    "example": true
+  },
+  {
     "module": "gtk3/view",
     "source": "gtk3/view.c",
     "package": "ziran/gtk3",

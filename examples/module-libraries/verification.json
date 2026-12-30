@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 353,
+  "library_entries": 354,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -44,28 +44,29 @@
     "react_entries",
     "remaining_services",
     "runtime_ui",
-    "services"
+    "services",
+    "shader"
   ],
-  "example_entries": 302,
+  "example_entries": 303,
   "unexercised_entries": 51,
   "matrix": {
     "python": {
-      "passed": 302
+      "passed": 303
     },
     "ts": {
-      "passed": 302
+      "passed": 303
     },
     "js": {
-      "passed": 302
+      "passed": 303
     },
     "lua": {
-      "passed": 302
+      "passed": 303
     },
     "c99": {
-      "passed": 302
+      "passed": 303
     },
     "java": {
-      "passed": 302
+      "passed": 303
     }
   },
   "modules": [
@@ -27271,6 +27272,258 @@
         "m.appendRecordImage(invalid, \"89504e470d0a1a0a0000000d49484452000000940000009401000000005d473d790000012349444154789ced96b17143310c431f73eec10dbcff587f037002a4f8be144e5c38fca5a94212ee880345915285679baf5f107cb0975855757515d555d56b3e257038a573b9d65c8db9234cf592ef764e1dcaeaf7b5bcc08cd5e36bf8623475e85ceef82a14e8b11b9057f541922458464a9278196fd7943960dc33bd8b974424024c00edf491602972901496f192283651929cbb6d3e14226194b5be2f80491da64d935ed7dbcc9d94c3fc47cbb325911c4722c117e4c3961559b6aec807491c22c55ef2dda045a54d4309efcf0fac20cb46fb782d215b02a47d3e1efd25e7d8dfe7aa6adddd0ccdbce7fb17a684a1b030daf3518d1d4f4f5117f0015d336d82fa123ee5aec0d84b7d24fa6981c4dbfabdc1142ad98ce62ddf17efe5b37dfe936f60dfba8cddbd9878d15b0000000049454e44ae426082\")",
         "m.finishImage(invalid)",
         "m.pollImage(invalid)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/main.c",
+      "source_sha256": "913e5450a8d8991e3a7f8bb6d084e6df1364b038fb91b539dec08f38c7cfb943",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/main.c",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/main.c": "913e5450a8d8991e3a7f8bb6d084e6df1364b038fb91b539dec08f38c7cfb943",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 0.377,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.236669+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/Main.java",
+      "source_sha256": "1a555d65d1133a631dec71fbf3e927694ea0bcb631b55c2e93cea3f11118ec2c",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/Main.java",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/Main.java": "1a555d65d1133a631dec71fbf3e927694ea0bcb631b55c2e93cea3f11118ec2c",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 0.479,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.237105+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/main.js",
+      "source_sha256": "c7e2df307994e0999451001f8afde24885194e55ee58778fe6d0a3ad2dd2e6f7",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/main.js",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/main.js": "c7e2df307994e0999451001f8afde24885194e55ee58778fe6d0a3ad2dd2e6f7",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 0.539,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.237337+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/main.lua",
+      "source_sha256": "1ab70d0ace6e7593f0fe37ad704b2633b85080dae25d5e5332424d73b08f42fd",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/main.lua",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/main.lua": "1ab70d0ace6e7593f0fe37ad704b2633b85080dae25d5e5332424d73b08f42fd",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 0.498,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.237568+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/main.py",
+      "source_sha256": "b0dfc38df80e28cf5a4fa9ba9307abdbf4678ffb74bd35bee7567e52b4460433",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/main.py",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/main.py": "b0dfc38df80e28cf5a4fa9ba9307abdbf4678ffb74bd35bee7567e52b4460433",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 3.155,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.237790+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "graphics/shader",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/graphics_shader/main.ts",
+      "source_sha256": "4c2dd7df5f44d87dfb74ba768bc316add48bf3a8c8b4159b8031d13575354c75",
+      "runner_entry": "examples/module-libraries/entries/graphics_shader/main.ts",
+      "module_sha256": "4d64b39eeee738eecae0de88f3ccc391dfce6c1e40f9ebfa160661a474d8a70c",
+      "inputs": {
+        "examples/module-libraries/entries/graphics_shader/main.ts": "4c2dd7df5f44d87dfb74ba768bc316add48bf3a8c8b4159b8031d13575354c75",
+        "examples/module-libraries/entries/graphics_shader/binding.c": "a4a7f2039204b3875505147a5a783fbaf8ad31f23ffd13684d566c1ab2c25986",
+        "examples/module-libraries/entries/graphics_shader/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/graphics/shader.h": "b857fdcf030a70699aa5929d3af5518b4c540a3e2a2324de575d9a3a841d4a95",
+        "modules/graphics/shader_program.h": "0d710c002d8689c0c74d61b5fc76531d6edf04d7d4d09efbf7ebd8a315470be1",
+        "modules/graphics/wgsl.h": "cccffb27aa383b9f271a4916c3c5313131fbae96301ac8a9ae22519f349a6799",
+        "modules/graphics/glsl.h": "23cdbab1beaaea211a08a4dfdd49ffded7c88f2cc1759a79c13d17595cffa43f",
+        "modules/cpp/preprocess.h": "92dea8da33f7670a62af5a185e863a4f89ef1ef06d27ae33f62ba4a164769742"
+      },
+      "compiler_sha256": "de4e84c6f7b952304acdd9e15381e5229903d552fbfaafa4cc9eaaed17e8a3ca",
+      "runner_sha256": "937357365dbd9de3e8a648c1255e008cc69cbdc8914657cb584ccd2841f19671",
+      "prepared_fixture": {},
+      "seconds": 0.596,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:19:36.237995+00:00",
+      "package": "ziran/graphics",
+      "entry": "shader",
+      "module_source": "modules/graphics/shader.c",
+      "assertions": 9,
+      "operations": [
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"compute\", \"run\")",
+        "m.validateShader(\"wgsl\", \"@compute @workgroup_size(1) fn run() {}\", \"fragment\", \"run\")",
+        "m.validateShader(\"glsl\", \"void main(){gl_Position=vec4(0.0);}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"void main( {\", \"vertex\", \"main\")",
+        "m.shaderDiagnostic(\"wgsl\", \"@fragment fn main() -> @location(0) vec4f {return vec4f(1.);}\", \"fragment\", \"main\")",
+        "m.shaderDiagnostic(\"other\", \"void main(){}\", \"vertex\", \"main\")",
+        "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
+        "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
+        "m.dropShaderProgram(-1)"
       ]
     },
     {
@@ -76385,9 +76638,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-30T17:00:36.971883+00:00",
+  "updated_at": "2026-12-30T17:19:36.245944+00:00",
   "refreshed_modules": [
-    "gtk3/view"
+    "graphics/shader"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

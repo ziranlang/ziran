@@ -119,20 +119,9 @@ def reference(case, i):
     return int(f'{i & 511:09b}'[::-1][:width], 2)
 
 
-def program(case, body, nasm, count):
+def program(case, body, count):
     label = CASES[case][1]
-    if nasm:
-        header = 'section .text\nglobal main\nextern putchar\n'
-    else:
-        header = '.text\n.globl main\n'
-        body = re.sub(r"'(.)'(?: - (\d+))?",
-                      lambda m: str(ord(m[1]) - int(m[2] or 0)), body)
-        body = re.sub(r';.*', '', body)
-        # NASM scopes dot labels under each non-local label. The portable
-        # parser has one namespace, including both JS identifier helpers.
-        routines = re.split(r'(?=^\w+:)', body, flags=re.M)
-        body = ''.join(re.sub(r'\.(\w+)', section.partition(':')[0] + r'_\1', section)
-                       for section in routines if section)
+    header = 'section .text\nglobal main\nextern putchar\n'
     check = count is None
     # lay_paeth uses r8-r10 as scratch. None of the selected bodies writes r11.
     counter = 'r11d' if case == 'paeth' else 'r8d'
@@ -287,15 +276,14 @@ def measure(short, long, table, lengths):
 
 def build(work, case, body, count, export):
     work.mkdir()
-    original, portable = work / 'original.asm', work / 'portable.asm'
+    original = work / 'original.asm'
     obj, image = work / 'original.o', work / 'portable.zx'
     reference, native = work / 'nasm', work / 'native'
-    original.write_text(program(case, body, True, count))
-    portable.write_text(program(case, body, False, count))
+    original.write_text(program(case, body, count))
     run('nasm', '-felf64', original, '-o', obj)
     run('clang', '-no-pie', '-Wl,-z,noexecstack', obj, '-o', reference)
-    run('./ziran', 'build', portable, '--target', 'zx', '-o', image)
-    portable.unlink()
+    run('./ziran', 'build', original, '--target', 'zx', '-o', image)
+    original.unlink()
     sections = work / 'sections'
     sections.unlink(missing_ok=True)
     env = dict(os.environ, CC=str(HERE / 'measure-cc'),

@@ -75,6 +75,32 @@ static int pressed(const char *id) {
   return -1;
 }
 
+/* Where the letters of the painted TEXT stand. */
+static int text_baseline(const char *text) {
+  const App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->ntext; i++) {
+    const AppText *t = &scene->text[i];
+    if (t->text && !strcmp(t->text, text)) {
+      return t->y +
+             platform_font_metrics(t->font, t->size, t->weight, t->italic).baseline;
+    }
+  }
+  assert(!"missing text");
+  return 0;
+}
+
+/* The same for the label that a button draws in its middle. */
+static int label_baseline(int index) {
+  const AppButton *button = &zx_ui.bundle->scene.button[index];
+  assert(button->label && !strcmp(button->label, "Pressline"));
+  int height =
+      platform_text_height(button->font, button->size, button->weight, button->italic);
+  return button->y + (button->h - height) / 2 +
+         platform_font_metrics(button->font, button->size, button->weight,
+                               button->italic)
+             .baseline;
+}
+
 static int move(const char *id, const char *transform, double opacity) {
   ZxRuntime *r = zx_ui.runtime;
   ZxValue keys[] = {zx_utf8(r, "transform"), zx_utf8(r, "opacity")};
@@ -359,6 +385,22 @@ int main(int argc, char **argv) {
   assert(find("stretch-min")->h == 84);
   assert(find("stretch-auto")->h == 14);
   assert(find("stretch-self")->h == 20);
+  /* Items on the baseline share the baseline of their first line of text. A box
+   * without text puts the bottom of its border there, a button its label. */
+  int baseline = text_baseline("Highline");
+  Node *base_row = find("base-row"), *base_box = find("base-box");
+  Node *base_button = find("base-button");
+  assert(find("base-large")->y >= base_row->y && base_button->y >= base_row->y);
+  assert(text_baseline("Lowline") == baseline && text_baseline("Padline") == baseline);
+  assert(base_box->h == 16 && base_box->y + base_box->h == baseline);
+  assert(label_baseline(pressed("base-button")) == baseline);
+  assert(base_row->h >= base_box->y + base_box->h + 3 - base_row->y);
+  assert(base_row->h >= base_button->y + base_button->h - base_row->y);
+  assert(base_row->h >= find("base-large")->h);
+  /* align-self: baseline joins the items of a row that aligns at the start. */
+  assert(text_baseline("Selfsmall") == text_baseline("Selflarge"));
+  assert(find("self-large")->y == find("self-row")->y);
+  assert(find("self-top")->y == find("self-row")->y + 2);
   /* Stretching rows one and three must preserve paint for rows two and four. */
   assert(find("wrap-short")->h == 64);
   int middle = 0, last = 0;

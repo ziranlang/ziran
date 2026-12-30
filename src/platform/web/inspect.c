@@ -144,8 +144,9 @@ static const char *alignment(int set, int value) {
   if (!set) {
     return "normal";
   }
-  static const char *const names[] = {"flex-start", "center", "flex-end", "stretch"};
-  return value >= 0 && value < 4 ? names[value] : "normal";
+  static const char *const names[] = {"flex-start", "center", "flex-end",
+                                      "stretch",    "normal", "baseline"};
+  return value >= 0 && value < 6 ? names[value] : "normal";
 }
 
 static const char *justification(int set, int value) {
@@ -301,9 +302,9 @@ static void style_fields(const Bundle *b, int tag, const Node *n, const Style *s
   property("align-items", "%s", alignment(st->flags & STYLE_ALIGN, st->align));
   property("justify-content", "%s",
            justification(st->flags & STYLE_JUSTIFY, st->justify));
-  static const char *const selves[] = {"auto", "center", "flex-end", "stretch",
-                                       "flex-start"};
-  property("align-self", "%s", st->align_self < 5 ? selves[st->align_self] : "auto");
+  static const char *const selves[] = {"auto",    "center",     "flex-end",
+                                       "stretch", "flex-start", "baseline"};
+  property("align-self", "%s", st->align_self < 6 ? selves[st->align_self] : "auto");
   sides("padding", st->padding, st->flags & STYLE_PADDING, dp, 0);
   sides("margin", st->margin, st->flags & STYLE_MARGIN, dm, st->margin_auto);
   length("width", n ? n->w : b->scene.w);

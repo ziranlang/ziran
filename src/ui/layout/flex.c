@@ -392,6 +392,41 @@ static int stretches(const Style *cs, int align) {
          !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO);
 }
 
+/* Automatic vertical margins take the place of baseline alignment. */
+static int baselined(const Style *cs, int align) {
+  return (cs->align_self ? cs->align_self : align) == ALIGN_BASELINE &&
+         !(cs->margin_auto & 5);
+}
+
+/* The first baseline of what is painted from FROM to TO: that of its highest text,
+ * or else the bottom of the border box at BOTTOM, as browsers make one up. */
+static int first_baseline(const Bundle *b, LayoutMark from, LayoutMark to, int bottom) {
+  int first = INT_MAX;
+  /* Text that an ellipsis left out was moved a million pixels away. */
+  for (int i = from.text; i < to.text; i++) {
+    const AppText *t = &b->scene.text[i];
+    if (t->text && *t->text && t->y > -500000) {
+      const int y =
+          t->y + platform_font_metrics(t->font, t->size, t->weight, t->italic).baseline;
+      first = y < first ? y : first;
+    }
+  }
+  /* A button draws a label of one line in the middle of its box. */
+  for (int i = from.button; i < to.button; i++) {
+    const AppButton *button = &b->scene.button[i];
+    if (button->label && *button->label && button->y > -500000) {
+      const int height = platform_text_height(button->font, button->size,
+                                              button->weight, button->italic);
+      const int y = button->y + (button->h - height) / 2 +
+                    platform_font_metrics(button->font, button->size, button->weight,
+                                          button->italic)
+                        .baseline;
+      first = y < first ? y : first;
+    }
+  }
+  return first == INT_MAX ? bottom : first;
+}
+
 /* Where each line item starts on the main axis once automatic margins,
  * justify-content and the row direction are applied. */
 static void place_line(const Bundle *b, const int *kids, const Style *st,
@@ -440,11 +475,15 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
                     int cy, unsigned long color, float size, int font, int weight,
                     int italic, int fixed_h) {
   const int most = n->nkids;
-  int *kids = layout_items(most + 1, 9 * sizeof *kids);
+  int *kids = layout_items(most + 1, 12 * sizeof *kids);
   int *widths = kids + most, *minimum = widths + most, *heights = minimum + most;
   int *offsets = heights + most;
   int *line_of = offsets + most, *line_height = line_of + most;
   int *line_base = line_height + most, *line_first = line_base + most;
+  /* Baseline alignment: how far below its top an item's baseline stands, and the
+   * same for the line, with the height of the items on it. */
+  int *ascent = line_first + most + 1, *line_ascent = ascent + most;
+  int *line_group = line_ascent + most;
   int nk = 0;
   int wrap = st->wrap;
   int gap = (st->flags & STYLE_GAP) ? st->column_gap : 0;
@@ -549,13 +588,22 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
   }
   for (int line = 0; line < lines; line++) {
-    int height = 0;
+    int height = 0, above = 0, below = 0;
     for (int i = line_first[line]; i < line_first[line + 1]; i++) {
       if (heights[i] > height) {
         height = heights[i];
       }
+      /* The items that share the baseline need room above and below it. */
+      if (baselined(&b->style[b->node[kids[i]].style_id], align)) {
+        const Node *child = &b->node[kids[i]];
+        ascent[i] = first_baseline(b, marks[i], ends[i], child->y + child->h) - cy;
+        above = ascent[i] > above ? ascent[i] : above;
+        below = heights[i] - ascent[i] > below ? heights[i] - ascent[i] : below;
+      }
     }
-    line_height[line] = height;
+    line_ascent[line] = above;
+    line_group[line] = above + below;
+    line_height[line] = above + below > height ? above + below : height;
   }
 
   /* A nowrap container has one line spanning its used inner cross size.
@@ -672,6 +720,11 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       dy += free <= 0 || !(cs->margin_auto & 1) ? 0
             : (cs->margin_auto & 4)             ? free / 2
                                                 : free;
+    } else if (self == ALIGN_BASELINE) {
+      /* The items on the baseline sit at the start of the line as one group. */
+      int line = line_of[i];
+      dy += line_ascent[line] - ascent[i] +
+            (reverse ? line_height[line] - line_group[line] : 0);
     } else if (reverse && self != ALIGN_CENTER) {
       /* The lines start at the bottom, and so do their items. */
       dy += self == ALIGN_END ? 0 : free;

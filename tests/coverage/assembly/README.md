@@ -4,7 +4,8 @@
 
 The execution denominator is every x86-64 instruction form in iced-x86 1.21.0.
 Run on Linux x86-64 from the SDK root with `cc`, GNU `as` and `uv`. Running
-all GNU references requires MMX, SSE2, SSE4.1/4.2, AVX2, AVX-512F/BW/DQ/VL,
+all GNU references requires MMX, SSE2, SSSE3, SSE4.1/4.2, AVX2, FMA,
+AVX-512F/BW/DQ/VL/CD/VBMI/VBMI2/BITALG/VPOPCNTDQ,
 BMI1/2, ADX, POPCNT, ABM and LAHF/SAHF in long mode.
 `--check-saved` assembles and decodes the examples without executing SIMD code.
 
@@ -75,6 +76,23 @@ registers from temporary stack slots. It stores the result and combines all
 used for ZX. The programs restore the stack and clear MMX state before calling
 `putchar`. VEX and EVEX forms are decoded separately, including the unmasked
 128- and 256-bit EVEX forms selected with `{evex}`.
+
+`lanes.py` checks shifts, rotates, permutations, sign and zero extension and
+lane selection across 128-bit boundaries. `packs.py` covers narrowing,
+saturation, horizontal operations, double shifts and paired products.
+`masks.py` reads the entire mask through a general register. `transfers.py`
+uses separate load and store targets, including dynamically aligned stack
+slots, masked compression, expansion, blending and packed conversions.
+A separate GNU control replaces each vector target with `nop` in both syntaxes.
+Every observation must change for measurement to proceed.
+Transfer tests clear the destination register before a load and overwrite the
+stack slot with zeros before a store. Every expected transfer byte is nonzero.
+
+`floats.py` compares binary32 and binary64 results bit for bit using finite
+inputs with exactly representable results. It checks operand order, alternating
+signs and untouched scalar lanes. It does not establish correct behavior for
+all rounding modes, exception flags, NaNs, subnormals or cancellation in FMA.
+The conversion tests include fractions to distinguish rounding from truncation.
 
 If the ZX build rejects the marked target, the report includes the assembler
 diagnostic when available and the form fails. When the diagnostic identifies a

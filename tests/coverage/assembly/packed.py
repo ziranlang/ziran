@@ -6,8 +6,8 @@ from scalar import Vector, ins, mov
 
 def require_host():
     # Never run an optional instruction on a host that cannot execute it.
-    required = {'mmx', 'sse2', 'sse4_1', 'sse4_2', 'avx2', 'avx512f', 'avx512bw', 'avx512dq', 'avx512vl'}
-    required.update({'bmi1', 'bmi2', 'adx', 'abm', 'popcnt', 'lahf_lm'})
+    required = {'mmx', 'sse2', 'ssse3', 'sse4_1', 'sse4_2', 'fma', 'avx2', 'avx512f', 'avx512bw', 'avx512dq', 'avx512vl'}
+    required.update({'bmi1', 'bmi2', 'adx', 'abm', 'popcnt', 'lahf_lm', 'avx512vbmi', 'avx512_vbmi2', 'avx512_bitalg', 'avx512_vpopcntdq', 'avx512cd'})
     flags = [set(line.split(':', 1)[1].split()) for line in Path('/proc/cpuinfo').read_text().splitlines()
              if line.startswith('flags')]
     missing = required - (set.intersection(*flags) if flags else set())
@@ -105,9 +105,21 @@ def packed_vectors():
                 yield Vector(setup, target, compare(left, size, pack(lanes, width), transfer), 1)
 
 
+def cleared_slot(size):
+    # Every byte of the transfer pattern is nonzero. An omitted or partial
+    # store must not see the input bytes left on the stack by load().
+    return [ins('push', 'q', 0)] * (size // 64)
+
+
+def probe_load(reg, size, value, opcode, store):
+    clear = (ins('pxor', '', reg, reg) if size <= 128 else
+             ins('vpxor' if size == 256 else 'vpxord', '', reg, reg, reg))
+    lines = load(reg, size, value, opcode)
+    observe = [lines[-1]] + cleared_slot(size) + compare(reg, size, value, store)[1:]
+    return Vector([clear] + lines[:-2], lines[-2], observe, 1)
+
+
 def load_vectors():
-    # Mark the load itself. The input uses ordinary integer pushes only, so
-    # unsupported vector moves are isolated from the arithmetic they enable.
     for size, reg, transfers in [
         (64, 'mm0', ['movq']),
         (128, 'xmm0', ['movdqu', 'movups', 'movupd', 'vmovdqu', 'vmovups', 'vmovupd']),
@@ -118,5 +130,4 @@ def load_vectors():
         if size >= 128:
             transfers += ['vmovdqu8', 'vmovdqu16', 'vmovdqu32', 'vmovdqu64']
         for transfer in transfers:
-            lines = load(reg, size, value, transfer)
-            yield Vector(lines[:-2], lines[-2], [lines[-1]] + compare(reg, size, value, transfer), 1)
+            yield probe_load(reg, size, value, transfer, transfer)

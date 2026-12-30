@@ -1,8 +1,9 @@
-"""Audit portable lowering for the x86-64 inventory and execute controlled scalar vectors."""
+"""Audit portable lowering for the x86-64 inventory and execute controlled instruction probes."""
 import argparse
 from collections import defaultdict
 import ctypes
 import datetime
+from dataclasses import replace
 from importlib.metadata import version
 from io import BytesIO
 from itertools import chain
@@ -16,6 +17,11 @@ import iced_x86 as x86
 import execution
 from execution import ROOT, assembly, site
 import run as encoding
+from floats import float_vectors
+from lanes import lane_vectors
+from masks import mask_vectors
+from packs import pack_vectors
+from transfers import transfer_vectors
 from packed import load_vectors, packed_vectors, require_host
 from scalar import (bit_vectors, carry_vectors, direction_vectors, extended_vectors, integer_vectors,
                     rotate_vectors, store_vectors, vectors)
@@ -83,16 +89,43 @@ def decode(source, count):
         yield CODES[inst.code], raw.hex()
 
 
+def vector_groups():
+    return (chain(packed_vectors(), load_vectors()), lane_vectors(), float_vectors(),
+            chain(pack_vectors(), mask_vectors()), transfer_vectors())
+
+
+def check_vector_controls():
+    # Every vector observation must distinguish the target from an omitted operation.
+    with TemporaryDirectory(prefix='assembly-control-') as tmp:
+        binary = Path(tmp) / 'control'
+        for group in vector_groups():
+            vectors = list(group)
+            controls = [replace(v, target=('nop', 'nop')) for v in vectors]
+            for dialect in range(2):
+                subprocess.run(['cc', '-x', 'assembler', '-', '-Wl,-z,noexecstack', '-o', binary],
+                               input=program(controls, dialect).encode(), timeout=30, check=True)
+                result = execution.run(binary)
+                if result.returncode or result.stderr or len(result.stdout) != len(vectors):
+                    raise ValueError('Failed GNU vector negative control')
+                for v, byte in zip(vectors, result.stdout):
+                    if byte == v.expected:
+                        raise ValueError(f'No-op also passed for {v.target[dialect]}')
+
+
 def programs():
-    items = [*vectors(), *direction_vectors(), *carry_vectors(), *rotate_vectors(), *bit_vectors()]
-    for start in range(0, len(items), 12):
-        yield start, items[start:start + 12]
+    start = 0
+    groups = (chain(vectors(), direction_vectors(), carry_vectors(), rotate_vectors(), bit_vectors()),
+              *vector_groups())
+    for group in groups:
+        items = list(group)
+        for i in range(0, len(items), 12):
+            batch = items[i:i + 12]
+            yield start, batch
+            start += len(batch)
     # Isolate probes for instruction groups still under development.
-    # A rejected statement should never suppress another form's result.
-    isolated = chain(store_vectors(), integer_vectors(), packed_vectors(), load_vectors(),
-                     extended_vectors())
-    for start, vector in enumerate(isolated, len(items)):
+    for vector in chain(store_vectors(), integer_vectors(), extended_vectors()):
         yield start, [vector]
+        start += 1
 
 
 def measure(saved=None):
@@ -135,6 +168,7 @@ def main():
         raise ValueError('Expected iced-x86 1.21.0')
     if not args.check_saved:
         require_host()
+        check_vector_controls()
     encoding.check_saved('x86-64', 64)
     inventory = site.read_snapshot('x86-64')['x86-64']
     checks = lowering(inventory)

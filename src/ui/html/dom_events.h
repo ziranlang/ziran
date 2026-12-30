@@ -1,10 +1,24 @@
-/* The standalone DOM host has an opaque origin and no touch input provider.
- * This limits event properties, not explicit listeners or synthetic events. */
-enum { DOM_SECURE_CONTEXT = 0, DOM_MAX_TOUCH_POINTS = 0 };
+/* The standalone DOM host has no touch input provider. This and an insecure page
+ * limit event properties, not explicit listeners or synthetic events. */
+enum { DOM_MAX_TOUCH_POINTS = 0 };
+
+/* The address that the host gives the page of the program, as a server would for a
+ * browser, or NULL. Without one the page has an opaque origin. */
+static const char *host_address(void) {
+  const char *address = getenv("ZIRAN_HTML_ADDRESS");
+  return address && *address ? address : NULL;
+}
+
+static int secure_context(void) {
+  const char *address = host_address();
+  return address && (!strncmp(address, "https://", 8) ||
+                     !strncmp(address, "http://127.0.0.1", 16) ||
+                     !strncmp(address, "http://localhost", 16));
+}
 
 static int handler_exposed(const char *name) {
   if (!strcmp(name, "onpointerrawupdate")) {
-    return DOM_SECURE_CONTEXT;
+    return secure_context();
   }
   if (token_in("ontouchstart ontouchmove ontouchend ontouchcancel", name)) {
     return DOM_MAX_TOUCH_POINTS > 0;

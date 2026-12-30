@@ -1,5 +1,6 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
+import fs from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { CDPSession, Page } from "playwright-core";
 
 // Chromium exposes shared memory only in a cross-origin isolated document.
@@ -69,18 +70,18 @@ export async function secureWindow(page: Page) {
   }
 }
 
-async function openLoopback(page: Page, isolate: boolean) {
-  const isolated = createServer((request, response) => {
-    // Service workers require a same-origin HTTP script, including on update.
-    if (
-      !isolate &&
-      (request.url === "/probe/worker.js" || request.url === "/probe/next.js")
-    ) {
-      response.writeHead(200, {
-        "Content-Type": "text/javascript",
-        "Cache-Control": "no-store"
-      });
-      response.end(`self.addEventListener('message', event => {
+// What the private origin of a page answers.
+function respond(request: IncomingMessage, response: ServerResponse, isolate: boolean) {
+  // Service workers require a same-origin HTTP script, including on update.
+  if (
+    !isolate &&
+    (request.url === "/probe/worker.js" || request.url === "/probe/next.js")
+  ) {
+    response.writeHead(200, {
+      "Content-Type": "text/javascript",
+      "Cache-Control": "no-store"
+    });
+    response.end(`self.addEventListener('message', event => {
         const port = event.ports[0];
         if (event.data === 'roundtrip') {
           port.postMessage(event.data);
@@ -90,18 +91,50 @@ async function openLoopback(page: Page, isolate: boolean) {
           port.postMessage(clients.some(client => client.id === event.source.id));
         }));
       });`);
+    return;
+  }
+  response.writeHead(200, {
+    "Content-Type": "text/html",
+    ...(isolate
+      ? {
+          "Cross-Origin-Opener-Policy": "same-origin",
+          "Cross-Origin-Embedder-Policy": "require-corp"
+        }
+      : {})
+  });
+  response.end("<!doctype html><title>Test262</title>");
+}
+
+// The same private origin for programs that run without a browser. KEYBOARD holds the
+// file from which the running program takes its user's input, or -1. A press of a key
+// is then as real as in the browser above. Other requests of that kind have no answer.
+export async function serveWindow(keyboard: Int32Array) {
+  const server = createServer((request, response) => {
+    if (request.method === "POST" && request.url!.startsWith("/probe/")) {
+      const file = Atomics.exchange(keyboard, 0, -1);
+      if (request.url === "/probe/keydown" && file >= 0) {
+        fs.writeSync(file, "key a\n");
+        fs.closeSync(file);
+        response.writeHead(204).end();
+      } else {
+        response.writeHead(501).end("The native host cannot do this");
+      }
       return;
     }
-    response.writeHead(200, {
-      "Content-Type": "text/html",
-      ...(isolate
-        ? {
-            "Cross-Origin-Opener-Policy": "same-origin",
-            "Cross-Origin-Embedder-Policy": "require-corp"
-          }
-        : {})
-    });
-    response.end("<!doctype html><title>Test262</title>");
+    respond(request, response, false);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw Error("Missing private origin");
+  }
+  return `http://127.0.0.1:${address.port}/`;
+}
+
+async function openLoopback(page: Page, isolate: boolean) {
+  const isolated = createServer((request, response) => {
+    respond(request, response, isolate);
   });
   let closeWithPage = false;
   try {

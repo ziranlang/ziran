@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { installReader } from "../../../src/zx/reader.ts";
+import { once } from "node:events";
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { Worker, workerData, parentPort, isMainThread } from "node:worker_threads";
@@ -8,6 +9,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
+import { serveWindow } from "../javascript/isolated-window.ts";
 import { MARK, type Program } from "./probes.ts";
 
 type Artifacts = {
@@ -119,6 +121,14 @@ export async function runPrograms(
 }
 
 if (!isMainThread) {
+  void (workerData.keyboard ? serve() : work());
+}
+
+async function serve() {
+  parentPort!.postMessage(await serveWindow(workerData.keyboard));
+}
+
+async function work() {
   const {
     root,
     directory,
@@ -136,9 +146,14 @@ if (!isMainThread) {
   fs.mkdirSync(output);
   // The HTML executable uses $ORIGIN to locate the measured provider.
   fs.symlinkSync(path.join(directory, "zx-html.so"), path.join(output, "zx-html.so"));
-  function requireCommand(executable: string, args: string[]) {
+  function requireCommand(
+    executable: string,
+    args: string[],
+    env: NodeJS.ProcessEnv = process.env
+  ) {
     const result = spawnSync(executable, args, {
       cwd: root,
+      env,
       input: "",
       encoding: "utf8",
       timeout: 60000,
@@ -181,6 +196,37 @@ if (!isMainThread) {
     usesPage(webBindings(decode(fs.readFileSync(image))))
       ? html(image)
       : standalone(image);
+  // Programs that need a trustworthy origin get the address of a page on a private
+  // server, as they do in the browser. The server runs beside this thread, which waits
+  // for each program.
+  const keyboard = new Int32Array(new SharedArrayBuffer(4)).fill(-1);
+  const input = path.join(output, "input");
+  let address = "";
+  async function host(file: string, secure: boolean, run: (env: object) => string) {
+    if (!secure) {
+      return run({});
+    }
+    if (!address) {
+      const server = new Worker(workerData.program ?? new URL(import.meta.url), {
+        workerData: { keyboard }
+      });
+      server.unref();
+      [address] = await once(server, "message");
+      requireCommand("mkfifo", [input]);
+    }
+    const typed = fs.readFileSync(file, "utf8").includes("/probe/keydown");
+    if (typed) {
+      keyboard[0] = fs.openSync(input, "r+");
+    }
+    try {
+      return run({ ZIRAN_HTML_ADDRESS: address, ZIRAN_HTML_INPUT: typed ? input : "" });
+    } finally {
+      const left = Atomics.exchange(keyboard, 0, -1);
+      if (left >= 0) {
+        fs.closeSync(left);
+      }
+    }
+  }
   const describe = (error: unknown) =>
     String(error)
       .replaceAll(directory + "/", "")
@@ -208,9 +254,9 @@ if (!isMainThread) {
     }
     const backends: Record<string, string> = {};
     const failures: string[] = [];
-    function observe(name: string, run: () => string) {
+    async function observe(name: string, run: () => string | Promise<string>) {
       try {
-        const lines = run();
+        const lines = await run();
         const output = marked
           ? lines
               .split("\n")
@@ -228,14 +274,21 @@ if (!isMainThread) {
         failures.push(`${name}: ${describe(error)}`);
       }
     }
-    observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
-    observe("portable", () =>
+    const direct = (executable: string, args: string[]) =>
+      host(source, secure, (extra) =>
+        requireCommand(executable, args, { ...process.env, ...extra }).replace(
+          /\n$/,
+          ""
+        )
+      );
+    await observe("zx", () => direct(runner, [image]));
+    await observe("portable", () =>
       requireCommand(process.execPath, [
         ...webArguments(image, [worker], engine, true, secure),
         ...(secure ? ["--secure-window"] : [])
       ]).replace(/\n$/, "")
     );
-    observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
+    await observe("native", () => direct(native(image), []));
     parentPort!.postMessage({
       id,
       feature,

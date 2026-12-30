@@ -28,7 +28,9 @@ static void zx_module_init(void) { zxv_export("home", zxv_callback(home)); }
 CASES = {
     'print': ('print("plain")', 'plain\n', False),
     'require': ('print(require("dep").value())', '7\n', False),
-    'clock': ('print(os.time() > 0)', 'true\n', True),
+    # Scalar os.time uses the clock intrinsic. Local date conversion needs the host.
+    'clock': ('print(os.time() > 0)', 'true\n', False),
+    'localdate': ('print(os.date("*t").year > 1970)', 'true\n', True),
     'environment': ('print(os.getenv("LUA_PROVIDER_PROBE"))', 'found\n', True),
     'file': ('local f = io.open("dep.lua") print(f:read("*l") ~= nil) f:close()', 'true\n', True),
     'loader': ('print((pcall(require, "absent")))', 'false\n', True),

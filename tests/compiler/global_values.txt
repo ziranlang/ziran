@@ -11,3 +11,10 @@ set x
 get
 get
 true,true,true,true true
+1 function get,get
+true true
+1 2
+undefined string mine
+true
+true
+true

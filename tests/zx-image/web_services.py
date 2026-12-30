@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""crypto.subtle, navigator.locks and storage in a program with a page."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def check(name):
+    source = ROOT / f'tests/zx-image/{name}.mjs'
+    expected = source.with_suffix('.txt').read_text().splitlines()
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+    with tempfile.TemporaryDirectory(prefix='web-services-') as temp:
+        image = Path(temp, 'program.zx')
+        subprocess.run([ROOT / 'build/ziran-compile', 'source', source, '-o', image],
+                       env=env, check=True)
+        done = subprocess.run([ROOT / 'build/ziran-run', image], env=env, text=True,
+                              capture_output=True, timeout=120)
+    actual = done.stdout.splitlines()
+    for i, line in enumerate(expected):
+        if actual[i:i + 1] != [line]:
+            raise SystemExit(f'line {i + 1}: expected {line!r}, got {actual[i:i + 1]}\n'
+                             + done.stderr)
+    if done.returncode or len(actual) != len(expected):
+        raise SystemExit(f'exit {done.returncode}: {done.stderr or actual[len(expected):]}')
+    print(f'PASS {len(expected)} lines of {name}')
+
+
+if __name__ == '__main__':
+    check('web_crypto')
+    check('web_locks')

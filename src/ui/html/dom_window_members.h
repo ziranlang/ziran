@@ -9,8 +9,10 @@ static const char window_functions[] =
     "releaseEvents reportError requestIdleCallback resizeBy resizeTo scroll scrollBy "
     "scrollTo";
 
+static const char crypto_globals[] = "Crypto CryptoKey SubtleCrypto crypto";
+
 static int late_member(const char *name) {
-  return !strcmp(name, "crypto") || token_in(language_names, name) ||
+  return token_in(crypto_globals, name) || token_in(language_names, name) ||
          token_in(window_values, name) || token_in(window_functions, name);
 }
 
@@ -80,60 +82,7 @@ static ZxValue window_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void(); /* A host without windows of its own moves and focuses none. */
 }
 
-/* crypto.getRandomValues(view) and crypto.randomUUID() */
-static ZxValue random_values(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  static const char *const type = "Crypto", *const method = "getRandomValues";
-  (void)fn;
-  need_arguments(r, type, method, count, 1);
-  int kind = 0;
-  size_t length = 0;
-  void *bytes = (void *)zx_numeric_elements(args[0], &kind, &length);
-  if (!bytes && !kind) {
-    failed(r, "TypeError", type, method,
-           "parameter 1 is not of type 'ArrayBufferView'.");
-  }
-  if (kind == ZX_TA_F16 || kind == ZX_TA_F32 || kind == ZX_TA_F64) {
-    char why[128];
-    snprintf(why, sizeof why,
-             "The provided ArrayBufferView is of type '%s', which is not an integer "
-             "array type.",
-             kind == ZX_TA_F16   ? "Float16"
-             : kind == ZX_TA_F32 ? "Float32"
-                                 : "Float64");
-    failed(r, "TypeMismatchError", type, method, why);
-  }
-  length *= zx_typed_bytes(kind);
-  if (length > 65536) {
-    char why[128];
-    snprintf(why, sizeof why,
-             "The ArrayBufferView's byte length (%zu) exceeds the number of bytes of "
-             "entropy available via this API (65536).",
-             length);
-    failed(r, "QuotaExceededError", type, method, why);
-  }
-  random_bytes(bytes, length);
-  return args[0];
-}
-
-static ZxValue random_uuid(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                           size_t count) {
-  (void)fn;
-  (void)args;
-  (void)count;
-  char id[37];
-  random_id(id);
-  return zx_utf8(r, id);
-}
-
-static ZxValue window_crypto(ZxRuntime *r) {
-  ZxValue made = zx_object(r, NULL, NULL, 0);
-  define_hidden(r, made, "getRandomValues",
-                zx_native_closure(r, random_values, NULL, 0), 1);
-  define_hidden(r, made, "randomUUID", zx_native_closure(r, random_uuid, NULL, 0), 1);
-  return made;
-}
-
+#include "dom_crypto.h"
 #include "dom_display.h"
 
 static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
@@ -168,8 +117,17 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
     ZxValue pair[] = {doc->self, key};
     result = zx_native_closure(
         r, token_in("alert prompt", name) ? window_action : window_function, pair, 2);
-  } else if (!strcmp(name, "crypto")) {
-    result = window_crypto(r);
+  } else if (token_in(crypto_globals, name)) {
+    ZxValue fields = accessor.heap->items[1], flags = accessor.heap->items[2];
+    const char *const classes[] = {"Crypto", "CryptoKey", "SubtleCrypto"};
+    ZxValue crypto = window_crypto(r, fields);
+    put(r, fields, "crypto", crypto);
+    put(r, flags, "crypto",
+        zx_number(PROPERTY_WRITE | PROPERTY_CONFIG | PROPERTY_ENUM));
+    for (int i = 0; i < 3; i++) {
+      put(r, flags, classes[i], zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
+    }
+    return field(r, fields, name);
   } else if (token_in(language_names, name)) {
     result = language_value(r, doc->self, key);
   } else {

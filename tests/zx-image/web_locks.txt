@@ -1,0 +1,21 @@
+true [object Storage] true true 1 a 1 1 null false true
+5 2 function true
+0
+TypeError
+LockManager [object LockManager] true
+x-exclusive
+[object Lock] shared
+1 x true 0
+both
+true
+1 true
+exclusive
+AbortError,first,after
+RangeError
+exclusive AbortError
+NotSupportedError
+NotSupportedError
+TypeError
+AbortError
+NotSupportedError
+0

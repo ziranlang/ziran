@@ -714,7 +714,7 @@ def capture(name):
             "zx-package.json", "parents.c", "string-number.c", "builtins.h", "common.h", "engine.h",
             "function_methods.h", "number.h", "plain_methods.h", "record_methods.h", "constructor.h",
             "operands.c", "operators.c", "regexp.c", "regexp-pattern.c", "regexp_behind.h",
-            "regexp_escape.h", "regexp_pattern.h", "regexp_protocol.h", "regexp_shape.h"))
+            "regexp_emoji.h", "regexp_escape.h", "regexp_pattern.h", "regexp_protocol.h", "regexp_shape.h"))
         paths.update("modules/math/" + header for header in (
             "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
     if name == "python":

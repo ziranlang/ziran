@@ -16,5 +16,70 @@ export function main() {
   if (!(m.gdk_window_constrain_size(hints, 0, 643, 123).width == 643)) {
     throw new Error("m.gdk_window_constrain_size(hints, 0, 643, 123).width");
   }
+  const press = {
+    type: 5,
+    button: 1,
+    x: 3,
+    y: 4,
+    x_root: 23,
+    y_root: 44,
+    state: 0,
+    time: 30,
+    window: 7
+  };
+  const origin = { type: 3, x: 0, y: 0 };
+  const key = { type: 8, hardware_keycode: 38, keyval: 65 };
+  const smooth = { type: 31, direction: 4, is_stop: true, delta_x: 2, delta_y: 3 };
+  if (!(m.gdk_event_get_event_type(press) == 5)) {
+    throw new Error("m.gdk_event_get_event_type(press)");
+  }
+  if (!(m.gdk_event_get_window(press) == 7)) {
+    throw new Error("m.gdk_event_get_window(press)");
+  }
+  if (!(m.gdk_event_get_event_sequence({ type: 37, sequence: 9 }) == 9)) {
+    throw new Error('m.gdk_event_get_event_sequence({"type":37,"sequence":9})');
+  }
+  if (!(m.gdk_event_get_coords(press).x == 3)) {
+    throw new Error("m.gdk_event_get_coords(press).x");
+  }
+  if (!(m.gdk_event_get_root_coords(press).y_root == 44)) {
+    throw new Error("m.gdk_event_get_root_coords(press).y_root");
+  }
+  if (!(m.gdk_event_get_state(press) == 0)) {
+    throw new Error("m.gdk_event_get_state(press)");
+  }
+  if (!(m.gdk_event_get_button(press) == 1)) {
+    throw new Error("m.gdk_event_get_button(press)");
+  }
+  if (!(m.gdk_event_get_click_count(press) == 2)) {
+    throw new Error("m.gdk_event_get_click_count(press)");
+  }
+  if (!(m.gdk_event_get_time(press) == 30)) {
+    throw new Error("m.gdk_event_get_time(press)");
+  }
+  if (!(m.gdk_event_get_keycode(key) == 38)) {
+    throw new Error("m.gdk_event_get_keycode(key)");
+  }
+  if (!(m.gdk_event_get_keyval(key) == 65)) {
+    throw new Error("m.gdk_event_get_keyval(key)");
+  }
+  if (!(m.gdk_event_get_scroll_direction({ type: 31, direction: 1 }) == 1)) {
+    throw new Error('m.gdk_event_get_scroll_direction({"type":31,"direction":1})');
+  }
+  if (!(m.gdk_event_get_scroll_deltas(smooth).delta_y == 3)) {
+    throw new Error("m.gdk_event_get_scroll_deltas(smooth).delta_y");
+  }
+  if (!(m.gdk_event_is_scroll_stop_event(smooth) == true)) {
+    throw new Error("m.gdk_event_is_scroll_stop_event(smooth)");
+  }
+  if (!(m.gdk_events_get_center(origin, press).y == 2)) {
+    throw new Error("m.gdk_events_get_center(origin, press).y");
+  }
+  if (!(m.gdk_events_get_distance(origin, press) == 5)) {
+    throw new Error("m.gdk_events_get_distance(origin, press)");
+  }
+  if (!(m.gdk_events_get_angle(origin, { type: 3, x: 1, y: 0 }) == 0)) {
+    throw new Error('m.gdk_events_get_angle(origin, {"type":3,"x":1,"y":0})');
+  }
   print("PASS gtk3/gdk -> modules/gtk3/gdk.c");
 }

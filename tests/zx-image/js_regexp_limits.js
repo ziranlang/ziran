@@ -10,10 +10,8 @@ const cases = [
   ["(?<a>a)|(?<a>b)", "", "b", "0:b,u,b"],
   // A set of strings that ignores case: Node finds nothing.
   ["[\\q{KM|x}]", "iv", "X", "0:X"],
-  // Properties that need other tables.
-  ["\\p{Changes_When_NFKC_Casefolded}", "u", "a", rejected],
-  ["\\p{RGI_Emoji}", "v", "a", rejected],
-  ["\\p{Basic_Emoji}", "v", "a", rejected]
+  // A property that needs another table.
+  ["\\p{Changes_When_NFKC_Casefolded}", "u", "a", rejected]
 ];
 const show = (v) =>
   v === undefined

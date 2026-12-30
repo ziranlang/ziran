@@ -66,3 +66,12 @@ class Keys {
   }
 }
 console.log(Object.keys(new (Keys.read())()).join());
+
+let grouped, plain, late;
+// prettier-ignore
+(grouped) = function () {};
+plain = function () {};
+// prettier-ignore
+(late) ??= () => {};
+const parent = Object.getPrototypeOf({ __proto__: function () {} });
+console.log(JSON.stringify([grouped.name, plain.name, late.name, parent.name]));

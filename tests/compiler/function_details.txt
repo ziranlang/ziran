@@ -7,3 +7,4 @@ plain arrow own maker
 1 function () { [native code] }
 true {"value":0,"writable":false,"enumerable":false,"configurable":false} {"value":"","writable":false,"enumerable":false,"configurable":false}
 first
+["","plain","",""]

@@ -989,7 +989,7 @@ static int wheels(int count) {
 static void notch_checks(void) {
   ScrollBox *box = node("told")->scroll;
   zx_ui.pointer.y = node("told")->y + 10;
-  CssEasing ease = {CSS_EASE_BEZIER, .42f, 0, .58f, 1};
+  CssEasing ease = {.kind = CSS_EASE_BEZIER, .x1 = .42f, .x2 = .58f, .y2 = 1};
   double start = zx_frame_clock() + 1000, time = start;
   assert(box->y == 500);
   zx_ui_wheel_turn(0, -100, 1, start);

@@ -1438,7 +1438,11 @@ static double glide_length(double way) {
 
 /* Where the glide is at TIME, and its SPEED in pixels a millisecond. */
 static double glide_place(double time, double *speed) {
-  CssEasing ease = {CSS_EASE_BEZIER, .42f, (float)(.42 * glide.slope), .58f, 1};
+  CssEasing ease = {.kind = CSS_EASE_BEZIER,
+                    .x1 = .42f,
+                    .y1 = (float)(.42 * glide.slope),
+                    .x2 = .58f,
+                    .y2 = 1};
   double part = fmin(1, fmax(0, (time - glide.since) / glide.length));
   double before = fmax(0, part - .001), after = fmin(1, part + .001);
   double way = glide.to - glide.from;

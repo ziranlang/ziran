@@ -139,10 +139,14 @@ def checks():
         width = bits // 8
         data = (bytes(x + 128 for x in levels) if bits == 8 else b''.join(
             (x << (bits - 8)).to_bytes(width, 'little', signed=True) for x in levels))
-        want = b''.join(pack('<h', x * 256) for x in levels)
+        if bits == 24:
+            # Nonzero low bytes distinguish packed samples from re-expanded 16-bit PCM.
+            data = b''.join(bytes([i + 1]) + data[i*3+1:i*3+3] for i in range(len(levels)))
+        want = data if bits == 24 else b''.join(pack('<h', x * 256) for x in levels)
+        label = '24-bit stereo retains packed bytes' if bits == 24 else f'{bits}-bit stereo to signed 16-bit'
         header = pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36 + len(data), b'WAVE', b'fmt ', 16,
                       1, 2, 16000, 32000*width, 2*width, bits, b'data', len(data))
-        yield check('readSampleData', f'{bits}-bit stereo to signed 16-bit', f'''
+        yield check('readSampleData', label, f'''
             const uint8_t file[] = {{{','.join(map(str, header + data))}}};
             const uint8_t expected[] = {{{','.join(map(str, want))}}};
             int fd = open("stereo.wav", O_CREAT | O_EXCL | O_RDWR, 0600);

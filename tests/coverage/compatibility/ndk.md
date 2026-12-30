@@ -1833,7 +1833,8 @@ Run `python3 -B tests/coverage/compatibility/ndk_media_trace.py extractor`
 for a case-by-case trace on ZX. Use `datasource` or `g711` for the callback
 and decoder programs. Each command checks the ARMv7 link first. Add `--moto`
 only during a reserved phone window to run that trace once on Android instead.
-The phone flushes each message immediately and limits the program to 20 seconds.
+The phone flushes each message immediately. The codec has a 20-second limit
+and each of the two WAV clients has a 12-second limit.
 A missing end marker identifies the interrupted case. The descriptor trace
 shows entry and return for source binding, track selection, size queries and
 packet reads. The callback trace shows the offset, request size and actual
@@ -1844,12 +1845,12 @@ Traces include extra output, are untimed and cannot serve as coverage receipts.
 
 ## Android WAV extraction
 
-The API 28 Moto passed the first 17 descriptor checks, failed the 24-bit
-stereo check before the packet read and timed out during the 32-bit check.
-Five of the original 17 callback checks failed. The first packet matched.
-Three reads of the last 142 bytes returned −1, the second timestamp was
-missing and a seek to the last 910 bytes returned `AMEDIA_ERROR_END_OF_STREAM`.
-Neither probe contributes coverage.
+The Moto passed 32 descriptor and 24 callback checks. Repeated source binds
+stalled in a single Android 9 process after 17 or 18 checks. The device
+reference forks before using media services and runs the two halves in order
+in separate processes. The parent checks the child exit status. All cases
+must appear exactly once in the original order. The phone timings include
+process startup and the wait for the first client.
 
 `python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
 calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
@@ -1857,7 +1858,8 @@ file slice containing integer PCM. They check descriptor lifetime, container
 and track metadata, selection, packet boundaries, guarded reads, timestamps,
 seeking and end of stream. Stereo cases cover 8, 16, 24 and 32-bit input.
 The extractor preserves source frame positions using positioned reads and
-returns signed 16-bit samples in Android 9 packets of up to 32 KiB. The
+keeps packed 24-bit PCM intact. It converts 8-bit and 32-bit PCM to signed
+16-bit samples. The
 playback decoder in `modules/audio/decode.c` resamples to 48 kHz stereo,
 which would change the packet boundaries and source timestamps.
 
@@ -1881,11 +1883,10 @@ paths use the same WAV parser and retain one packet until advance or seek.
 
 ## Android G.711 decoding
 
-The Moto failed ten of 44 checks across both encodings. After flushing,
-each decoder returned 512 bytes with the expected timestamp of 500 µs.
-The verifier then stopped before release. The checks for recycling, end of
-stream, restart and reopening by name depend on this step and did not run.
-All 18 exports remain unverified by this probe.
+The Moto passed all 44 checks. A recycled input after flush exposed the
+previous seven-byte offset again on Android 9. The test queues reusable
+buffers at offset zero and checks nonzero offsets on the final input before
+end of stream or stop. It does not claim offset reuse across flush.
 
 `python3 -B tests/coverage/compatibility/ndk_g711_reference.py` checks ARMv7
 linkage. The `g711` system program uses the synchronous API 28 byte-buffer

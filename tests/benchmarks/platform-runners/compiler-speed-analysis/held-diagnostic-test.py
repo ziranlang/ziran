@@ -47,8 +47,15 @@ def validate(log):
         else:
             check(rows == replay and r['block_bytes'] == rounds[0]['block_bytes'] and
                   r['result_bytes'] >= rounds[-1]['result_bytes'], 'replay or scratch')
-        # Reviewed 64-bit Linux layout, including the block link and count.
-        check(r['block_bytes'] == ((sum(replay.values()) + 1023) // 1024) * 16400, 'block allocation')
+        # Each block has 1024 tags, 1024 pointers and a 16-byte header. A
+        # two-slot N_NAME (21) or N_RETURN (9) may leave one unused slot at a boundary.
+        slots, padding = r['slots'], r['padding']
+        blocks = (slots + padding + 1023) // 1024
+        check(slots == sum(replay.values()) + replay.get(9, 0) + replay.get(21, 0) and
+              0 <= padding <= max(0, blocks - 1) and r['block_bytes'] == blocks * 9232,
+              'block allocation')
+        check(i == 1 or (slots, padding) == (rounds[0]['slots'], rounds[0]['padding']),
+              'packed replay drift')
         delta = r['result_bytes'] - (rounds[-1]['result_bytes'] if rounds else 0)
         check(delta >= 0 and delta % 24 == 0 and delta // 24 <= sum(row[9] for row in r['rows']),
               'result allocation')
@@ -89,7 +96,7 @@ def main():
     base = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')
     cache = base/'ziran/projects'/sha(os.fsencode(ROOT))/'compiler'
     archives = [cache/'compiler.a', *(ROOT/f'build/libziran-{k}.a' for k in
-                                     ('java', 'c99', 'lua', 'python', 'typescript'))]
+                                     D['FRONTENDS'])]
     manifest = cache/'compiler.json'
     fixture = HERE/'held-diagnostic-fixture.c'
     flow = HEADER.with_name('flow_effects.h')
@@ -162,8 +169,9 @@ def main():
                     rounds, totals = validate(result.stderr.decode())
             check(outputs[0] and outputs[0] == outputs[1], 'oracle mismatch')
             if case == 'snapshot':
-                check([totals[k] for k in fields] == [37, 36, 25, 8, 6, 6, 1, 2, 1, 1, 1, 1, 9],
-                      'unexpected snapshot effects')
+                # Two unresolved names and a parameter without an initializer skip replay.
+                check([totals[k] for k in fields] == [31, 27, 25, 8, 6, 6, 1, 2, 1, 1, 1, 1, 9],
+                      f'unexpected snapshot effects {totals}')
             elif case == 'replacement':
                 check(rounds[-1]['result_bytes'] == 24 and totals['result'] == 2, 'result replacement')
             elif case == 'chain':

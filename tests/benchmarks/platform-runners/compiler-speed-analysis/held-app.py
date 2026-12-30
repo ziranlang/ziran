@@ -83,7 +83,7 @@ def compiler(metered):
                     if path != HEADER:
                         record(path)
     frontend = cache/'frontends'/sha(os.fsencode(BIN.parent))[:16]
-    for name in ('java', 'c99', 'lua', 'python', 'typescript'):
+    for name in D['FRONTENDS']:
         archive = BIN.parent/f'libziran-{name}.a'
         check(record(archive) == expected[archive.name], 'frontend archive changed')
         dep = frontend/f'{name}-headers.d'
@@ -211,7 +211,7 @@ def parse(log, metered):
     check(rounds, 'no held rounds')
     for r in rounds:
         check(set(r) == {'round', 'changed', 'cpu_ns', 'kinds', 'meter_bytes', 'block_bytes',
-                         'result_bytes', 'rows'} and r['kinds'] == 48 and r['meter_bytes'] == 5032,
+                         'result_bytes', 'slots', 'padding', 'rows'} and r['kinds'] == 48 and r['meter_bytes'] == 5048,
               'unexpected meter schema')
         check(all(type(v) is int and v >= 0 for k, v in r.items() if k != 'rows') and
               all(type(row[0]) is int for row in r['rows']), 'noninteger meter data')

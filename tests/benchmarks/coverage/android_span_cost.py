@@ -18,9 +18,10 @@ def measure(root):
     receipt = script.with_name('android-aosp-spans.json')
     digest = zx.sdk.sha256_of
     inputs = [script, receipt, script.with_name('android_text_offsets.py'), ROOT / 'build/ziran-compile',
+              ROOT / 'src/compiler/shared/jvm/constants.bin',
               *(Path(module.__file__) for module in (cost, cost.values, zx, spans)),
               *(ROOT / 'src/compiler/frontends/java' / name for name in (
-                  'parser.c', 'android_styles.h', 'android_speech.h', 'android_constants.h',
+                  'parser.c', 'android_styles.h', 'android_speech.h',
                   'android_float_geometry.h', 'numeric.c'))]
     hashes = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
     worker, counter, entry = (root / filename for filename in ('portable.mjs', 'counter.mjs', 'count.js'))

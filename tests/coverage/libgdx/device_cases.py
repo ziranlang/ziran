@@ -118,6 +118,8 @@ def files():
     start = BEGIN+IMAGE
     for name, extra in (('a.png', ''), ('gone', ''), ('.', ''), ('e', 'g.write("e",""); '), ('t', 'g.write("t","hé"); ')):
         yield FILE, 'map()', start+extra+safe(f'g.buffer(g.file("{name}",null).map());')+END
+    for mode in ('READ_ONLY','PRIVATE'):
+        yield FILE, 'map(java.nio.channels.FileChannel$MapMode)', start+f'g.mapping("{mode}"); '+END
     for kind, name in (('Texture', 'a.png'), ('Cubemap', 'a.zktx')):
         owner = G+'graphics.'+kind
         for way in range(4):
@@ -199,6 +201,13 @@ public class DeviceTrace extends SkinTrace {
     public Graphics.Monitor monitor(int x, int y, String name) { return new Display(x, y, name); }
     public String camera() { Camera c = new Camera() { public void update() {} public void update(boolean all) {} }; return n(c.near) + n(c.far) + c.position + c.direction + c.up + n(c.viewportWidth); }
     public String easing() { Interpolation i = new Interpolation() { public float apply(float a) { return a * a; } }; return n(i.apply(0.5f)) + "/" + n(i.apply(2, 6, 0.5f)); }
+    public void mapping(String mode) {
+        FileHandle f = write("mapped", "abcd");
+        java.nio.ByteBuffer b = f.map(mode.equals("PRIVATE") ? java.nio.channels.FileChannel.MapMode.PRIVATE : java.nio.channels.FileChannel.MapMode.READ_ONLY);
+        log += "" + b.isReadOnly() + b.slice().isReadOnly() + b.asIntBuffer().isReadOnly();
+        try { b.duplicate().put(0, (byte)88); } catch (java.nio.ReadOnlyBufferException e) { log += "locked"; }
+        log += b.get(0) + f.readString();
+    }
     public void buffer(java.nio.ByteBuffer b) { log += b.position() + "/" + b.limit() + b.isDirect() + ":"; for (int i = 0; i < b.limit(); i++) log += b.get(i) + ","; }
     private AssetManager store() { AssetManager m = new AssetManager(finds()); return m; }
     public void againTexture(int way) {
@@ -251,6 +260,12 @@ export class DeviceTrace extends SkinTrace {
     monitor(x:number,y:number,name:string):any { return new Monitor(x,y,name); }
     camera():string { const c:any=new Camera(); return this.n(c.near)+this.n(c.far)+c.position.toString()+c.direction.toString()+c.up.toString()+this.n(c.viewportWidth); }
     easing():string { const i:any=new Interpolation((a:number)=>a*a); return this.n(i.apply(0.5))+"/"+this.n(i.apply(2,6,0.5)); }
+    mapping(mode:string):void {
+        const f=this.write("mapped","abcd"), b=f.map(mode==="PRIVATE" ? MapMode.PRIVATE : MapMode.READ_ONLY);
+        this.log+=""+b.isReadOnly()+b.slice().isReadOnly()+b.asIntBuffer().isReadOnly();
+        try { b.duplicate().put(0,88); } catch(e:any) { if(e.name!=="ReadOnlyBufferException") throw e; this.log+="locked"; }
+        this.log+=b.get(0)+f.readString();
+    }
     buffer(b:any):void { this.log+=b.position()+"/"+b.limit()+b.isDirect()+":"; for(let i=0;i<b.limit();i++) this.log+=b.get(i)+","; }
     store():any { return new AssetManager(this.finds()); }
     againTexture(way:number):void {
@@ -286,7 +301,7 @@ export class DeviceTrace extends SkinTrace {
 '''
 
 NAMES = {
-    'gl': 'DebugProc', 'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
+    'files': 'MapMode', 'gl': 'DebugProc', 'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
     'game': 'Graphics LifecycleListener', 'records': 'InputStringValidator NativeInputCloseCallback TextInputWrapper CubemapParameter', 'compression': 'ICodeProgress', 'vector3': 'Camera', 'math': 'Interpolation',
     'assets': 'AssetManager', 'contracts': 'TextureFilter Format SystemCursor OnscreenKeyboardType VibrationType Peripheral', 'pixmaps': 'Pixmap PixmapIO', 'textures': 'Cubemap',
 }

@@ -13,7 +13,7 @@ FORM, BUILDER = GDX + 'net.HttpParametersUtils', GDX + 'net.HttpRequestBuilder'
 # Class, ZX module, Java value and TypeScript value. No value: it has no public instance on ZX.
 SAME = {
     'Gdx': 'game', 'Input$Buttons': 'contracts', 'Input$Keys': 'contracts', 'Net$HttpMethods': 'contracts', 'Version': 'contracts', 'Application': 'contracts',
-    'graphics.Colors': 'records', 'graphics.VertexAttributes$Usage': 'contracts', 'graphics.g2d.Gdx2DPixmap': 'pixmaps', D + 'loader.G3dModelLoader': 'contracts', D + 'utils.DefaultTextureBinder': 'rendering',
+    'graphics.Colors': 'records', 'graphics.VertexAttributes$Usage': 'contracts', 'graphics.g2d.Gdx2DPixmap': 'pixmaps', D + 'loader.G3dModelLoader': 'assets', D + 'utils.DefaultTextureBinder': 'rendering',
     'graphics.glutils.HdpiUtils': 'game', 'graphics.profiling.GLErrorListener': 'gl', 'graphics.profiling.GLInterceptor': 'gl', 'graphics.GL20': 'gl', 'graphics.GL30': 'gl', 'graphics.GL31': 'gl', 'graphics.GL32': 'gl',
     'input.RemoteSender': 'contracts', 'math.GeometryUtils': 'gdx', 'net.HttpRequestHeader': 'contracts', 'net.HttpResponseHeader': 'contracts', 'net.HttpParametersUtils': 'records', 'scenes.scene2d.utils.UIUtils': 'scene',
     'utils.Base64Coder': 'records', 'utils.reflect.ClassReflection': 'contracts',

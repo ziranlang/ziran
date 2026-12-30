@@ -356,7 +356,7 @@ import com.badlogic.gdx.utils.async.*;
 import java.lang.reflect.Proxy;
 import java.util.Locale;
 @SuppressWarnings({"unchecked", "rawtypes"})
-public final class AssetTrace extends LoadTrace {
+public class AssetTrace extends LoadTrace {
     public static final class Toy implements Disposable {
         final String name; final AssetTrace trace;
         Toy(String name, AssetTrace trace) { this.name = name; this.trace = trace; }

@@ -81,6 +81,14 @@ test("noStrict Test262 scripts retain bindings, directives and completion checks
   assert.equal(run(asyncProgram), "Test262:AsyncTestComplete:1\n");
 });
 
+test("noStrict scripts share their variables with indirect evals", () => {
+  const source = `var __seen = 1;
+    (0, eval)("__checks += __seen; var __more = 2;");
+    __checks += __more + (this === globalThis);`;
+  const program = scriptProgram({ source, strict: false }, "var __checks = 0;");
+  assert.equal(run(program), "4\n");
+});
+
 test("noStrict programs link realm support only when the host is exposed", () => {
   const program = (source: string) =>
     scriptProgram({ source, strict: false }, "let __checks = 0;");

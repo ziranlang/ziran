@@ -111,3 +111,12 @@ out = [];
 print("bare", out.join());
 `
 )(console.log);
+// The script of an indirect eval is sloppy and has the global object as its this.
+globalThis.seen = [];
+(0, eval)(
+  "seen.push(this === globalThis, (() => this === globalThis)()); function own() { return typeof this; } seen.push(own(), own.call(1));"
+);
+(0, eval)(
+  "'use strict'; function strict() { return typeof this; } seen.push(this === globalThis, strict());"
+);
+console.log("script", globalThis.seen.join());

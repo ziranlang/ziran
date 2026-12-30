@@ -26,3 +26,4 @@ bare ReferenceError,undefined,1,2,undefined
 bare ReferenceError,5
 bare 3,7
 bare 3
+script true,true,object,object,true,undefined

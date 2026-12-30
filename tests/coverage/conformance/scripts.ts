@@ -177,6 +177,10 @@ export const checkWindowAgent = `if (document.defaultView !== window ||
   throw Error("Missing Window Atomics host");
 }\n`;
 
+// Each comment has one way to match, so that a long test takes no longer than its text.
+const directive =
+  /^(?:\s|\/\/.*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use strict["']/;
+
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
   // atomicsHelper binds getReport at setup. Fail closed if a test actually
@@ -223,7 +227,17 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
     : "";
-  const program = `${before}${host}\n${item.workerAgent ? targetAgentHost : ""}${documentCheck}${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : finish + "print(__checks);"}`;
+  // A script's own variables and functions belong to the global object. Indirect evals,
+  // functions of the Function constructor and the global this can see them there.
+  // A directive of the source needs its place at the start of a function.
+  const script =
+    item.strict === false &&
+    !item.module &&
+    !item.dependencies &&
+    !item.throws &&
+    !directive.test(item.source) &&
+    /\b(?:eval|evalScript|Function|this|globalThis)\b/.test(item.source);
+  const program = `${before}${host}\n${item.workerAgent ? targetAgentHost : ""}${documentCheck}${done}\n${helpers}\n${script ? item.source : scriptBody(item)}\n${after}${item.async ? "" : finish + "print(__checks);"}`;
   // A module entry would impose strict grammar on every nested function.
   // Compile the complete noStrict program as a literal Function with its own
   // directive prologue. Graph entries need the module loader's import context.
@@ -238,6 +252,10 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   }
   if (item.collector) {
     bindings.push("__collectHeap");
+  }
+  if (script) {
+    return `Object.assign(globalThis, { ${bindings.join(", ")} });
+(0, eval)(${JSON.stringify(program)});`;
   }
   const parameters = bindings.map((name) => JSON.stringify(name));
   return `Function(${parameters.join(", ")}, ${JSON.stringify(program)})(${bindings.join(", ")});`;

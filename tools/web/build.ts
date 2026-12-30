@@ -254,20 +254,20 @@ export async function buildWeb(
         !engineOnly ||
         hosted.length ||
         nativeServices.length ||
-        units.length ||
+        Boolean(units.length) !== program.provider.includes("-compiled-") ||
         natives.ports.length ||
         ahead ||
         preview ||
         opens
       ) {
-        throw Error("This web engine cannot be packaged independently of its app");
+        throw Error("This web engine cannot be saved as a provider pack");
       }
       const dependencies = new PreviewInputs();
       const started = Date.now();
       if (program.provider.startsWith("assets-")) {
         natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
       }
-      buildNatives(root, output, natives, dependencies);
+      buildNatives(root, output, natives, dependencies, units);
       const { saveProvider } = await import("./stock.ts");
       await saveProvider(prepare, program.provider, output, dependencies, started);
     } else {
@@ -481,12 +481,13 @@ export async function writeShell(
     (hasNatives
       ? (engineOnly
           ? `let factory=createNativeModule,zxTyped;
-if(factory.zxTyped){
-  const {id,image,code}=factory.zxTyped;
-  const verify=async(bytes,expected)=>{
+const verify=async(bytes,expected)=>{
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Compiled ZX checksum mismatch');
   };
+if(factory.zxImage)await verify(bytes,factory.zxImage);
+if(factory.zxTyped){
+  const {id,image,code}=factory.zxTyped;
   await verify(bytes,image);
   const response=await fetch(new URL('./typed.wasm',import.meta.url));
   if(!response.ok)throw Error('Cannot load compiled ZX function');

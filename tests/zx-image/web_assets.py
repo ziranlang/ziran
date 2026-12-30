@@ -9,9 +9,12 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, artifacts
 
 
-def check(work, packs):
-    source = work / 'app.ts'
-    source.write_text("""import 'ziran/host';
+def check(work, packs, language):
+    source = work / ('app.' + language)
+    source.write_text("""local f = assert(io.open('/app/nested/asset.txt', 'rb'))
+print(f:read('*a'))
+f:close()
+""" if language == 'lua' else """import 'ziran/host';
 const f = native('host.fopen')('/app/nested/asset.txt', 'rb');
 console.log(native('host.fread')(f, 1024));
 native('host.fclose')(f);
@@ -53,6 +56,18 @@ native('host.fclose')(f);
     assert edited.keys() == initial.keys()
     assert {k for k in edited if edited[k] != initial[k]} == {'index-assets.bin', 'index.js'}
     subprocess.run(['node', BROWSER, page, text.read_text()], check=True)
+    if language == 'lua':
+        assert b'zxCompiled.zxImage' in (page / 'index.js').read_bytes()
+        source.write_text(source.read_text() + "print('different image')\n")
+        failed = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+        assert failed.returncode and artifacts(page) == edited
+        image = page / 'index-web.zx'
+        original = image.read_bytes()
+        image.write_bytes(original[:-1])
+        failed = subprocess.run(['node', BROWSER, page, text.read_text()], capture_output=True)
+        assert failed.returncode and b'Compiled ZX checksum mismatch' in failed.stderr, failed.stderr
+        image.write_bytes(original)
+        source.write_text(source.read_text().split("print('different image')")[0])
     (data / 'link').symlink_to(text)
     failed = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
     assert failed.returncode and b'unsupported web asset type' in failed.stderr, failed.stderr
@@ -66,5 +81,7 @@ native('host.fclose')(f);
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('packs', type=Path, help='directory containing --assets stock shells')
-    with tempfile.TemporaryDirectory(prefix='zx-assets-') as work:
-        check(Path(work), parser.parse_args().packs.resolve())
+    packs = parser.parse_args().packs.resolve()
+    for language in ['ts', 'lua']:
+        with tempfile.TemporaryDirectory(prefix='zx-assets-') as work:
+            check(Path(work), packs, language)

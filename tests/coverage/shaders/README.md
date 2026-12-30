@@ -13,3 +13,5 @@ python3 website/scripts/site_reports.py update --inputs "/tmp/$LANG-inputs.json"
 ```
 
 Each inventoried function gets a call with arguments from `signatures.py` or a scalar probe in `run.py`. A reference rejection of an intended positive built-in call is unresolved. This includes unsupported reference extensions. Such a call cannot produce a passing feature. The runner returns a nonzero status on a newly observed mismatch and preserves the report for inspection.
+
+GLSL `subpassLoad` uses Vulkan mode and writes SPIR-V only inside the temporary runner directory. The WGSL comparison requests the adapter's subgroup feature when available. Naga in this version exposes subgroup calls through the device feature and rejects the `enable subgroups` directive. The two validators receive identical source.

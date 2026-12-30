@@ -29,7 +29,8 @@ def reference(stage, source):
                   'tess_control': 'tesc', 'tess_evaluation': 'tese'}[stage]
         file = Path(SCRATCH) / ('probe.' + suffix)
         file.write_text(source)
-        result = subprocess.run([tool, '-l', file], capture_output=True, text=True, timeout=10)
+        options = ['-V', '-o', Path(SCRATCH) / 'probe.spv'] if 'subpassLoad(' in source else ['-l']
+        result = subprocess.run([tool, *options, file], capture_output=True, text=True, timeout=10)
         if result.returncode and (result.returncode not in (2, 3) or 'ERROR:' not in result.stdout):
             raise RuntimeError(result.stderr + result.stdout)
         return result.returncode == 0
@@ -63,6 +64,25 @@ def case(feature, src, stage='compute', prefix='', complete=False, positive=Fals
                         detail=f'Reference {expected}, Ziran {actual}. {src}'))
 
 
+case('arithmetic', 'float x=1.+2.*3.;' if GL else 'let x=1.+2.*3.;')
+case('constant', 'const int k=2;' if GL else 'const k=2;')
+case('switch', 'switch(1){case 1:break;default:break;}' if GL else 'switch 1 {case 1:{break;} default:{break;}}')
+case('parameter', 'int x=f(2);' if GL else 'let x=f(2);',
+     prefix='int f(int x){return x;}' if GL else 'fn f(x:i32)->i32{return x;}')
+case('sampler', '', prefix='uniform sampler2D tex;' if GL else '@group(0) @binding(0) var s:sampler;')
+case('atomic', 'atomicAdd(a,1u);' if GL else 'atomicStore(&a,1u);',
+     prefix='shared uint a;' if GL else 'var<workgroup> a:atomic<u32>;')
+if GL:
+    case('version', '', prefix='#version 460\n')
+    case('tessellation-control', 'layout(vertices=3) out;void main(){gl_TessLevelOuter[0]=1.;}',
+         'tess_control', complete=True)
+    case('tessellation-evaluation', 'layout(triangles) in;void main(){gl_Position=gl_in[0].gl_Position;}',
+         'tess_evaluation', complete=True)
+else:
+    case('pointer', 'var x:i32;let p=&x;*p=2;')
+    case('enable', '', prefix='enable invalid_extension;')
+    case('diagnostic', '', prefix='diagnostic(off,derivative_uniformity);')
+    case('requires', '', prefix='requires invalid_extension;')
 case('vertex', 'void main(){gl_Position=vec4(1.);}' if GL else
      '@vertex fn main()->@builtin(position) vec4f{return vec4f(1.);}', 'vertex', complete=True)
 case('fragment', 'out vec4 c;void main(){c=vec4(1.);}' if GL else
@@ -113,8 +133,6 @@ for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['feat
     args, prefix, stage = calls.get(name, ('0.5', '', 'compute'))
     callee = {'bitcast': 'bitcast<u32>', 'bufferView': 'bufferView<u32>',
               'bufferArrayView': 'bufferArrayView<array<u32>>'}.get(name, name)
-    if not GL and name.startswith(('subgroup', 'quad')):
-        prefix = 'enable subgroups;\n' + prefix
     assignment = 'let result=' if name in {'bitcast', 'bufferArrayView', 'bufferView', 'bufferLength'} else ''
     case(feature, f'{assignment}{callee}({args});', stage, prefix, positive=True)
 print(json.dumps(results))

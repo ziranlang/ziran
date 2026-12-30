@@ -462,7 +462,7 @@ def ancestor_capture(baseline, current):
             subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
 
 
-STANDALONE = {'cui', 'libgdx', 'love', 'mui'}
+STANDALONE = {'cui', 'glsl', 'libgdx', 'love', 'mui', 'wgsl'}
 
 
 def same_standalone_inputs(suite, baseline, current):

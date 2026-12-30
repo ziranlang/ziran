@@ -773,7 +773,7 @@ def javascript_header_digest(snapshot):
 JAVASCRIPT_SOURCES = re.compile(
     r'(?:tests/coverage/(?!run\.ts$).+|tools/.+|src/platform/(?:web|posix)/.+|src/platform/\w+\.c|src/pcre2\.c'
     r'|src/zx/(?:format|opcodes|reader)\.ts|src/ui/graphical\.mk|zx-(?:runner|runtime)/\w+\.mk'
-    r'|package(?:-lock)?\.json|ziran)')
+    r'|package(?:-lock)?\.json|Makefile|ziran)')
 
 
 def javascript_source_matches(revision, item):

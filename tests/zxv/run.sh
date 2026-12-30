@@ -16,6 +16,8 @@ make -s -C spec/zx-spec build/zx01-check
 # its own log, printed in order. A lane stops at its first failing step.
 
 compiler() {
+./build/ziran-compile build tests/zxv/import-equality.ts -o "$work/import-equality.zx"
+timeout 60 ./build/ziran-run "$work/import-equality.zx"
 python3 -B tests/compiler/accessor_signatures.py
 python3 -B src/compiler/frontends/c99/tests/sdk/c99_reachability.py
 python3 -B tests/compiler/descriptor_merge.py

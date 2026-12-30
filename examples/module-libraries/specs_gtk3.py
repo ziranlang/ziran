@@ -1,5 +1,15 @@
 CASES = {
     'gtk3/view': [
+        ('layout = m.gtk_box_new(0, 4)', None),
+        ('surface = m.gtk_drawing_area_new()', None),
+        ('m.gtk_widget_set_size_request(surface, 28, 18)', None),
+        ('m.gtk_box_pack_start(layout, surface, True, True, 2)', None),
+        ('m.gtk_widget_show_all(layout)', None),
+        ('m.gtk_widget_get_preferred_width(layout).minimum', 32),
+        ('m.gtk_widget_size_allocate(layout, m.gtk3_rectangle(0, 0, 80, 40))', None),
+        ('m.gtk_widget_get_allocated_width(surface)', 76),
+        ('m.gtk_widget_get_allocation(surface).x', 2),
+        ('m.gtk3_render_widget(layout).tag', 'div'),
         ('events = m.gtk_list_store_newv(1, ["int"])', None),
         ('trigger = m.gtk_button_new()', None),
         ('handler = m.g_signal_connect(trigger, "clicked", lambda source, target: m.gtk_list_store_append(target), events)', None),

@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- GTK 3 adds sortable list and tree stores, view selection, columns and callbacks for model, widget and adjustment changes.
+- GTK 3 adds portable windows, box layout, interactive controls, sortable stores, view selection and callbacks.
 - Go adds hexadecimal encoding and decoding, typed sort methods and reader fixes. Coverage combines grammar and standard library APIs. Compiler tests run by language.
 - Typed Go supports `testing.Main`, `debug.SetTraceback`, execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Typed Go speeds up map deletion and NaN insertion and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and busy-loop timers. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments. Dead arguments and stale ZX interpreter registers no longer delay them in common calls.

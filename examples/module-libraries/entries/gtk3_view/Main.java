@@ -7,6 +7,29 @@ interface ExampleCallback2 {
 }
 public class Main {
     public static void main(String[] args) {
+        var layout = Library.gtk_box_new(0, 4);
+        var surface = Library.gtk_drawing_area_new();
+        Library.gtk_widget_set_size_request(surface, 28, 18);
+        Library.gtk_box_pack_start(layout, surface, true, true, 2);
+        Library.gtk_widget_show_all(layout);
+        if (!(Values.equal(
+                Library.gtk_widget_get_preferred_width(layout).minimum, 32))) {
+            throw new RuntimeException(("m.gtk_widget_get_preferred_wid"
+                + "th(layout).minimum"));
+        };
+        Library.gtk_widget_size_allocate(layout, Library.gtk3_rectangle(0, 0, 80, 40));
+        if (!(Values.equal(Library.gtk_widget_get_allocated_width(surface), 76))) {
+            throw new RuntimeException(("m.gtk_widget_get_allocated_wid"
+                + "th(surface)"));
+        };
+        if (!(Values.equal(Library.gtk_widget_get_allocation(surface).x, 2))) {
+            throw new RuntimeException(("m.gtk_widget_get_allocation(su"
+                + "rface).x"));
+        };
+        if (!(Values.equal(Library.gtk3_render_widget(layout).tag, "div"))) {
+            throw new RuntimeException(("m.gtk3_render_widget(layout).t"
+                + "ag"));
+        };
         var events = Library.gtk_list_store_newv(1, Values.array("int"));
         var trigger = Library.gtk_button_new();
         ExampleCallback2 _callback_0 = (source, target) -> {

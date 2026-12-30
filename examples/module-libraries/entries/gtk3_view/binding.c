@@ -29,6 +29,9 @@ static void zx_module_init(void) {
   Value v_gtk3_rectangle = zx_import("ziran/gtk3/view", "gtk3_rectangle");
   zx_set(api, "gtk3_rectangle", v_gtk3_rectangle);
   zxv_export("gtk3_rectangle", v_gtk3_rectangle);
+  Value v_gtk3_render_widget = zx_import("ziran/gtk3/view", "gtk3_render_widget");
+  zx_set(api, "gtk3_render_widget", v_gtk3_render_widget);
+  zxv_export("gtk3_render_widget", v_gtk3_render_widget);
   Value v_gtk3_rubberband_begin = zx_import("ziran/gtk3/view", "gtk3_rubberband_begin");
   zx_set(api, "gtk3_rubberband_begin", v_gtk3_rubberband_begin);
   zxv_export("gtk3_rubberband_begin", v_gtk3_rubberband_begin);
@@ -57,6 +60,9 @@ static void zx_module_init(void) {
   Value v_gtk_box_new = zx_import("ziran/gtk3/view", "gtk_box_new");
   zx_set(api, "gtk_box_new", v_gtk_box_new);
   zxv_export("gtk_box_new", v_gtk_box_new);
+  Value v_gtk_box_pack_start = zx_import("ziran/gtk3/view", "gtk_box_pack_start");
+  zx_set(api, "gtk_box_pack_start", v_gtk_box_pack_start);
+  zxv_export("gtk_box_pack_start", v_gtk_box_pack_start);
   Value v_gtk_button_clicked = zx_import("ziran/gtk3/view", "gtk_button_clicked");
   zx_set(api, "gtk_button_clicked", v_gtk_button_clicked);
   zxv_export("gtk_button_clicked", v_gtk_button_clicked);
@@ -69,6 +75,9 @@ static void zx_module_init(void) {
   Value v_gtk_container_remove = zx_import("ziran/gtk3/view", "gtk_container_remove");
   zx_set(api, "gtk_container_remove", v_gtk_container_remove);
   zxv_export("gtk_container_remove", v_gtk_container_remove);
+  Value v_gtk_drawing_area_new = zx_import("ziran/gtk3/view", "gtk_drawing_area_new");
+  zx_set(api, "gtk_drawing_area_new", v_gtk_drawing_area_new);
+  zxv_export("gtk_drawing_area_new", v_gtk_drawing_area_new);
   Value v_gtk_icon_view_convert_widget_to_bin_window_coords =
       zx_import("ziran/gtk3/view", "gtk_icon_view_convert_widget_to_bin_window_coords");
   zx_set(api, "gtk_icon_view_convert_widget_to_bin_window_coords",
@@ -244,6 +253,18 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_tree_view_set_cursor");
   zx_set(api, "gtk_tree_view_set_cursor", v_gtk_tree_view_set_cursor);
   zxv_export("gtk_tree_view_set_cursor", v_gtk_tree_view_set_cursor);
+  Value v_gtk_widget_get_allocated_width =
+      zx_import("ziran/gtk3/view", "gtk_widget_get_allocated_width");
+  zx_set(api, "gtk_widget_get_allocated_width", v_gtk_widget_get_allocated_width);
+  zxv_export("gtk_widget_get_allocated_width", v_gtk_widget_get_allocated_width);
+  Value v_gtk_widget_get_allocation =
+      zx_import("ziran/gtk3/view", "gtk_widget_get_allocation");
+  zx_set(api, "gtk_widget_get_allocation", v_gtk_widget_get_allocation);
+  zxv_export("gtk_widget_get_allocation", v_gtk_widget_get_allocation);
+  Value v_gtk_widget_get_preferred_width =
+      zx_import("ziran/gtk3/view", "gtk_widget_get_preferred_width");
+  zx_set(api, "gtk_widget_get_preferred_width", v_gtk_widget_get_preferred_width);
+  zxv_export("gtk_widget_get_preferred_width", v_gtk_widget_get_preferred_width);
   Value v_gtk_widget_is_sensitive =
       zx_import("ziran/gtk3/view", "gtk_widget_is_sensitive");
   zx_set(api, "gtk_widget_is_sensitive", v_gtk_widget_is_sensitive);
@@ -255,8 +276,16 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_widget_set_sensitive");
   zx_set(api, "gtk_widget_set_sensitive", v_gtk_widget_set_sensitive);
   zxv_export("gtk_widget_set_sensitive", v_gtk_widget_set_sensitive);
+  Value v_gtk_widget_set_size_request =
+      zx_import("ziran/gtk3/view", "gtk_widget_set_size_request");
+  zx_set(api, "gtk_widget_set_size_request", v_gtk_widget_set_size_request);
+  zxv_export("gtk_widget_set_size_request", v_gtk_widget_set_size_request);
   Value v_gtk_widget_show_all = zx_import("ziran/gtk3/view", "gtk_widget_show_all");
   zx_set(api, "gtk_widget_show_all", v_gtk_widget_show_all);
   zxv_export("gtk_widget_show_all", v_gtk_widget_show_all);
+  Value v_gtk_widget_size_allocate =
+      zx_import("ziran/gtk3/view", "gtk_widget_size_allocate");
+  zx_set(api, "gtk_widget_size_allocate", v_gtk_widget_size_allocate);
+  zxv_export("gtk_widget_size_allocate", v_gtk_widget_size_allocate);
   zxv_export("Library", api);
 }

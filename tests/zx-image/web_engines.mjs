@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const [directory, text] = process.argv.slice(2);
+const [directory, text, edit, updated] = process.argv.slice(2);
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -32,19 +32,35 @@ try {
       : route.fulfill({ status: 204 });
   });
   await page.goto("http://127.0.0.1/index.html");
-  const deadline = Date.now() + 30000;
-  let shown = "";
-  while (!failures.length && Date.now() < deadline) {
-    shown = [...printed, await page.evaluate(() => document.body.textContent)].join(
-      "\n"
-    );
-    if (text ? shown.includes(text) : shown.trim()) {
-      break;
+  async function expectOutput(expected) {
+    const deadline = Date.now() + 30000;
+    let shown = "";
+    while (!failures.length && Date.now() < deadline) {
+      shown = [...printed, await page.evaluate(() => document.body.textContent)].join(
+        "\n"
+      );
+      if (expected ? shown.includes(expected) : shown.trim()) {
+        break;
+      }
+      await page.waitForTimeout(50);
     }
-    await page.waitForTimeout(50);
+    assert.deepEqual(failures, []);
+    assert(
+      expected ? shown.includes(expected) : shown.trim(),
+      `the page shows: ${shown}`
+    );
   }
-  assert.deepEqual(failures, []);
-  assert(text ? shown.includes(text) : shown.trim(), `the page shows: ${shown}`);
+  await expectOutput(text);
+  if (edit) {
+    await page.waitForFunction(() => typeof globalThis.ziranHotReload === "function");
+    printed.length = 0;
+    await page.evaluate(
+      (bytes) =>
+        globalThis.ziranHotReload({ kind: "zx", image: new Uint8Array(bytes) }),
+      [...fs.readFileSync(edit)]
+    );
+    await expectOutput(updated);
+  }
 } finally {
   await browser.close();
 }

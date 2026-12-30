@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import zipfile
 
 from constants import HERE, parse_class
@@ -39,14 +40,8 @@ def enums():
 
 if __name__ == '__main__':
     rows = sorted(enums())
-    header = HERE.parents[2] / 'src/compiler/frontends/java/jdk_enums.h'
-    with header.open('w') as output, (HERE / 'enums.tsv').open('w') as manifest:
-        print('/* Generated from OpenJDK 21 by tests/coverage/java/enums.py. */', file=output)
-        print('static const char *const jdk_enums[] = {', file=output)
+    with (HERE / 'enums.tsv').open('w') as manifest:
         for owner, members in rows:
-            print(f'    "{owner}\\000" "{",".join(members)}",', file=output)
             print(owner, *members, sep='\t', file=manifest)
-        print('};', file=output)
-    subprocess.run(["npm", "run", "format", "--", str(header.relative_to(HERE.parents[2]))],
-                   cwd=HERE.parents[2], check=True)
+    subprocess.run([sys.executable, HERE.parents[2] / 'src/compiler/shared/jvm/generate.py'], check=True)
     print(len(rows), 'enums,', sum(len(m) for _, m in rows), 'members')

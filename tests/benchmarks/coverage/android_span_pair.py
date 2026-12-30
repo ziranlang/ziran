@@ -23,7 +23,7 @@ def compile_batch(folder):
     paths = [Path(__file__).resolve(), Path(__file__).with_name('android_text_offsets.py').resolve(),
              Path(spans.__file__), Path(spans.__file__).with_name('SpanSelection.java'),
              Path(zx.__file__), Path(values.__file__), ROOT / 'build/ziran-compile',
-             ROOT / 'src/compiler/shared/jvm/constants.bin',
+             ROOT / 'src/compiler/shared/jvm/tables.bin',
              *(FRONTEND / name for name in ('android_spans.h', 'android_speech.h', 'android_styles.h',
                                             'parser.c', 'numeric.c'))]
     hashes = {str(path.relative_to(ROOT)): DIGEST(path) for path in paths}

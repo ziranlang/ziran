@@ -17,19 +17,20 @@ ENUMS = ('java.math.RoundingMode java.time.DayOfWeek java.time.Month java.time.c
 def check(archive):
     # Share the compiler's existing ordered table only where the pinned
     # Android sources independently establish the very same sequence.
-    header = Path(__file__).resolve().parents[4] / 'src/compiler/frontends/java/jdk_enums.h'
-    table = re.sub(r'"\s*"', '', header.read_text())
+    inventory = Path(__file__).resolve().parents[2] / 'java/enums.tsv'
+    table = {owner: fields for owner, *fields in
+             (line.split('\t') for line in inventory.read_text().splitlines())}
     rule = 'java.time.zone.ZoneOffsetTransitionRule'
     nested = rule + '.TimeDefinition'
     source = archive.read('src/' + rule.replace('.', '/') + '.java').decode()
     body = source.split('enum TimeDefinition {', 1)[1].split(';', 1)[0]
     names = re.findall(r'^        ([A-Z_]+),?$', body, re.MULTILINE)
-    if not names or f'"{nested}\\000{",".join(names)}"' not in table:
+    if not names or table.get(nested) != names:
         raise ValueError(f'Android source order differs from shared enum table for {nested}')
     for owner in ENUMS:
         source = archive.read('src/' + owner.replace('.', '/') + '.java').decode()
         names = re.findall(r'^    ([A-Z_]+)\s*[(,;]', source, re.MULTILINE)
-        if not names or f'"{owner}\\000{",".join(names)}"' not in table:
+        if not names or table.get(owner) != names:
             raise ValueError(f'Android source order differs from shared enum table for {owner}')
 
 

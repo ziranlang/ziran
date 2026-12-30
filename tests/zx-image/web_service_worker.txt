@@ -1,7 +1,7 @@
 installing true false
 true true
 true true
-ping window
+ping window true
 201 worker hello
 from the cache
 [network]

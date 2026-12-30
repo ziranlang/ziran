@@ -93,6 +93,7 @@ if __name__ == '__main__':
     check('web_image_decoder')
     check('web_image_capture')
     check('web_media_files')
+    check('web_worker_media')
     check('web_recorder')
     check('web_media_keys')
     check('web_audio_worklet')

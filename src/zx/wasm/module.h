@@ -179,6 +179,10 @@ static uint32_t import(Module *m, uint32_t pointer, const char *types) {
   return m->import_count++;
 }
 
+#ifdef ZX_WASM_TYPED_MODULE
+#define FUNCTION(name) helper_id(#name)
+#else
 #define FUNCTION(name) ((uint32_t)(uintptr_t)(name))
+#endif
 
 #endif

@@ -50,7 +50,7 @@ static void push_truth(Work *w, uint32_t reg) {
 /* The error about a value names the field it was read from, whose constant name may
    not be in the frame. */
 static void name_field(Work *w, uint32_t reg) {
-  for (uint32_t pc = *w->now; pc-- > 0;) {
+  for (uint32_t pc = w->now; pc-- > 0;) {
     const ZxInstruction *i = w->f->code + pc;
     if (i->op == ZX_OP_GET && i->args[0] == reg) {
       if (w->names[i->args[2]]) {
@@ -68,12 +68,17 @@ static uint32_t slot_address(const Work *w, uint32_t module, uint32_t slot) {
 
 /* Push the address of the captured cell's value. */
 static void capture_address(Work *w, uint32_t index) {
+#ifdef ZX_WASM_TYPED_MODULE
+  (void)index;
+  refuse(w, "closure requires the engine");
+#else
   get(w, CTX);
   memory(w, 0x28, 2, zx_wasm_closure_offset + (uint32_t)offsetof(ZxValue, heap));
   memory(w, 0x28, 2, (uint32_t)offsetof(ZxHeap, items));
   memory(w, 0x28, 2,
          index * (uint32_t)sizeof(ZxValue) + (uint32_t)offsetof(ZxValue, heap));
   memory(w, 0x28, 2, (uint32_t)offsetof(ZxHeap, items));
+#endif
 }
 
 static void move(Work *w, uint32_t to, uint32_t from, unsigned form, uint32_t mask) {
@@ -412,7 +417,7 @@ static void instruction(Work *w, uint32_t pc, Result result) {
     flush_line(w);
     name_field(w, a[2]);
     get(w, CTX);
-    constant(w, *w->now);
+    constant(w, w->now);
     call(w, FUNCTION(zx_wasm_unbox), "ii");
     op(w, 0x00);
     w->line_pending = pending;

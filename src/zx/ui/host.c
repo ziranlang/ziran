@@ -675,6 +675,18 @@ static int image_renderer(const ZxProgram *p) {
   return 0;
 }
 
+/* The user's preferences that the desktop reports, for CSS media queries. The web
+ * host does the same from the browser's matchMedia. */
+static void ui_media(void) {
+#ifdef _WIN32
+  static const char *const features[] = {"prefers-color-scheme",
+                                         "prefers-reduced-motion"};
+  for (size_t i = 0; i < sizeof features / sizeof *features; i++) {
+    css_media_feature(features[i], platform_media(features[i]));
+  }
+#endif
+}
+
 void zx_ui_open(ZxRuntime *r) {
 #if defined(__ANDROID__) && ZIRAN_ANDROID_FRAME_TIMING
   zx_ui.frame_timing = 1;
@@ -723,6 +735,7 @@ void zx_ui_open(ZxRuntime *r) {
   if (zx_ui.viewport_w > 0 && zx_ui.viewport_h > 0) {
     css_viewport(zx_ui.viewport_w, zx_ui.viewport_h);
   }
+  ui_media();
   /* The display interval can arrive after startup. Measure construction
    * separately from platform_open, which is never part of a restore. */
   double tree_start = zx_ui_prepared ? zx_frame_clock() : 0;
@@ -1141,6 +1154,10 @@ int zx_ui_run(ZxRuntime *r) {
     }
     if (event & PlatformResize) {
       zx_ui_resize(x, y);
+    }
+    if (event & PlatformMedia) {
+      ui_media();
+      zx_ui_update();
     }
     if ((event & PlatformVisibility) && r->window_state) {
       r->window_state(r, x ? "background" : "active");

@@ -34,6 +34,24 @@ void platform_window_options(const PlatformWindowOptions *options) {
   window_options = *options;
 }
 
+/* The answers that platform_media gave last, to tell a changed setting from the many
+ * that Windows announces. */
+static struct {
+  int dark, reduced;
+} media;
+
+const char *platform_media(const char *feature) {
+  if (!strcmp(feature, "prefers-color-scheme")) {
+    media.dark = zx_windows_prefers_dark(NULL);
+    return media.dark ? "dark" : "light";
+  }
+  if (!strcmp(feature, "prefers-reduced-motion")) {
+    media.reduced = zx_windows_prefers_reduced_motion();
+    return media.reduced ? "reduce" : "no-preference";
+  }
+  return NULL;
+}
+
 enum { EVENT_SLOTS = 256, WAKE_SLOTS = 8, CURSOR_KINDS = 6 };
 
 typedef struct {
@@ -52,7 +70,8 @@ static struct {
   unsigned modifiers;
   double event_time;
   int opened, w, h, cursor, shown, maximized;
-  unsigned dpi; /* 96 is a scale of 100 % */
+  int asked_w, asked_h; /* The scene size of the last apply, in layout units. */
+  unsigned dpi;         /* 96 is a scale of 100 % */
   unsigned long background;
   const App *page;
   int new_fonts;
@@ -450,6 +469,12 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
   case WM_DISPLAYCHANGE: /* perhaps with the panel turned */
   case WM_SETTINGCHANGE: /* perhaps the ClearType settings */
     measure_window();
+    /* Or the theme (ImmersiveColorSet) or the animation of windows. */
+    if (message == WM_SETTINGCHANGE &&
+        (zx_windows_prefers_dark(NULL) != media.dark ||
+         zx_windows_prefers_reduced_motion() != media.reduced)) {
+      emit(PlatformMedia, 0, 0, 0, NULL);
+    }
     break;
   case WM_CLOSE:
     modifiers();
@@ -578,7 +603,7 @@ static int create_window(const App *a) {
   DWORD style = WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
   if (window_options.decorated) {
     style |= WS_OVERLAPPEDWINDOW;
-    if (!window_options.maximized) {
+    if (!window_options.maximized && !window_options.maximizable) {
       style &= ~(DWORD)WS_MAXIMIZEBOX;
     }
   } else {
@@ -625,6 +650,8 @@ static int create_window(const App *a) {
   }
   win.w = a->w > 0 ? a->w : 1;
   win.h = a->h > 0 ? a->h : 1;
+  win.asked_w = a->w;
+  win.asked_h = a->h;
   measure_window();
   DragAcceptFiles(win.window, TRUE);
   track_mouse();
@@ -729,7 +756,20 @@ int platform_apply(const App *a) {
     win.new_fonts = 0;
   }
   int retitle = !win.title_text || strcmp(win.title_text, a->title);
-  int resized = a->w > 0 && a->h > 0 && (a->w != win.w || a->h != win.h);
+  /* The scene's size is the window's w and h until the first PlatformResize, then
+   * the size the UI last heard. A frame laid out before a resize event arrives, as
+   * the one after PlatformWindowState is, repeats a size that the window has left;
+   * only a new size is a request, and only a normal window follows it. Maximized,
+   * minimized and fullscreen windows keep the desktop's size, and restoring returns
+   * to the size the window had before. */
+  int asked = a->w > 0 && a->h > 0 && (a->w != win.asked_w || a->h != win.asked_h);
+  if (asked) {
+    win.asked_w = a->w;
+    win.asked_h = a->h;
+  }
+  int resized = asked && !window_options.fullscreen &&
+                (a->w != win.w || a->h != win.h) && win.window &&
+                IsWindow(win.window) && !IsZoomed(win.window) && !IsIconic(win.window);
   if (a->cursor == win.cursor && !retitle && !resized && a->bg == win.background) {
     return 0;
   }
@@ -750,7 +790,7 @@ int platform_apply(const App *a) {
       SetWindowTextW(win.window, win.title);
     }
   }
-  if (resized && win.window && IsWindow(win.window)) {
+  if (resized) {
     RECT place;
     GetWindowRect(win.window, &place);
     place_window(place.left, place.top, a->w, a->h);

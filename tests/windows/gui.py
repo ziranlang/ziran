@@ -350,7 +350,7 @@ def main():
     parser.add_argument("--picture", type=Path,
                         help="PNG file for the screen of a page that didn't show")
     arguments = parser.parse_args()
-    for name in ("ziran-compile.exe", "ziran-run.exe"):
+    for name in ("ziran-compile.exe", "ziran-run.exe", "ziran-runw.exe"):
         if not (arguments.build_dir / name).is_file():
             parser.error(f"Build {name} with make windows first")
     compiler = arguments.toolchain / "w64devkit" / "bin" / "gcc.exe"
@@ -422,6 +422,9 @@ def main():
             subprocess.run(["wineserver", "-k"], cwd=work, env=environment,
                            check=False, timeout=30)
             environment["WINEDEBUG"] = "fixme-all,err+all"
+            from errorbox import run_error_box_tests
+            run_error_box_tests(arguments.build_dir, work, winpath(compiler), winpath,
+                                environment, True)
             run_environment = dict(environment)
             for name in ("CC", "ZIRAN_CLANG", "ZIRAN_ROOT"):
                 run_environment.pop(name, None)

@@ -52,6 +52,22 @@ char *zx_windows_appdata(void) {
   return path;
 }
 
+int zx_windows_prefers_dark(const WCHAR *key) {
+  static const WCHAR personalize[] =
+      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+  DWORD light = 1, size = sizeof light;
+  if (RegGetValueW(HKEY_CURRENT_USER, key ? key : personalize, L"AppsUseLightTheme",
+                   RRF_RT_REG_DWORD, NULL, &light, &size) != ERROR_SUCCESS) {
+    return 0;
+  }
+  return light == 0;
+}
+
+int zx_windows_prefers_reduced_motion(void) {
+  BOOL animate = TRUE;
+  return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0) && !animate;
+}
+
 /* Resolve before adding the extended-length prefix: that namespace does not
    interpret relative components or forward slashes. */
 WCHAR *zx_windows_path(const char *path) {
@@ -173,8 +189,10 @@ int zx_windows_executable(char *path, size_t size) {
 
 static WCHAR error_log[32768 + 16];
 
+static int logging_errors;
+
 static void remove_empty_error_log(void) {
-  if (!ftell(stderr)) {
+  if (logging_errors && !ftell(stderr)) {
     fclose(stderr);
     _wremove(error_log);
   }
@@ -195,29 +213,117 @@ void zx_windows_error_log(void) {
   wcscpy(extension ? extension : error_log + length, L"-errors.log");
   if (_wfreopen(error_log, L"w", stderr)) {
     setvbuf(stderr, NULL, _IONBF, 0);
+    logging_errors = 1;
     atexit(remove_empty_error_log);
   }
 }
 
 /* ziran-runw.exe is ziran-run.exe marked for the GUI subsystem, so Windows
  * gives it no console. Opened without standard streams, as by a double click,
- * it gives a program without a window the console ziran-run.exe would have
- * had, and a program with one the error file of a windowed executable. */
-void zx_windows_runner_streams(int window) {
+ * it is detached: nobody sees what it writes. A pipe or file from the caller
+ * keeps the program's output, so only the double click is detached. */
+static int is_detached(void) {
+  static int detached = -1;
+  if (detached >= 0) {
+    return detached;
+  }
+  detached = 0;
   const char *base = (const char *)GetModuleHandleW(NULL);
   const IMAGE_NT_HEADERS *headers =
       (const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
   if (headers->OptionalHeader.Subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI) {
-    return;
+    return 0;
   }
-  /* A pipe or file from the caller keeps the program's output. */
   static const DWORD streams[] = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
                                   STD_ERROR_HANDLE};
   for (size_t i = 0; i < sizeof streams / sizeof *streams; i++) {
     HANDLE handle = GetStdHandle(streams[i]);
     if (handle && handle != INVALID_HANDLE_VALUE) {
-      return;
+      return 0;
     }
+  }
+  detached = 1;
+  return 1;
+}
+
+/* Set while a failure ends with a message box; see zx_windows_error_box. */
+static int error_box_armed;
+
+/* The first lines of the error log and its path, in a box. A detached runner
+ * has no console to print to, so without this a failed start looks like
+ * nothing happening. The runner sets it as zx_before_exit, which zx_exit calls
+ * with the status of a fatal error. */
+void zx_windows_error_box(int status) {
+  if (!status || !error_box_armed) {
+    return;
+  }
+  error_box_armed = 0;
+  fflush(stderr);
+  char lines[1536];
+  size_t length = 0;
+  FILE *log = _wfopen(error_log, L"rb");
+  if (log) {
+    length = fread(lines, 1, sizeof lines - 1, log);
+    fclose(log);
+  }
+  size_t used = 0;
+  int count = 0;
+  for (size_t i = 0; i < length && count < 6; i++) {
+    if (lines[i] == '\n') {
+      count++;
+    }
+    if (lines[i] != '\r') {
+      lines[used++] = lines[i];
+    }
+  }
+  while (used && (lines[used - 1] == '\n' || lines[used - 1] == ' ')) {
+    used--;
+  }
+  lines[used] = 0;
+  if (!used) {
+    return; /* The program chose its exit status; nothing went wrong. */
+  }
+  static const WCHAR where[] = L"\n\nThe full error log is at\n";
+  size_t capacity = sizeof lines + wcslen(error_log) + 128;
+  WCHAR *text = malloc(capacity * sizeof *text);
+  if (!text) {
+    return;
+  }
+  int wide = MultiByteToWideChar(CP_UTF8, 0, lines, (int)used, text, (int)sizeof lines);
+  if (wide <= 0) {
+    free(text);
+    return;
+  }
+  text[wide] = 0;
+  wcscat(text, where);
+  wcscat(text, error_log);
+  MessageBoxW(NULL, text, L"Ziran", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+  free(text);
+}
+
+/* First thing a Windows runner does. A detached runner starts its error log
+ * now, so that a failure to load the program is kept too. Returns 1 when a
+ * fatal error should end in zx_windows_error_box. ZIRAN_NO_ERROR_BOX=1 keeps
+ * the log and drops the box, for tests and unattended runs. A caller that
+ * gives the runner a pipe or file never gets a box. */
+int zx_windows_runner_begin(void) {
+  if (!is_detached()) {
+    return 0;
+  }
+  zx_windows_error_log();
+  const char *quiet = getenv("ZIRAN_NO_ERROR_BOX");
+  if (logging_errors && !(quiet && *quiet && strcmp(quiet, "0"))) {
+    error_box_armed = 1;
+  }
+  return error_box_armed;
+}
+
+/* Once the program is loaded, a program without a window gets the console
+ * ziran-run.exe would have had, and one with a window keeps the error log of
+ * a windowed executable. */
+void zx_windows_runner_streams(int window) {
+  if (!is_detached()) {
+    return;
   }
   if (window) {
     zx_windows_error_log();
@@ -227,6 +333,12 @@ void zx_windows_runner_streams(int window) {
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     setvbuf(stderr, NULL, _IONBF, 0);
+    /* Errors go to the console now; the log begun at startup is not needed. */
+    error_box_armed = 0;
+    if (logging_errors) {
+      logging_errors = 0;
+      _wremove(error_log);
+    }
   }
 }
 

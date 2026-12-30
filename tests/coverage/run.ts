@@ -319,7 +319,7 @@ function shaders(language: string): Result[] {
   const args = [script, language, scratch];
   return JSON.parse(
     language === "glsl"
-      ? requireCommand("python3", args)
+      ? requireCommand("python3", args, root, 180000)
       : requireCommand("uv", [
           "run",
           "--no-project",

@@ -11,3 +11,5 @@ python3 scripts/site_coverage.py capture "$LANG" --output "/tmp/$LANG-inputs.jso
 npm run "coverage:$LANG" -- --output "/tmp/$LANG-report.json"
 python3 website/scripts/site_reports.py update --inputs "/tmp/$LANG-inputs.json" --report "/tmp/$LANG-report.json"
 ```
+
+Each inventoried function gets a call with arguments from `signatures.py` or a scalar probe in `run.py`. A reference rejection of an intended positive built-in call is unresolved. This includes unsupported reference extensions. Such a call cannot produce a passing feature. The runner returns a nonzero status on a newly observed mismatch and preserves the report for inspection.

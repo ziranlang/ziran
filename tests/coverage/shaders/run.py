@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from signatures import arguments
 
 LANG, SCRATCH = sys.argv[1:]
 HERE = Path(__file__).resolve().parent
@@ -18,7 +19,8 @@ if GL:
         raise ValueError('Unexpected glslang executable')
 else:
     import wgpu
-    device = wgpu.gpu.request_adapter_sync().request_device_sync()
+    adapter = wgpu.gpu.request_adapter_sync()
+    device = adapter.request_device_sync(required_features=sorted({'subgroup', 'subgroups'} & adapter.features))
 
 
 def reference(stage, source):
@@ -41,20 +43,24 @@ def reference(stage, source):
 results = []
 
 
-def case(feature, src, stage='compute', prefix='', complete=False):
+def case(feature, src, stage='compute', prefix='', complete=False, positive=False):
     if not complete:
-        head = 'void main()' if GL else '@compute @workgroup_size(1) fn main()'
+        head = 'void main()' if GL else ('@fragment fn main()' if stage == 'fragment' else '@compute @workgroup_size(1) fn main()')
+        if stage == 'geometry':
+            prefix += 'layout(points) in;layout(points,max_vertices=1) out;'
         if GL and stage == 'compute':
             prefix += 'layout(local_size_x=1) in;\n'
         src = prefix + head + '{' + src + '}'
     if GL:
-        src = '#version 460\n' + src
+        src = ('#version 460 compatibility\n' if feature.startswith(('builtin.texture1D', 'builtin.texture2D', 'builtin.texture3D', 'builtin.textureCube', 'builtin.shadow', 'builtin.ftransform')) else '#version 460\n') + src
     expected = 'accept' if reference(stage, src) else 'reject'
     actual = subprocess.check_output([PROBE, LANG, stage, src], text=True, timeout=5).strip()
     status = 'pass' if expected == actual else 'fail'
+    if positive and expected == 'reject':
+        status = 'unresolved'
     results.append(dict(id=f'{feature}/{len(results)+1}', feature=feature, status=status,
                         expected=expected, actual=actual, backends={'c99/native': status},
-                        detail=f'Reference {expected}, Ziran {actual}'))
+                        detail=f'Reference {expected}, Ziran {actual}. {src}'))
 
 
 case('vertex', 'void main(){gl_Position=vec4(1.);}' if GL else
@@ -95,6 +101,20 @@ else:
     case('continuing', 'loop{break;continuing{}}')
 for fn in ('abs acos asin atan ceil cos cosh degrees exp exp2 floor fract log log2 radians round sign '
            'sin sinh sqrt tan tanh trunc').split():
-    case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '(0.5);')
+    case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '(0.5);', positive=True)
     case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '();')
+calls = arguments(GL)
+covered = {row['feature'] for row in results}
+for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['features']:
+    feature = row['id']
+    if not feature.startswith('builtin.') or feature in covered:
+        continue
+    name = row['name']
+    args, prefix, stage = calls.get(name, ('0.5', '', 'compute'))
+    callee = {'bitcast': 'bitcast<u32>', 'bufferView': 'bufferView<u32>',
+              'bufferArrayView': 'bufferArrayView<array<u32>>'}.get(name, name)
+    if not GL and name.startswith(('subgroup', 'quad')):
+        prefix = 'enable subgroups;\n' + prefix
+    assignment = 'let result=' if name in {'bitcast', 'bufferArrayView', 'bufferView', 'bufferLength'} else ''
+    case(feature, f'{assignment}{callee}({args});', stage, prefix, positive=True)
 print(json.dumps(results))

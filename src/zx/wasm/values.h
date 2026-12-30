@@ -43,7 +43,7 @@ ZxWasmRefusal zx_wasm_refusal;
 
 static void refuse(Work *w, const char *reason) {
   if (!w->failed) {
-    zx_wasm_refusal = (ZxWasmRefusal){w->id, *w->now, w->f->code[*w->now].op, reason};
+    zx_wasm_refusal = (ZxWasmRefusal){w->id, w->now, w->f->code[w->now].op, reason};
   }
   w->failed = 1;
 }
@@ -51,7 +51,7 @@ static void refuse(Work *w, const char *reason) {
 /* Take a register from its local. The table in effect() has to name this read:
    otherwise nothing filled the local, and the function is refused. */
 static void get_register(Work *w, uint32_t reg, unsigned form) {
-  uint32_t k = w->read_at[*w->now], end = w->read_at[*w->now + 1];
+  uint32_t k = w->read_at[w->now], end = w->read_at[w->now + 1];
   while (k < end && !(w->reads[k].reg == reg && (w->reads[k].mask & BIT(form)))) {
     k++;
   }
@@ -234,6 +234,7 @@ static void close_if(Work *w) {
   w->depth--;
 }
 
+#ifndef ZX_WASM_TYPED_MODULE
 /* Leaves the function with the place on the stack if the call before it suspended.
    All values are in the frame, so only the place has to be kept. */
 static void leave_suspended(Work *w) {
@@ -244,17 +245,21 @@ static void leave_suspended(Work *w) {
 
 static void suspendable(Work *w) {
   if (w->suspends) {
-    constant(w, *w->now);
+    constant(w, w->now);
     leave_suspended(w);
   }
 }
 
+#endif
+
 static void flush_line(Work *w) {
+#ifndef ZX_WASM_TYPED_MODULE
   if (w->line_pending && !w->typed) {
     get(w, CTX);
     constant(w, w->line);
     memory(w, 0x36, 2, zx_wasm_line_offset);
   }
+#endif
   w->line_pending = 0;
 }
 
@@ -262,15 +267,19 @@ static void flush_line(Work *w) {
    built again there first, and then only the call itself may run: what the
    short way looks at can have changed meanwhile. */
 static int rebuilds(const Work *w) {
-  return w->resumes && *w->now == w->entry;
+  return w->resumes && w->now == w->entry;
 }
 
 static void engine(Work *w, const ZxInstruction *i) {
+#ifdef ZX_WASM_TYPED_MODULE
+  (void)i;
+  refuse(w, "instruction requires the engine");
+#else
   flush_line(w);
 #ifdef ZX_RESUMABLE
-  if (w->calls[*w->now]) {
+  if (w->calls[w->now]) {
     get(w, CTX);
-    constant(w, (uint32_t)(uintptr_t)(w->f->code + *w->now));
+    constant(w, (uint32_t)(uintptr_t)(w->f->code + w->now));
     memory(w, 0x36, 2, zx_wasm_at_offset);
   }
 #endif
@@ -280,6 +289,7 @@ static void engine(Work *w, const ZxInstruction *i) {
   call(w, zx_wasm_operation(i->op), "iii");
   suspendable(w);
   w->memory_valid = 0;
+#endif
 }
 
 /* The engine function for an instruction, called in the middle of its short
@@ -295,11 +305,17 @@ static void push_runtime(Work *w, size_t offset) {
 }
 
 static void trap(Work *w, uint32_t code) {
+#ifndef ZX_WASM_TYPED_MODULE
   push_runtime(w, offsetof(ZxRuntime, memory));
+#endif
   constant(w, code);
   constant(w, w->line);
   constant(w, w->id);
+#ifdef ZX_WASM_TYPED_MODULE
+  call(w, FUNCTION(zx_ir_typed_trap), "iii");
+#else
   call(w, FUNCTION(zx_ir_typed_trap), "iiii");
+#endif
   op(w, 0x00);
 }
 

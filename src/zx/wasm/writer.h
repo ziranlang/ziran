@@ -64,6 +64,15 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
     }
   }
   section(out, 1, &b);
+#ifdef ZX_WASM_TYPED_MODULE
+  u32(&b, m->import_count);
+  for (uint32_t i = 0; i < m->import_count; i++) {
+    name(&b, "zx.typed.v1");
+    name(&b, helpers[m->imports[i].pointer]);
+    byte(&b, 0);
+    u32(&b, m->imports[i].signature);
+  }
+#else
   u32(&b, m->import_count + 2 + (ZX_WASM_SUSPENDS ? 2 : 0));
   if (ZX_WASM_SUSPENDS) {
     for (uint32_t i = STATE; i <= STATE_DATA; i++) {
@@ -93,12 +102,20 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
     byte(&b, 0);
     u32(&b, m->imports[i].signature);
   }
+#endif
   section(out, 2, &b);
   u32(&b, body_count);
   for (uint32_t i = 0; i < body_count; i++) {
     u32(&b, bodies[i].signature);
   }
   section(out, 3, &b);
+#ifdef ZX_WASM_TYPED_MODULE
+  u32(&b, 1);
+  name(&b, "run");
+  byte(&b, 0);
+  u32(&b, m->import_count);
+  section(out, 7, &b);
+#else
   /* The bodies for the engine come first and fill the table. */
   u32(&b, 1);
   byte(&b, 0);
@@ -110,6 +127,7 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
     u32(&b, m->import_count + i);
   }
   section(out, 9, &b);
+#endif
   u32(&b, body_count);
   for (uint32_t i = 0; i < body_count; i++) {
     Bytes code = {0};

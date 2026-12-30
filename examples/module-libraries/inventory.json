@@ -680,6 +680,22 @@
     "unexercised": "Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py."
   },
   {
+    "module": "gdx/maps",
+    "source": "gdx/maps.c",
+    "package": "ziran/gdx",
+    "entry": "maps",
+    "example": false,
+    "unexercised": "Loads map files through a graphics driver; tested by tests/coverage/libgdx/map_file_cases.py."
+  },
+  {
+    "module": "gdx/maprenderers",
+    "source": "gdx/maprenderers.c",
+    "package": "ziran/gdx",
+    "entry": "maprenderers",
+    "example": false,
+    "unexercised": "Draws through a graphics driver; tested by tests/coverage/libgdx/map_file_cases.py."
+  },
+  {
     "module": "gdx/particlebatches",
     "source": "gdx/particlebatches.c",
     "package": "ziran/gdx",

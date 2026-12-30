@@ -362,7 +362,8 @@ export function buildEngines(
   root: string,
   directory: string,
   legacy = false,
-  names = Object.keys(features)
+  names = Object.keys(features),
+  raw?: (name: string, glue: Buffer, wasm: Buffer) => void
 ): Record {
   for (const key of ["EMCC_CFLAGS", "CPATH", "C_INCLUDE_PATH", "ZIRAN_WEB_ASSETS"]) {
     if (process.env[key] !== undefined) {
@@ -425,6 +426,11 @@ export function buildEngines(
         .map((source) => [source, record.sources[source]])
     );
     for (const name of names) {
+      if (raw) {
+        const read = (file: string) => fs.readFileSync(path.join(scratch, name, file));
+        raw(name, read("native-module.mjs"), read("native-module.wasm"));
+        continue;
+      }
       for (const file of files) {
         const target = path.join(directory, address(record, name, file));
         fs.mkdirSync(path.dirname(target), { recursive: true });

@@ -4,10 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { gunzipSync } from "node:zlib";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { writeShell } from "./build.ts";
-import { address, buildEngines, staleInput } from "./engines.ts";
+import { buildEngines, staleInput } from "./engines.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const hash = (data: Buffer) => createHash("sha256").update(data).digest("hex");
@@ -52,7 +51,10 @@ function pack(directory: string, name: string, files: string[], payload: Buffer[
 export async function buildStock(directory: string, names?: string[]) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
-    const record = buildEngines(root, scratch, false, names);
+    const engines = new Map<string, [Buffer, Buffer]>();
+    const record = buildEngines(root, scratch, false, names, (name, glue, wasm) => {
+      engines.set(name, [glue, wasm]);
+    });
     fs.mkdirSync(directory, { recursive: true });
     const generators = [
       "tools/web/stock.ts",
@@ -90,22 +92,37 @@ export async function buildStock(directory: string, names?: string[]) {
         );
       }
     }
-    for (const name of Object.keys(record.engines)) {
+    for (const [name, payload] of engines) {
+      const [glue, wasm] = payload;
+      if (
+        hash(glue) !== record.engines[name]["native-module.mjs"] ||
+        hash(wasm) !== record.engines[name]["native-module.wasm"]
+      ) {
+        throw Error(`Corrupt engine for ${name}`);
+      }
+      // Instantiation checks imports and provider bindings as well as Wasm syntax.
+      const provider = path.join(scratch, `${name}.mjs`);
+      fs.writeFileSync(provider, glue);
+      const { default: createModule } = await import(pathToFileURL(provider).href);
+      const engine = await createModule({ wasmBinary: wasm });
+      for (const entry of [
+        "_zx_web_init",
+        "_zx_web_dispose",
+        "_zx_web_alloc",
+        "_zx_web_free"
+      ]) {
+        if (typeof engine[entry] !== "function") {
+          throw Error(`Missing ${entry} in ${name}`);
+        }
+      }
+      const address = engine._zx_web_alloc(32);
+      if (!address) {
+        throw Error(`Allocation failed in ${name}`);
+      }
+      engine._zx_web_free(address);
       const reason = staleInput(root, record, name);
       if (reason) {
         throw Error(reason);
-      }
-      const payload = ["native-module.mjs", "native-module.wasm"].map((file) => {
-        const data = gunzipSync(
-          fs.readFileSync(path.join(scratch, address(record, name, file)))
-        );
-        if (hash(data) !== record.engines[name][file]) {
-          throw Error(`Corrupt ${name} ${file}`);
-        }
-        return data;
-      });
-      if (!WebAssembly.validate(payload[1])) {
-        throw Error(`Invalid Wasm for ${name}`);
       }
       pack(
         directory,

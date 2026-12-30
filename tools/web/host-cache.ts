@@ -4,6 +4,43 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+// Track include search paths separately from assets. Concurrent writes to
+// unrelated source files can change a directory's ctime without changing the
+// set of headers seen by the compiler. Actual dependencies keep file stamps.
+export class IncludeDirectories {
+  private snapshots = new Map<string, string>();
+
+  private names(entries: fs.Dirent[]) {
+    return JSON.stringify(
+      entries
+        .flatMap((entry) => {
+          if (entry.isDirectory()) {
+            return ["d:" + entry.name];
+          }
+          if (entry.isSymbolicLink()) {
+            return ["l:" + entry.name];
+          }
+          return /\.(h|inc|def)$/.test(entry.name) ? ["f:" + entry.name] : [];
+        })
+        .sort()
+    );
+  }
+
+  record(directory: string, entries: fs.Dirent[]) {
+    if (!this.snapshots.has(directory)) {
+      this.snapshots.set(directory, this.names(entries));
+    }
+  }
+
+  unchanged(directory: string) {
+    const before = this.snapshots.get(directory);
+    return (
+      before !== undefined &&
+      before === this.names(fs.readdirSync(directory, { withFileTypes: true }))
+    );
+  }
+}
+
 /** Cache final browser hosts independently of the app's changing ZX image. */
 export function hostCache(
   root: string | undefined,
@@ -12,14 +49,18 @@ export function hostCache(
   sources: string[],
   includes: string[],
   assets?: string,
-  inputs?: Set<string>,
+  inputs?: Set<string> & { includeDirectories?: IncludeDirectories },
   compiled: string[] = []
 ) {
   const files = new Set(sources);
   const headers = new Set<string>();
   function collect(directory: string, resources = false, recursive = true) {
     inputs?.add(directory);
-    for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+    const entries = fs.readdirSync(directory, { withFileTypes: true });
+    if (!resources && root && directory.startsWith(path.join(root, "src") + path.sep)) {
+      inputs?.includeDirectories?.record(directory, entries);
+    }
+    for (const item of entries) {
       if (!resources && [".git", "node_modules", "build"].includes(item.name)) {
         continue;
       }

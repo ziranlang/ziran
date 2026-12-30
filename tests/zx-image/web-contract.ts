@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isCurrentZxImage } from "../../src/zx/format.ts";
-import { hostCache } from "../../tools/web/host-cache.ts";
+import { hostCache, IncludeDirectories } from "../../tools/web/host-cache.ts";
 
 // Test real image headers at nonzero offsets, including both descriptor revisions.
 const image = fs.readFileSync("spec/zx-spec/examples/library.zx");
@@ -50,9 +50,20 @@ try {
   fs.mkdirSync(embedded);
   fs.writeFileSync(asset, "embedded bytes");
   fs.writeFileSync(unused, "first");
-  const tracked = new Set<string>();
+  const tracked = Object.assign(new Set<string>(), {
+    includeDirectories: new IncludeDirectories()
+  });
+  const nested = path.join(root, "src", "frontend");
+  fs.mkdirSync(nested);
   const build = () => hostCache(root, output, "preview", [], [], embedded, tracked);
   const initial = build();
+  fs.writeFileSync(path.join(nested, "unrelated.go"), "package something");
+  assert(tracked.includeDirectories.unchanged(nested));
+  assert(!tracked.includeDirectories.unchanged(embedded));
+  const added = path.join(nested, "new.h");
+  fs.writeFileSync(added, "#define NEW 1");
+  assert(!tracked.includeDirectories.unchanged(nested));
+  fs.unlinkSync(added);
   assert.equal(initial.restore(), false);
   assert.throws(
     () => initial.save(["reader.wasm"], read, [path.join(root, "missing.c")]),

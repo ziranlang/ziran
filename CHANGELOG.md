@@ -1,11 +1,9 @@
 # Changelog
 ## [Unreleased]
-- Go coverage combines grammar and standard library APIs in one searchable report.
-- Compiler tests now run by language. A C-only change skips Python and the other frontend suites.
-- Typed Go releases stale stack and channel references for finalizers and cancelable cleanups, supports `runtime.KeepAlive` and speeds up repeated NaN insertions and range deletions.
-- Typed Go supports `runtime.Goexit`, `runtime/cgo.Incomplete`, working directory changes, caller locations and goroutine stacks.
-- Go reflection supports calls, callbacks, array and struct constructors and local types in generic functions.
-- Typed Go fixes generic field offsets, multi-result builtins, deferred receivers, zero-sized elements, bounds errors, overlapping assignments and appends, invalid and NaN map keys, long conditionals and timers in busy loops.
+- Go coverage combines grammar and standard library APIs in one searchable report. Compiler tests now run by language.
+- Typed Go supports mapped files, page protection, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
+- Go reflection adds calls, callbacks, array and struct constructors and local types in generic functions. Finalizers and cancelable cleanups honor `runtime.KeepAlive` and variadic pointer lifetimes.
+- Typed Go improves map deletion and NaN insertion speed and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and timers in busy loops.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.

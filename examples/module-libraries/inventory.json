@@ -568,6 +568,22 @@
     "unexercised": "Reads and writes real files; tested by tests/coverage/libgdx/file_cases.py."
   },
   {
+    "module": "gdx/controllers",
+    "source": "gdx/controllers.c",
+    "package": "ziran/gdx",
+    "entry": "controllers",
+    "example": false,
+    "unexercised": "Animates models and moves cameras; tested by tests/coverage/libgdx/controller_cases.py."
+  },
+  {
+    "module": "gdx/particles3d",
+    "source": "gdx/particles3d.c",
+    "package": "ziran/gdx",
+    "entry": "particles3d",
+    "example": false,
+    "unexercised": "Holds the channels of 3D particles; tested by tests/coverage/libgdx/channel_cases.py."
+  },
+  {
     "module": "gdx/compression",
     "source": "gdx/compression.c",
     "package": "ziran/gdx",

@@ -1538,3 +1538,39 @@ a stream that fails late has already written output there and has written none o
 libGDX does not finish when it unpacks a packed empty stream: `compress` stores no size
 and no end mark for it. The cases leave that out. The fields of `BinTree` that hold its
 tables are not visible on ZX.
+
+### Runtime classes and map views
+
+`identity_cases.py` asks `ClassReflection` for the name and nesting of about 125 classes,
+and tests an object of each class against all the others, which also covers base classes
+and interfaces. `Screen`, `ApplicationListener`, `InputProcessor`, `Path` and `Camera` are
+known on the objects that the adapter makes. A class that a program writes itself is not
+marked with the interfaces it implements, so interfaces that only programs implement, such
+as `LifecycleListener`, stay uncovered.
+
+`map_view_cases.py` makes the `Entries`, `Keys`, `Values` and `Entry` classes of the eight
+maps on their own. They are members of the map class, as in Java. The Java frontend of ZX
+does not compile `new ObjectMap.Entries(map)` yet, so both languages reach them through a
+TypeScript helper.
+
+### Animation and camera controllers
+
+`controller_cases.py` plays scripts of `setAnimation`, `animate`, `queue`, `action` and
+`update` calls on one model with moving, turning and growing nodes. After each step it
+compares the current, queued and earlier animation and the transforms of both nodes, so
+the blending, the loop counts and the order of listener calls are covered as well. Scripts
+of touches, pinches, scrolls and keys drive the two camera controllers in the same way.
+Their protected methods (`process`, `pinchZoom`) are only reached through these calls.
+
+`char_stream_cases.py` uses `CharArray` as a reader and as a writer. A writer in libGDX
+passes the length of a part of a text on as its end, and ZX does the same. `readFrom` for
+`java.nio.CharBuffer` and the `java.io` classes themselves stay uncovered.
+
+### Channels of 3D particles
+
+`channel_cases.py` runs scripts on `ParallelArray` and its channels, checks the first
+values of the five channel initializers, and sorts up to 64 particles by their distance.
+Arrays in ZX have no component type, so a `ChannelDescriptor` names its numbers `"float"`
+or `"int"` instead of `float.class`, and a supplier always makes a channel of objects.
+Every channel reads its values from the first argument of `addElement`, as in libGDX,
+which passes an offset that the channels ignore.

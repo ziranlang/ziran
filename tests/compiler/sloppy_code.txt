@@ -54,3 +54,8 @@ f
 one,1
 text MyUint8Array,3,MyMap,0,
 text 2,undefined2,7
+refused 1,false
+refused 1,,false,1
+refused a,false,2,,false
+refused 1,TypeError,TypeError
+refused TypeError,TypeError

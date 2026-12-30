@@ -3,7 +3,7 @@
 - Typed Go programs can use `maps.Clone` and `crypto/rand.Read`.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
 - Go programs can capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
-- Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries.
+- Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries. Goroutines can wait for descriptor readiness, deadlines and close.
 - Go programs can signal child processes and receive signals raised inside the image.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.

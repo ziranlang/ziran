@@ -47,6 +47,9 @@ typedef struct {
   uint32_t *places;
 } ZxWasmModule;
 
+int zx_wasm_adapter(ZxRuntime *, uint32_t id, uint32_t target, uint32_t first,
+                    ZxWasmModule *);
+
 /* Translate verified functions into one WebAssembly module that fills table
    slots FIRST, FIRST + 1, ... with their bodies. The interpreter keeps running
    those that are refused. Zero without a module, also when all are refused. */

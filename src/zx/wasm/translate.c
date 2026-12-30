@@ -99,7 +99,7 @@ static int adapter(Module *m, uint32_t id, uint32_t target, Body *out) {
       convert(&w, FLOAT, want);
     }
   }
-  fixup(&w, LOCAL_FUNCTION + target);
+  fixup(&w, target);
   if (type) {
     set(&w, kept);
     get(&w, REGS);
@@ -155,6 +155,30 @@ static int finish_module(Module *m, Body *bodies, uint32_t body_count,
   return !bytes.failed && out->imports;
 }
 
+/* Bind the host-compiled numeric ABI to this engine's frame layout. The
+   browser validates the imported function type when linking this adapter. */
+int zx_wasm_adapter(ZxRuntime *r, uint32_t id, uint32_t target, uint32_t first,
+                    ZxWasmModule *out) {
+  Module m = {.r = r};
+  Body body = {0};
+  memset(out, 0, sizeof *out);
+  int good = id < r->program.function_count && typed_function(&m, id) == 0;
+  if (good) {
+    Signature s = typed_signature(r->program.functions + id);
+    uint32_t index = import_type(&m, target, signature(&m, &s));
+    good = adapter(&m, id, index, &body) && !m.failed &&
+           finish_module(&m, &body, 1, 1, first, out);
+  }
+  body_free(&body);
+  free(m.typed);
+  free(m.signatures);
+  free(m.imports);
+  if (!good) {
+    zx_wasm_module_free(out);
+  }
+  return good;
+}
+
 #ifdef ZX_WASM_ASYNCIFY
 int zx_wasm_continuation(ZxRuntime *r, uint32_t slot, ZxWasmModule *out) {
   Module m = {.r = r};
@@ -183,9 +207,10 @@ int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
     uint32_t id = requests[i].function;
     uint32_t target =
         requests[i].entry || requests[i].resumes ? UINT32_MAX : typed_function(&m, id);
-    int done = target != UINT32_MAX ? adapter(&m, id, target, bodies + i)
-                                    : function(&m, id, requests[i].entry, 0,
-                                               requests[i].resumes, bodies + i);
+    int done =
+        target != UINT32_MAX
+            ? adapter(&m, id, LOCAL_FUNCTION + target, bodies + i)
+            : function(&m, id, requests[i].entry, 0, requests[i].resumes, bodies + i);
     requests[i].refused = !done;
     accepted += done;
     if (!done) {

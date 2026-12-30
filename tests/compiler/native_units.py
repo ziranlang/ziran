@@ -5,6 +5,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -97,6 +98,26 @@ def android_units(work, outputs, dependency, backend_reuse=False):
         print(f'PASS {abi}: production cache hit equals fresh bitcode; full optimized shared link')
 
 
+def types(parameters):
+    """The type of each parameter, without its name and attributes."""
+    return [item.split()[0] for item in parameters.split(',') if item.strip()]
+
+
+def declarations_match(files):
+    """A call into another unit has the type of the function there. WebAssembly ends a
+    program at a call that differs, while other processors can hide it."""
+    text = '\n'.join(file.read_text() for file in files)
+    signature = r'%s hidden (\S+) @(\w+)\(([^)]*)\)'
+    defined = {name: (result, types(parameters)) for result, name, parameters in
+               re.findall(signature % 'define', text)}
+    checked = 0
+    for result, name, parameters in re.findall(signature % 'declare', text):
+        if name in defined:
+            assert (result, types(parameters)) == defined[name], (name, parameters, defined[name])
+            checked += 1
+    return checked
+
+
 def main():
     os.environ.update(ZIRAN_BUILD_JOBS='1', ZIRAN_BUILD_TIMINGS='1')
     cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
@@ -121,6 +142,8 @@ def main():
                 assert files[0] == 'app.ll' and len(files) == (5 if variant == 0 else 7)
                 assert len(set(files)) == len(files), 'module output filename collision'
                 assert not list(output.glob('*.emit')), 'emission intermediate left behind'
+                matching = declarations_match([output / name for name in files])
+                assert matching or mode == 'duplicates', mode
                 sizes = ir_size.inspect_units(output)
                 assert sizes['units'] == len(files) and sizes['functions'] > 0
                 assert sizes['maximum_function']['file'] != str(output / 'app.ll')

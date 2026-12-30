@@ -163,7 +163,8 @@ const mediaFeatures: Record<string, string[]> = {
 function sceneCanvas() {
   const canvas = document.createElement("canvas");
   canvas.style.cssText =
-    "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none";
+    "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;" +
+    "-webkit-tap-highlight-color:transparent";
   return canvas;
 }
 

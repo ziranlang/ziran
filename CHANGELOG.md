@@ -1,8 +1,10 @@
 # Changelog
 ## [Unreleased]
+- Tapping a web app on Android no longer tints its whole page blue.
 - CSS `text-shadow` draws, and `align-content` moves the lines of a block.
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around.
 - Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
+- Programs connect to MariaDB and MySQL servers with Ziran's own client, so apps need no database library.
 - Native programs no longer stop with "stack overflow" in a function that begins with a loop.
 - TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29

@@ -13,7 +13,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
+from verification import Verification, active, key, publish
 import urllib.request
 import arrays_cases
 import bits_cases
@@ -421,6 +422,8 @@ def vector3_cases():
 
 
 def lines(*command, timeout=300):
+    if active.get() is not None:
+        return active.get().run(command, check=True, timeout=timeout).stdout.splitlines()
     return subprocess.check_output(command, cwd=ROOT, text=True, timeout=timeout).splitlines()
 
 
@@ -465,7 +468,7 @@ def frontend_checks(directory, targets, lua_reference=None):
     lua_reference = shutil.which(str(lua_reference or 'luajit'))
     if lua_reference is None:
         raise RuntimeError('LuaJIT reference required; set --lua-reference to its executable')
-    lua_version = subprocess.check_output([lua_reference, '-v'], stderr=subprocess.STDOUT, text=True).strip()
+    lua_version = active.get().run([lua_reference, '-v'], stderr=subprocess.STDOUT, check=True, timeout=30).stdout.strip()
     if not lua_version.startswith('LuaJIT 2.1.'):
         raise RuntimeError(f'Expected LuaJIT 2.1 reference, received {lua_version!r}')
     with open(lua_reference, 'rb') as executable:
@@ -477,7 +480,7 @@ def frontend_checks(directory, targets, lua_reference=None):
     cycle_image = client_image(directory, cycle)
     if lines(ROOT / 'ziran', 'run', cycle_image) != ['á😀']:
         raise RuntimeError('Recursive public union control differs')
-    invalid = subprocess.run([str(ROOT / 'ziran'), 'check', str(HERE / 'frontend_cycle_invalid.ts')], cwd=ROOT, text=True, capture_output=True, timeout=300)
+    invalid = active.get().run([ROOT / 'ziran', 'check', HERE / 'frontend_cycle_invalid.ts'], stderr=subprocess.PIPE, timeout=300)
     if invalid.returncode == 0 or 'TS2456' not in invalid.stderr:
         raise RuntimeError('Unguarded private recursive alias was not rejected')
     if targets:
@@ -913,44 +916,63 @@ def main():
     parser.add_argument('--lua-reference', type=Path, default=os.getenv('ZIRAN_LUAJIT_REFERENCE'),
                         help='LuaJIT 2.1 executable for the independent Lua language control')
     parser.add_argument('--zx-only', dest='targets', action='store_false', help='Focused development check; omits native, portable and browser execution')
+    parser.add_argument('--trace-reads', action='store_true', help='Record SDK file reads in per-stage evidence beside --output')
     args = parser.parse_args()
+    if args.trace_reads and not args.output:
+        parser.error('--trace-reads requires --output')
     if args.suite and not args.targets:
         parser.error('Published suite results require every execution target')
     if args.output:
         if args.output.resolve().is_relative_to(ROOT):
             parser.error('--output must be outside the checkout')
         args.output.parent.mkdir(parents=True, exist_ok=True)
-    capture = None
-    if args.targets:
-        # Capture immediately around this real run, never after the fact.
-        sys.path.insert(0, str(ROOT / 'scripts'))
-        from site_coverage import capture as capture_inputs
-        capture = capture_inputs('libgdx')
-        extra_inputs = additional_inputs()
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from site_coverage import capture
+    with TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        evidence = directory
         if args.output:
-            args.output.with_suffix('.inputs.json').write_text(json.dumps(capture, indent=2) + '\n')
-            args.output.with_suffix('.extra-inputs.json').write_text(json.dumps(extra_inputs, indent=2) + '\n')
-    jar = reference()
+            evidence = Path(mkdtemp(prefix=args.output.stem + '-stages-', dir=args.output.parent))
+        with Verification(ROOT, directory, evidence, capture, additional_inputs, args.trace_reads).session() as run:
+            jar = reference()
+            jars = [jar, artifact('gdx-jnigen-loader', '', LOADER_SHA, '2.5.2'),
+                    artifact('gdx-backend-headless', '', HEADLESS_SHA),
+                    artifact('gdx-platform', '-natives-desktop', NATIVES_SHA)]
+            lua = shutil.which(str(args.lua_reference or 'luajit'))
+            if not lua:
+                parser.error('LuaJIT reference required. Set --lua-reference to its executable')
+            run.prepare([lua], args.targets, jars)
+            if args.output and args.targets:
+                publish(args.output.with_suffix('.inputs.json'), run.initial)
+                publish(args.output.with_suffix('.extra-inputs.json'), run.additional)
+            return measure(args, run, jar, lua)
+
+
+def measure(args, run, jar, lua):
+    tmp = run.work
     java = ['java', '-cp', jar]
     api, packages = core_inventory(lines(*java, HERE / 'Inventory.java', jar))
     probes = list(inventory_probes(api))
-    with TemporaryDirectory() as tmp:
-        frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
-        upstream, client = client_sources(tmp, probes)
-        expected = lines(*jvm_command(jar, upstream, native=True, headless=True))
-        ts_image = client_image(Path(tmp), client)
-        java_image = client_image(Path(tmp), upstream)
-        # A client of 81,000 probes runs for about five minutes on a busy computer.
-        actual = lines(ROOT / 'ziran', 'run', ts_image, timeout=1800)
-        java_client = lines(ROOT / 'ziran', 'run', java_image, timeout=1800)
-        targets = {}
-        if args.targets:
-            for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
-                for target, values in target_results(image, len(probes)).items():
-                    if len(values) != len(probes):
-                        raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
-                    targets[f'{name} on {target}'] = values
-        game = replay(Path(tmp), jar)
+    run.record('inventory', [], key(probes))
+    frontend = frontend_checks(Path(tmp), args.targets, lua)
+    upstream, client = client_sources(tmp, probes)
+    run.record('clients', [key(probes)], key(run.files()))
+    expected = lines(*jvm_command(jar, upstream, native=True, headless=True))
+    ts_image = client_image(Path(tmp), client)
+    java_image = client_image(Path(tmp), upstream)
+    # A client of 81,000 probes runs for about five minutes on a busy computer.
+    actual = lines(ROOT / 'ziran', 'run', ts_image, timeout=1800)
+    java_client = lines(ROOT / 'ziran', 'run', java_image, timeout=1800)
+    targets = {}
+    if args.targets:
+        for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
+            for target, values in target_results(image, len(probes)).items():
+                if len(values) != len(probes):
+                    raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
+                targets[f'{name} on {target}'] = values
+    game = replay(Path(tmp), jar)
+    run.record('replay', [], key(game))
+    run.phase = 'scoring'
     for index, ((owner, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
         item = api[probe_key(owner, method)]
         measured = {target: values[index] for target, values in targets.items()}
@@ -962,21 +984,15 @@ def main():
     report = dict(version=VERSION, sha256=SHA, natives_sha256=NATIVES_SHA, headless_sha256=HEADLESS_SHA,
                   scope='gdx core', packages=packages,
                   totals=counts, replay=game, frontend=frontend, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
-    if capture is not None:
-        current = capture_inputs('libgdx')
-        before = {item['path']: item['sha256'] for item in capture['inputs']}
-        after = {item['path']: item['sha256'] for item in current['inputs']}
-        changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
-        if changed:
-            raise RuntimeError(f'libGDX measurement inputs changed during execution: {changed}')
-        if additional_inputs() != extra_inputs:
-            raise RuntimeError('libGDX web/byte inputs changed during execution')
-        report['measurement_inputs'] = capture
-        report['measurement_additional_inputs'] = extra_inputs
+    if args.targets:
+        report['measurement_inputs'] = run.initial
+        report['measurement_additional_inputs'] = run.additional
     if args.suite:
         report = suite_data(api, game)
+    run.check('final')
+    run.record('scoring', [args.suite, args.require_complete], key(report))
     if args.output:
-        args.output.write_text(json.dumps(report, indent=2) + '\n')
+        publish(args.output, report)
     if args.suite:
         return int(bool(game['mismatches'] or counts['failing']))
     if args.json:

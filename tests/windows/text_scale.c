@@ -11,7 +11,9 @@
  *   - a font the page names after the window opened is measured and used;
  *   - the view opens with the renderer that the window options bring from the image;
  *   - the theme and animation settings of the desktop reach platform_media, and a
- *     change of them that Windows announces reaches the UI as PlatformMedia.
+ *     change of them that Windows announces reaches the UI as PlatformMedia;
+ *   - while the frame is dragged, each size is laid out and drawn before Windows
+ *     shows it, and the UI loop then hears only the last size.
  * All input is sent as window messages, so no real pointer moves.
  */
 #include "platform.h"
@@ -25,7 +27,7 @@
 
 enum { WIDTH = 400, HEIGHT = 301 };
 
-static int failures, invalidated, display_changes, renderer_opened;
+static int failures, invalidated, display_changes, renderer_opened, last_exposed;
 static HWND window;
 
 /* ---- the GPU view, which only counts here ---- */
@@ -41,7 +43,8 @@ WindowsGpuView *windows_gpu_view_open(HWND handle, const GpuCapture *capture,
 
 int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
                           char *error, size_t capacity) {
-  (void)view, (void)app, (void)exposed, (void)error, (void)capacity;
+  (void)view, (void)app, (void)error, (void)capacity;
+  last_exposed = exposed;
   return 1;
 }
 
@@ -220,6 +223,97 @@ static int size_is(int dpi, int width, int height) {
   return right;
 }
 
+/* ---- the drag of a window's frame ---- */
+static App *live_app;
+static volatile LONG live_calls, live_waited, live_width, live_height;
+static volatile LONG drag_steps, drag_drawn, drag_done;
+static int drag_outer_w, drag_outer_h, drag_pixels;
+
+/* As the UI loop: lay out and draw the size at once. */
+static void live_resize(int width, int height) {
+  live_width = width;
+  live_height = height;
+  platform_redraw(live_app);
+  live_waited += last_exposed == 2;
+  live_calls++;
+}
+
+/* Windows' size loop, from another thread: each size arrives as a sent WM_SIZE while
+ * the UI thread is in platform_poll, and SetWindowPos returns once it is handled. */
+static DWORD WINAPI drag(void *unused) {
+  (void)unused;
+  SendMessageW(window, WM_ENTERSIZEMOVE, 0, 0);
+  for (int i = 1; i <= 3; i++) {
+    LONG before = live_calls;
+    SetWindowPos(window, NULL, 0, 0, drag_outer_w + i * drag_pixels,
+                 drag_outer_h + i * drag_pixels,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    drag_drawn += live_calls == before + 1;
+    drag_steps++;
+  }
+  SendMessageW(window, WM_EXITSIZEMOVE, 0, 0);
+  /* A size after the drag waits for the UI loop as before. */
+  LONG before = live_calls;
+  SetWindowPos(window, NULL, 0, 0, drag_outer_w, drag_outer_h,
+               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+  drag_drawn += live_calls == before;
+  drag_done = 1;
+  return 0;
+}
+
+static void check_live_resize(App *app, int dpi) {
+  int width = 0, height = 0;
+  drain(&width, &height);
+  RECT outer;
+  GetWindowRect(window, &outer);
+  drag_outer_w = outer.right - outer.left;
+  drag_outer_h = outer.bottom - outer.top;
+  drag_pixels = 40 * dpi / 96;
+  live_app = app;
+  live_calls = live_waited = drag_steps = drag_drawn = drag_done = 0;
+  platform_live_resize = live_resize;
+  HANDLE helper = CreateThread(NULL, 0, drag, NULL, 0, NULL);
+  int x, y, mask;
+  unsigned long key;
+  char text[256];
+  DWORD start = GetTickCount();
+  while (!drag_done && GetTickCount() - start < 10000) {
+    while ((mask = platform_poll(20, &x, &y, &key, text, sizeof text))) {
+    }
+  }
+  WaitForSingleObject(helper, 10000);
+  CloseHandle(helper);
+  check(drag_steps == 3 && drag_drawn == 4 && live_calls == 3,
+        "each size of a frame drag is drawn before Windows shows it, and only then",
+        dpi);
+  check(live_waited == 3, "and the drawing waits until the frame is on the window",
+        dpi);
+  check(live_width == 300 + 3 * 40 && live_height == 200 + 3 * 40,
+        "the last drawn size is the size the frame was dragged to", dpi);
+  drain(&width, &height);
+
+  /* Sizes that pile up while the UI loop is busy reach it as the last one. */
+  platform_live_resize = NULL;
+  for (int i = 1; i <= 3; i++) {
+    SetWindowPos(window, NULL, 0, 0, drag_outer_w + i * drag_pixels,
+                 drag_outer_h + i * drag_pixels,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+  }
+  int resizes = 0;
+  while ((mask = platform_poll(0, &x, &y, &key, text, sizeof text))) {
+    if (mask & PlatformResize) {
+      resizes++;
+      width = x;
+      height = y;
+    }
+  }
+  check(resizes == 1 && width == 300 + 3 * 40 && height == 200 + 3 * 40,
+        "queued sizes reach the UI as the last one", dpi);
+  SetWindowPos(window, NULL, 0, 0, drag_outer_w, drag_outer_h,
+               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+  drain(&width, &height);
+}
+
 /* RENDERER stands for the [app] renderer that the runtime reads from the image. */
 static void open_window(App *app, int decorated, int renderer) {
   platform_window_options(
@@ -311,6 +405,9 @@ int main(int argc, char **argv) {
   app->h = 240;
   platform_apply(app);
   check(size_is(dpi, 320, 240), "a new scene size resizes a normal window", dpi);
+  check(platform_window_bounds(10, 20, 300, 200) && size_is(dpi, 300, 200),
+        "the window is back at 300 by 200", dpi);
+  check_live_resize(app, dpi);
   app->w = WIDTH;
   app->h = HEIGHT;
   platform_close();

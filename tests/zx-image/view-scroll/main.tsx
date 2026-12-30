@@ -1,5 +1,6 @@
 // Scrolls the page and an element by program, for view_scroll.mjs.
 import { scrollBy } from "ziran/scroll";
+import { __collectHeap } from "../../coverage/conformance/collector.c";
 
 const steps: Record<string, () => boolean> = {
   b: () => scrollBy(60, "box"),
@@ -14,7 +15,12 @@ export default (
       style="margin:0;padding:0"
       autoFocus
       tabIndex={0}
-      onKeyDown={(event) => console.log("scrolled " + steps[event.key]?.())}
+      onKeyDown={(event) => {
+        const moved = steps[event.key]?.();
+        // Collect between the scroll request and the next painted frame.
+        __collectHeap();
+        console.log("scrolled " + moved);
+      }}
     >
       <div id="box" style="height:80px;overflow-y:auto">
         <div style="height:60px;background:#ff0000" />

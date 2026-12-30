@@ -69,7 +69,15 @@ or verify a released APK or device installation.
 
 ## Web engines at a release
 
-A web build without Emscripten downloads its engines from the package registry
+An offline SDK can include the generated `api/` package tree under
+`tools/web/engines/` alongside the matching `tools/web/engines.json`. When
+that directory exists, the SDK checks the selected variant’s source hashes
+and both compressed files before writing the provider and Wasm module.
+Missing, stale or damaged inputs stop the build without a registry request.
+Custom C code still requires a source build. `ZIRAN_WEB_ENGINE=build`
+explicitly selects the source toolchain.
+
+Without the bundled directory, a web build can download its engines from the package registry
 by the fingerprint that `tools/web/engines.json` records. Every change to an
 engine source makes that record stale, so master does not renew it; builds from
 master compile the engines with Emscripten until the next release. A release is
@@ -82,7 +90,7 @@ not change. It publishes the engines in this order, before `VERSION` changes:
    `ZIRAN_ROOT=$E EMCC_JOBS=2 nice -n 15 node --experimental-transform-types tools/web/engines.ts --write $E/build/engines`.
    Run it again with `--build` instead of `--write`; it must match.
 3. Commit the record, `tools/web/engines.json`, in the copy.
-4. Upload the four engines from that same run, the files under
+4. Upload the eight engines from that same run, the files under
    `$E/build/engines/api/packages/ziran/generic/web-engine/<fingerprint>/`,
    to the generic package `web-engine` with the fingerprint as its version.
 5. Build one web program from the release commit without Emscripten on `PATH`.

@@ -211,6 +211,35 @@ function download(url: string, target: string, name: string) {
   }
 }
 
+// An installed SDK can carry the exact package tree emitted by buildEngines.
+// Once present it is authoritative, including when the cache contains a good
+// copy. Never repair an incomplete SDK by reaching out to the registry.
+function bundledEngine(
+  directory: string,
+  record: Record,
+  name: string,
+  file: string,
+  inputs?: Set<string>
+) {
+  const packed = path.join(directory, address(record, name, file));
+  if (!fs.statSync(packed, { throwIfNoEntry: false })?.isFile()) {
+    throw Error(`Missing bundled web engine file: ${packed}`);
+  }
+  let bytes: Buffer;
+  try {
+    bytes = gunzipSync(fs.readFileSync(packed));
+  } catch (error) {
+    throw Error(
+      `Cannot unpack bundled web engine ${packed}: ${(error as Error).message}`
+    );
+  }
+  if (sha256(bytes) !== record.engines[name][file]) {
+    throw Error(`Bundled web engine does not match the SDK: ${packed}`);
+  }
+  inputs?.add(packed);
+  return bytes;
+}
+
 /** Returns a checked engine file, downloading it on first use. */
 function engineFile(record: Record, name: string, file: string) {
   const hash = record.engines[name][file];
@@ -274,15 +303,27 @@ export function finishedEngine(
     return "This program links C code of its own into the web engine";
   }
   const file = path.join(root, recordFile);
+  const directory = path.join(root, "tools/web/engines");
+  const bundled = fs.existsSync(directory);
   if (!fs.existsSync(file)) {
+    if (bundled) {
+      throw Error(`Missing bundled web engine record: ${file}`);
+    }
     return "This SDK has no finished web engines";
   }
   const record: Record = JSON.parse(fs.readFileSync(file, "utf8"));
   const reason = staleInput(root, record, name);
   if (reason) {
+    if (bundled) {
+      throw Error(reason);
+    }
     return reason;
   }
-  const contents = files.map((item) => engineFile(record, name, item));
+  const contents = files.map((item) =>
+    bundled
+      ? bundledEngine(directory, record, name, item, inputs)
+      : engineFile(record, name, item)
+  );
   files.forEach((item, i) => fs.writeFileSync(path.join(output, item), contents[i]));
   if (inputs) {
     inputs.add(file);
@@ -317,7 +358,12 @@ function sourcePath(root: string, file: string) {
   return source.split(path.sep).join("/");
 }
 
-export function buildEngines(root: string, directory: string, legacy = false): Record {
+export function buildEngines(
+  root: string,
+  directory: string,
+  legacy = false,
+  names = Object.keys(features)
+): Record {
   for (const key of ["EMCC_CFLAGS", "CPATH", "C_INCLUDE_PATH", "ZIRAN_WEB_ASSETS"]) {
     if (process.env[key] !== undefined) {
       throw Error(`Unset ${key} before building stock web engines`);
@@ -334,7 +380,7 @@ export function buildEngines(root: string, directory: string, legacy = false): R
 
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "web-engines-"));
   try {
-    for (const name of Object.keys(features)) {
+    for (const name of names) {
       const output = path.join(scratch, name);
       fs.mkdirSync(output);
       const inputs = new PreviewInputs();
@@ -378,7 +424,7 @@ export function buildEngines(root: string, directory: string, legacy = false): R
         .sort()
         .map((source) => [source, record.sources[source]])
     );
-    for (const name of Object.keys(features)) {
+    for (const name of names) {
       for (const file of files) {
         const target = path.join(directory, address(record, name, file));
         fs.mkdirSync(path.dirname(target), { recursive: true });

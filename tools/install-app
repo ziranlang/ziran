@@ -225,6 +225,10 @@ if [ "$web" -eq 1 ]; then
     exit 0
 fi
 
+if [ "$ui" = true ] && [ -z "${ZIRAN_APPS_ROOT:-}" ]; then
+    python3 tools/linux-desktop.py --check "$manifest"
+fi
+
 image="${2:-$app/build/$id.zx}"
 if [ "$#" -lt 2 ]; then
     mkdir -p "$app/build"

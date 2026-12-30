@@ -10,6 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 COMPILER = ROOT / 'src/compiler'
 sys.path.insert(0, str(COMPILER / 'tools'))
+sys.path.insert(0, str(COMPILER / 'tests'))
 from test_scope import FRONTENDS, affected, changes, git
 from frontend_package import load_package, verify_package
 

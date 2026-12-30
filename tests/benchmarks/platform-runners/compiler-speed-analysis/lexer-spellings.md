@@ -23,4 +23,4 @@ I built both lexers with GCC 14.2 and Clang 19.1.7 using `-std=gnu11 -O2 -DZIRAN
 
 The existing SDK compiler and the rebuilt compiler emitted byte-identical ZX images for the C99 frontend fixture, CSV, Gnumeric Workbook, Hello World TSX, Account Forms, React, Trails and Material UI. Concurrent changes elsewhere in the compiler prevent attributing any end-to-end timing to this patch. The lexer-only data does not establish a preferred compiler for the entire toolchain.
 
-Run `python3 src/compiler/tools/test_header_reuse.py` from the SDK root to check collisions, repeated names, escapes, numeric separators, BigInts, shared punctuation and header behavior.
+Run `python3 src/compiler/frontends/c99/tests/sdk/test_header_reuse.py` from the SDK root to check collisions, repeated names, escapes, numeric separators, BigInts, shared punctuation and header behavior.

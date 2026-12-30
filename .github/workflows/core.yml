@@ -108,8 +108,8 @@ jobs:
           make -s -j4 build/ziran-compile build/ziran-run build/zx-core
           make -s -C spec/zx-spec
           python3 -B tests/compiler/test_selection.py
-          python3 -B src/compiler/tools/test_frontend_selection.py
-          python3 -B src/compiler/tools/test_standalone_selection.py
+          python3 -B src/compiler/tests/test_frontend_selection.py
+          python3 -B src/compiler/tests/test_standalone_selection.py
           for test in src/compiler/frontends/c99/tests/sdk/c99_*.py; do python3 -B "$test"; done
       - name: Link every package image into one program
         if: steps.scope.outputs.selection == 'all'

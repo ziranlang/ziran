@@ -25,7 +25,7 @@ ZIRAN_C99_CACHE=0 python3 -B "$d/sample-hotspots.py" "$TMPDIR/pc.json" ../../wao
 git -C src/compiler apply -R "$patch"
 unlink "$patch"
 make -j1 build/ziran-compile
-python3 -B src/compiler/tools/test_compiler_profile.py
+python3 -B src/compiler/tests/test_compiler_profile.py
 ```
 
 `profile-index-standalone.json` records the earlier focused C99 test. It keeps two parent scopes open across the insertion of thousands of records, then unwinds a child with `longjmp`. It exercises repeated names from reused buffers, two colliding hashes, merged null and empty module names, repeated leaves, disabled output and exact insertion order.

@@ -357,6 +357,8 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
   *result = zx_call_values(r, *callee, arguments, count);
 }
 
+#include "compiled_access.h"
+
 void zx_ir_call_this(Invocation *ctx, ZxValue *result, const ZxValue *callee,
                      const ZxValue *receiver, const ZxValue *arguments,
                      uint32_t count) {

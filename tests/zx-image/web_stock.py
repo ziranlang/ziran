@@ -27,7 +27,8 @@ def compare(work, packs, source, expected):
     reference.mkdir()
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     trace = output / 'trace'
-    offline = dict(ENV, PATH='', ZIRAN_WEB_STOCK=str(packs), XDG_CACHE_HOME=str(output / 'cache'))
+    offline = dict(ENV, PATH='', HOME=str(output), ZIRAN_WEB_STOCK=str(packs),
+                   XDG_CACHE_HOME=str(output / 'cache'))
     offline.pop('ZIRAN_WEB_ENGINE', None)
     subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
                     '-o', trace, *args, stock / 'index'], check=True, env=offline)
@@ -35,8 +36,11 @@ def compare(work, packs, source, expected):
     assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
     subprocess.run([*args, reference / 'index'], env=dict(ENV, ZIRAN_WEB_ENGINE='build'), check=True)
     actual, wanted = artifacts(stock), artifacts(reference)
-    assert actual == wanted, [key for key in actual.keys() | wanted.keys() if actual.get(key) != wanted.get(key)]
-    subprocess.run(['node', BROWSER, stock, expected], env=dict(ENV, CHROMIUM=ENV.get('CHROMIUM') or shutil.which('chromium')), check=True)
+    assert actual == wanted, [key for key in actual.keys() | wanted.keys()
+                              if actual.get(key) != wanted.get(key)]
+    browser = ENV.get('CHROMIUM') or shutil.which('chromium')
+    subprocess.run(['node', BROWSER, stock, expected],
+                   env=dict(ENV, CHROMIUM=browser), check=True)
     print(f'PASS {source.name}: {len(actual)} identical files, no child tools or connections, Chromium', flush=True)
 
 
@@ -82,9 +86,22 @@ def variants(work, packs):
         text += ('async function run(){console.log(await Promise.resolve(x))} run();'
                  if wait else 'console.log(x);')
         if view:
-            text += 'export default <window title="example" w={200} h={200}><p>{x}</p></window>;'
+            text += 'export default <window title="example" w={200} h={200}><p>stock view {x}</p></window>;'
         source.write_text(text + '\n')
-        compare(work, packs, source, '42')
+        compare(work, packs, source, 'stock view 42' if view else '42')
+
+
+def locales(work, packs):
+    # Locale helpers include package-selected functions. A suspending engine
+    # interprets these even when the package supplied a compilation list.
+    for view in [False, True]:
+        source = work / ('localview.tsx' if view else 'local.ts')
+        source.write_text(
+            'async function show(){console.log(await Promise.resolve(42))} show();'
+            'const formatted = (42000).toLocaleString("en-US");' +
+            ('export default <window title="example" w={200} h={200}><p>{formatted}</p></window>;'
+             if view else 'console.log(formatted);'))
+        compare(work, packs, source, '42,000')
 
 
 def main():
@@ -101,6 +118,7 @@ def main():
         compare(work, packs, ROOT / 'examples/counter/main.tsx', 'count: 0')
         reject_damaged(work, packs)
         variants(work, packs)
+        locales(work, packs)
 
 
 if __name__ == '__main__':

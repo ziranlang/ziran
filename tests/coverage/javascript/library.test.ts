@@ -1956,7 +1956,14 @@ test("secure library cases use fresh browser origins and reference observations"
   assert.ok(secure.length >= 159);
   for (const p of secure) {
     assert.equal(p.browser, true, p.id);
-    assert.equal(p.expected, undefined, p.id);
+    // The oracle still runs these programs. Require a real adapter before
+    // accepting its observation, so a null result cannot earn coverage.
+    const adapter = [
+      "library/GPU.requestAdapter",
+      "library/GPURequestAdapterOptions.powerPreference",
+      "library/GPURequestAdapterOptions.forceFallbackAdapter"
+    ].includes(p.feature);
+    assert.equal(p.expected, adapter ? "false true" : undefined, p.id);
   }
 });
 test("IndexedDB transactions verify persisted counts after rollback and commit", () => {

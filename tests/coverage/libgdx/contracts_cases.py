@@ -588,9 +588,9 @@ def helpers(language):
 
 def java_imports():
     data = inventory()
-    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith(('.ModelTexture', '.RepeatAction')))
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith(('.ModelTexture', '.RepeatAction', '.Gdx2DPixmap')))
 
 
 def exports():
     data = inventory()
-    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith(('.ModelTexture', '.RepeatAction')))
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith(('.ModelTexture', '.RepeatAction', '.Gdx2DPixmap')))

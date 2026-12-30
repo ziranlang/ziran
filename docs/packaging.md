@@ -1,7 +1,38 @@
 # Packaging
 
-Declare the entry point, identity and dependencies in `ziran.toml`.
-Build one image for [native](architecture.md#native-compilation), web and Android.
+On Linux, choose your outputs in `ziran.toml` and run `ziran` from the
+project directory. This example builds `build/hello.zx` once, then uses it
+for a native executable and a Windows executable.
+
+```toml
+[entries]
+hello = "main.ts"
+
+[build]
+converters = ["zx2native", "zx2exe"]
+```
+
+`ziran build .` and `ziran build PROJECT` use the same configuration. Each
+entry goes through the converters in the listed order. Add `zx2wasm` for the
+browser or `zx2apk` for Android. Selecting `zx2apk` sets the distribution
+for the Android edition when building the image. `ziran build . --target zx`
+builds just the portable images. `ziran run build/hello.zx` runs one directly.
+
+The Linux launcher uses Python 3.11 or newer for project configuration.
+It downloads only the selected converter programs on first use. The SDK pins
+[the commit and SHA-256 of each image](../tools/converters/pins.json).
+It verifies the bytes before running them, including on cache hits. Cached
+converters work offline. A missing download or damaged image stops the build.
+Remove a damaged file from `$XDG_CACHE_HOME/ziran/converters` (by default
+`~/.cache/ziran/converters`) to fetch it again. Set `ZIRAN_CONVERTER_CACHE`
+to use another absolute directory. Each target still needs its host toolchain.
+App libraries remain separate and use `ziran.lock`.
+
+Each converter has its own source, tests and runnable image in
+[`zx2native`](https://git.waozi.xyz/ziran/zx2native),
+[`zx2exe`](https://git.waozi.xyz/ziran/zx2exe),
+[`zx2wasm`](https://git.waozi.xyz/ziran/zx2wasm) or
+[`zx2apk`](https://git.waozi.xyz/ziran/zx2apk).
 
 For a standard Android APK, select the direct distribution when creating the
 image. Use that same file for every target. If you already have a compatible
@@ -36,8 +67,10 @@ packager’s default name under `build/`.
   A mismatch fails the build. Conversion never rewrites the image or recompiles
   its original source.
 
-Run `tests/zx-image/converters.sh` with the native, web and Android toolchains
-available to exercise all three commands after deleting the example source.
+Run `tests/zx-image/converter-project.sh` for download and cache checks.
+With all four toolchains available, run `tests/zx-image/converters.sh` to
+package a saved image after deleting its source. Add `--project` to test the
+same outputs through `ziran.toml`.
 
 The Android script uses the SDK and NDK, builds the native providers listed by
 the linked app and signs a development APK by default. Projects can supply an

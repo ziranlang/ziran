@@ -196,7 +196,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.*;
 import java.nio.*;
 import java.util.ArrayList;
-public final class ParticleTrace extends FileModelTrace {
+public class ParticleTrace extends FileModelTrace {
     @Override protected String text(Object value) {
         if (value instanceof String && ((String)value).length() > 60) { String s = (String)value; long sum = 0; for (int i = 0; i < s.length(); i++) sum = (sum * 31 + s.charAt(i)) % 1000003; return s.length() + "#" + sum; }
         if (!(value instanceof Buffer) || value instanceof IntBuffer || ((Buffer)value).limit() < 200) return super.text(value);
@@ -311,11 +311,11 @@ public final class ParticleTrace extends FileModelTrace {
     public BillboardControllerRenderData cloud(int count, int phase) { return (BillboardControllerRenderData)puffs(false, count, phase); }
     public PointSpriteControllerRenderData dots(int count, int phase) { return (PointSpriteControllerRenderData)puffs(true, count, phase); }
     public ParticleSorter flat() { return new ParticleSorter.None(); }
-    private Array<Renderable> held(ParticleBatch b) { Array<Renderable> list = new Array<Renderable>(); b.getRenderables(list, specks()); return list; }
+    private Array<Renderable> drawnBy(ParticleBatch b) { Array<Renderable> list = new Array<Renderable>(); b.getRenderables(list, specks()); return list; }
     /** A renderable with one particle, as a batch makes it. */
     public Renderable spot(boolean gpu) {
         BillboardParticleBatch b = new BillboardParticleBatch(AlignMode.Screen, gpu, 1); b.setTexture(paper()); b.setCamera(eye());
-        b.draw(cloud(1, 0)); b.end(); Renderable r = held(b).get(0); r.shader = null; return r;
+        b.draw(cloud(1, 0)); b.end(); Renderable r = drawnBy(b).get(0); r.shader = null; return r;
     }
     public void state(Attribute a) {
         log += Attribute.getAttributeAlias(a.type) + " ";
@@ -324,11 +324,11 @@ public final class ParticleTrace extends FileModelTrace {
         else log += (((TextureAttribute)a).textureDescription.texture != null) + ";";
     }
     public void shown(ParticleBatch b) {
-        Array<Renderable> list = held(b); log += "\n" + list.size + ":";
+        Array<Renderable> list = drawnBy(b); log += "\n" + list.size + ":";
         for (Renderable r : list) { show(r); if (r.meshPart.mesh != null) for (VertexAttribute a : r.meshPart.mesh.getVertexAttributes()) log += a.alias + a.usage + "." + a.numComponents + "." + a.offset + " "; for (Attribute a : r.material) state(a); }
     }
     public void drawn(ParticleBatch b) {
-        Array<Renderable> list = held(b); RenderContext x = context(); x.begin();
+        Array<Renderable> list = drawnBy(b); RenderContext x = context(); x.begin();
         for (Renderable r : list) { log += ShaderProgram.class.isInstance(((BaseShader)r.shader).program) + "" + r.shader.canRender(r); r.shader.begin(eye(), x); r.shader.render(r); r.shader.end(); }
         x.end();
     }
@@ -461,10 +461,10 @@ export class ParticleTrace extends FileModelTrace {
         const out:any=point ? new PointSpriteControllerRenderData() : new BillboardControllerRenderData();
         out.regionChannel=region; out.colorChannel=color; out.scaleChannel=scale; out.rotationChannel=turn; out.controller=made; out.positionChannel=place; return out;
     }
-    held(b:any):any { const list:any=new FrameList<any>(); b.getRenderables(list,this.specks()); return list; }
+    drawnBy(b:any):any { const list:any=new FrameList<any>(); b.getRenderables(list,this.specks()); return list; }
     spot(gpu:boolean):any {
         const b=new BillboardParticleBatch(AlignMode.Screen,gpu,1); b.setTexture(this.paper()); b.setCamera(this.eye());
-        b.draw(this.cloud(1,0)); b.end(); const r=this.held(b).get(0); r.shader=null; return r;
+        b.draw(this.cloud(1,0)); b.end(); const r=this.drawnBy(b).get(0); r.shader=null; return r;
     }
     state(a:any):void {
         this.log+=MaterialAttribute.getAttributeAlias(a.type)+" ";
@@ -473,11 +473,11 @@ export class ParticleTrace extends FileModelTrace {
         else this.log+=(a.textureDescription.texture!==null)+";";
     }
     shown(b:any):void {
-        const list=this.held(b); this.log+="\n"+list.size+":";
+        const list=this.drawnBy(b); this.log+="\n"+list.size+":";
         for(let i=0;i<list.size;i++) { const r=list.get(i); this.show(r); const v=r.meshPart.mesh.getVertexAttributes(); for(let k=0;k<v.size();k++) { const a=v.get(k); this.log+=a.alias+a.usage+"."+a.numComponents+"."+a.offset+" "; } for(const it=r.material.iterator();it.hasNext();) this.state(it.next()); }
     }
     drawn(b:any):void {
-        const list=this.held(b), x=this.context(); x.begin();
+        const list=this.drawnBy(b), x=this.context(); x.begin();
         for(let i=0;i<list.size;i++) { const r=list.get(i); this.log+=(r.shader.program!==null)+""+r.shader.canRender(r); r.shader.begin(this.eye(),x); r.shader.render(r); r.shader.end(); }
         x.end();
     }

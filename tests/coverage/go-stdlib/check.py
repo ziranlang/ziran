@@ -20,21 +20,34 @@ if not args.typed:
 passed = set()
 failed = set()
 with tempfile.TemporaryDirectory() as tmp:
-    files = sorted((here / 'programs').glob('*.go'))
+    shared = here / 'programs'
+    native = frontend / 'native/tests'
+    sources = {file.stem: file for file in sorted(shared.glob('*.go'))}
     if args.typed:
         typed = ('atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
-                 'ed25519_verify', 'flags', 'json_api', 'pixels', 'radix', 'regexp',
-                 'structured', 'synchronization', 'url')
-        files.extend(frontend / 'native/tests' / (name + '.go') for name in typed)
-    sources = {file.stem: file for file in files}
-    if len(sources) != len(files):
-        parser.error('duplicate program names')
+                 'ed25519_verify', 'faults', 'files', 'flags', 'interfaces', 'json_api',
+                 'mapping', 'pixels', 'process', 'radix', 'random', 'regexp', 'sockets',
+                 'standard_packages', 'structured', 'synchronization', 'url')
+        for name in typed:
+            key = 'native_' + name if name in ('files', 'process') else name
+            if key in sources:
+                parser.error(f'duplicate program name: {key}')
+            sources[key] = native / (name + '.go')
     if args.programs:
         unknown = set(args.programs) - sources.keys()
         if unknown:
             parser.error('unknown programs: ' + ', '.join(sorted(unknown)))
-        files = [sources[name] for name in dict.fromkeys(args.programs)]
-    calls = json.loads(subprocess.check_output(['go', 'run', here / 'calls.go', '--', *files], cwd=root))
+        sources = {name: sources[name] for name in args.programs}
+    # Each directory can have its own files.go and process.go. Keep their
+    # direct calls separate even when the caller selects just one of them.
+    calls = {}
+    for directory in (shared, native):
+        files = {file.stem: name for name, file in sources.items() if file.parent == directory}
+        if files:
+            command = ['go', 'run', here / 'calls.go', '--', *(sources[name] for name in files.values())]
+            ids = json.loads(subprocess.check_output(command, cwd=root))
+            for stem, name in files.items():
+                calls[name] = ids[stem]
     # The independent typed examples also exercise packages outside the pinned inventory.
     inventory = json.loads((here / 'inventory.json').read_text())
     selected = {row['id'] for row in inventory['features'] if '.' not in row['category'].split('/')[0]}
@@ -56,6 +69,14 @@ with tempfile.TemporaryDirectory() as tmp:
         fixture = file.with_suffix('.stdin')
         stdin = fixture.read_bytes() if fixture.exists() else b''
         status = 0
+        # Native examples also use Go's builtin println, which writes to
+        # stderr. Match the frontend suite's combined output comparison.
+        combined = file.parent == native
+        ref_dir = run_dir = root
+        if name in ('native_files', 'mapping'):
+            ref_dir, run_dir = (Path(tmp) / (name + suffix) for suffix in ('-go', '-zx'))
+            ref_dir.mkdir()
+            run_dir.mkdir()
         if 'runtime.Breakpoint' in ids:
             binary = Path(tmp) / 'reference'
             subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
@@ -67,34 +88,38 @@ with tempfile.TemporaryDirectory() as tmp:
             assert ref.returncode > 0 and not ref.stderr, file
             expected, status = ref.stdout, ref.returncode
         else:
-            expected = subprocess.check_output(['go', 'run', file], input=stdin, cwd=root, timeout=60)
-        image = Path(tmp) / (file.stem + '.zx')
+            expected = subprocess.check_output(['go', 'run', file], input=stdin, cwd=ref_dir,
+                                               stderr=subprocess.STDOUT if combined else None, timeout=60)
+            if combined and not expected:
+                parser.error(f'{name} produced no reference output')
+        image = Path(tmp) / (name + '.zx')
         source = file
         if args.typed:
             source = image.with_suffix('.c')
             build = subprocess.run([tool, '-root', frontend / 'native', '-o', source, file],
                                    cwd=root, capture_output=True, timeout=120)
             if build.returncode:
-                print(file.name, 'typed lowering:', build.stderr.decode(errors='replace')[:400])
+                print(name, 'typed lowering:', build.stderr.decode(errors='replace')[:400])
                 failed.update(ids)
                 continue
         build = subprocess.run([compiler, 'build', source, '-o', image], cwd=root, capture_output=True, timeout=120)
         if args.typed:
             source.unlink()
         if build.returncode:
-            print(file.name, build.stderr.decode(errors='replace')[:400])
+            print(name, build.stderr.decode(errors='replace')[:400])
             failed.update(ids)
             continue
-        command = [runner, image]
+        command = [root / runner, image]
         if 'runtime.Breakpoint' in ids:
             command = ['python3', here / 'trap.py', runner, image]
-        result = subprocess.run(command, input=stdin, cwd=root, capture_output=True, timeout=30)
+        result = subprocess.run(command, input=stdin, cwd=run_dir, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT if combined else subprocess.PIPE, timeout=30)
         if result.returncode != status or result.stdout != expected or (status and result.stderr):
-            print(file.name, 'expected', status, expected[:350], 'got', result.returncode, result.stdout[:350], result.stderr[:250])
+            print(name, 'expected', status, expected[:350], 'got', result.returncode, result.stdout[:350], (result.stderr or b'')[:250])
             failed.update(ids)
         else:
             passed.update(ids)
-            print('pass', file.name, len(ids))
+            print('pass', name + '.go', len(ids))
 print('typed ZX' if args.typed else 'SDK ZX', len(calls), 'programs,', len(passed - failed), 'passed,', len(failed), 'failed,',
       len(selected - passed - failed), 'untested in this run')
 if failed:

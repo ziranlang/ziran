@@ -605,7 +605,7 @@ def build(cache, output, cc, sources, link_flags):
         os.utime(output, ns=(archive.started, archive.started))
 
 
-def prepare_native_host(build, profile):
+def prepare_native_host(build, profile, archive="ziran-native.pack"):
     # Build through the normal package driver so dependency selection, ABI keys
     # and shared library names stay identical to those used by run and package.
     build = build.resolve()
@@ -628,7 +628,7 @@ def prepare_native_host(build, profile):
         libraries = sorted((app / "providers").glob("*.so"))
         if not libraries:
             raise ValueError(f"no native providers for {profile}")
-        output = build / "ziran-native.pack"
+        output = build / archive
         staged = tempfile.NamedTemporaryFile(dir=build, delete=False)
         try:
             # The driver reads this flat archive directly, without running a
@@ -726,6 +726,8 @@ def main():
         os.execv(helper, [str(helper), sys.executable, __file__, *sys.argv[1:]])
     if sys.argv[1] == "--prepare-native":
         prepare_native_host(Path(sys.argv[2]), sys.argv[3])
+    elif sys.argv[1] == "--prepare-compiler":
+        prepare_native_host(Path(sys.argv[2]), sys.argv[3], "ziran-compiler.pack")
     elif sys.argv[1] == "--providers":
         providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     elif sys.argv[1] == "--native":

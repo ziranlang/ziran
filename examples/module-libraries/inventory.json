@@ -704,6 +704,14 @@
     "unexercised": "Draws through a graphics driver; tested by tests/coverage/libgdx/map_file_cases.py."
   },
   {
+    "module": "gdx/network",
+    "source": "gdx/network.c",
+    "package": "ziran/gdx",
+    "entry": "network",
+    "example": false,
+    "unexercised": "Needs a web server; tested by tests/coverage/libgdx/network_cases.py."
+  },
+  {
     "module": "gdx/particlebatches",
     "source": "gdx/particlebatches.c",
     "package": "ziran/gdx",

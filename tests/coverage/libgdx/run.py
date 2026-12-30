@@ -158,6 +158,7 @@ import particle_saving_cases
 import skin_file_cases
 import map_file_cases
 import device_cases
+import network_cases
 import pixmap_cases
 import particle3d_cases
 import particle_cases
@@ -347,7 +348,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, collection_type_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, container_cases),
-        (scroll_cases, viewport_cases, stage_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases, algorithm_cases, json_parse_cases, file_cases, xml_io_cases, service_cases, data_cases, lzma_cases, identity_cases, map_view_cases, char_stream_cases, controller_cases, channel_cases, buffer_cases, model_draw_cases, pixmap_cases, frame_cases, loaded_cases, manager_cases, model_file_cases, particle_batch_cases, json_object_cases, particle_saving_cases, skin_file_cases, map_file_cases, device_cases, particle3d_cases,
+        (scroll_cases, viewport_cases, stage_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases, algorithm_cases, json_parse_cases, file_cases, xml_io_cases, service_cases, data_cases, lzma_cases, identity_cases, map_view_cases, char_stream_cases, controller_cases, channel_cases, buffer_cases, model_draw_cases, pixmap_cases, frame_cases, loaded_cases, manager_cases, model_file_cases, particle_batch_cases, json_object_cases, particle_saving_cases, skin_file_cases, map_file_cases, device_cases, network_cases, particle3d_cases,
          vertex_cases, intersect_cases, ray_cases, clip_cases, point_set_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, tiled_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
     )
@@ -747,9 +748,10 @@ def client_sources(directory, probes):
     skin_java, skin_ts = skin_file_cases.imports(directory)
     maps_java, maps_ts = map_file_cases.imports(directory)
     device_java, device_ts = device_cases.imports(directory)
+    net_java, net_ts = network_cases.imports(directory)
     parse_java, parse_ts = json_parse_cases.imports(directory)
     task_java, task_ts = action_cases.task_imports(Path(directory))
-    imports += keys_java + field_java + nodes_java + dialog_java + app_java + touch_java + edit_java + base_java + lines_java + batch_java + effect_java + supply_java + tool_java + parse_java + file_java + xml_java + service_java + data_java + lzma_java + identity_java + mapview_java + chars_java + control3d_java + channel_java + particle3d_java + buffer_java + draw3d_java + pixmap_java + frame_java + loaded_java + manager_java + model_file_java + speck_java + object_java + saving_java + skin_java + maps_java + device_java + task_java + f"import {button_cases.OWNER};\nimport {image_button_cases.OWNER};\nimport {list_cases.OWNER};\nimport {select_box_cases.OWNER};\nimport {select_box_cases.OWNER}.SelectBoxScrollPane;\nimport {text_button_cases.UI}TextButton;\nimport {text_button_cases.UI}ImageTextButton;\nimport {text_button_cases.UI}CheckBox;\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {slider_cases.OWNER};\nimport {label_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
+    imports += keys_java + field_java + nodes_java + dialog_java + app_java + touch_java + edit_java + base_java + lines_java + batch_java + effect_java + supply_java + tool_java + parse_java + file_java + xml_java + service_java + data_java + lzma_java + identity_java + mapview_java + chars_java + control3d_java + channel_java + particle3d_java + buffer_java + draw3d_java + pixmap_java + frame_java + loaded_java + manager_java + model_file_java + speck_java + object_java + saving_java + skin_java + maps_java + device_java + net_java + task_java + f"import {button_cases.OWNER};\nimport {image_button_cases.OWNER};\nimport {list_cases.OWNER};\nimport {select_box_cases.OWNER};\nimport {select_box_cases.OWNER}.SelectBoxScrollPane;\nimport {text_button_cases.UI}TextButton;\nimport {text_button_cases.UI}ImageTextButton;\nimport {text_button_cases.UI}CheckBox;\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {slider_cases.OWNER};\nimport {label_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in tooltip_cases.IMPORTS)
     imports += heap_cases.java_import(Path(directory))
@@ -835,7 +837,7 @@ def client_sources(directory, probes):
                       + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ TiledMapImageLayer, TiledMapTileMapObject, TiledMapTile }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + keys_ts + field_ts + nodes_ts + dialog_ts + app_ts + touch_ts + edit_ts + base_ts + lines_ts + batch_ts + effect_ts + supply_ts + tool_ts + parse_ts + file_ts + xml_ts + service_ts + data_ts + lzma_ts + identity_ts + mapview_ts + chars_ts + control3d_ts + channel_ts + particle3d_ts + buffer_ts + draw3d_ts + pixmap_ts + frame_ts + loaded_ts + manager_ts + model_file_ts + speck_ts + object_ts + saving_ts + skin_ts + maps_ts + device_ts + task_ts + spawn_ts + view_ts + texture_ts + shader_ts
+                      + keys_ts + field_ts + nodes_ts + dialog_ts + app_ts + touch_ts + edit_ts + base_ts + lines_ts + batch_ts + effect_ts + supply_ts + tool_ts + parse_ts + file_ts + xml_ts + service_ts + data_ts + lzma_ts + identity_ts + mapview_ts + chars_ts + control3d_ts + channel_ts + particle3d_ts + buffer_ts + draw3d_ts + pixmap_ts + frame_ts + loaded_ts + manager_ts + model_file_ts + speck_ts + object_ts + saving_ts + skin_ts + maps_ts + device_ts + net_ts + task_ts + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
@@ -880,7 +882,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases, scene_base_cases, shape_cases, batch_cases, particle_effect_cases, number_utils_cases, collection_type_cases, container_cases, algorithm_cases, json_parse_cases, file_cases, xml_io_cases, service_cases, data_cases, lzma_cases, identity_cases, map_view_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases, controller_cases, channel_cases, particle3d_cases, buffer_cases, model_draw_cases, pixmap_cases, frame_cases, loaded_cases, manager_cases, model_file_cases, particle_batch_cases, json_object_cases, particle_saving_cases, skin_file_cases, map_file_cases, device_cases):
+    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, slider_cases, label_cases, image_button_cases, text_button_cases, list_cases, select_box_cases, text_field_cases, draw_cases, scene_tree_cases, window_cases, app_cases, tooltip_cases, gesture_cases, text_area_cases, scene_base_cases, shape_cases, batch_cases, particle_effect_cases, number_utils_cases, collection_type_cases, container_cases, algorithm_cases, json_parse_cases, file_cases, xml_io_cases, service_cases, data_cases, lzma_cases, identity_cases, map_view_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases, controller_cases, channel_cases, particle3d_cases, buffer_cases, model_draw_cases, pixmap_cases, frame_cases, loaded_cases, manager_cases, model_file_cases, particle_batch_cases, json_object_cases, particle_saving_cases, skin_file_cases, map_file_cases, device_cases, network_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

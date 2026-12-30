@@ -948,6 +948,10 @@ def capture(name):
                         "src/ui/html", "src/platform/posix", "modules/host", "modules/lua"]
         if name == "requests":
             directories += ["tools/runner", "modules/http"]
+    elif name in {"wgsl", "glsl"}:
+        directories.append("tests/coverage/shaders")
+        paths.update({"modules/graphics/shader.h", "modules/graphics/shader_program.h",
+                      "modules/graphics/glsl.h", "modules/graphics/wgsl.h", "modules/cpp/preprocess.h"})
     elif name == "libgdx":
         paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py",
                       "tests/coverage/portable.ts", "tools/native-env"})

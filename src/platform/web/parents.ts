@@ -5,8 +5,8 @@
 //
 // Arrays, texts, errors and the other values that are no instances are the browser's
 // own and keep its parents. An image that names a kind below 128 only adds the keys
-// that the browser's parent lacks. They come from the initializer before the program
-// starts, and a kind that the image does not name keeps its parent too.
+// that the browser's parent lacks. They come from the initializer as soon as its module
+// has started, and a kind that the image does not name keeps its parent too.
 import type { ZxParent } from "../../zx/format.ts";
 
 const CLASSES = 128;
@@ -18,6 +18,7 @@ interface Realm {
   // A key that only this runner reads, to know its own prototypes.
   hidden: symbol;
   run(initializer: number, kind: number): unknown;
+  moduleOf(initializer: number): number;
   // The browser's own parent of a kind below 128, and whether it has a key.
   own(kind: number): object | undefined;
   has(parent: object, key: string): boolean;
@@ -40,6 +41,7 @@ export class Parents {
   private readonly making = new Set<number>();
   private readonly standIns = new Map<number, object>();
   private readonly standsFor = new WeakMap<object, number>();
+  private readonly lacking: [ZxParent, object, string[]][] = [];
   // Whether the image names the parents of values that are no instances.
   private readonly values: boolean;
 
@@ -49,20 +51,27 @@ export class Parents {
     this.values = parents.some((parent) => parent.kind < CLASSES);
   }
 
-  // Gives the browser's own parents the keys that only the image has.
-  complete() {
-    const lacking: [ZxParent, object, string[]][] = [];
+  // Finds the keys that only the image has.
+  prepare() {
     for (const parent of this.kinds.values()) {
       const own = parent.kind < CLASSES ? this.realm.own(parent.kind) : undefined;
       if (own) {
         this.made.set(parent.kind, own);
         const names = parent.names.filter((name) => !this.realm.has(own, name));
         if (names.length) {
-          lacking.push([parent, own, names]);
+          this.lacking.push([parent, own, names]);
         }
       }
     }
-    for (const [parent, own, names] of lacking) {
+  }
+
+  // Gives them to the browser's own parents once MODULE, which has the functions for
+  // some, has started.
+  complete(module: number) {
+    for (const [parent, own, names] of this.lacking) {
+      if (this.realm.moduleOf(parent.initializer) !== module) {
+        continue;
+      }
       const made = this.realm.run(parent.initializer, parent.kind) as object;
       for (const name of names) {
         const value = Reflect.getOwnPropertyDescriptor(made, name);

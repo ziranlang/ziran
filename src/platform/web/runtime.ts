@@ -564,6 +564,7 @@ export class Runtime extends PageHost<ZxProgram> {
         delegates,
         hidden: realmPrototype,
         run: (initializer, kind) => this.closure(initializer)(kind),
+        moduleOf: (initializer) => this.program.functions[initializer].module,
         own: (kind) => this.ownParent(kind),
         // The names count the members of the constructor too, as Error.captureStackTrace.
         has: (parent, key) =>
@@ -3180,17 +3181,19 @@ export class Runtime extends PageHost<ZxProgram> {
       return;
     }
     this.initialized = true;
-    this.parents?.complete();
+    this.parents?.prepare();
     return this.initializeFrom(0);
   }
   private initializeFrom(index: number): void | Promise<void> {
     for (; index < this.program.modules.length; index++) {
       const value = this.closure(this.program.modules[index].init)();
       if (this.hostPaused(value)) {
-        return settle(this.schedule(this.resumeHost(value))).then(() =>
-          this.initializeFrom(index + 1)
-        );
+        return settle(this.schedule(this.resumeHost(value))).then(() => {
+          this.parents?.complete(index);
+          return this.initializeFrom(index + 1);
+        });
       }
+      this.parents?.complete(index);
     }
     if (
       (typeof __ZIRAN_INCLUDE_NUMERIC__ === "undefined" || __ZIRAN_INCLUDE_NUMERIC__) &&

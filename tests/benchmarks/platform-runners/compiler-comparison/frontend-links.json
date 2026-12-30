@@ -97,7 +97,6 @@
     "field python_parser": 1,
     "field python_without_maps": 1,
     "symbol lex_identifier_part": 1,
-    "symbol lex_identifier_point": 1,
     "symbol lex_next": 1,
     "symbol source_braced_escape": 1,
     "symbol source_enum_number": 1,
@@ -129,7 +128,6 @@
   },
   "core/without_typescript.c": {
     "symbol frontend_jsx_runtime": 1,
-    "symbol lex_identifier_point": 1,
     "symbol lex_next": 1,
     "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 1,
@@ -288,9 +286,6 @@
   "semantics/types/type_records.c": {
     "include c99/c99.h": 1,
     "symbol source_parse": 2
-  },
-  "semantics/types/type_views.c": {
-    "symbol lex_identifier_point": 1
   },
   "semantics/types/types.c": {
     "ending .js": 1,

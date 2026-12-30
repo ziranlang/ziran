@@ -261,7 +261,10 @@ builds from source. Run `make native-host` to refresh the SDK archive.
 VS Code Play shares the browser host between previews with matching providers
 and tools. Run `make preview-host` with the web SDK installed to create
 `build/ziran-preview.pack`. The first preview can then use the optimized LÖVE
-WebAssembly host even with an empty user cache. Browser-only changes rebuild
+WebAssembly host even with an empty user cache. The compiler publishes a matching
+pack directly under the requested output name. Node and Emscripten need not be
+on PATH for that step. A pack belongs to its SDK location, provider configuration
+and explicit build options. Browser-only changes rebuild
 JavaScript while reusing WebAssembly when the provider configuration, native
 sources, included headers and toolchain still match. Without a matching native
 host, Play builds one with optimizations disabled to shorten compilation.

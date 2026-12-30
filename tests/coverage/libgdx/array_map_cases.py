@@ -69,6 +69,9 @@ def fixtures():
             for value in ('p', 'new GridPoint2(2,3)', 'null'):
                 yield OWNER, f'{method}({OBJECT})', points + f'var b={construct}(a); b.reverse(); b.setValue(0,{value}); return a.{method}(b);'
             yield OWNER, f'{method}({OBJECT})', base + f'var b={construct}(a); b.setKey(2,"absent"); return a.{method}(b);'
+        for field in ('keys', 'values'):
+            yield OWNER, field+'()', base + f'var i=a.{field}(); a.{field}[0]="new"; return i.next()+":"+i.hasNext();'
+            yield OWNER, field+'()', base + f'var i=a.{field}(); a.{field}(); return i==a.{field}();'
         yield OWNER, 'entries()', base + 'var i=a.entries(); a.entries(); return a.entries()==i;'
         yield OWNER, 'iterator()', base + 'var i=a.iterator(); var e=i.next(); return i.next()==e;'
         for name in ('Keys', 'Values', 'Entries'):
@@ -105,6 +108,7 @@ def helpers(language):
             body = body.replace('new Keys<Object>(a)', 'ArrayMapCursors.keys(a)')
             yield f'static Object arrayMapCase{index}() {{ {body} }}\n'
         else:
+            body = body.replace('.keys()', '.keyIterator()').replace('.values()', '.valueIterator()')
             body = body.replace('new Array<', 'new GdxArray<').replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)')
             body = body.replace('<Object, Object>', '<any, any>').replace('<Object>', '<any>')
             body = body.replace('new Keys<any>', 'new ArrayMapKeys<any>').replace('<String, Matrix4>', '<string, Matrix4>')

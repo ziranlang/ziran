@@ -188,6 +188,8 @@ def predicates():
         yield PIT, 'remove()', start + 'it.next(); it.next(); it.next(); it.remove(); return a.toString();'
         yield PIT, 'remove()', start + 'it.next(); it.hasNext(); ' + attempt('it.remove(); return "removed";', '+e.getMessage()+a')
     direct = WORDS + 'var from=s.cursor(a); var test=s.longer(1); var it=new PredicateIterator<String>(from,test); '
+    yield PIT, 'next', direct + 'it.hasNext(); var held=it.next; return held+"/"+it.next()+"/"+it.next;'
+    yield PIT, 'next', direct + 'it.next="forced"; return it.next()+"/"+it.next();'
     yield PIT, 'iterator', direct + 'return it.iterator==from;'
     yield PIT, 'iterator', direct + 'it.next(); it.iterator=s.cursor(new Array<String>(new String[]{"new","n"})); return it.next()+"/"+it.next();'
     yield PIT, 'predicate', direct + 'return it.predicate==test;'
@@ -205,6 +207,9 @@ def predicates():
     yield PIT, 'next()', nulls + 'return it.next()+"/"+it.next()+"/"+it.next()+"/"+it.next();'
     yield PIT, 'hasNext()', nulls + 'return it.hasNext()+"/"+it.next()+"/"+it.hasNext()+"/"+it.next();'
     view = WORDS + other + 'var from=s.iterable(a); var test=s.longer(2); var view=new PredicateIterable<String>(from,test); '
+    yield PAB, 'iterator', view + 'return view.iterator==null;'
+    yield PAB, 'iterator', view + 'var cached=view.iterator(); return cached==view.iterator;'
+    yield PAB, 'iterator', view + 'var cached=view.iterator(); view.iterator=null; return cached==view.iterator();'
     yield PAB, 'iterable', view + 'return view.iterable==from;'
     yield PAB, 'iterable', view + 'view.iterable=s.iterable(b); return view.iterator().next();'
     yield PAB, 'predicate', view + 'return view.predicate==test;'
@@ -317,6 +322,8 @@ def cases():
 
 
 def ts(body):
+    body = re.sub(r'\bit\.next\b(?!\()', 'it.nextValue', body)
+    body = re.sub(r'\bview\.iterator\b(?!\()', 'view.cachedIterator', body)
     body = re.sub(r'new String\[\]\{([^}]*)\}|new GridPoint2\[\]\{([^}]*)\}', lambda m: f'[{m[1] or m[2] or ""}]', body)
     body = re.sub(r'new (\w+)<([^(]*)>\(', lambda m: f'new {m[1]}<{",".join(["any"] * len(m[2].split(",")))}>(', body)
     body = re.sub(r'(?<=\d)[fL]\b', '', body).replace('String.class', 'GridPoint2').replace('.class', '').replace('Pools.', 'pooled.')

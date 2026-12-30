@@ -48,6 +48,8 @@ def fixtures():
             ('appendSeparator', 'java.lang.String,java.lang.String', 'null,"first"'),
             ('appendSeparator', 'java.lang.String,int', '"|",0'),
             ('appendSeparator', 'java.lang.String,int', '"|",2'),
+            ('appendSeparator', 'char,char', '(char)42,(char)65'),
+            ('appendSeparator', 'char,char', '(char)42,(char)0'),
             ('appendSeparator', 'char,int', '(char)42,-1'),
             ('appendSeparator', 'char,int', '(char)42,1')]:
             yield f'{method}({kind})', data, f'a.{method}({args})', True
@@ -101,6 +103,7 @@ def helpers(language):
         if java:
             yield f'static Object unicodeCase{i}() {{ {body} }}\n'
         else:
+            body = body.replace('appendSeparator((char)42,(char)', 'appendSeparatorOrDefault(42,')
             body = re.sub(r'(?<=\d)[Lf]\b', '', body)
             body = re.sub(r'new char\[\]\{([^}]*)\}', r'[\1]', body).replace('(char)', '').replace('(int)', '')
             body = body.replace('char[] source', 'const source').replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)')

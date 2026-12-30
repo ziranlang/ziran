@@ -1431,8 +1431,11 @@ not run. ZX strings and numbers have no identity of their own, so `IdentityMap` 
 use mutable objects as keys. A ZX array has no component type: a class given to a
 constructor only sets the length.
 
-A container that declares a field and a method with the same name, such as
-`ArrayMap.keys` or `PredicateIterable.iterator`, can expose only one of them in ZX.
+Java bindings select separate slots for same-name fields and methods. Check
+`ArrayMap` cursor reuse and live backing arrays, mutable `ObjectSetIterator`
+availability, predicate lookahead and cached iterator identity. CharArray probes
+compare the two-character separator with the integer index form on empty and
+populated arrays, including a zero default character.
 
 ### Exact predicates, octrees, animations and counters
 
@@ -1521,8 +1524,10 @@ A ZX number does not say whether a program holds an int, a float or a double.
 `UBJsonWriter` therefore writes a whole number as an int, or as a long beyond 32 bits,
 and any other number as a float when that keeps its value and as a double otherwise. The
 JVM picks the type of the variable, so `value(2.0)` writes other bytes there and reads
-back as the same number. The overloads for `byte`, `short`, `char` and their arrays are
-not covered.
+back as the same number. The Java frontend retains `byte`, `short`, `char` and their
+array signatures through binding selection. Check the bytes of empty arrays,
+boundary values and chained writes. In 1.14.2 a scalar char uses `I` but a
+packed char array uses `C`. TypeScript selects the corresponding named slots.
 
 `UBJsonReader` closes a plain stream twice, as upstream does. `PropertiesUtils.store`
 writes its date in UTC; the cases check the form of that line and not the time.

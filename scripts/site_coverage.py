@@ -507,7 +507,7 @@ def capture_inputs(name, paths):
                         break
                 if clean:
                     if repo not in origins:
-                        origins[repo] = git("-C", repo, "remote", "get-url", "origin").removesuffix(".git")
+                        origins[repo] = git("-C", repo, "config", "--get", "remote.origin.url").removesuffix(".git")
                     origin = origins[repo]
                     if not origin.startswith("https://git.waozi.xyz/"):
                         raise ValueError(f"Unexpected source origin: {origin}")

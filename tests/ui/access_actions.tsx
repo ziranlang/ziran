@@ -1,7 +1,9 @@
 import { useState } from "../../modules/react/index.c";
 import {
   AppRegistry,
+  Pressable,
   renderApplication,
+  Text,
   TextInput,
   View
 } from "../../modules/react/native.c";
@@ -63,6 +65,18 @@ function App() {
         accessibilityActions={[{ name: "increment" }]}
         onAccessibilityAction={(event) => console.log(event.nativeEvent.actionName)}
       />
+      <Pressable testID="card">
+        <Text>A card</Text>
+        <View>
+          <Text>with words</Text>
+          <Pressable testID="inside">
+            <Text>Open</Text>
+          </Pressable>
+        </View>
+      </Pressable>
+      <Pressable testID="apart" accessible={false}>
+        <Text testID="own">Own words</Text>
+      </Pressable>
       <button id="bold" aria-pressed="true">
         Bold
       </button>

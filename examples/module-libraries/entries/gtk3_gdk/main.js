@@ -30,6 +30,27 @@ export function main() {
   const origin = { type: 3, x: 0, y: 0 };
   const key = { type: 8, hardware_keycode: 38, keyval: 65 };
   const smooth = { type: 31, direction: 4, is_stop: true, delta_x: 2, delta_y: 3 };
+  if (!(m.gdk_keyval_to_unicode(65293) == 13)) {
+    throw new Error("m.gdk_keyval_to_unicode(65293)");
+  }
+  if (!(m.gdk_unicode_to_keyval(913) == 1985)) {
+    throw new Error("m.gdk_unicode_to_keyval(913)");
+  }
+  if (!(m.gdk_keyval_to_lower(1985) == 2017)) {
+    throw new Error("m.gdk_keyval_to_lower(1985)");
+  }
+  if (!(m.gdk_keyval_to_upper(2017) == 1985)) {
+    throw new Error("m.gdk_keyval_to_upper(2017)");
+  }
+  if (!(m.gdk_keyval_convert_case(65).lower == 97)) {
+    throw new Error("m.gdk_keyval_convert_case(65).lower");
+  }
+  if (!(m.gdk_keyval_is_lower(97) == true)) {
+    throw new Error("m.gdk_keyval_is_lower(97)");
+  }
+  if (!(m.gdk_keyval_is_upper(97) == false)) {
+    throw new Error("m.gdk_keyval_is_upper(97)");
+  }
   if (!(m.gdk_event_get_event_type(press) == 5)) {
     throw new Error("m.gdk_event_get_event_type(press)");
   }

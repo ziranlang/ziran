@@ -7,6 +7,14 @@ also contains other repositories pinned at specific commits.
 | Checkout path | Repository | Responsibility |
 | --- | --- | --- |
 | `src/compiler` | [ziran/ziran-compiler](https://git.waozi.xyz/ziran/ziran-compiler) | Compile source and emit ZX01 or native code |
+| `src/compiler/frontends/c99` | [ziran/ziran-compiler-c99](https://git.waozi.xyz/ziran/ziran-compiler-c99) | C99 compiler frontend and tests |
+| `src/compiler/frontends/go` | [ziran/ziran-compiler-go](https://git.waozi.xyz/ziran/ziran-compiler-go) | Go compiler frontend and tests |
+| `src/compiler/frontends/java` | [ziran/ziran-compiler-java](https://git.waozi.xyz/ziran/ziran-compiler-java) | Java compiler frontend and tests |
+| `src/compiler/frontends/kotlin` | [ziran/ziran-compiler-kotlin](https://git.waozi.xyz/ziran/ziran-compiler-kotlin) | Kotlin compiler frontend and tests |
+| `src/compiler/frontends/lua` | [ziran/ziran-compiler-lua](https://git.waozi.xyz/ziran/ziran-compiler-lua) | Lua compiler frontend and tests |
+| `src/compiler/frontends/pascalscript` | [ziran/ziran-compiler-pascalscript](https://git.waozi.xyz/ziran/ziran-compiler-pascalscript) | Pascal Script compiler frontend and tests |
+| `src/compiler/frontends/python` | [ziran/ziran-compiler-python](https://git.waozi.xyz/ziran/ziran-compiler-python) | Python compiler frontend and tests |
+| `src/compiler/frontends/typescript` | [ziran/ziran-compiler-typescript](https://git.waozi.xyz/ziran/ziran-compiler-typescript) | TypeScript and JavaScript compiler frontend and tests |
 | `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
 | `zx-runner` | [ziran/zx-runner](https://git.waozi.xyz/ziran/zx-runner) | Provide installable ZX hosts and runner profiles for Linux, Windows, Android, macOS, iOS and web |
 | `spec/zx-spec` | [ziran/zx-spec](https://git.waozi.xyz/ziran/zx-spec) | Define the format and supply conformance tests |

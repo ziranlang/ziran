@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-# FTLC needs the portable runtime sources instead of the system compiler's archive.
+# The sources of the portable runtime, which every compiler can build.
 PORTABLE = [path for path in (ROOT / 'zx-runtime/portable.mk').read_text().split()
             if path.endswith('.c')]
 

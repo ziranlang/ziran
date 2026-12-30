@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {"ziran-cache": "src/compiler/tools/cache-retain.c",
            "ziran-android-crypto": "src/compiler/tools/android_crypto/main.c",
            "ziran-compile": "src/compiler/driver/main.c"}
-SETTINGS = ("CC", "SELF", "ZIRAN_SELF", "ZIRAN_FIRST", "FTLC", "ZIRAN_FTLC", "TCC", "ZIRAN_TCC", "ZIRAN_CLANG",
+SETTINGS = ("CC", "SELF", "ZIRAN_SELF", "ZIRAN_FIRST", "TCC", "ZIRAN_TCC", "ZIRAN_CLANG",
             "PRODUCTION_CC", "MAKEFLAGS", "MFLAGS", "MAKELEVEL")
 
 
@@ -48,11 +48,15 @@ class SelfSwitch(unittest.TestCase):
         for target in SOURCES:
             line = self.command(target, "SELF=1")
             self.assertIn("sh tools/ziran-cc.sh -", line)
-            self.assertNotIn("sh tools/ftlc.sh -", line)
         settings = self.folder / ".config/ziran/build.mk"
         settings.parent.mkdir(parents=True)
-        settings.write_text("ZIRAN_SELF ?= 1\nZIRAN_FTLC ?= 1\n")
+        settings.write_text("ZIRAN_SELF ?= 1\n")
         self.assertIn("sh tools/ziran-cc.sh -", self.command("ziran-cache"))
+        # The settings are no source of the compiler, or no package could be published.
+        inputs = subprocess.run(["make", "-s", "CC=cc", "ziran-compiler-inputs"], cwd=ROOT, text=True,
+                                env=self.env, capture_output=True)
+        self.assertEqual(inputs.returncode, 0, inputs.stderr)
+        self.assertNotIn("build.mk", inputs.stdout)
 
     def test_other_hosts_and_production(self):
         real = shutil.which("uname")
@@ -67,6 +71,7 @@ class SelfSwitch(unittest.TestCase):
                               env=dict(self.env, ZIRAN_SELF="1", ZIRAN_CLANG="my-clang"))
         self.assertNotIn("ziran-cc.sh -", made.stdout)
         self.assertIn("SELF=0", made.stdout)
+        self.assertIn(" my-clang -std=gnu11", made.stdout)
 
     def test_first_compiler(self):
         run = ["sh", "tools/ziran-cc.sh", "-O2", "a file.c"]

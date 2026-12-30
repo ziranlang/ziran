@@ -12,7 +12,7 @@
 - CSS now applies nested `@media` and `@supports` rules in order and skips unsupported rules without losing the rest of the stylesheet.
 - Windows apps follow the system theme and reduced motion settings, stay maximized across redraws and can offer a maximize button.
 - Opening a Windows `.zx` program from Explorer now shows startup errors without opening an extra console.
-- Compile C files to Linux programs with `ziran cc`, without another compiler, assembler or linker. Ziran builds its own compiler with it: `make SELF=1`.
+- Compile C files to Linux programs with `ziran cc`, without another compiler, assembler or linker. Ziran builds its own compiler with it: `make SELF=1`, which replaces `make FTLC=1`.
 - Tapping a web app on Android no longer tints its whole page blue.
 - CSS `text-shadow` draws, and `align-content` moves the lines of a block.
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around. Go searches and counts bytes eight at a time. The typed Go compiler avoids copies for map lookups, integer map writes and read-only byte arguments and allocates fewer temporary formatting arguments and reflected pointers. Missing Go implementations now point to the calling code.

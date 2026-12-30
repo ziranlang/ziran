@@ -16,7 +16,7 @@ READER = ROOT / 'spec/zx-spec/build/zx01-check'
 # One earlier state of the C99 test. All compilers accept it.
 FIXTURE = ROOT / 'tests/benchmarks/platform-runners/compiler-comparison/fixture.c'
 CHECKER = ROOT / 'spec/zx-spec/tests/wire-framing.c'
-TOOLS = ['Ziran', 'TCC', 'FTLC', 'Clang', 'GCC', 'Ziran ZX', 'Clang O2', 'GCC O2', 'FTLC O2']
+TOOLS = ['Ziran', 'TCC', 'Clang', 'GCC', 'Ziran ZX', 'Clang O2', 'GCC O2']
 
 
 def digest(path):
@@ -59,7 +59,7 @@ def command(tool, source, dest, guest):
     if tool.startswith('Ziran'):
         prefix = [HOST] if tool == 'Ziran' else [HOST, 'run', guest, '--']
         return [*prefix, 'build', source, '-Ispec/zx-spec/src', '--target', 'zx', '-o', dest]
-    flags = {'FTLC': ['-j', '1', '-O0'], 'FTLC O2': ['-j', '1', '-O2'], 'TCC': []}.get(tool, ['-O2' if tool.endswith('O2') else '-O0'])
+    flags = {'TCC': []}.get(tool, ['-O2' if tool.endswith('O2') else '-O0'])
     return [tool.split()[0].lower(), '-std=c99', *flags, '-Ispec/zx-spec/src', source, '-o', dest]
 
 

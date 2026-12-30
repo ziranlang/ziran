@@ -2,7 +2,7 @@
 """Ziran builds its own compiler with `ziran cc`, and that compiler builds itself again.
 
     python3 tests/compiler/self_build.py            # three generations, images, tools
-    python3 tests/compiler/self_build.py --time 5   # and FTLC and ziran cc in turns
+    python3 tests/compiler/self_build.py --time 5   # and times against GCC, in turns
 
 The second and third generation must be the same bytes. The builds run with an empty
 PATH, so that no other compiler, assembler or linker can help. ZIRAN_COMPILER names the
@@ -31,7 +31,7 @@ def compiler_sources():
     """What the Makefile compiles, as it names them."""
     rule = "sources-of-compiler: ; @printf '%s\\n' $(sort $(COMPILER_SRCS) $(ZX_CORE))"
     return subprocess.check_output(
-        ["make", "-s", "--no-print-directory", "FTLC=0", "TCC=0", "--eval=" + rule,
+        ["make", "-s", "--no-print-directory", "SELF=0", "TCC=0", "--eval=" + rule,
          "sources-of-compiler"], cwd=ROOT, text=True).split()
 
 
@@ -96,10 +96,9 @@ def small_tools(compiler, jobs, folder):
 
 
 def compare_times(compiler, sources, jobs, rounds, folder):
-    """The build with today's options of the Makefile, and what the results take to work."""
-    ftlc = ["sh", "tools/ftlc.sh", "-j", str(jobs), "-march=x86-64", "-w", "-include",
-            "src/platform/posix/ftlc.h"]
-    builds = {"FTLC": (ftlc, os.environ["PATH"]), "ziran cc": (own(compiler, jobs), "")}
+    """How long the build takes with ziran cc and with GCC, which gets one file after the
+    other, and what the results take to work."""
+    builds = {"GCC": (["gcc", "-w"], os.environ["PATH"]), "ziran cc": (own(compiler, jobs), "")}
     outputs = {name: folder / f"time-{index}" for index, name in enumerate(builds)}
     times = {(name, what): [] for name in builds for what in ("build", "compile")}
     for _ in range(rounds):

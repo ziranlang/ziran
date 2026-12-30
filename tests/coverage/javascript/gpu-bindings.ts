@@ -16,6 +16,7 @@ export function gpuBindings({ run }: ReturnType<typeof secureBrowser>) {
       }
       try{device.pushErrorScope('validation');${body}}finally{device.destroy();}`
     );
+    program.id += "-validation";
     Object.assign(program, { hardwareGPU: true });
   }
   probe(
@@ -38,7 +39,14 @@ export function gpuBindings({ run }: ReturnType<typeof secureBrowser>) {
     device.pushErrorScope('validation');group(4,16,sampler);await check(true);
     device.pushErrorScope('validation');group(256,8,sampler);await check(true);
     device.pushErrorScope('validation');group(256,260,sampler);await check(true);
-    device.pushErrorScope('validation');group(256,16,device.createSampler());await check(true);`
+    device.pushErrorScope('validation');group(256,16,device.createSampler());await check(true);
+    device.pushErrorScope('validation');
+    const textures=device.createBindGroupLayout({entries:[{binding:0,visibility:4,texture:{}},{binding:1,visibility:4,storageTexture:{format:'rgba8unorm'}}]});
+    const sampled=device.createTexture({format:'rgba8unorm',size:[4,4],usage:4}).createView();
+    const storage=device.createTexture({format:'rgba8unorm',size:[4,4],usage:8}).createView();
+    function views(resource:GPUTextureView){device.createBindGroup({layout:textures,entries:[{binding:0,resource:sampled},{binding:1,resource}]});}
+    views(storage);await check(false);
+    device.pushErrorScope('validation');views(sampled);await check(true);`
   );
   probe(
     "createPipelineLayout",

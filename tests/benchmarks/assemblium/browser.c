@@ -52,7 +52,7 @@ static size_t pending;
 
 /* The pixel binding exchanges full i32 values in the same two host slots.
  * Each residual must be read before the reconstructed pixel overwrites it. */
-static int pixels_io, typed_io;
+static int pixels_io, typed_io, fused_io;
 uint32_t browser_read_id = UINT32_MAX, browser_write_id = UINT32_MAX;
 static const unsigned char *previous;
 
@@ -62,7 +62,7 @@ uint64_t browser_read_word(void) {
   require(row && emitted < ROW_BYTES && phase != RECONSTRUCTED, "pixel input");
   if (phase == SELECT_ROW) {
     phase = RESIDUAL;
-    return 4; /* packed scanline entry */
+    return fused_io ? 5 : 4;
   }
   const unsigned char *src = phase == RESIDUAL ? row : previous;
   phase = phase == RESIDUAL ? ABOVE : RECONSTRUCTED;
@@ -78,6 +78,11 @@ uint64_t browser_write_word(uint32_t pixel) {
   memcpy(row + emitted, &pixel, sizeof pixel);
   emitted += sizeof pixel;
   phase = RESIDUAL;
+  /* The fused loop takes its next residual from the write result. */
+  if (fused_io && emitted < ROW_BYTES) {
+    memcpy(&pixel, row + emitted, sizeof pixel);
+    phase = ABOVE;
+  }
   return pixel;
 }
 
@@ -169,6 +174,31 @@ void browser_row(unsigned char *current, const unsigned char *above, size_t size
   row = NULL;
   previous = NULL;
   calls++;
+}
+
+/* Exercise all byte triples outside the timer. Each seed pixel sets left
+ * to a. Each probe reconstructs b, so the next seed's left and upper-left
+ * match and its predictor is exactly c (also true at the row boundary). */
+static void check_paeth(void) {
+  unsigned char current[ROW_BYTES], above[ROW_BYTES], expected[ROW_BYTES];
+  for (int a = 0; a < 256; a++) {
+    for (int b = 0; b < 256; b++) {
+      for (int c = 0; c < 256; c++) {
+        int seed = (c / 4) * 8 + c % 4;
+        int p = a + b - c;
+        int da = abs(p - a), db = abs(p - b), dc = abs(p - c);
+        int predictor = da <= db && da <= dc ? a : db <= dc ? b : c;
+        above[seed] = c;
+        above[seed + 4] = b;
+        current[seed] = a - c;
+        current[seed + 4] = b - predictor;
+        expected[seed] = a;
+        expected[seed + 4] = b;
+      }
+      browser_row(current, above, ROW_BYTES, 4);
+      require(!memcmp(current, expected, ROW_BYTES), "exhaustive Paeth check");
+    }
+  }
 }
 
 /* Supply each live block's input bytes to the portable console in read order. */
@@ -328,14 +358,19 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
-  typed_io = !strcmp(io, "typed");
+  fused_io = !strcmp(io, "fused") || !strcmp(io, "check-paeth");
+  typed_io = fused_io || !strcmp(io, "typed");
   pixels_io = typed_io || !strcmp(io, "pixels");
   require(!pixels_io || browser_rows, "pixel mode requires scanlines");
   if (pixels_io || !strcmp(io, "memory")) {
     bind_memory_io(r);
   }
   require(r->program.entry >= 0, "ZX entry");
-  benchmark();
+  if (!strcmp(io, "check-paeth")) {
+    check_paeth();
+  } else {
+    benchmark();
+  }
   r->exit_status = 0;
   return zx_void();
 }

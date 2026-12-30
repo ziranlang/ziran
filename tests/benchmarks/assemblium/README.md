@@ -188,3 +188,19 @@ For both packed modes, `x NASM time` is the median of 11 paired ratios of
 full decode time to direct NASM time. The target is at most 1.30× for each
 `typed` executable. Timing depends on machine load, so the script reports the
 ratio and treats output and call-count mismatches as errors.
+
+### Fused PNG scanline loop
+
+`png-row fused` keeps the `typed` path as a same-run baseline. The new ZX
+loop uses conditional moves to select the Paeth predictor. For left `a`,
+above `b` and upper-left `c`, it compares `3*c - a - b` with the smaller
+and larger of `a` and `b`. At or below the lower threshold it selects the
+larger endpoint, at or above the upper threshold it selects the smaller,
+and between them it selects `c`. This preserves PNG tie ordering.
+
+Each write also returns the next residual when one remains. A 128-pixel
+row now takes 258 host calls including the selector, down from 385. All
+prediction and reconstruction still run in ZX. Before timing, the harness
+runs all 256³ neighbor triples through each compiled fused loop and checks
+the reconstructed bytes against the distance-based Paeth rule. The reported
+speedup over `typed` is the median of paired full-decode time ratios.

@@ -83,11 +83,10 @@ def split(files, abi):
     # to the packed loop. r12 and r13 carry the left and upper-left pixels.
     packed = re.sub(r'\.(\w+)', r'.rgba_\1', paeth)
     # Unroll the four dependent channels, giving each predictor local labels.
-    channel = f'''    movzx r8d, r12b
+    channel = '''    movzx r8d, r12b
     movzx r9d, bl
     movzx r10d, r13b
-{packed}
-.rgba_pa_add:
+{predictor}
     add r11d, r15d
     shl r11d, 24
     shr r12d, 8
@@ -96,7 +95,26 @@ def split(files, abi):
     shr ebx, 8
     shr r15d, 8
 '''
-    channels = ''.join(channel.replace('.rgba_', f'.rgba{i}_') for i in range(4))
+    original = channel.format(predictor=packed + '.rgba_pa_add:')
+    channels = ''.join(original.replace('.rgba_', f'.rgba{i}_') for i in range(4))
+    # Paeth chooses the closest of a,b,c to a+b-c. The midpoints between
+    # c and the two endpoints give thresholds for t = 3*c - a - b.
+    # At either boundary the endpoint wins the tie over c.
+    threshold = channel.format(predictor='''    mov eax, r8d
+    mov esi, r9d
+    cmp r8d, r9d
+    cmovg eax, r9d
+    cmovg esi, r8d
+    mov edi, r10d
+    add edi, r10d
+    add edi, r10d
+    sub edi, r8d
+    sub edi, r9d
+    mov r11d, r10d
+    cmp edi, eax
+    cmovle r11d, esi
+    cmp edi, esi
+    cmovge r11d, eax''') * 4
     program = f''' .text
 .globl main
 main:
@@ -109,6 +127,8 @@ main:
     je scanline
     cmp eax, 4
     je packed
+    cmp eax, 5
+    je fused
     call getchar
     mov edx, eax
 {tags}
@@ -120,6 +140,22 @@ main:
 color:
     call getchar
 {hex_body}
+fused:
+    xor r12d, r12d
+    xor r13d, r13d
+    mov r14d, 128
+    call getchar
+.exchange:
+    mov r15d, eax
+    call getchar
+    mov ebx, eax
+    mov edx, eax
+{threshold}    mov r13d, edx
+    mov edi, r12d
+    call putchar
+    dec r14d
+    jnz .exchange
+    jmp finished
 packed:
     xor r12d, r12d
     xor r13d, r13d
@@ -242,8 +278,12 @@ def measure(paths, case):
     jobs = [reference] + [(path, mode, io) for mode in modes
                           for io in ('console', 'memory') for path in paths[1:]]
     if case == 'png':
-        # Keep the two fastest paths adjacent to the reference as the order rotates.
-        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'pixels') for path in paths[1:]]
+        for path in paths[1:]:
+            subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, BROWSER_CASE='png-row', BROWSER_IO='check-paeth'))
+            print(path.name, 'verified all 16,777,216 Paeth triples', flush=True)
+        # Keep the fastest paths together as the order rotates.
+        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'fused', 'pixels') for path in paths[1:]]
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
@@ -272,11 +312,14 @@ def measure(paths, case):
             # the replacement block itself as well as crossing the runtime.
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
-            if io in ('pixels', 'typed'):
+            if io in ('pixels', 'typed', 'fused'):
                 relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                 cost += f', {relative:.3f}x NASM time'
                 ratios = [a / b for a, b in zip(samples[path, mode, 'memory'], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs byte-stream rows'
+                if io == 'fused':
+                    speedup = statistics.median(a / b for a, b in zip(samples[path, mode, 'typed'], times))
+                    cost += f', {speedup:.3f}x speedup vs typed'
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'

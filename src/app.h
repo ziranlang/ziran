@@ -136,6 +136,10 @@ typedef struct {
   int kind, index, clipped;
   AppClip clip;
   unsigned char shape_count;
+  /* For baseline alignment: 0 where the command paints what it aligns by, -1 where it
+   * paints nothing to align by, or how far below the top of a field's rectangle the
+   * letters of its first line stand, even while it is empty. */
+  short line;
   AppShape shape;
   float transform[6];
 } AppPaint;

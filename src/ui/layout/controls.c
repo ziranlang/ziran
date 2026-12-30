@@ -34,6 +34,20 @@ int layout_field_offset(const Style *style, int multiline, int spare) {
                                    : 0;
 }
 
+/* How far the letters of a field's first line stand below the top of its content. It
+ * is the same with a value, with a placeholder and with neither. */
+static int field_baseline(const Style *style, int multiline, TextFont face,
+                          int height) {
+  const int letters =
+      platform_text_height(face.font, face.size, face.weight, face.italic);
+  const int spare = height - letters;
+  const int top = multiline   ? (layout_field_line(style, face) - letters) / 2
+                  : spare < 0 ? spare / 2
+                              : layout_field_offset(style, 0, spare);
+  return top +
+         platform_font_metrics(face.font, face.size, face.weight, face.italic).baseline;
+}
+
 int layout_field_width(Bundle *b, const Node *n, TextFont font) {
   const Style *style = &b->style[n->style_id];
   if (n->text_cols && !style->field_sizing) {
@@ -336,6 +350,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
         layout_add_text(b, bx + (iw - 16) / 2,
                         by + (ih - platform_text_height(font, 16, 70, 0)) / 2, 16, font,
                         70, 0, mark, "✓");
+        b->scene.paint[b->scene.npaint - 1].line = -1;
       }
     }
     n->x = bx;
@@ -388,6 +403,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   layout_add_rect(b, bx, by, iw, ih, layout_field_background(st, color), radius, border,
                   border_color);
   AppRect *field = &b->scene.rect[b->scene.nrect - 1];
+  const int face_paint = b->scene.npaint - 1;
   field->shadows = css_outer_shadows(st);
   int native = native_appearance(st);
   if (native) {
@@ -441,6 +457,15 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     field_text(b, n, hint, hint_text, cx, cy, iw - pl - pr, ih - pt - pb, face,
                (hint->flags & STYLE_COLOR) ? hint->color : color);
   }
+  for (int i = face_paint + 1; i < b->scene.npaint; i++) {
+    b->scene.paint[i].line = -1;
+  }
+  /* The label of a list stands in the middle of the whole box. */
+  const int above = n->select_prepared ? 0 : cy - by,
+            room = n->select_prepared ? ih : ih - pt - pb;
+  b->scene.paint[face_paint].line =
+      (short)(above + field_baseline(st, select_tag(n, "textarea"),
+                                     (TextFont){font, size, weight, italic, 0}, room));
   for (int i = first_text; i < b->scene.ntext; i++) {
     AppText *line = &b->scene.text[i];
     line->letter_spacing = spacing;

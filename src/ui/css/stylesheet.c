@@ -2421,6 +2421,40 @@ resolve_keyframes(const CssMotionSpec *spec, const Style *parent, float text_siz
   return next;
 }
 
+/* The default padding of a text field also stands for the 2px frame that a browser
+ * draws as its border. A border of the page's own, none included, replaces that
+ * frame on its sides, so only the browser's padding is left there: 1px 2px in an
+ * input, 2px in a textarea. The other sides keep FRAMED, the default of both. */
+static void field_padding(const CssNode *node, Style *style) {
+  enum { FRAMED = 4 };
+
+  const unsigned own = (style->flags & STYLE_BORDER)
+                           ? 15
+                           : style->edge_width_set | style->border_css.style_set;
+  if (style->html || (style->flags & STYLE_PADDING) || !own) {
+    return;
+  }
+  int block = 2, inline_ = 2;
+  if (!strcmp(node->tag, "input")) {
+    static const char *const unframed[] = {"checkbox", "radio",  "range",
+                                           "submit",   "button", "reset",
+                                           "image",    "color",  "file"};
+    const char *type = css_node_attribute(node, "type");
+    for (size_t i = 0; type && i < sizeof unframed / sizeof *unframed; i++) {
+      if (!strcasecmp(type, unframed[i])) {
+        return;
+      }
+    }
+    block = 1;
+  } else if (strcmp(node->tag, "textarea")) {
+    return;
+  }
+  for (int side = 0; side < 4; side++) {
+    style->padding[side] = !(own & (1u << side)) ? FRAMED : side & 1 ? inline_ : block;
+  }
+  style->flags |= STYLE_PADDING;
+}
+
 static void image_hints(const CssNode *node, Style *style) {
   for (size_t i = 0; i < node->attribute_count; i++) {
     const CssAttribute *a = &node->attributes[i];
@@ -2655,6 +2689,9 @@ void css_compute(const CssNode *node, Style *style) {
   }
   free_declarations(inline_style);
   style->html = resolve_resource != NULL;
+  if (node->tag && !node->pseudo_element) {
+    field_padding(node, style);
+  }
   if (style->html &&
       (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) &&
       !(style->flags & STYLE_DISPLAY)) {

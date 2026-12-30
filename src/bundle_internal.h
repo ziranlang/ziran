@@ -53,6 +53,9 @@ typedef struct {
   double mount;
   struct ScrollBox *scroll;
   int x, y, w, h;
+  /* Of a flex or grid box in an item that aligns by it: how far below Y it is. */
+  int baseline;
+  unsigned char has_baseline;
   int clipped;
   AppClip clip;
   unsigned char shape_count;
@@ -162,6 +165,8 @@ typedef struct Bundle {
   /* How often the last build and its layouts left something out of a full view, and
    * whether the build before did, too. */
   unsigned left_out, left_before;
+  /* A box around aligns by the baseline of what is laid out now. */
+  int baseline_wanted;
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
   /* Borrowed from UiScroll for the same lifetime as Node.scroll. */

@@ -248,6 +248,10 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   layout_node_uncached(b, d->index, x, y, avail, d->color, d->size, d->font, d->weight,
                        d->italic);
   *st = original;
+  /* What is out of the flow gives its container no baseline. */
+  for (int i = from.paint; i < b->scene.npaint; i++) {
+    b->scene.paint[i].line = -1;
+  }
   int dx = 0, dy = 0;
   if (right != INT_MIN &&
       (left == INT_MIN || (d->owner >= 0 && !d->fixed && !(st->margin_auto & 10) &&
@@ -1043,6 +1047,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                                 unsigned long color, float size, int font, int weight,
                                 int italic) {
   Node *n = &b->node[idx];
+  n->has_baseline = 0;
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id];
   short saved_padding[4];
@@ -1336,9 +1341,9 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
 }
 
 typedef struct {
-  int x, y, w, h, clipped;
+  int x, y, w, h, clipped, baseline;
   AppClip clip;
-  unsigned char shape_count, transformed, outer_shape_count;
+  unsigned char shape_count, transformed, outer_shape_count, has_baseline;
   AppShape shape, outer_shape;
   float transform[6];
   int scrolling, sx, sy, begin_x, max_x, max_y;
@@ -1347,7 +1352,7 @@ typedef struct {
 } CachedGeometry;
 
 typedef struct {
-  int width, height, font, weight, italic, joined;
+  int width, height, font, weight, italic, joined, baseline;
   float size;
   unsigned long color;
 } LayoutKey;
@@ -1492,6 +1497,8 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
                          .y = node->y,
                          .w = node->w,
                          .h = node->h,
+                         .baseline = node->baseline,
+                         .has_baseline = node->has_baseline,
                          .clipped = node->clipped,
                          .clip = node->clip,
                          .shape_count = node->shape_count,
@@ -1548,7 +1555,7 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
   if (old->width != key->width || old->height != key->height ||
       old->size != key->size || old->font != key->font || old->weight != key->weight ||
       old->italic != key->italic || old->color != key->color ||
-      old->joined != key->joined ||
+      old->joined != key->joined || old->baseline != key->baseline ||
       cache->nodes != b->node[index].retained_end - index) {
     return 0;
   }
@@ -1601,6 +1608,8 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
     node->y = box->y;
     node->w = box->w;
     node->h = box->h;
+    node->baseline = box->baseline;
+    node->has_baseline = box->has_baseline;
     node->clipped = box->clipped;
     if (box->clipped) {
       node->clip = box->clip;
@@ -1718,8 +1727,15 @@ static int layout_in_flow(Bundle *b, int index, int x, int y, int avail,
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
   }
-  const LayoutKey key = {avail,  containing_height,        font, weight,
-                         italic, margins_joined(b, index), size, color};
+  const LayoutKey key = {.width = avail,
+                         .height = containing_height,
+                         .font = font,
+                         .weight = weight,
+                         .italic = italic,
+                         .joined = margins_joined(b, index),
+                         .baseline = b->baseline_wanted,
+                         .size = size,
+                         .color = color};
   struct LayoutCache *cache = node->layout_cache;
   if (cache && (!cache->anchored || (cache->x == x && cache->y == y)) &&
       layout_matches(b, index, &key, cache)) {

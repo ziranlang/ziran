@@ -266,6 +266,8 @@ enum {
   ALIGN_CENTER = 1,
   ALIGN_END = 2,
   ALIGN_STRETCH = 3,
+  /* Items of a row line up their first lines of text; elsewhere this is start. */
+  ALIGN_BASELINE = 5,
 };
 
 /* Clip shapes shared by styles and paint commands. A circle is inscribed

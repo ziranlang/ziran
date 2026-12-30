@@ -4507,6 +4507,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->align = ALIGN_END;
     } else if (strcasecmp(v, "stretch") == 0) {
       style->align = ALIGN_STRETCH;
+    } else if (strcasecmp(v, "baseline") == 0 || strcasecmp(v, "first baseline") == 0) {
+      style->align = ALIGN_BASELINE;
     } else {
       goto bad;
     }

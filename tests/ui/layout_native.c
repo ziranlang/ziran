@@ -75,6 +75,32 @@ static int pressed(const char *id) {
   return -1;
 }
 
+/* Where the letters of the painted TEXT stand. */
+static int text_baseline(const char *text) {
+  const App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->ntext; i++) {
+    const AppText *t = &scene->text[i];
+    if (t->text && !strcmp(t->text, text)) {
+      return t->y +
+             platform_font_metrics(t->font, t->size, t->weight, t->italic).baseline;
+    }
+  }
+  assert(!"missing text");
+  return 0;
+}
+
+/* The same for the label that a button draws in its middle. */
+static int label_baseline(int index) {
+  const AppButton *button = &zx_ui.bundle->scene.button[index];
+  assert(button->label && !strcmp(button->label, "Pressline"));
+  int height =
+      platform_text_height(button->font, button->size, button->weight, button->italic);
+  return button->y + (button->h - height) / 2 +
+         platform_font_metrics(button->font, button->size, button->weight,
+                               button->italic)
+             .baseline;
+}
+
 static int move(const char *id, const char *transform, double opacity) {
   ZxRuntime *r = zx_ui.runtime;
   ZxValue keys[] = {zx_utf8(r, "transform"), zx_utf8(r, "opacity")};
@@ -195,6 +221,89 @@ static void check_retained_measurements(Bundle *b) {
   b->nnode = count;
 }
 
+/* A border of the page's own replaces the frame that the default padding of a text
+ * field includes. What is left is a browser's 1px 2px, and a 30px field with no
+ * border then fits the 36px row around it. */
+static void check_field_insets(void) {
+  const Node *row = find("field-row"), *bare = find("field-bare");
+  const Style *style = &zx_ui.bundle->style[bare->style_id];
+  assert((style->flags & STYLE_PADDING) && style->padding[0] == 1 &&
+         style->padding[1] == 2 && style->padding[2] == 1 && style->padding[3] == 2);
+  assert(row->h == 38 && bare->h == 32 && bare->y == row->y + 3);
+  assert(find("field-framed")->h == 34);
+  /* The sides without a border of the page's own keep the default frame. */
+  style = &zx_ui.bundle->style[find("field-underlined")->style_id];
+  assert(style->padding[0] == 4 && style->padding[1] == 4 && style->padding[2] == 1 &&
+         style->padding[3] == 4);
+  const Node *check = find("field-check");
+  assert(!(zx_ui.bundle->style[check->style_id].flags & STYLE_PADDING));
+  assert(check->w == 20 && check->h == 20);
+}
+
+/* A field keeps its place while it is empty, hinted or filled, and a checkbox while
+ * it is checked. What is out of the flow gives no baseline. */
+static void check_field_baselines(void) {
+  const int baseline = text_baseline("Fieldline");
+  const Node *empty = find("base-empty"), *filled = find("base-filled");
+  const Node *hint = find("base-hint"), *off = find("base-off"), *on = find("base-on");
+  assert(text_baseline("Filled") == baseline && text_baseline("Hint") == baseline);
+  assert(empty->y == filled->y && hint->y == filled->y);
+  assert(off->y + off->h == baseline && on->y == off->y);
+  assert(text_baseline("Badged") == baseline && text_baseline("Badge") < baseline);
+  /* The group stands at the bottom, where the lines of the row start. */
+  const Node *row = find("base-reverse"), *large = find("reverse-large");
+  assert(text_baseline("Reverse") == text_baseline("Reversed"));
+  assert(large->y + large->h == row->y + row->h);
+}
+
+static int bottom_of(const char *id) {
+  const Node *node = find(id);
+  return node->y + node->h;
+}
+
+/* A box of boxes has the baseline of its first item, as in Chromium. */
+static void check_nested_baselines(void) {
+  Bundle *b = zx_ui.bundle;
+  const int baseline = text_baseline("Nestline");
+  assert(bottom_of("nested-icon") == baseline);
+  assert(text_baseline("Firstsmall") == baseline);
+  assert(text_baseline("Aligned") == baseline);
+  assert(text_baseline("Upper") == baseline && text_baseline("Lower") > baseline);
+  assert(bottom_of("nested-column") == baseline);
+  assert(text_baseline("Topmost") == baseline && text_baseline("Bottom") > baseline);
+  assert(bottom_of("nested-grid") == baseline);
+  assert(text_baseline("Scrolls") == baseline);
+  /* Scrolling moves the text and leaves the box in its place. */
+  ScrollBox *scroll = find("nested-scroll")->scroll;
+  const int place = find("nested-scroll")->y;
+  assert(scroll && scroll->max_y > 12);
+  scroll->y = 12;
+  bundle_layout_all(b);
+  assert(find("nested-scroll")->y == place &&
+         text_baseline("Scrolls") == baseline - 12);
+  scroll->y = 0;
+  bundle_layout_all(b);
+  /* A kept box still has its baseline. */
+  Node *row = find("base-nested");
+  int end = (int)(find("nested-scroll") - b->node) + 1;
+  for (; end < b->nnode && b->node[end].parent >= row - b->node; end++) {
+  }
+  for (int i = row->nkids; i--;) {
+    b->node[row->kids[i]].retained_end = i + 1 < row->nkids ? row->kids[i + 1] : end;
+  }
+  bundle_layout_all(b);
+  bundle_layout_all(b);
+  assert(b->node[row->kids[1]].layout_cache && bottom_of("nested-icon") == baseline);
+  assert(text_baseline("Firstsmall") == baseline);
+  for (int i = 0; i < row->nkids; i++) {
+    Node *kid = &b->node[row->kids[i]];
+    bundle_layout_cache_free(kid->layout_cache);
+    kid->layout_cache = NULL;
+    kid->retained_end = 0;
+  }
+  bundle_layout_all(b);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -215,6 +324,9 @@ int main(int argc, char **argv) {
   x11_appearance_host(theme_face, NULL);
   zx_ui_open(&runtime);
   check_retained_measurements(zx_ui.bundle);
+  check_field_insets();
+  check_field_baselines();
+  check_nested_baselines();
 
   /* A button painted entirely by its child needs no extra line of text. */
   Node *icon_button = find("icon-button");
@@ -359,6 +471,22 @@ int main(int argc, char **argv) {
   assert(find("stretch-min")->h == 84);
   assert(find("stretch-auto")->h == 14);
   assert(find("stretch-self")->h == 20);
+  /* Items on the baseline share the baseline of their first line of text. A box
+   * without text puts the bottom of its border there, a button its label. */
+  int baseline = text_baseline("Highline");
+  Node *base_row = find("base-row"), *base_box = find("base-box");
+  Node *base_button = find("base-button");
+  assert(find("base-large")->y >= base_row->y && base_button->y >= base_row->y);
+  assert(text_baseline("Lowline") == baseline && text_baseline("Padline") == baseline);
+  assert(base_box->h == 16 && base_box->y + base_box->h == baseline);
+  assert(label_baseline(pressed("base-button")) == baseline);
+  assert(base_row->h >= base_box->y + base_box->h + 3 - base_row->y);
+  assert(base_row->h >= base_button->y + base_button->h - base_row->y);
+  assert(base_row->h >= find("base-large")->h);
+  /* align-self: baseline joins the items of a row that aligns at the start. */
+  assert(text_baseline("Selfsmall") == text_baseline("Selflarge"));
+  assert(find("self-large")->y == find("self-row")->y);
+  assert(find("self-top")->y == find("self-row")->y + 2);
   /* Stretching rows one and three must preserve paint for rows two and four. */
   assert(find("wrap-short")->h == 64);
   int middle = 0, last = 0;
@@ -661,5 +789,5 @@ int main(int argc, char **argv) {
        "stacking order, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
        "headings, table display, uncontrolled fields, field sizing, touch positions, "
-       "places in the parent and animated pictures");
+       "places in the parent, animated pictures and field insets");
 }

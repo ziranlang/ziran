@@ -352,6 +352,27 @@ export default (
         <div id="stretch-auto" style="width:40px;margin-top:auto;height:14px" />
         <div id="stretch-self" style="width:40px;align-self:center;height:20px" />
       </div>
+      <div id="base-row" style="display:flex;align-items:baseline;gap:4px">
+        <span style="font-size:12px">Lowline</span>
+        <span id="base-large" style="font-size:28px">
+          Highline
+        </span>
+        <div
+          id="base-box"
+          style="width:10px;height:10px;padding-bottom:4px;border-bottom:2px solid;margin-bottom:3px"
+        />
+        <div style="padding-top:4px">Padline</div>
+        <button id="base-button" tabIndex={-1}>
+          Pressline
+        </button>
+      </div>
+      <div id="self-row" style="display:flex;align-items:flex-start;height:60px">
+        <span style="font-size:12px;align-self:baseline">Selfsmall</span>
+        <span id="self-large" style="font-size:28px;align-self:baseline">
+          Selflarge
+        </span>
+        <div id="self-top" style="width:10px;height:10px;margin-top:2px" />
+      </div>
       <div style="display:flex;flex-wrap:wrap;width:200px;align-items:stretch">
         <div style="width:100px;height:64px" />
         <div id="wrap-short" style="width:100px">
@@ -369,16 +390,111 @@ export default (
         <div id="icon-box" style="width:28px;height:28px;color:#112233" />
       </button>
       <div style="display:flex;flex-direction:column;height:180px;gap:4px">
-        <div style="flex-shrink:0;margin:2px"><div id="kept-title" style="height:20px">Title</div></div>
-        <div id="kept-row" style="display:flex;align-items:center;min-height:36px;flex-shrink:0">
-          <div id="kept-legend" style="height:16px">Legend</div>
+        <div style="flex-shrink:0;margin:2px">
+          <div id="kept-title" style="height:20px">
+            Title
+          </div>
         </div>
-        <div style="min-height:40px;flex-shrink:0"><div id="second-percent" style="height:50%" /></div>
+        <div
+          id="kept-row"
+          style="display:flex;align-items:center;min-height:36px;flex-shrink:0"
+        >
+          <div id="kept-legend" style="height:16px">
+            Legend
+          </div>
+        </div>
+        <div style="min-height:40px;flex-shrink:0">
+          <div id="second-percent" style="height:50%" />
+        </div>
         <div id="remaining-space" style="flex-grow:1;flex-basis:0px;min-height:0" />
       </div>
       <button id="child-button" style="display:flex;padding:0">
         <div style="width:68px;height:25px">Nested</div>
       </button>
+      <div
+        id="field-row"
+        style="display:flex;align-items:center;height:36px;padding:0 10px;border:1px solid #d1d5db"
+      >
+        <input id="field-bare" style="flex:1 1 0;height:30px;border:none" />
+      </div>
+      <input id="field-framed" style="height:30px;border:1px solid #000" />
+      <input id="field-check" type="checkbox" style="border:1px solid #000" />
+      <input
+        id="field-underlined"
+        tabIndex={-1}
+        style="height:30px;border-bottom:1px solid #000"
+      />
+      <div id="base-fields" style="display:flex;align-items:baseline;width:600px">
+        <span style="font-size:28px">Fieldline</span>
+        <input id="base-empty" tabIndex={-1} style="width:60px;border:none" />
+        <input
+          id="base-filled"
+          tabIndex={-1}
+          value="Filled"
+          style="width:60px;border:none"
+        />
+        <input
+          id="base-hint"
+          tabIndex={-1}
+          placeholder="Hint"
+          style="width:60px;border:none"
+        />
+        <input id="base-off" tabIndex={-1} type="checkbox" />
+        <input id="base-on" tabIndex={-1} type="checkbox" checked={true} />
+        <div style="position:relative">
+          Badged
+          <div style="position:absolute;top:-14px;left:0">Badge</div>
+        </div>
+      </div>
+      <div
+        id="base-reverse"
+        style="display:flex;flex-wrap:wrap-reverse;align-items:baseline;height:80px"
+      >
+        <span style="font-size:12px">Reverse</span>
+        <span id="reverse-large" style="font-size:28px">
+          Reversed
+        </span>
+      </div>
+      <div
+        id="base-nested"
+        style="display:flex;align-items:baseline;width:900px;gap:4px;flex-shrink:0"
+      >
+        <span style="font-size:36px">Nestline</span>
+        <div style="display:flex;align-items:center">
+          <div id="nested-icon" style="width:14px;height:14px" />
+          <span>Icontext</span>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center">
+            <span style="font-size:10px">Firstsmall</span>
+            <span style="font-size:28px">Thenlarge</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center">
+          <span style="font-size:10px">Unaligned</span>
+          <span style="font-size:28px;align-self:baseline">Aligned</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap-reverse;width:60px">
+          <span style="width:50px;font-size:10px">Lower</span>
+          <span style="width:50px;font-size:20px">Upper</span>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <div id="nested-column" style="width:14px;height:14px" />
+          <span>Under</span>
+        </div>
+        <div style="display:flex;flex-direction:column-reverse">
+          <span style="font-size:10px">Bottom</span>
+          <span style="font-size:20px">Topmost</span>
+        </div>
+        <div style="display:grid;grid-template-columns:20px 80px">
+          <div id="nested-grid" style="height:14px;align-self:center" />
+          <span style="font-size:28px">Grid</span>
+        </div>
+        <div id="nested-scroll" style="height:30px;overflow-y:auto">
+          <div style="height:20px">Scrolls</div>
+          <div style="height:80px" />
+        </div>
+      </div>
     </div>
   </window>
 );

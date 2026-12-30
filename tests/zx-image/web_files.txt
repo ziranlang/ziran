@@ -1,5 +1,11 @@
 # Files whose page prints something else than the native program: file, tab, reason.
+src/compiler/frontends/typescript/tests/sdk/page_places/asks.mjs	The program prints whether it runs in a page.
+src/compiler/frontends/typescript/tests/sdk/page_places/both.mjs	The program prints whether it runs in a page.
 tests/compiler/program_end/document.ts	Chromium reports the promises of an aborted navigation that the program leaves alone.
+tests/coverage/python/programs/os_terminal_dimensions.py	A page has no terminal.
+tests/coverage/python/programs/posix_clocks.py	A page has no POSIX clocks.
+tests/coverage/python/programs/resource_limits.py	A page has no resource limits.
+tests/coverage/python/programs/termios_errors.py	A page has no terminal.
 tests/coverage/python/programs/tk_base.py	A page has no Tk.
 tests/coverage/python/programs/tk_classic.py	A page has no Tk.
 tests/coverage/python/programs/tk_constants.py	A page has no Tk.
@@ -12,5 +18,17 @@ tests/coverage/python/programs/tk_themes.py	A page has no Tk.
 tests/coverage/python/programs/tk_variables.py	A page has no Tk.
 tests/coverage/python/programs/tk_widgets.py	A page has no Tk.
 tests/coverage/python/programs/tk_window.py	A page has no Tk.
+tests/zx-image/page_events.ts	The page has the touch points and the secure context of its browser.
 tests/zx-image/view-coroutine/main.lua	A page has a view to scroll, a native command has none.
+tests/zx-image/web_audio_worklet.mjs	Chromium names the parameters of a worklet in another order.
+tests/zx-image/web_codecs.mjs	Chromium refuses the short chunks of the test as key frames.
+tests/zx-image/web_crypto.mjs	Chromium has no AES keys of 192 bits.
+tests/zx-image/web_gl.mjs	The browser has WebGL extensions of its own.
+tests/zx-image/web_image_capture.mjs	Chromium lists the members of ImageCapture in another order.
+tests/zx-image/web_image_decoder.mjs	Chromium decodes JPEG to I444, Ziran to BGRX.
 tests/zx-image/web_locale.js	The browser and the system have different releases of the locale data, which put other spaces into a range of dates.
+tests/zx-image/web_locks.mjs	A method that a program reads from an object of the page is bound to that object.
+tests/zx-image/web_media_files.mjs	The browser loads and plays media at a pace of its own.
+tests/zx-image/web_media_keys.mjs	Chromium words an error in another way.
+tests/zx-image/web_page_facts.mjs	The page of a program has no margin.
+tests/zx-image/web_recorder.mjs	The browser records other formats.

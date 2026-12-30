@@ -75,3 +75,20 @@ for (let i = 0; i < 12000; i++) {
   }
 }
 console.log(sum, changes);
+
+function countTruthy(items) {
+  let count = 0;
+  for (const value of items) {
+    if (value % 7) {
+      count++;
+    }
+  }
+  return count;
+}
+
+const numbers = [];
+for (let i = 0; i < 12000; ++i) {
+  numbers.push(i + 0.5);
+}
+numbers.push(NaN, Infinity, -Infinity, -0, 0, -14, 1, -1);
+console.log(countTruthy(numbers));

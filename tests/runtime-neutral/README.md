@@ -122,8 +122,9 @@ core and runtime archive. It compares updates and iterator loops on Node, the
 core, a native build of the saved image and the web reader. It checks the
 operator adapter and tag queries in the image and tests selectors 0 through 37
 on both readers. Only 17 is valid. The scalar trace planner leaves `typeof`
-and `Number` calls to ordinary execution. Numeric branch truth and dense
-iterator specialization still need independent review.
+and `Number` calls to ordinary execution. Only Boolean conditions enter a
+trace. The interpreter still chooses the truth of untyped conditions, and
+dense iterator specialization still needs independent review.
 
 Run `python3 tests/runtime-neutral/global_predicates.py` with fresh `ziran-compile`
 and `zx-core` binaries. It compares global `isNaN` and `isFinite` with Node on

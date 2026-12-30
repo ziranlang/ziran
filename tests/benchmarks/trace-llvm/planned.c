@@ -126,12 +126,12 @@ static int reference(unsigned op, double x, double y, double *result) {
 
 static void numbers(ZxLoopCompiler *compiler) {
   const unsigned ops[] = {
-      ZX_GUARD_ADD,         ZX_GUARD_SUB,       ZX_GUARD_MUL,     ZX_GUARD_DIV,
-      ZX_GUARD_FLOOR_DIV,   ZX_GUARD_FLOOR_MOD, ZX_GUARD_EQ,      ZX_GUARD_NE,
-      ZX_GUARD_LT,          ZX_GUARD_LE,        ZX_GUARD_GT,      ZX_GUARD_GE,
-      ZX_GUARD_BIT_AND,     ZX_GUARD_BIT_OR,    ZX_GUARD_BIT_XOR, ZX_GUARD_LEFT_SHIFT,
-      ZX_GUARD_RIGHT_SHIFT, ZX_GUARD_TRUTH,     ZX_TRACE_PLAIN,   ZX_TRACE_PLAIN + 1,
-      ZX_TRACE_PLAIN + 2,   ZX_TRACE_PLAIN + 3, ZX_TRACE_NOT,     ZX_TRACE_REMAINDER};
+      ZX_GUARD_ADD,         ZX_GUARD_SUB,       ZX_GUARD_MUL,       ZX_GUARD_DIV,
+      ZX_GUARD_FLOOR_DIV,   ZX_GUARD_FLOOR_MOD, ZX_GUARD_EQ,        ZX_GUARD_NE,
+      ZX_GUARD_LT,          ZX_GUARD_LE,        ZX_GUARD_GT,        ZX_GUARD_GE,
+      ZX_GUARD_BIT_AND,     ZX_GUARD_BIT_OR,    ZX_GUARD_BIT_XOR,   ZX_GUARD_LEFT_SHIFT,
+      ZX_GUARD_RIGHT_SHIFT, ZX_TRACE_PLAIN,     ZX_TRACE_PLAIN + 1, ZX_TRACE_PLAIN + 2,
+      ZX_TRACE_PLAIN + 3,   ZX_TRACE_NOT,       ZX_TRACE_REMAINDER};
   const double values[] = {-INFINITY,
                            -9007199254740991.,
                            -4294967295.,
@@ -241,7 +241,7 @@ static void alias_slots(ZxLoopCompiler *compiler) {
   t.element = ZX_TRACE_REGS + 2;
   t.count = 3;
   t.steps[0] = (ZxTraceStep){ZX_TRACE_KEY_NEXT, 0, 0, 0};
-  t.steps[1] = (ZxTraceStep){ZX_GUARD_MAP_GET_DEFAULT, 0, ZX_TRACE_REGS, 0};
+  t.steps[1] = (ZxTraceStep){ZX_GUARD_MAP_GET, 0, ZX_TRACE_REGS, 0};
   t.steps[2] = (ZxTraceStep){ZX_GUARD_ADD, ZX_TRACE_REGS + 1, 1, 0};
   ZxLoopCode *code = generate(compiler, &t, NULL, ZX_TRACE_STEPS);
   ZxValue cell = {ZX_NUMBER, .number = 7};
@@ -422,8 +422,9 @@ static void wide(ZxLoopCompiler *compiler) {
 
 /* A retired selector must not retain a scalar implementation, even when a
  * caller constructs a trace directly instead of reading a saved image. */
-static void retired_conversions(void) {
-  const unsigned retired[] = {27, 35, 36};
+static void retired_steps(void) {
+  const unsigned retired[] = {12, 14, 15, 16, 18, 19, 20, 21, 22,
+                              23, 25, 26, 27, 28, 29, 35, 36};
   const double values[] = {-INFINITY, -1.5, -0., 0., 1., INFINITY, NAN};
   for (unsigned i = 0; i < sizeof retired / sizeof *retired; ++i) {
     ZxScalarTrace t;
@@ -607,7 +608,7 @@ int main(int argc, char **argv) {
   append(&compiler);
   filtered(&compiler);
   wide(&compiler);
-  retired_conversions();
+  retired_steps();
   interleaved_slots(&compiler);
   async_lifetime(&compiler);
   zx_loop_finish(&compiler);

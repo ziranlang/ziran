@@ -3884,6 +3884,40 @@ static void snapped_gradient_test(void) {
   }
 }
 
+/* Dots and dashes fit each side of a square box as Chrome spaces them: every side
+ * starts and ends on a whole dot or dash, so it mirrors end to end. A rounded box
+ * starts its one closed line on a dot where the top left corner ends. */
+static void broken_border_test(void) {
+  enum { W = 106, H = 58 };
+
+  static uint32_t image[W * H];
+  for (int style = CSS_BORDER_DOTTED; style <= CSS_BORDER_DASHED; style++) {
+    AppRect r = {.w = W, .h = H, .color = STYLE_TRANSPARENT};
+    r.css_box.active = 1;
+    for (int i = 0; i < 4; i++) {
+      r.css_box.width[i] = 6;
+      r.css_box.style[i] = (unsigned char)style;
+      r.css_box.color[i] = 0xff8899aau;
+    }
+    assert(css_border_raster(&r, 0, 0, W, H, image, W, 0));
+    for (int x = 0; x < W; x++) {
+      assert(image[3 * W + x] == image[3 * W + W - 1 - x]);
+      assert(image[(H - 4) * W + x] == image[3 * W + x]);
+    }
+    for (int y = 0; y < H; y++) {
+      assert(image[y * W + 3] == image[(H - 1 - y) * W + 3]);
+      assert(image[y * W + W - 4] == image[y * W + 3]);
+    }
+    assert(image[3 * W + 3] == 0xff8899aau && image[3 * W + W - 4] == 0xff8899aau);
+    assert(image[(H - 4) * W + 3] == 0xff8899aau);
+    for (int i = 0; i < 8; i++) {
+      r.css_box.radius[i] = 24;
+    }
+    assert(css_border_raster(&r, 0, 0, W, H, image, W, 0));
+    assert(image[3 * W + 24] == 0xff8899aau);
+  }
+}
+
 /* A box drawn at once has the pixels of the same box drawn in small tiles. */
 static void border_tile_test(void) {
   enum { W = 90, H = 60 };
@@ -4114,6 +4148,7 @@ int main(void) {
   shadow_test();
   snapped_gradient_test();
   border_tile_test();
+  broken_border_test();
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);

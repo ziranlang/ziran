@@ -686,13 +686,147 @@ static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
   return over(css_background_sample(paint, gradient, x, y), bg);
 }
 
+/* The line down the middle of a rounded border: its sides, the centers and radii
+ * of its corners, where each side and then the corner after it begin along the
+ * line, and its length. Side I runs from corner I to corner I + 1. */
+typedef struct {
+  float side[4], center[8], radius[8], begin[8], length;
+} MiddleLine;
+
+/* The length of an elliptic arc that leaves a straight side at ANGLE 0, with the
+ * radius ALONG in the side's direction and ACROSS it. */
+static float arc(float along, float across, float angle) {
+  float sum = 0;
+  for (int i = 0; i < 12; i++) {
+    float u = angle * (i + .5f) / 12;
+    sum += hypotf(along * cosf(u), across * sinf(u));
+  }
+  return sum * angle / 12;
+}
+
+static void middle_line(MiddleLine *m, const AppRect *r) {
+  const CssBorderPaint *b = &r->css_box;
+  float *side = m->side;
+  side[0] = b->width[0] / 2;
+  side[1] = r->w - b->width[1] / 2;
+  side[2] = r->h - b->width[2] / 2;
+  side[3] = b->width[3] / 2;
+  for (int c = 0; c < 4; c++) {
+    int left = c == 0 || c == 3, top = c < 2;
+    float rx = fmaxf(0, b->radius[2 * c] - b->width[left ? 3 : 1] / 2);
+    float ry = fmaxf(0, b->radius[2 * c + 1] - b->width[top ? 0 : 2] / 2);
+    m->radius[2 * c] = rx;
+    m->radius[2 * c + 1] = ry;
+    m->center[2 * c] = left ? side[3] + rx : side[1] - rx;
+    m->center[2 * c + 1] = top ? side[0] + ry : side[2] - ry;
+  }
+  m->length = 0;
+  for (int i = 0; i < 4; i++) {
+    int c = (i + 1) % 4;
+    m->begin[2 * i] = m->length;
+    m->length += fabsf(m->center[2 * c + i % 2] - m->center[2 * i + i % 2]);
+    m->begin[2 * i + 1] = m->length;
+    float rx = m->radius[2 * c], ry = m->radius[2 * c + 1], quarter = 1.57079633f;
+    m->length += c % 2 ? arc(rx, ry, quarter) : arc(ry, rx, quarter);
+  }
+}
+
+/* How far along the middle line the point X, Y of SIDE lies, starting at the top
+ * left where the corner ends, and in D how far from the line. */
+static float line_place(const MiddleLine *m, int side, float x, float y, float *d) {
+  for (int c = 0; c < 4; c++) {
+    float rx = m->radius[2 * c], ry = m->radius[2 * c + 1];
+    float u = (c == 0 || c == 3 ? m->center[2 * c] - x : x - m->center[2 * c]) / rx;
+    float v = (c < 2 ? m->center[2 * c + 1] - y : y - m->center[2 * c + 1]) / ry;
+    if (rx > 0 && ry > 0 && u > 0 && v > 0) {
+      *d = (u * u + v * v - 1) / (2 * hypotf(u / rx, v / ry));
+      float begin = m->begin[2 * ((c + 3) % 4) + 1];
+      return begin + (c % 2 ? arc(rx, ry, atan2f(u, v)) : arc(ry, rx, atan2f(v, u)));
+    }
+  }
+  float from[] = {x - m->center[0], y - m->center[3], m->center[4] - x,
+                  m->center[7] - y};
+  *d = (side % 2 ? x : y) - m->side[side];
+  float s = m->begin[2 * side] + from[side];
+  return s - floorf(s / m->length) * m->length;
+}
+
+/* The gap that fits whole dashes into LENGTH, the one nearest GAP: Chrome's
+ * SelectBestDashGap in platform/graphics/styled_stroke_data.cc. An open line
+ * begins and ends with a dash. */
+static float best_gap(float length, float dash, float gap, int closed) {
+  float n = floorf((closed ? length : length + gap) / (dash + gap));
+  float fewer = (length - n * dash) / (closed ? n : n - 1);
+  float more = (length - (n + 1) * dash) / (closed ? n + 1 : n);
+  return more <= 0 || fabsf(fewer - gap) < fabsf(more - gap) ? fewer : more;
+}
+
+/* Whether a dotted or dashed line of WIDTH and LENGTH covers the point S along it
+ * and D across its middle, as DashEffectFromStrokeStyle lays it out: dashes of 2
+ * widths with gaps of 1 (3 and 2 below 3px), round dots of the line's width a
+ * width apart (square ones up to 3px), both spaced to fit the line. */
+static int broken(int style, float width, float length, int closed, float s, float d) {
+  if (style == CSS_BORDER_DOTTED && width > 3) {
+    float period = 2 * width, k = 0;
+    if (length >= period) {
+      period = best_gap(length, width, width, closed) + width;
+    }
+    if (!closed) {
+      s -= width / 2; /* the first dot fits inside the line's end */
+    }
+    if (period < 1e30f) {
+      k = fmaxf(0, roundf(s / period));
+    }
+    if (k) {
+      s -= k * period;
+    }
+    return s * s + d * d <= width * width / 4;
+  }
+  float dash = width, gap = width;
+  if (style == CSS_BORDER_DASHED) {
+    dash *= width >= 3 ? 2 : 3;
+    gap *= width >= 3 ? 1 : 2;
+  }
+  if (length <= 2 * dash) {
+    return 1;
+  }
+  float pair = 2 * dash + gap + (closed ? gap : 0);
+  if (length <= pair) {
+    dash *= length / pair;
+    gap *= length / pair;
+  } else if (style == CSS_BORDER_DASHED) {
+    gap = best_gap(length, dash, gap, closed);
+  }
+  /* Chrome also keeps a whole dot at the far end of a thin dotted line. */
+  return fmodf(s, dash + gap) < dash ||
+         (!closed && style == CSS_BORDER_DOTTED && s >= length - width);
+}
+
 /* What the pixels at the edge of a box have in common. */
 typedef struct {
   const AppRect *rect;
   float clipped[8], inner[8];
   int premultiplied;
-  uint32_t inset; /* what the inset shadows add to this pixel */
+  uint32_t inset;  /* what the inset shadows add to this pixel */
+  MiddleLine line; /* of a rounded box, with length 0 for a square one */
 } Edge;
+
+/* Whether the dots or dashes of SIDE cover the point X, Y. Chrome strokes each
+ * side of a square box (core/paint/box_border_painter.cc, DrawLineForBoxSide)
+ * from corner to corner along its middle, and a rounded box along one closed
+ * line (DrawCurvedDashedDottedBoxSide) that starts where the top left corner
+ * ends. */
+static int broken_at(const Edge *e, int side, float x, float y,
+                     const float distances[4]) {
+  const CssBorderPaint *b = &e->rect->css_box;
+  float width = b->width[side];
+  if (e->line.length > 0) {
+    float d, s = line_place(&e->line, side, x, y, &d);
+    return broken(b->style[side], width, e->line.length, 1, s, d);
+  }
+  return broken(b->style[side], width, side % 2 ? e->rect->h : e->rect->w, 0,
+                side % 2 ? y : x, distances[side] - width / 2);
+}
 
 /* One pixel from four samples. INTERIOR counts those that show the background alone. */
 static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interior) {
@@ -724,16 +858,18 @@ static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interi
           }
         }
         if (side >= 0) {
-          float width = b->width[side], along = (side % 2 ? py : px),
-                d = distances[side];
+          float width = b->width[side];
           int style = b->style[side], on = 1;
-          if (style == CSS_BORDER_DASHED) {
-            on = fmodf(along, 6 * width) < 3 * width;
-          }
-          if (style == CSS_BORDER_DOTTED) {
-            float dx = fmodf(along, 2 * width) - width / 2;
-            float dy = d - width / 2;
-            on = dx * dx + dy * dy <= width * width / 4;
+          if (style == CSS_BORDER_DASHED || style == CSS_BORDER_DOTTED) {
+            on = broken_at(e, side, px, py, distances);
+            /* Square corners: same-colored sides of one style both draw there. */
+            for (int k = 1; !on && !e->line.length && k < 4; k += 2) {
+              int next = (side + k) % 4;
+              if (distances[next] < b->width[next] && b->style[next] == style &&
+                  b->color[next] == b->color[side]) {
+                on = broken_at(e, next, px, py, distances);
+              }
+            }
           }
           if (style == CSS_BORDER_DOUBLE && width >= 3) {
             on = ratio <= 1.0f / 3 || ratio >= 2.0f / 3;
@@ -859,6 +995,12 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     return 0;
   }
   int even = even_edge(b, 0) && even_edge(b, 2);
+  for (int i = 0; i < 8; i++) {
+    if (b->radius[i] > 0 && !(even && even_edge(b, 1) && even_edge(b, 3))) {
+      middle_line(&edge.line, r);
+      break;
+    }
+  }
   /* A horizontal gradient has the same color at every height. Repeat and
    * round leave no gaps. Between the corners, solid side edges also repeat. */
   uint32_t *across = NULL;

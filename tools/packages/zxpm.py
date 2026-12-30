@@ -450,25 +450,8 @@ def publication_dependencies(root, requested, registry):
 # ---- build --------------------------------------------------------------
 
 
-def command_build(options):
-    root = find_root(options.root)
-    package = pkg_manifest.load_package(root)
-    ziran_path = find_ziran(options.ziran, root)
-    toolchain_root = os.path.dirname(ziran_path)
-    core_commit = repository_commit(toolchain_root)
-    core_dirty = toolchain_source_dirty(toolchain_root)
-    commit = repository_commit(root)
-    dirty = repository_dirty(root)
-    reg = pkg_registry.Registry(options.registry, token=options.token)
-
-    requested = package.get("dependencies", {})
-    dependencies = publication_dependencies(root, requested, reg)
-    dirty_peers = dirty_sibling_dependencies(root, dependencies)
-
-    output = os.path.abspath(
-        options.out
-        or os.path.join(root, "build", "packages", pkg_manifest.build_id(commit, core_commit))
-    )
+def build_artifacts(root, package, ziran_path, output, commit, dependencies):
+    """Build entries and their bundle. The caller checks provenance before staging."""
     os.makedirs(output, exist_ok=True)
 
     entries = {}
@@ -517,7 +500,6 @@ def command_build(options):
         "format": 1,
         "name": package["name"],
         "commit": commit,
-        "dirty": dirty,
         "dependencies": dependencies,
         "entries": entries,
     }
@@ -552,6 +534,29 @@ def command_build(options):
         }
         staged.append(BUNDLE_NAME)
 
+    return publication, staged
+
+
+def command_build(options):
+    root = find_root(options.root)
+    package = pkg_manifest.load_package(root)
+    ziran_path = find_ziran(options.ziran, root)
+    toolchain_root = os.path.dirname(ziran_path)
+    core_commit = repository_commit(toolchain_root)
+    core_dirty = toolchain_source_dirty(toolchain_root)
+    commit = repository_commit(root)
+    dirty = repository_dirty(root)
+    reg = pkg_registry.Registry(options.registry, token=options.token)
+
+    requested = package.get("dependencies", {})
+    dependencies = publication_dependencies(root, requested, reg)
+    dirty_peers = dirty_sibling_dependencies(root, dependencies)
+
+    output = os.path.abspath(
+        options.out
+        or os.path.join(root, "build", "packages", pkg_manifest.build_id(commit, core_commit))
+    )
+    publication, staged = build_artifacts(root, package, ziran_path, output, commit, dependencies)
     toolchain = toolchain_info(ziran_path)
     if toolchain["commit"] != core_commit or repository_commit(root) != commit:
         raise CommandError("package or Ziran toolchain HEAD changed during the build; rebuild")

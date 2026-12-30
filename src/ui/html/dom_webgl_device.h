@@ -2,7 +2,7 @@
  * display server, or GL library is needed to inspect the WebGL interfaces. */
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
-#include <GLES3/gl3.h>
+#include <GLES3/gl32.h>
 #include <GLES2/gl2ext.h>
 
 // clang-format off
@@ -10,9 +10,10 @@
   X(GetPlatformDisplay) X(Initialize) X(ChooseConfig) X(GetConfigAttrib) \
   X(QueryAPI) X(BindAPI) X(CreateContext) X(DestroyContext) \
   X(CreatePbufferSurface) X(DestroySurface) X(MakeCurrent) \
-  X(GetCurrentContext) X(GetCurrentSurface) X(GetCurrentDisplay)
+  X(GetCurrentContext) X(GetCurrentSurface) X(GetCurrentDisplay) \
+  X(GetProcAddress)
 #define DOM_GLES(X) \
-  X(GetStringi) X(GetError) X(GetBooleanv) X(GetFloatv) X(GetIntegerv) X(IsEnabled) \
+  X(GetString) X(GetError) X(GetBooleanv) X(GetFloatv) X(GetIntegerv) X(IsEnabled) \
   X(ClearColor) X(ClearDepthf) X(ClearStencil) X(Clear) X(Enable) X(Disable) \
   X(ColorMask) X(DepthMask) X(StencilMaskSeparate) X(Scissor) X(Viewport) \
   X(ReadPixels) X(Flush) X(Finish) X(DepthFunc) X(DepthRangef) X(FrontFace) \
@@ -68,7 +69,13 @@
   X(ReadBuffer) X(RenderbufferStorage) X(RenderbufferStorageMultisample) \
   X(SamplerParameterf) X(SamplerParameteri) X(TexImage2D) X(TexImage3D) \
   X(TexParameterf) X(TexParameteri) X(TexStorage2D) X(TexStorage3D) \
-  X(TexSubImage2D) X(TexSubImage3D)
+  X(TexSubImage2D) X(TexSubImage3D) X(CompressedTexImage2D) \
+  X(CompressedTexImage3D) X(CompressedTexSubImage2D) X(CompressedTexSubImage3D)
+/* Only extensions use these, which stay hidden without them. */
+#define DOM_GLES_MORE(X) \
+  X(Enablei, "OES") X(Disablei, "OES") X(BlendEquationi, "OES") \
+  X(BlendEquationSeparatei, "OES") X(BlendFunci, "OES") \
+  X(BlendFuncSeparatei, "OES")X(ColorMaski, "OES")
 // clang-format on
 
 static struct {
@@ -79,6 +86,10 @@ static struct {
 #define GL_SLOT(name) __typeof__(gl##name) *name;
   DOM_GLES(GL_SLOT)
 #undef GL_SLOT
+#define GL_SLOT(name, suffix) __typeof__(gl##name) *name;
+  DOM_GLES_MORE(GL_SLOT)
+#undef GL_SLOT
+  PFNGLFRAMEBUFFERTEXTUREMULTIVIEWOVRPROC FramebufferTextureMultiviewOVR;
 } dom_gl;
 
 static int webgl_load(void) {
@@ -102,6 +113,13 @@ static int webgl_load(void) {
   }
   DOM_GLES(GL_LOAD)
 #undef GL_LOAD
+#define GL_LOAD(name, suffix)                                                          \
+  dom_gl.name = (__typeof__(dom_gl.name))dom_gl.GetProcAddress("gl" #name suffix);
+  DOM_GLES_MORE(GL_LOAD)
+#undef GL_LOAD
+  dom_gl.FramebufferTextureMultiviewOVR =
+      (PFNGLFRAMEBUFFERTEXTUREMULTIVIEWOVRPROC)dom_gl.GetProcAddress(
+          "glFramebufferTextureMultiviewOVR");
   EGLDisplay display =
       dom_gl.GetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL);
   if (display && dom_gl.Initialize(display, NULL, NULL)) {
@@ -121,6 +139,7 @@ fail:
 
 #undef DOM_EGL
 #undef DOM_GLES
+#undef DOM_GLES_MORE
 
 typedef struct {
   int alpha, antialias, depth, stencil, preserve, premultiplied;
@@ -134,7 +153,9 @@ typedef struct {
   EGLSurface surface;
   WebGLOptions options;
   int second;
-  int has_norm16, norm16;
+  /* The driver's extensions, and those the page enabled as WX_ bits. */
+  char *extensions;
+  uint64_t enabled;
   int width, height, lost, dirty, p3, unpack_p3;
   GLint attribute_count;
   int *attribute_kinds;
@@ -193,6 +214,7 @@ static void webgl_destroy(WebGLDevice *d) {
       dom_gl.DestroyContext(dom_gl.display, d->context);
     }
     free(d->attribute_kinds);
+    free(d->extensions);
     free(d);
   }
 }
@@ -213,16 +235,11 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
     return 0;
   }
   if (!d->attribute_kinds) {
-    if (d->second) {
-      GLint count = 0;
-      dom_gl.GetIntegerv(GL_NUM_EXTENSIONS, &count);
-      for (GLint i = 0; i < count; i++) {
-        const char *name = (const char *)dom_gl.GetStringi(GL_EXTENSIONS, i);
-        if (name && !strcmp(name, "GL_EXT_texture_norm16")) {
-          d->has_norm16 = 1;
-          break;
-        }
-      }
+    const char *names = (const char *)dom_gl.GetString(GL_EXTENSIONS);
+    d->extensions = strdup(names ? names : "");
+    if (!d->extensions) {
+      webgl_unbind(d, old);
+      return 0;
     }
     dom_gl.GetIntegerv(GL_MAX_VERTEX_ATTRIBS, &d->attribute_count);
     if (d->attribute_count <= 0 ||

@@ -1,3 +1,5 @@
+#include "dom_webgl_extensions.h"
+
 /* A GLES name is only unique within one context and one object namespace.
  * The private context array traces each live wrapper. Deletion removes that
  * exact wrapper before a recycled driver name can be observed. */

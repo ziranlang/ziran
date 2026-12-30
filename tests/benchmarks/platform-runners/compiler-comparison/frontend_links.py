@@ -28,6 +28,8 @@ def symbols():
 
 def references(path, text, exports):
     counts = Counter()
+    # C joins physical lines before recognizing comments or identifiers.
+    text = re.sub(r'\\\r?\n', '', text)
     for match in TOKEN.finditer(text):
         token = match[0]
         if token.startswith('#') and 'frontends/' in token:

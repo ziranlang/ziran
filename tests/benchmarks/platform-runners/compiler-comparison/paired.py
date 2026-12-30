@@ -1,4 +1,4 @@
-"""Time the current checkout, and an optional reference compiler, in turns."""
+"""Time the current checkout against FTLC and an optional reference compiler."""
 import argparse
 import json
 import os
@@ -124,7 +124,7 @@ def main():
 
 
 def measure(args, host, parser):
-    tools = {'Ziran': host}
+    tools = {'Ziran': host, 'FTLC': 'ftlc'}
     if args.all_hosts:
         tools.update(TCC='tcc', Clang='clang', GCC='gcc')
     if args.reference:

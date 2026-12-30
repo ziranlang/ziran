@@ -2,7 +2,7 @@
 """Ziran builds its own compiler with `ziran cc`, and that compiler builds itself again.
 
     python3 tests/compiler/self_build.py            # three generations, images, tools
-    python3 tests/compiler/self_build.py --time 5   # and times against GCC, in turns
+    python3 tests/compiler/self_build.py --time 5   # and times against FTLC and GCC, in turns
 
 The second and third generation must be the same bytes. The builds run with an empty
 PATH, so that no other compiler, assembler or linker can help. ZIRAN_COMPILER names the
@@ -96,15 +96,20 @@ def small_tools(compiler, jobs, folder):
 
 
 def compare_times(compiler, sources, jobs, rounds, folder):
-    """How long the build takes with ziran cc and with GCC, which gets one file after the
-    other, and what the results take to work."""
-    builds = {"GCC": (["gcc", "-w"], os.environ["PATH"]), "ziran cc": (own(compiler, jobs), "")}
+    """How long the build takes with ziran cc, with the installed FTLC and with GCC, which
+    gets one file after the other, and what the results take to work."""
+    version = subprocess.run(["ftlc", "--version"], check=True, capture_output=True, text=True)
+    print(version.stdout.strip())
+    ftlc = ["ftlc", "-j", str(jobs), "-march=x86-64", "-w", "-include", "tests/compiler/ftlc.h"]
+    builds = {"FTLC": (ftlc, os.environ["PATH"]), "GCC": (["gcc", "-w"], os.environ["PATH"]),
+              "ziran cc": (own(compiler, jobs), "")}
+    # A program that FTLC builds cannot load the Vulkan library, so all leave the GPU out.
+    flags = [*COMPILER_FLAGS, "-DZIRAN_NO_GPU"]
     outputs = {name: folder / f"time-{index}" for index, name in enumerate(builds)}
     times = {(name, what): [] for name in builds for what in ("build", "compile")}
     for _ in range(rounds):
         for name, (command, path) in builds.items():
-            times[name, "build"].append(build(command, COMPILER_FLAGS, sources, outputs[name],
-                                              ["-lm"], path))
+            times[name, "build"].append(build(command, flags, sources, outputs[name], ["-lm"], path))
         for name, output in outputs.items():
             before = resource.getrusage(resource.RUSAGE_CHILDREN)
             start = time.perf_counter()

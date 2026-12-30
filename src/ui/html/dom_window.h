@@ -267,7 +267,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   channel_globals(r, doc, fields);
   reader_globals(r, fields);
   xhr_globals(r, fields, doc);
-  memory_globals(r, fields);
+  memory_globals(r, doc, fields);
   put(r, fields, "Request", zx_native_closure(r, request_constructor, &doc->self, 1));
   put(r, fields, "Response", response_class(r));
   put(r, fields, "Headers", zx_native_closure(r, headers_constructor, NULL, 0));

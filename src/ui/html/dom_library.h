@@ -4,6 +4,7 @@
  * is for this engine only. */
 #include "web-library.inc"
 
+#include "dom_transform.h"
 #include <glob.h>
 
 static void timing_add(ZxRuntime *, Node *, ZxValue);
@@ -122,6 +123,9 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(action, "timing")) {
     timing_add(r, page, args[1]);
     return zx_void();
+  }
+  if (!strcmp(action, "transform")) {
+    return transform_text(r, args + 1);
   }
   if (!strcmp(action, "event counts")) {
     return event_counts(r, page);

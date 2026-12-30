@@ -15,6 +15,7 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
 - JSON, binary and text encodings, regular expressions, URLs, images and gzip
 - Ed25519, HMAC, HKDF, PEM, randomness, `crypto/subtle`, block and stream
   ciphers and authenticated encryption
+- RSA key generation, PKCS #1 encoding, signatures and encryption
 - X.509 object identifiers, Ed25519 certificate requests, local chain and
   hostname verification, certificate pools and signed revocation lists
 - Concurrency, maps, flags, time, structured logging, logger panics and fatal

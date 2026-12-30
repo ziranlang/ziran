@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
                  'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
                  'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',
                  'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
-                 'radix', 'random', 'regexp', 'socket_control', 'socket_files', 'sockets', 'sql_values',
+                 'radix', 'random', 'regexp', 'rsa_keys', 'socket_control', 'socket_files', 'sockets', 'sql_values',
                  'standard_packages', 'structured', 'synchronization', 'unix_network', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name

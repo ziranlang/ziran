@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Typed Go programs can call methods and build callbacks with `reflect`. Deferred calls now recover the correct panic.
 - Java and Kotlin load Android and JDK constants, types and enums on demand, reducing the portable compiler by about 3.5 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.

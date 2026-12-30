@@ -59,6 +59,17 @@ export async function main() {
   const canvas = window.document.createElement("canvas");
   const context = canvas.getContext("webgpu") as any;
   context.configure({ device, format: gpu.getPreferredCanvasFormat() });
+  const snapshot = context.getConfiguration();
+  snapshot.viewFormats.push("rgba16float");
+  snapshot.toneMapping.mode = "extended";
+  const actual = context.getConfiguration();
+  if (
+    actual.device !== device ||
+    actual.viewFormats.length ||
+    actual.toneMapping.mode !== "standard"
+  ) {
+    throw Error("Canvas configuration leaked mutable state");
+  }
   const first = context.getCurrentTexture();
   if (first !== context.getCurrentTexture() || canvas.getContext("2d") !== null) {
     throw Error("Canvas context");

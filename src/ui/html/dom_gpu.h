@@ -265,6 +265,12 @@ static ZxValue gpu_canvas_call(ZxRuntime *r, ZxValue state, const char *method,
     for (size_t i = 0; i < config.heap->length; i++) {
       zx_set(r, copy, config.heap->keys[i], config.heap->items[i]);
     }
+    // The device is shared, but each returned dictionary owns its nested values.
+    ZxValue views = field(r, config, "viewFormats");
+    put(r, copy, "viewFormats", zx_array(r, views.heap->items, views.heap->length));
+    ZxValue tone = zx_object(r, NULL, NULL, 0);
+    put(r, tone, "mode", field(r, field(r, config, "toneMapping"), "mode"));
+    put(r, copy, "toneMapping", tone);
     return copy;
   }
   if (!strcmp(method, "getCurrentTexture")) {
@@ -437,6 +443,9 @@ static ZxValue gpu_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (token_in("createBindGroupLayout createBindGroup createPipelineLayout", method)) {
     return gpu_binding_call(r, state, method, call + 1, n);
   }
+  if (!strcmp(method, "beginRenderPass") || !strcmp(name, "GPURenderPassEncoder")) {
+    return gpu_render_call(r, state, method, call + 1, n);
+  }
   if (!strcmp(name, "GPUQueue") || !strcmp(name, "GPUCommandEncoder") ||
       !strcmp(method, "createCommandEncoder")) {
     return gpu_command_call(r, state, method, call + 1, n);
@@ -494,7 +503,8 @@ static const struct {
     {"GPUPipelineLayout", "label", ""},
     {"GPUCommandBuffer", "label", ""},
     {"GPUCommandEncoder", "label",
-     "finish clearBuffer copyBufferToBuffer copyBufferToTexture copyTextureToBuffer "
+     "beginRenderPass finish clearBuffer copyBufferToBuffer copyBufferToTexture "
+     "copyTextureToBuffer "
      "copyTextureToTexture resolveQuerySet insertDebugMarker pushDebugGroup "
      "popDebugGroup"},
     {"GPUCompilationInfo", "messages", ""},
@@ -504,7 +514,10 @@ static const struct {
     {"GPUExternalTexture", "label", ""},
     {"GPURenderBundle", "label", ""},
     {"GPURenderBundleEncoder", "label", ""},
-    {"GPURenderPassEncoder", "label", ""},
+    {"GPURenderPassEncoder", "label",
+     "end setViewport setScissorRect setBlendConstant setStencilReference "
+     "beginOcclusionQuery endOcclusionQuery pushDebugGroup popDebugGroup "
+     "insertDebugMarker"},
     {"GPURenderPipeline", "label", ""},
     {"GPUShaderModule", "label", ""},
     {NULL, NULL, NULL}};
@@ -530,7 +543,9 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                           "createTexture createQuerySet createBindGroup "
                           "createBindGroupLayout createPipelineLayout submit",
                           key);
-    if (token_in("insertDebugMarker pushDebugGroup clearBuffer", key)) {
+    if (token_in("insertDebugMarker pushDebugGroup clearBuffer beginRenderPass "
+                 "setBlendConstant setStencilReference beginOcclusionQuery",
+                 key)) {
       length = 1;
     } else if (!strcmp(key, "copyBufferToBuffer")) {
       length = 2;
@@ -538,10 +553,12 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                         "writeBuffer",
                         key)) {
       length = 3;
-    } else if (!strcmp(key, "writeTexture")) {
+    } else if (token_in("writeTexture setScissorRect", key)) {
       length = 4;
     } else if (!strcmp(key, "resolveQuerySet")) {
       length = 5;
+    } else if (!strcmp(key, "setViewport")) {
+      length = 6;
     }
     om_method(r, proto, key, entry, zx_array(r, data, 4), length);
     return;

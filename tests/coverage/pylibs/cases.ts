@@ -554,24 +554,24 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
         feature: "base64.b64encode",
         py: "[list(base64.b64encode(b'hello!')), list(base64.b64decode(b'aGVsbG8h'))]",
         ts: "[Array.from(b64.b64encode(new Uint8Array([104,101,108,108,111,33]))), Array.from(b64.b64decode('aGVsbG8h'))]",
-        lua: "table.array(st.unpack('8B', b64.b64encode(table.array(104,101,108,108,111,33))), st.unpack('6B', b64.b64decode('aGVsbG8h')))",
-        c: 'zx_list(zx_call(st(unpack), "8B", zx_call(b64(b64encode), zx_list(104,101,108,108,111,33))), zx_call(st(unpack), "6B", zx_call(b64(b64decode), "aGVsbG8h")))'
+        lua: "table.array(st.unpack('8B', b64.b64encode(st.pack('6B', 104,101,108,108,111,33))), st.unpack('6B', b64.b64decode('aGVsbG8h')))",
+        c: 'zx_list(zx_call(st(unpack), "8B", zx_call(b64(b64encode), zx_call(st(pack), "6B", 104,101,108,108,111,33))), zx_call(st(unpack), "6B", zx_call(b64(b64decode), "aGVsbG8h")))'
       },
       {
         id: "urlsafe-b64",
         feature: "base64.urlsafe_b64encode",
         py: "list(base64.urlsafe_b64encode(bytes([251, 255, 191])))",
         ts: "Array.from(b64.urlsafe_b64encode(new Uint8Array([251, 255, 191])))",
-        lua: "st.unpack('4B', b64.urlsafe_b64encode(table.array(251, 255, 191)))",
-        c: 'zx_call(st(unpack), "4B", zx_call(b64(urlsafe_b64encode), zx_list(251, 255, 191)))'
+        lua: "st.unpack('4B', b64.urlsafe_b64encode(st.pack('3B', 251, 255, 191)))",
+        c: 'zx_call(st(unpack), "4B", zx_call(b64(urlsafe_b64encode), zx_call(st(pack), "3B", 251, 255, 191)))'
       },
       {
         id: "b16",
         feature: "base64.b16encode",
         py: "[list(base64.b16encode(b'AZ')), list(base64.b16decode('415A'))]",
         ts: "[Array.from(b64.b16encode(new Uint8Array([65, 90]))), Array.from(b64.b16decode('415A'))]",
-        lua: "table.array(st.unpack('4B', b64.b16encode(table.array(65, 90))), st.unpack('2B', b64.b16decode('415A')))",
-        c: 'zx_list(zx_call(st(unpack), "4B", zx_call(b64(b16encode), zx_list(65, 90))), zx_call(st(unpack), "2B", zx_call(b64(b16decode), "415A")))'
+        lua: "table.array(st.unpack('4B', b64.b16encode(st.pack('2B', 65, 90))), st.unpack('2B', b64.b16decode('415A')))",
+        c: 'zx_list(zx_call(st(unpack), "4B", zx_call(b64(b16encode), zx_call(st(pack), "2B", 65, 90))), zx_call(st(unpack), "2B", zx_call(b64(b16decode), "415A")))'
       }
     ]
   },

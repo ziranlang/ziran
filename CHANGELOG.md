@@ -6,6 +6,8 @@
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
 - WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again.
 - WebGL has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
+- Apps have the Streams standard: `ReadableStream`, `WritableStream`, `TransformStream`, their readers, writers, controllers and queuing strategies, `TextEncoderStream` and `TextDecoderStream`.
+- JavaScript accepts any symbol at the start of the text of an element, such as `<b>⌄</b>`.
 - Apps have `navigator.locks`, and `Storage` is a class with its methods on the prototype.
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.

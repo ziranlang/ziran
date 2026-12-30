@@ -238,9 +238,15 @@ PARTIAL = $(@D)/.$$$$-$(@F)
 STEADY = sh tools/build-steady.sh --target "$@" "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
-$(BUILD_DIR)/zx-html.so: modules/ip/ip.h $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+# Web features in JavaScript, which this Ziran compiles for the page engine.
+WEB_LIBRARY := $(wildcard src/ui/html/library/*.js)
+$(BUILD_DIR)/web-library.inc: $(WEB_LIBRARY) tools/web-library.py $(ZX_HEADERS) $(wildcard modules/javascript/*.[ch]) | $(BUILD_DIR)/ziran-compile
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
+	python3 tools/web-library.py $(BUILD_DIR)/ziran-compile "$(PARTIAL)" $(WEB_LIBRARY) && $(PUBLISH)
+
+$(BUILD_DIR)/zx-html.so: $(BUILD_DIR)/web-library.inc modules/ip/ip.h $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -I$(BUILD_DIR) $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
 	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread
 
 $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUILD_DIR)/zx-html.so

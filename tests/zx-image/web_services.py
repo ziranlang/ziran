@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crypto.subtle, navigator.locks and storage in a program with a page."""
+"""Web services in a program with a page: crypto.subtle, locks, storage, WebGL, streams."""
 import os
 from pathlib import Path
 import subprocess
@@ -32,3 +32,4 @@ if __name__ == '__main__':
     check('web_crypto')
     check('web_locks')
     check('web_gl')
+    check('web_streams')

@@ -585,7 +585,7 @@ def javascript_inputs():
                    "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
                    "-DZX_DIRECT_CLIB modules/host/clib.c $(ZX_RUN_SRCS) $(ZX_POSIX_HOST)\n"
                    "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared "
-                   "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript-html "
+                   "$(shell pkg-config --cflags libxml-2.0) -MM -MG -MT coverage-javascript-html "
                    "$(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS)\n"
                    "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
                    "$(ZX_CORE) src/zx/execute.c src/zx/compiled.c src/zx/compiled_main.c $(ZX_POSIX_HOST)\n")
@@ -595,6 +595,10 @@ def javascript_inputs():
         text = subprocess.check_output(args, cwd=ROOT, text=True)
         for rule in text.replace("\\\n", " ").splitlines():
             paths.update(shlex.split(rule.split(":", 1)[1]))
+    # The build makes this header of the page engine from JavaScript.
+    paths.remove("web-library.inc")
+    paths.update(str(path.relative_to(ROOT)) for path in (ROOT / "src/ui/html/library").glob("*.js"))
+    paths.add("tools/web-library.py")
     # Read esbuild's actual input graph, including the pinned installed reference
     # modules. No generated bundle or metafile is written to the checkout.
     script = r"""

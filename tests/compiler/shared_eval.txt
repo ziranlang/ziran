@@ -1,0 +1,8 @@
+true true 0
+undefined 2 4
+undefined
+step 0
+step 1
+1
+RangeError invalid string length
+RangeError invalid string length

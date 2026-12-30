@@ -55,12 +55,12 @@ def cases():
     yield from type_checks()
     seen = {}
     for owner, member, body in fixtures():
-        yield owner, member, f'reflectCase{seen.setdefault(body, len(seen))}()'
+        yield owner, member, f'reflectionCase{seen.setdefault(body, len(seen))}()'
 
 
 def helpers(language):
     for i, body in enumerate(dict.fromkeys(body for _, _, body in fixtures())):
-        yield f'static Object reflectCase{i}() {{ {body} }}\n' if language == 'java' else f'function reflectCase{i}():any {{ {ts(body)} }}\n'
+        yield f'static Object reflectionCase{i}() {{ {body} }}\n' if language == 'java' else f'function reflectionCase{i}():any {{ {ts(body)} }}\n'
 
 
 JAVA = r"""package probes;

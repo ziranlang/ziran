@@ -5,6 +5,42 @@ import * as m from "ziran/gtk3/view";
 const add = (a, b) => a + b;
 
 export function main() {
+  const panel = m.gtk_box_new(1, 7);
+  const label = m.gtk_label_new("café 😀");
+  m.gtk_container_add(panel, label);
+  m.gtk_widget_show_all(panel);
+  if (!(m.gtk_widget_is_visible(label) == true)) {
+    throw new Error("m.gtk_widget_is_visible(label)");
+  }
+  if (!(m.gtk_label_get_text(label) == "café 😀")) {
+    throw new Error("m.gtk_label_get_text(label)");
+  }
+  m.gtk_widget_set_sensitive(panel, false);
+  if (!(m.gtk_widget_is_sensitive(label) == false)) {
+    throw new Error("m.gtk_widget_is_sensitive(label)");
+  }
+  m.gtk_container_remove(panel, label);
+  if (!(m.gtk_widget_is_sensitive(label) == false)) {
+    throw new Error("m.gtk_widget_is_sensitive(label)");
+  }
+  m.gtk_widget_set_sensitive(panel, true);
+  m.gtk_container_add(panel, label);
+  if (!(m.gtk_widget_is_sensitive(label) == false)) {
+    throw new Error("m.gtk_widget_is_sensitive(label)");
+  }
+  m.gtk_widget_set_sensitive(panel, false);
+  m.gtk_widget_set_sensitive(panel, true);
+  if (!(m.gtk_widget_is_sensitive(label) == true)) {
+    throw new Error("m.gtk_widget_is_sensitive(label)");
+  }
+  const adj = m.gtk_adjustment_new(300, 10, 100, 2, 20, 15);
+  if (!(m.gtk_adjustment_get_value(adj) == 85)) {
+    throw new Error("m.gtk_adjustment_get_value(adj)");
+  }
+  m.gtk_adjustment_clamp_page(adj, 20, 25);
+  if (!(m.gtk_adjustment_get_value(adj) == 20)) {
+    throw new Error("m.gtk_adjustment_get_value(adj)");
+  }
   const v = m.gtk_icon_view_new();
   const r = m.gtk3_rectangle(1, 2, 5, 6);
   if (!(m.gtk3_append_row(v, [r]) == 0)) {

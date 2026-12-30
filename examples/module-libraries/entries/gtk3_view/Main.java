@@ -4,6 +4,48 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var panel = Library.gtk_box_new(1, 7);
+        var label = Library.gtk_label_new("café 😀");
+        Library.gtk_container_add(panel, label);
+        Library.gtk_widget_show_all(panel);
+        if (!(Values.equal(Library.gtk_widget_is_visible(label), true))) {
+            throw new RuntimeException("m.gtk_widget_is_visible(label)");
+        };
+        if (!(Values.equal(Library.gtk_label_get_text(label), "café 😀"))) {
+            throw new RuntimeException("m.gtk_label_get_text(label)");
+        };
+        Library.gtk_widget_set_sensitive(panel, false);
+        if (!(Values.equal(Library.gtk_widget_is_sensitive(label), false))) {
+            throw new RuntimeException(("m.gtk_widget_is_sensitive(labe"
+                + "l)"));
+        };
+        Library.gtk_container_remove(panel, label);
+        if (!(Values.equal(Library.gtk_widget_is_sensitive(label), false))) {
+            throw new RuntimeException(("m.gtk_widget_is_sensitive(labe"
+                + "l)"));
+        };
+        Library.gtk_widget_set_sensitive(panel, true);
+        Library.gtk_container_add(panel, label);
+        if (!(Values.equal(Library.gtk_widget_is_sensitive(label), false))) {
+            throw new RuntimeException(("m.gtk_widget_is_sensitive(labe"
+                + "l)"));
+        };
+        Library.gtk_widget_set_sensitive(panel, false);
+        Library.gtk_widget_set_sensitive(panel, true);
+        if (!(Values.equal(Library.gtk_widget_is_sensitive(label), true))) {
+            throw new RuntimeException(("m.gtk_widget_is_sensitive(labe"
+                + "l)"));
+        };
+        var adj = Library.gtk_adjustment_new(300, 10, 100, 2, 20, 15);
+        if (!(Values.equal(Library.gtk_adjustment_get_value(adj), 85))) {
+            throw new RuntimeException(("m.gtk_adjustment_get_value(adj"
+                + ")"));
+        };
+        Library.gtk_adjustment_clamp_page(adj, 20, 25);
+        if (!(Values.equal(Library.gtk_adjustment_get_value(adj), 20))) {
+            throw new RuntimeException(("m.gtk_adjustment_get_value(adj"
+                + ")"));
+        };
         var v = Library.gtk_icon_view_new();
         var r = Library.gtk3_rectangle(1, 2, 5, 6);
         if (!(Values.equal(Library.gtk3_append_row(v, Values.array(r)), 0))) {

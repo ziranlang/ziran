@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Keyboard events now identify function keys through F35 on X11.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
 - Compile scalar x86-64 assembly to ZX. Inspect optimized assembly with `zx2asm`. Select assembly, native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, model-backed icon and tree views, selection filters, tree expansion, list and flow boxes, drag selection, keyboard navigation, in-place text editing and GDK window sizing.

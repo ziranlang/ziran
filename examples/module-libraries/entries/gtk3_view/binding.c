@@ -10,6 +10,13 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_g_signal_connect = zx_import("ziran/gtk3/view", "g_signal_connect");
+  zx_set(api, "g_signal_connect", v_g_signal_connect);
+  zxv_export("g_signal_connect", v_g_signal_connect);
+  Value v_g_signal_handler_disconnect =
+      zx_import("ziran/gtk3/view", "g_signal_handler_disconnect");
+  zx_set(api, "g_signal_handler_disconnect", v_g_signal_handler_disconnect);
+  zxv_export("g_signal_handler_disconnect", v_g_signal_handler_disconnect);
   Value v_gtk3_append_row = zx_import("ziran/gtk3/view", "gtk3_append_row");
   zx_set(api, "gtk3_append_row", v_gtk3_append_row);
   zxv_export("gtk3_append_row", v_gtk3_append_row);
@@ -50,6 +57,12 @@ static void zx_module_init(void) {
   Value v_gtk_box_new = zx_import("ziran/gtk3/view", "gtk_box_new");
   zx_set(api, "gtk_box_new", v_gtk_box_new);
   zxv_export("gtk_box_new", v_gtk_box_new);
+  Value v_gtk_button_clicked = zx_import("ziran/gtk3/view", "gtk_button_clicked");
+  zx_set(api, "gtk_button_clicked", v_gtk_button_clicked);
+  zxv_export("gtk_button_clicked", v_gtk_button_clicked);
+  Value v_gtk_button_new = zx_import("ziran/gtk3/view", "gtk_button_new");
+  zx_set(api, "gtk_button_new", v_gtk_button_new);
+  zxv_export("gtk_button_new", v_gtk_button_new);
   Value v_gtk_container_add = zx_import("ziran/gtk3/view", "gtk_container_add");
   zx_set(api, "gtk_container_add", v_gtk_container_add);
   zxv_export("gtk_container_add", v_gtk_container_add);
@@ -125,6 +138,10 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_tree_model_get_value");
   zx_set(api, "gtk_tree_model_get_value", v_gtk_tree_model_get_value);
   zxv_export("gtk_tree_model_get_value", v_gtk_tree_model_get_value);
+  Value v_gtk_tree_model_iter_n_children =
+      zx_import("ziran/gtk3/view", "gtk_tree_model_iter_n_children");
+  zx_set(api, "gtk_tree_model_iter_n_children", v_gtk_tree_model_iter_n_children);
+  zxv_export("gtk_tree_model_iter_n_children", v_gtk_tree_model_iter_n_children);
   Value v_gtk_tree_path_new_first =
       zx_import("ziran/gtk3/view", "gtk_tree_path_new_first");
   zx_set(api, "gtk_tree_path_new_first", v_gtk_tree_path_new_first);
@@ -176,6 +193,18 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_tree_selection_unselect_range");
   zx_set(api, "gtk_tree_selection_unselect_range", v_gtk_tree_selection_unselect_range);
   zxv_export("gtk_tree_selection_unselect_range", v_gtk_tree_selection_unselect_range);
+  Value v_gtk_tree_sortable_get_sort_column_id =
+      zx_import("ziran/gtk3/view", "gtk_tree_sortable_get_sort_column_id");
+  zx_set(api, "gtk_tree_sortable_get_sort_column_id",
+         v_gtk_tree_sortable_get_sort_column_id);
+  zxv_export("gtk_tree_sortable_get_sort_column_id",
+             v_gtk_tree_sortable_get_sort_column_id);
+  Value v_gtk_tree_sortable_set_sort_column_id =
+      zx_import("ziran/gtk3/view", "gtk_tree_sortable_set_sort_column_id");
+  zx_set(api, "gtk_tree_sortable_set_sort_column_id",
+         v_gtk_tree_sortable_set_sort_column_id);
+  zxv_export("gtk_tree_sortable_set_sort_column_id",
+             v_gtk_tree_sortable_set_sort_column_id);
   Value v_gtk_tree_view_append_column =
       zx_import("ziran/gtk3/view", "gtk_tree_view_append_column");
   zx_set(api, "gtk_tree_view_append_column", v_gtk_tree_view_append_column);

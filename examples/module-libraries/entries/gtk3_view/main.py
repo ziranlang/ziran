@@ -4,6 +4,15 @@ from binding import _record
 def add(a, b):
     return a + b
 
+events = m.gtk_list_store_newv(1, ["int"])
+trigger = m.gtk_button_new()
+handler = m.g_signal_connect(trigger, "clicked", (lambda source, target: m.gtk_list_store_append(target)), events)
+m.gtk_button_clicked(trigger)
+m.g_signal_handler_disconnect(trigger, handler)
+m.gtk_button_clicked(trigger)
+assert m.gtk_tree_model_iter_n_children(events, None) == 1, "m.gtk_tree_model_iter_n_children(events, None)"
+m.gtk_tree_sortable_set_sort_column_id(events, 0, 1)
+assert m.gtk_tree_sortable_get_sort_column_id(events).order == 1, "m.gtk_tree_sortable_get_sort_column_id(events).order"
 store = m.gtk_list_store_newv(2, ["string", "int"])
 first = m.gtk_list_store_append(store)
 m.gtk_list_store_set_value(store, first, 0, "café 😀")

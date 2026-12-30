@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from coverage_validation import verified_sdk_imports
 
-QUERY = '-q --assume-old=ziran-compiler-mode'
+QUERY = '-q'
 ARTIFACTS = {'compiler': 'build/ziran-compile', 'runner': 'build/ziran-run',
              'reader': 'build/zx-reader.wasm'}
 ATTEMPT_DIRECTORY = None
@@ -65,7 +65,7 @@ def snapshot(env):
     cache = home / 'ziran/projects' / key / 'compiler'
     inputs = {'Makefile', 'tools/compiler-cache.py', 'tools/web/reader.c'}
     base_env = dict(env, MAKEFLAGS='')
-    recipe = command(['make', '-snB', '-o', 'ziran-compiler-mode', *ARTIFACTS.values()], base_env)
+    recipe = command(['make', '-snB', *ARTIFACTS.values()], base_env)
     recipes = {}
     for invocation in re.findall(r'python3 tools/compiler-cache.py ([^;]+);',
                                  recipe['stdout'].replace('\\\n', ' ')):
@@ -124,7 +124,7 @@ def snapshot(env):
         file = Path(shutil.which(name) or name).resolve()
         tools[name] = {'path': str(file), 'sha256': digest(file),
                        'version': command([file, '--version'], env)}
-    query = command(['make', '-srq', '-o', 'ziran-compiler-mode', *ARTIFACTS.values()], env)
+    query = command(['make', '-srq', *ARTIFACTS.values()], env)
     build_manifests = {name: {key: value for key, value in record.items()
                              if key != 'archive_sha256'}
                        for name, record in manifests.items()}

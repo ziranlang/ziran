@@ -512,6 +512,10 @@ export function freeze(
     audio?: boolean;
     pythonLibrary?: boolean;
     androidSdk?: boolean | "archives";
+    stageInputs?: (
+      sdk: string,
+      inputs: { path: string; sha256: string }[]
+    ) => () => void;
   } = {}
 ) {
   function capture() {
@@ -789,6 +793,7 @@ export function freeze(
       `${suite} inputs changed while ${phase}`
     );
   }
+  const verifyStaged = options.stageInputs?.(frozenImports?.sdk ?? root, before.inputs);
   verifyInputs("freezing the compiler and runtimes");
   const runtime = buildRuntime();
   const standalone = nativeLinker(
@@ -867,7 +872,13 @@ export function freeze(
     windowNative,
     windowProvider,
     verifyInputs() {
-      verifyInputs("preparing execution artifacts");
+      if (verifyStaged) {
+        tools.verifyCompiler();
+        frozenImports?.verify();
+        verifyStaged();
+      } else {
+        verifyInputs("preparing execution artifacts");
+      }
     },
     addArtifacts(paths: Record<string, string>) {
       for (const [name, file] of Object.entries(paths)) {
@@ -883,6 +894,7 @@ export function freeze(
         throw Error(`${suite} execution artifacts changed during measurement`);
       }
       frozenImports?.verify();
+      verifyStaged?.();
       const remaining = (snapshot: typeof before) =>
         liveInputs(suite, snapshot).filter(([file]) => !frozenImports?.isImport(file));
       verifyHashes(

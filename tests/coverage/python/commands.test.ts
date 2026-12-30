@@ -17,12 +17,17 @@ test("page builds use the measured runtime and reject later damage to it", (t) =
   fs.mkdirSync(path.join(root, "src/zx"), { recursive: true });
   fs.symlinkSync(source, path.join(root, "src/zx/value.c"));
   fs.writeFileSync(path.join(sdk, "modules/library.c"), "library");
+  const provider = "tools/apps/service/apps/web.ts";
+  fs.mkdirSync(path.join(root, path.dirname(provider)), { recursive: true });
+  fs.writeFileSync(path.join(root, provider), "apps");
   const hash = (s: string) => createHash("sha256").update(s).digest("hex");
   const { pageRoot, pageInputs } = freezePageInputs(root, root, sdk, [
+    { path: provider, sha256: hash("apps") },
     { path: "src/zx/value.c", sha256: hash("runtime") },
     { path: "modules/library.c", sha256: hash("library") }
   ]);
-  assert.equal(pageInputs.length, 2);
+  assert.equal(pageInputs.length, 3);
+  fs.unlinkSync(path.join(root, provider));
   fs.writeFileSync(source, "another build");
   verifyPageInputs(pageRoot, pageInputs);
   fs.writeFileSync(path.join(pageRoot, "src/zx/value.c"), "changed");

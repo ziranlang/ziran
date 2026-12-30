@@ -877,7 +877,13 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     "typescript",
     root,
     directory,
-    requireCommand
+    (name, argv) =>
+      requireCommand(
+        name,
+        argv,
+        root,
+        name === "make" || (name === "sh" && argv[1] === "make") ? 600000 : 60000
+      )
   );
   const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
     requireCommand(name, argv, root, 600000)

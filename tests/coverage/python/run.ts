@@ -3,8 +3,8 @@ import fs from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { freeze, freezeWebEngine } from "../freeze.ts";
-import { commands, freezePageInputs } from "./commands.ts";
+import { freeze, freezeImageReader, freezeWebEngine } from "../freeze.ts";
+import { commands, freezePageInputs, verifyPageInputs } from "./commands.ts";
 import type { Result } from "./cases.ts";
 import { verify } from "./verify.ts";
 
@@ -45,6 +45,7 @@ export async function python(
   if (!programs.length) {
     throw Error(`No Python program matches ${only?.join(", ")}`);
   }
+  let staged!: ReturnType<typeof freezePageInputs>;
   const {
     compiler,
     runner,
@@ -54,7 +55,22 @@ export async function python(
     sourceRoot,
     addArtifacts,
     verifyInputs
-  } = freeze("python", root, directory, run);
+  } = freeze("python", root, directory, run, {
+    stageInputs(sdk, inputs) {
+      staged = freezePageInputs(root, directory, sdk, inputs);
+      // Resolve the reader while Make still has the full source tree.
+      const reader = freezeImageReader(root, directory, run);
+      const target = path.join(staged.pageRoot, "build/zx-reader.wasm");
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(reader, target);
+      staged.pageInputs.push({
+        path: "build/zx-reader.wasm",
+        sha256: createHash("sha256").update(fs.readFileSync(reader)).digest("hex")
+      });
+      return () => verifyPageInputs(staged.pageRoot, staged.pageInputs);
+    }
+  });
+  const { pageRoot, pageInputs } = staged;
   environment.ZIRAN_ROOT = sourceRoot;
   // Freeze the C library and process providers once. Their sources,
   // headers and registration unit are part of the Python input capture.
@@ -68,10 +84,10 @@ export async function python(
     `-I${path.join(directory, "include/src")}`,
     "-r",
     "-nostdlib",
-    "-Imodules/host",
-    "modules/host/clib.c",
-    "modules/process/command-host.c",
-    "tests/coverage/python/providers.c",
+    `-I${pageRoot}/modules/host`,
+    `${pageRoot}/modules/host/clib.c`,
+    `${pageRoot}/modules/process/command-host.c`,
+    `${pageRoot}/tests/coverage/python/providers.c`,
     "-o",
     host
   ]);
@@ -79,8 +95,12 @@ export async function python(
   verifyInputs();
   // The page builder needs the whole SDK, not only the frozen imports.
   const engine = programs.some(({ stdin }) => stdin)
-    ? freezeWebEngine(root, directory, compiler, (command, args) =>
-        run("env", [`ZIRAN_ROOT=${root}`, command, ...args])
+    ? freezeWebEngine(pageRoot, directory, compiler, (command, args) =>
+        run("env", [
+          `ZIRAN_ROOT=${args[0] === "source" ? sourceRoot : pageRoot}`,
+          command,
+          ...args
+        ])
       )
     : undefined;
   if (engine) {
@@ -107,12 +127,6 @@ export async function python(
       throw Error(`Program changed while freezing ${input}`);
     }
   }
-  const { pageRoot, pageInputs } = freezePageInputs(
-    root,
-    directory,
-    sourceRoot,
-    capture.inputs
-  );
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
     throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");

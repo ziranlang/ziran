@@ -22,9 +22,16 @@ def main():
     with TemporaryDirectory() as folder:
         source = Path(folder, 'single.js')
         image = Path(folder, 'single.zx')
-        source.write_text('import { createRealm } from "ziran";\nconsole.log([1, 2].length);\n')
+        # Keep the filename and line number identical to compare image bytes.
+        statement = 'console.log([1, 2].length);\n'
+        source.write_text(statement)
+        run('build/ziran-compile', 'build', str(source), '-o', str(image))
+        single = image.read_bytes()
+        source.write_text('import { createRealm } from "ziran"; ' + statement)
         run('build/ziran-compile', 'build', str(source), '-o', str(image))
         data = image.read_bytes()
+        if single != data:
+            raise AssertionError(f'Unused realm import changed image ({len(single)} vs {len(data)} bytes)')
         for library in (b'regexp.c', b'date.c', b'promise.c', b'startRealm'):
             if library in data:
                 raise AssertionError(f'Unused realm pulled in {library!r}')

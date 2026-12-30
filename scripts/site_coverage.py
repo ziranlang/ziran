@@ -635,14 +635,39 @@ def javascript_inputs():
     return {os.path.normpath(path) for path in paths}
 
 
-def python_library_sources():
+def compiler_sources(name):
+    # Use the same preprocessor inputs as the package publisher. The compiler
+    # also opens the selected language's SDK files at program compile time.
+    rules = subprocess.check_output(["make", "-s", "--no-print-directory", "ziran-compiler-inputs"],
+                                    cwd=ROOT, text=True)
+    paths = set()
+    for rule in rules.replace("\\\n", " ").splitlines():
+        target, separator, sources = rule.partition(":")
+        if not separator or target != "ziran-compile":
+            raise ValueError(f"Invalid compiler dependency: {rule}")
+        paths.update(os.path.normpath(file) for file in shlex.split(sources))
+    paths = {p for p in paths if p.startswith("src/compiler/")}
+    if not paths:
+        raise ValueError("Missing compiler dependencies")
+    paths.add("src/compiler/tools/sources.list")
+    paths.update(directory_inputs(ROOT, "src/compiler/frontends/c99/include"))
+    if name in {"java", "python"} or name in PY_LIB_SUITES:
+        paths.add("src/compiler/shared/jvm/tables.bin")
+    if name == "java":
+        paths.update({"src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/numeric.c",
+                      "src/compiler/shared/jvm/calendar.c"})
+    return paths
+
+
+def python_library_sources(compiler):
     # Imports resolve to packages, so freeze whole packages: those the compiler
     # names itself and everything their manifests depend on. The compiler reads
     # the same manifests, so there is no separate import list to maintain.
     modules = ROOT / "modules"
     named = set()
-    for file in (ROOT / "src/compiler").rglob("*.[ch]"):
-        if not {"build", "tests"} & set(file.relative_to(ROOT).parts):
+    for path in compiler:
+        file = ROOT / path
+        if file.suffix in {".c", ".h"}:
             text = file.read_text()
             named.update(re.findall(r'"([\w-]+)/[\w./-]+"', text))
             # SDK headers also include module headers by relative path.
@@ -684,6 +709,8 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
+    compiler = (compiler_sources(name) if name in {"c", "java", "python", "typescript"}
+                or name in PY_LIB_SUITES else None)
     if name == "go-stdlib":
         paths.update(f"modules/process/{file}" for file in ("streams.c", "system.c", "inspection.c", "facts.h", "arguments.h",
             "file-host.h", "path-host.h", "command-host.c", "service.json", "descriptor-ops.h",
@@ -774,7 +801,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         paths.update("modules/process/" + source for source in (
             "arguments.h", "command-host.c", "command-web.ts", "file-host.h", "service.json"))
-        paths.update(python_library_sources())
+        paths.update(python_library_sources(compiler))
     if name == "javascript":
         directories += ["tests/coverage/conformance", "modules/javascript"]
         # JavaScript consumes the shared behavior tables and the independent
@@ -898,7 +925,7 @@ def capture(name):
                           "modules/process/command-host.c"})
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
-        paths.update(python_library_sources())
+        paths.update(python_library_sources(compiler))
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         paths.update(["tests/coverage/native.ts", "tests/coverage/freeze.ts",
                       "tests/coverage/portable.ts", "tools/native-env"])
@@ -947,7 +974,10 @@ def capture(name):
         if "modules/json" not in directories:
             directories.append("modules/json")
     for directory in directories:
-        paths.update(directory_inputs(ROOT, directory))
+        if compiler is None or directory != "src/compiler":
+            paths.update(directory_inputs(ROOT, directory))
+    if compiler is not None:
+        paths = {p for p in paths if not p.startswith("src/compiler/")} | compiler
     if name in {"mui", "x-charts"}:
         # The browser probes import React and React DOM. The separate native
         # entry and its private headers are compiled only for React Native.

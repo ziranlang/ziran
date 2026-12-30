@@ -11,6 +11,8 @@ import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import {
+  compilerOnly,
+  freezeTools,
   freezeImageReader,
   freezeSdkImports,
   freezeWebEngine,
@@ -69,7 +71,31 @@ export async function javascript(
     ]);
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
-  const captured = capture("javascript-inputs-before.json");
+  const tools = freezeTools(
+    () => capture("javascript-inputs-before.json"),
+    () => {
+      requireCommand(
+        "make",
+        [
+          "-s",
+          "-j1",
+          "build/ziran-compile",
+          "build/ziran-run",
+          "build/zx-html.so",
+          "build/zx-modules.so"
+        ],
+        undefined,
+        600000
+      );
+      fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
+      fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
+      // The runner resolves DOM and Temporal providers beside the executable.
+      fs.copyFileSync(path.join(root, "build/zx-modules.so"), modules);
+      fs.copyFileSync(path.join(root, "build/zx-html.so"), html);
+    },
+    compiler
+  );
+  const captured = tools.capture;
   if (
     captured.inputs.find((item: { path: string }) => item.path === driverPath)
       ?.sha256 !== hash(driver)
@@ -82,6 +108,7 @@ export async function javascript(
   // frozen tree mirrors the modules/ roots they reach.
   const headers = captured.inputs.filter(
     (item: { path: string }) =>
+      !compilerOnly(item.path) &&
       (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
       /\.(h|inc|def|generic)$/.test(item.path)
   );
@@ -204,24 +231,6 @@ export async function javascript(
       )
     );
   }
-  requireCommand(
-    "make",
-    [
-      "-s",
-      "-j1",
-      "build/ziran-compile",
-      "build/ziran-run",
-      "build/zx-html.so",
-      "build/zx-modules.so"
-    ],
-    undefined,
-    600000
-  );
-  fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
-  fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
-  // The runner resolves DOM and Temporal providers beside the executable.
-  fs.copyFileSync(path.join(root, "build/zx-modules.so"), modules);
-  fs.copyFileSync(path.join(root, "build/zx-html.so"), html);
   freezeWorker(
     root,
     path.join(import.meta.dirname, "../conformance/execute.ts"),
@@ -264,7 +273,9 @@ export async function javascript(
     if (zoneFingerprint() !== zones) {
       throw Error(`JavaScript time zone data changed ${phase}. Rerun measurement.`);
     }
-    const live = ([file]: string[]) => !afterExecution || liveInput(file, frozenInput);
+    tools.verifyCompiler();
+    const live = ([file]: string[]) =>
+      !compilerOnly(file) && (!afterExecution || liveInput(file, frozenInput));
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
     if (afterExecution) {

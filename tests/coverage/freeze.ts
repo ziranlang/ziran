@@ -36,6 +36,57 @@ function verifyHashes(before: InputHashes, after: InputHashes, message: string) 
   throw Error(`${message}: ${detail}. Rerun measurement.`);
 }
 
+// Only the build reads these files. SDK headers and source imports are still
+// checked separately when staging and using the language libraries.
+export function compilerOnly(file: string) {
+  return (
+    file.startsWith("src/compiler/") &&
+    !file.startsWith("src/compiler/frontends/c99/include/") &&
+    !file.startsWith("src/compiler/shared/jvm/") &&
+    ![
+      "src/compiler/frontends/java/archives.c",
+      "src/compiler/frontends/java/numeric.c"
+    ].includes(file)
+  );
+}
+
+// Make decides which targets need rebuilding. Never rerun a measurement or
+// swallow a failed build. Only source drift during staging starts another round.
+export function freezeTools<T extends { inputs: { path: string; sha256: string }[] }>(
+  capture: () => T,
+  build: () => void,
+  compiler: string
+) {
+  const hashes = (snapshot: T): InputHashes =>
+    snapshot.inputs.map(({ path, sha256 }) => [path, sha256]);
+  let before = capture();
+  for (let round = 1; ; round++) {
+    build();
+    const binary = digest(compiler);
+    const after = capture();
+    const previous = hashes(before),
+      current = hashes(after);
+    if (isDeepStrictEqual(previous, current)) {
+      return {
+        capture: after,
+        verifyCompiler() {
+          if (digest(compiler) !== binary)
+            throw Error("Frozen compiler changed after the build");
+        }
+      };
+    }
+    // A driver or fixture may have been read before capture. It cannot be
+    // refreshed by Make, so always report that change immediately.
+    const fixed = ([file]: [string, string]) => !/^(src|modules)\//.test(file);
+    verifyHashes(
+      round === 4 ? previous : previous.filter(fixed),
+      round === 4 ? current : current.filter(fixed),
+      "Inputs changed while building coverage tools"
+    );
+    before = after;
+  }
+}
+
 const liveInputs = (
   suite: string,
   snapshot: { inputs: { path: string; sha256: string }[] }
@@ -412,7 +463,7 @@ export function freezeCompiler(
         `${suite} imported sources changed during measurement`
       );
       return {
-        capture: before,
+        capture: after,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: {
           ...artifacts,
@@ -470,22 +521,6 @@ export function freeze(
       inputs: { path: string; sha256: string }[];
     };
   }
-  const before = capture();
-  const frozenImports = options.androidSdk
-    ? freezeSdkImports(
-        root,
-        dir,
-        before.inputs,
-        "Android",
-        options.androidSdk === "archives"
-      )
-    : suite === "python" || options.pythonLibrary
-      ? freezePythonImports(root, dir, before.inputs)
-      : suite === "typescript"
-        ? freezeSdkImports(root, dir, before.inputs, "TypeScript")
-        : suite === "java"
-          ? freezeSdkImports(root, dir, before.inputs, "Java")
-          : undefined;
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];
@@ -525,23 +560,45 @@ export function freeze(
     ? ["sh", path.join(root, "tools/native-env"), "make"]
     : ["make"];
   const build = path.resolve(root, process.env.BUILD_DIR ?? "build");
-  run(make[0], [
-    ...make.slice(1),
-    "-s",
-    "-j1",
-    `BUILD_DIR=${build}`,
-    path.join(build, "ziran-compile"),
-    path.join(build, "ziran-run"),
-    ...providers.map((file) => path.join(build, file))
-  ]);
-  for (const file of providers) {
-    fs.copyFileSync(path.join(build, file), path.join(dir, file));
-  }
   const compiler = path.join(dir, "ziran-compile");
   const runner = path.join(dir, "ziran-run");
   const worker = path.join(dir, "portable.mjs");
-  fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
-  fs.copyFileSync(path.join(build, "ziran-run"), runner);
+  const tools = freezeTools(
+    capture,
+    () => {
+      run(make[0], [
+        ...make.slice(1),
+        "-s",
+        "-j1",
+        `BUILD_DIR=${build}`,
+        path.join(build, "ziran-compile"),
+        path.join(build, "ziran-run"),
+        ...providers.map((file) => path.join(build, file))
+      ]);
+      for (const file of providers) {
+        fs.copyFileSync(path.join(build, file), path.join(dir, file));
+      }
+      fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
+      fs.copyFileSync(path.join(build, "ziran-run"), runner);
+    },
+    compiler
+  );
+  const before = tools.capture;
+  const frozenImports = options.androidSdk
+    ? freezeSdkImports(
+        root,
+        dir,
+        before.inputs,
+        "Android",
+        options.androidSdk === "archives"
+      )
+    : suite === "python" || options.pythonLibrary
+      ? freezePythonImports(root, dir, before.inputs)
+      : suite === "typescript"
+        ? freezeSdkImports(root, dir, before.inputs, "TypeScript")
+        : suite === "java"
+          ? freezeSdkImports(root, dir, before.inputs, "Java")
+          : undefined;
   freezeWorker(
     root,
     path.join(root, "tests/coverage/portable.ts"),
@@ -568,6 +625,7 @@ export function freeze(
   const headers = [
     ...before.inputs.filter(
       (item) =>
+        !compilerOnly(item.path) &&
         (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
         // modules/host/x11_device.h includes this C file as a private implementation.
         (/\.(h|inc|def|generic)$/.test(item.path) ||
@@ -720,8 +778,11 @@ export function freeze(
     ]
   );
   const hashes = (snapshot: typeof before): InputHashes =>
-    snapshot.inputs.map((item) => [item.path, item.sha256]);
+    snapshot.inputs
+      .filter((item) => !compilerOnly(item.path))
+      .map((item) => [item.path, item.sha256]);
   function verifyInputs(phase: string) {
+    tools.verifyCompiler();
     verifyHashes(
       hashes(before),
       hashes(capture()),

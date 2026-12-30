@@ -10,20 +10,24 @@ Third-party packages remain in the [package evidence](https://ziran.run/coverage
 
 Run `python3 tests/coverage/go-stdlib/check.py --typed` from the SDK root to
 compare the shared standard library examples through the typed compiler and
-C99 frontend on ZX. The typed suite adds programs from the Go frontend for
-JSON, Ed25519, HMAC, HKDF, PEM, random numbers, `crypto/subtle`,
-block and stream ciphers, authenticated encryption,
-binary and text encodings, regular expressions,
-URLs, images, gzip, concurrency, maps, flags, time, structured logging, logger panics and fatal exits, buffered
-I/O, file operations, `//go:embed` strings, byte slices and filesystems,
-SQL nullable values and conversions, subprocess pipes, process control,
-signal-driven context cancellation, memory mapping,
-network interfaces, IP addresses, network errors, local sockets, HTTP message
-parsing and serialization, cookies, form data, multipart uploads, routing,
-origin checks, local file serving, range requests and arbitrary-precision numbers. Runtime checks include pinning, panic
-recovery and type assertion diagnostics. The HTTP examples run locally without
-opening a listener or contacting a remote server. The `crypto/subtle` checks
-compare results only. ZX has no hardware data-independent timing mode.
+C99 frontend on ZX. The typed suite adds frontend programs covering
+
+- JSON, binary and text encodings, regular expressions, URLs, images and gzip
+- Ed25519, HMAC, HKDF, PEM, randomness, `crypto/subtle`, block and stream
+  ciphers and authenticated encryption
+- Concurrency, maps, flags, time, structured logging, logger panics and fatal
+  exits, arbitrary-precision numbers, pinning, panic recovery and type errors
+- Buffered I/O, file transfers, descriptor metadata, rooted filesystem operations,
+  `//go:embed` strings, byte slices and filesystems, SQL nullable values and
+  conversions, subprocess pipes, process control, signals and memory mapping
+- Network interfaces, IP addresses, network errors, local sockets, HTTP messages,
+  cookies, forms, multipart uploads, routing, origin checks, file serving and
+  range requests
+
+The HTTP examples run locally without opening a listener or contacting a remote
+server. The process example checks `WithHandle` rejection after `Wait`. The ZX
+process provider uses PIDs. The `crypto/subtle` checks compare results only.
+ZX has no hardware data-independent timing mode.
 
 Append example names such as `files json_stream` for a focused check. Use
 `native_files` and `native_process` for the frontend's own `files.go` and

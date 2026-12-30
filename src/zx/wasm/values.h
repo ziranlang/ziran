@@ -234,10 +234,6 @@ static void close_if(Work *w) {
   w->depth--;
 }
 
-/* Asyncify's globals: 0 while running, 1 while the stack unwinds, 2 while it
-   is built again. */
-enum { STATE, STATE_DATA };
-
 /* Leaves the function with the place on the stack if the call before it suspended.
    All values are in the frame, so only the place has to be kept. */
 static void leave_suspended(Work *w) {

@@ -210,9 +210,6 @@ static void fixup(Work *w, uint32_t function) {
   b->fixups[b->fixup_count++] = (Fixup){b->code.used, function};
 }
 
-/* Imports are numbered from zero, functions of the module above this bit. */
-enum { LOCAL_FUNCTION = 1 << 30 };
-
 static void call(Work *w, uint32_t pointer, const char *types) {
   fixup(w, import(w->m, pointer, types));
 }

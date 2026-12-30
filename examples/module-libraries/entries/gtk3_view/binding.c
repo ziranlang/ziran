@@ -92,6 +92,10 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_icon_view_get_item_at_pos");
   zx_set(api, "gtk_icon_view_get_item_at_pos", v_gtk_icon_view_get_item_at_pos);
   zxv_export("gtk_icon_view_get_item_at_pos", v_gtk_icon_view_get_item_at_pos);
+  Value v_gtk_icon_view_get_visible_range =
+      zx_import("ziran/gtk3/view", "gtk_icon_view_get_visible_range");
+  zx_set(api, "gtk_icon_view_get_visible_range", v_gtk_icon_view_get_visible_range);
+  zxv_export("gtk_icon_view_get_visible_range", v_gtk_icon_view_get_visible_range);
   Value v_gtk_icon_view_new = zx_import("ziran/gtk3/view", "gtk_icon_view_new");
   zx_set(api, "gtk_icon_view_new", v_gtk_icon_view_new);
   zxv_export("gtk_icon_view_new", v_gtk_icon_view_new);
@@ -103,6 +107,10 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_icon_view_path_is_selected");
   zx_set(api, "gtk_icon_view_path_is_selected", v_gtk_icon_view_path_is_selected);
   zxv_export("gtk_icon_view_path_is_selected", v_gtk_icon_view_path_is_selected);
+  Value v_gtk_icon_view_scroll_to_path =
+      zx_import("ziran/gtk3/view", "gtk_icon_view_scroll_to_path");
+  zx_set(api, "gtk_icon_view_scroll_to_path", v_gtk_icon_view_scroll_to_path);
+  zxv_export("gtk_icon_view_scroll_to_path", v_gtk_icon_view_scroll_to_path);
   Value v_gtk_icon_view_select_path =
       zx_import("ziran/gtk3/view", "gtk_icon_view_select_path");
   zx_set(api, "gtk_icon_view_select_path", v_gtk_icon_view_select_path);

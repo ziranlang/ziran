@@ -72,6 +72,13 @@ public class Main {
             throw new RuntimeException(("m.gtk_icon_view_get_item_at_po"
                 + "s(grid, 14, 14).path[0]"));
         };
+        Library.gtk_icon_view_scroll_to_path(grid, Values.array(0), true, 0.5, 0);
+        if (!(Values.equal(
+                Values.get(Library.gtk_icon_view_get_visible_range(grid).start, 0),
+                0))) {
+            throw new RuntimeException(("m.gtk_icon_view_get_visible_ra"
+                + "nge(grid).start[0]"));
+        };
         var peer = Library.gtk_icon_view_new_with_model(store);
         var start = Library.gtk_tree_path_new_first();
         Library.gtk_icon_view_select_path(grid, start);

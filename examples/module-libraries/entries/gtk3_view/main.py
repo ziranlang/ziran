@@ -33,6 +33,8 @@ m.gtk_widget_show(grid)
 m.gtk_widget_size_allocate(grid, m.gtk3_rectangle(0, 0, 160, 90))
 assert m.gtk3_render_widget(grid).tag == "div", "m.gtk3_render_widget(grid).tag"
 assert m.gtk_icon_view_get_item_at_pos(grid, 14, 14).path[0] == 0, "m.gtk_icon_view_get_item_at_pos(grid, 14, 14).path[0]"
+m.gtk_icon_view_scroll_to_path(grid, [0], True, 0.5, 0)
+assert m.gtk_icon_view_get_visible_range(grid).start[0] == 0, "m.gtk_icon_view_get_visible_range(grid).start[0]"
 peer = m.gtk_icon_view_new_with_model(store)
 start = m.gtk_tree_path_new_first()
 m.gtk_icon_view_select_path(grid, start)

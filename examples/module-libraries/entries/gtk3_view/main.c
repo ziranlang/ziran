@@ -111,6 +111,17 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/view: assertion"));
     return 1;
   };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_scroll_to_path"), grid,
+          zx_list(0), zx_bool(1), 0.5, 0);
+  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/gtk3/view",
+                                                "gtk_icon_view_get_visible_range"),
+                                      grid),
+                              "start"),
+                       0),
+                0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value peer =
       zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model"), store);
   Value start = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_new_first"));

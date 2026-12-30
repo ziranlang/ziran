@@ -4,7 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { decode, hasMountedService, OP, type ZxProgram } from "../../src/zx/format.ts";
+import {
+  decode,
+  hasMountedService,
+  OP,
+  type ZxExports,
+  type ZxProgram
+} from "../../src/zx/format.ts";
 import {
   useCExecutor,
   requireDocument,
@@ -31,14 +37,51 @@ import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+// Emitted in the private staging directory by compiler/driver/web_inputs.h.
+interface EngineInputs extends ZxExports {
+  asyncResult: boolean;
+  operations: number[];
+  builtins: number[];
+  services: number[];
+  natives: number[];
+  methods: number[];
+  values: number[];
+}
+
+export function readEngineInputs(
+  staging: string,
+  bindings: ReturnType<typeof webBindings>
+) {
+  const file = path.join(staging, "web-inputs.json");
+  const inputs: EngineInputs = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.unlinkSync(file);
+  for (const id of inputs.operations) {
+    bindings.operations.add(id);
+  }
+  for (const id of inputs.builtins) {
+    bindings.builtins.add(id);
+  }
+  for (const id of inputs.natives) {
+    bindings.natives.add(inputs.strings[id]);
+  }
+  for (const id of inputs.services) {
+    const name = inputs.strings[id];
+    if (!/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
+      throw Error("invalid service reference");
+    }
+    bindings.services.add(name);
+  }
+  return { ...inputs, serviceNames: [...bindings.services].sort() };
+}
+
 export async function buildWeb(
-  program: ZxProgram,
+  program: ZxProgram | ReturnType<typeof readEngineInputs>,
   output,
   directories,
   linked: NativeBuild,
   inputs?: PreviewInputs,
   image: Uint8Array = fs.readFileSync(path.join(output, "app.zx")),
-  bindings = webBindings(program)
+  bindings = webBindings("functions" in program ? program : undefined)
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -50,7 +93,10 @@ export async function buildWeb(
     view || linked.features?.includes("c-executor"),
     linked.engine
   );
-  if (!view && !linked.features?.includes("c-executor")) {
+  if (!("functions" in program) && !cExecutor) {
+    throw Error("Browser bundle requires the ZX instruction graph");
+  }
+  if ("functions" in program && !view && !linked.features?.includes("c-executor")) {
     requireDocument(program, bindings);
   }
   const unbound = new Set<string>();
@@ -218,7 +264,9 @@ export async function buildWeb(
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
   const compiled =
-    !runner && !preview && !cExecutor ? compileBundle(program) : undefined;
+    !runner && !preview && !cExecutor && "functions" in program
+      ? compileBundle(program)
+      : undefined;
   const factory = compiled?.source;
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity =
@@ -478,7 +526,8 @@ export async function compileWeb(
   directories: string,
   natives: string,
   preview: boolean,
-  prepared?: PreparedNative
+  prepared?: PreparedNative,
+  engine = false
 ) {
   const inputs = preview ? new PreviewInputs() : undefined;
   if (inputs) {
@@ -487,9 +536,12 @@ export async function compileWeb(
   const services: Record<string, string | null> = JSON.parse(directories);
   const image = fs.readFileSync(path.join(staging, "app.zx"));
   const bindings = webBindings();
-  const program = decode(image, bindings);
+  const program = engine
+    ? readEngineInputs(staging, bindings)
+    : decode(image, bindings);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
+    "functions" in program &&
     (await publishSite(program, staging, output))
   ) {
     return { site: true };

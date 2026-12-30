@@ -14,7 +14,7 @@
 - Checkboxes and radio buttons show their accent color. Windows adds text menus, CSS cursors, drag selection and scrollbars. Grid items align with rounded track edges. Editing a field on Windows preserves its border.
 - Moving the wheel to another scroll area leaves the previous notch’s remaining motion in its original area.
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time. `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
-- On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.
+- On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`. Web builds for the C engine use less memory by reusing the compiler’s analysis.
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
 - WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again and has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
 - Apps have the Streams standard: `ReadableStream`, `WritableStream`, `TransformStream`, their readers, writers, controllers and queuing strategies, `TextEncoderStream` and `TextDecoderStream`. `CompressionStream` and `DecompressionStream` use the system's zlib.

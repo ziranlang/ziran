@@ -291,6 +291,11 @@ packages in `~/.local` are found with `PYTHONUSERBASE=$HOME/.local` before `tool
 ## Install the CLI and prepare previews
 
 Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`.
+It also prepares `build/compilers/c99.zx` and the matching native providers
+in `build/ziran-compiler.pack`. Run `make compiler-host` to refresh just
+these files. On a first `ziran portable build main.c --target zx -o main.zx`,
+the driver verifies the archive and restores the providers into the user
+cache without invoking Python or a C compiler.
 
 For LÖVE development, run `make install-cli native-host` with the native
 libraries installed. This builds `build/ziran-native.pack` alongside the SDK.

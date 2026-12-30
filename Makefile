@@ -466,9 +466,19 @@ ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 
 .PHONY: ziran
 
+# The portable compiler needs only its own providers, even on a headless SDK.
+.PHONY: compiler-host
+compiler-host: ziran
+	@set -e; mkdir -p "$(BUILD_DIR)/compilers"; \
+	stage=$$(mktemp -d "$(BUILD_DIR)/compilers/.c99.XXXXXXXX"); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	BUILD_DIR="$(BUILD_DIR)" python3 -B src/compiler/tools/bootstrap.py --languages c99 -o "$$stage/c99.zx"; \
+	python3 tools/compiler-cache.py --prepare-compiler "$(BUILD_DIR)" "$$stage/c99.zx"; \
+	mv -f "$$stage/c99.zx" "$(BUILD_DIR)/compilers/c99.zx"
+
 # Prepare the standard native providers without starting a game or opening X11.
 .PHONY: native-host
-native-host: ziran
+native-host: compiler-host
 	@python3 tools/compiler-cache.py --prepare-native "$(BUILD_DIR)" tools/web/love.lua
 
 # Build the reusable LÖVE browser host with the same provider selection as Play.
@@ -480,7 +490,7 @@ preview-host: $(BUILD_DIR)/ziran-compile
 # The launchers use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli
-install-cli: ziran
+install-cli: compiler-host
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \

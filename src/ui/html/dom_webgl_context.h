@@ -362,6 +362,8 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
     case GL_MAX_VERTEX_UNIFORM_VECTORS:
     case GL_MAX_FRAGMENT_UNIFORM_VECTORS:
     case GL_MAX_VARYING_VECTORS:
+      kind = ZX_TA_I32;
+      break;
     case GL_READ_BUFFER:
     case GL_DRAW_BUFFER0:
       if (!second) {

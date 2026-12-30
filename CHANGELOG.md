@@ -4,6 +4,7 @@
 - On web pages, `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
+- WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again.
 - Apps have `navigator.locks`, and `Storage` is a class with its methods on the prototype.
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.

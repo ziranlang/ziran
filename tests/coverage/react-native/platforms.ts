@@ -1,5 +1,6 @@
 import ts from "typescript";
 import {
+  backless,
   childless,
   dormant,
   gone,
@@ -106,6 +107,10 @@ export function unused(types: string, ids: string[]): Map<string, string> {
     }
     if (dormant.some(([property]) => property === member)) {
       found.set(id, "It has no effect in React Native on Android");
+      continue;
+    }
+    if (backless.includes(id)) {
+      found.set(id, "Only a plain view has a back in React Native on Android");
       continue;
     }
     if (never.has(id)) {

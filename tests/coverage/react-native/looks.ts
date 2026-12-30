@@ -20,7 +20,11 @@ export type Look =
   | "line"
   | "dashes"
   | "ground"
-  | "under";
+  | "under"
+  | "filter"
+  | "blend"
+  | "isolated"
+  | "back";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
 export type ReadLook = (element: any, look: Look) => Promise<any>;
 
@@ -43,7 +47,37 @@ const grounds: Record<string, [Look, any[]]> = {
   backgroundPosition: ["position", ["left 4px top 6px", [{ left: "10%", top: 5 }]]],
   backgroundRepeat: ["repeat", ["no-repeat repeat", [{ x: "repeat", y: "no-repeat" }]]]
 };
+const effects: any[] = [
+  "Blur(5px) hue-rotate(1.5rad) opacity(40%) saturate(2)",
+  "drop-shadow(2px 3px 4px #ff0000) sepia(0.5)",
+  "drop-shadow(rgba(0, 0, 255, 0.5) 0 5px)",
+  "drop-shadow(2 3px)",
+  "blur(5%) invert(1)",
+  "none",
+  [{ brightness: 1.5 }, { contrast: "50%" }, { grayscale: "0.25" }, { invert: 1 }],
+  [{ blur: 3 }, { hueRotate: "-90deg" }, { hueRotate: 0 }],
+  [{ dropShadow: "1px 2px" }, { opacity: 0.5 }],
+  [{ dropShadow: { offsetX: -2, offsetY: "6px", standardDeviation: 3, color: red } }],
+  [{ dropShadow: { offsetX: 1, offsetY: 2 } }],
+  [{ brightness: 2 }, { hueRotate: 90 }],
+  [{ sepia: -1 }]
+];
+const modes = (
+  "normal multiply screen overlay darken lighten color-dodge color-burn hard-light " +
+  "soft-light difference exclusion hue saturation color luminosity"
+).split(" ");
+const turns = [
+  undefined,
+  [{ rotateY: "180deg" }],
+  [{ rotateX: "100deg" }],
+  [{ rotateX: "80deg" }, { scale: 2 }],
+  [{ rotateY: "3rad" }],
+  [{ rotate: "180deg" }]
+];
 const shared: Record<string, [Look, any[], any?]> = {
+  filter: ["filter", effects],
+  mixBlendMode: ["blend", modes],
+  isolation: ["isolated", ["isolate", "auto"]],
   cursor: ["cursor", ["pointer", "auto"]],
   boxShadow: [
     "shadow",
@@ -65,7 +99,19 @@ const shared: Record<string, [Look, any[], any?]> = {
   )
 };
 const styles: Record<string, Record<string, [Look, any[], any?]>> = {
-  View: shared,
+  View: {
+    ...shared,
+    backfaceVisibility: [
+      "back",
+      turns.flatMap((transform) =>
+        ["hidden", "visible"].map((backfaceVisibility) => ({
+          backfaceVisibility,
+          transform,
+          opacity: 0.5
+        }))
+      )
+    ]
+  },
   Text: {
     ...shared,
     textShadowColor: ["textShadow", [red], { textShadowRadius: 3 }],
@@ -97,6 +143,13 @@ const phoneColors = (R: any): any[] => {
   ];
 };
 const fields = ["blurRadius", "color", "inset", "offsetX", "offsetY", "spreadDistance"];
+
+const filterNames = [
+  "FilterFunction",
+  ...["", ".color", ".offsetX", ".offsetY", ".standardDeviation"].map(
+    (field) => `DropShadowValue${field}`
+  )
+];
 
 export function lookCases(R: any, create: any, read: ReadLook): Case[] {
   const view = (props: any, name = "View") =>
@@ -134,14 +187,15 @@ export function lookCases(R: any, create: any, read: ReadLook): Case[] {
           `${name}Style.${property}`,
           ...(name === "View" && property === "boxShadow"
             ? fields.map((field) => `BoxShadowValue.${field}`)
-            : [])
+            : []),
+          ...(name === "View" && property === "filter" ? filterNames : [])
         ],
         run: async () => {
           const seen: any[] = [];
           for (const value of values) {
             const props: any = {
               nativeID: "own",
-              style: { ...base, [property]: value }
+              style: look === "back" ? value : { ...base, [property]: value }
             };
             if (name === "Image") {
               props.source = { uri: "a.png" };

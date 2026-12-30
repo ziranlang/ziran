@@ -92,6 +92,23 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
       // The strip starts and ends with a clear part.
       const ink = /(rgba?\([^)]*\)) 8px/.exec(style("background-image") ?? "")?.[1];
       return ink ? color(ink) : null;
+    } else if (look === "filter") {
+      const text = style("filter")!;
+      return (text === "none" ? [] : parts(text, / /)).map((effect) => {
+        const name = effect.slice(0, effect.indexOf("(")),
+          value = effect.slice(name.length + 1, -1);
+        if (name === "drop-shadow") {
+          const { x, y, blur, color: ink } = shadow(value);
+          return ["dropShadow", x, y, blur, ink];
+        }
+        return [name === "hue-rotate" ? "hueRotate" : name, parseFloat(value)];
+      });
+    } else if (look === "blend") {
+      return style("mix-blend-mode") ?? "normal";
+    } else if (look === "isolated") {
+      return style("isolation") === "isolate";
+    } else if (look === "back") {
+      return Number(style("opacity") ?? 1);
     } else if (look === "selects") {
       return style("user-select") === "contain";
     }

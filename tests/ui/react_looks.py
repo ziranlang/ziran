@@ -1,4 +1,4 @@
-"""React Native's boxShadow, elevation, gradients, transformOrigin, text shadows and the
+"""React Native's filters, blending, hidden backs, boxShadow, elevation, gradients, transformOrigin, text shadows and the
 vertical place of a text, as a window shows them."""
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import tempfile
 from time import monotonic, sleep
 
 ROOT = Path(__file__).resolve().parents[2]
-WIDTH, HEIGHT = 400, 300
+WIDTH, HEIGHT = 400, 400
 
 
 def picture():
@@ -28,7 +28,7 @@ def dark(cell, rows):
 
 def check(image):
     white = (255, 255, 255)
-    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, sharp, soft_picture, fading = cells(image)
+    shadow, raised, blue, gradient, aside, blurred, bottom, middle, scaled, sharp, soft_picture, fading, inverted, blended, turned, dropped = cells(image)
     assert shadow(75, 75) == (255, 0, 0) and shadow(50, 50) == white, shadow(75, 75)
     assert shadow(25, 25) == white and shadow(85, 85) == white, shadow(85, 85)
     # The light comes from above, so that the shadow is stronger below.
@@ -60,6 +60,13 @@ def check(image):
     assert column[60:] == sorted(column[60:]) and column[99] > 240, column
     assert not any(column[21:59]) and abs(column[10] - 121) < 8, column
     assert abs(column[80] - 131) < 8, column
+    assert min(inverted(48, 50)) > 250 and max(inverted(51, 50)) < 5, inverted(48, 50)
+    assert blended(10, 10) == (255, 128, 0) and blended(50, 50) == (128, 64, 0), blended(50, 50)
+    # The back of a red square is hidden. A blue one only stands upside down.
+    assert turned(50, 80) == white, turned(50, 80)
+    assert (0, 0, 255) in [turned(50, y) for y in range(100)]
+    assert (255, 0, 0) not in [turned(50, y) for y in range(100)]
+    assert dropped(50, 50) == green and dropped(75, 75) == (255, 0, 0), dropped(75, 75)
 
 
 def inside(image):
@@ -92,4 +99,4 @@ with tempfile.TemporaryDirectory(prefix='ziran-react-looks-') as directory:
             '-o', image], cwd=ROOT, env=env, check=True)
     sp.run([ROOT / 'tools/private-display', '-s', f'-screen 0 {WIDTH}x{HEIGHT}x24',
             sys.executable, __file__, image], cwd=ROOT, env=env, check=True, timeout=240)
-print('PASS fading lists, shadows, elevation, gradients, origins, text shadows and places')
+print('PASS filters, blending, hidden backs, fading lists, shadows, elevation, gradients, origins, text shadows and places')

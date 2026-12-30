@@ -7230,12 +7230,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageStyle.backfaceVisibility",
-      "name": "ImageStyle.backfaceVisibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageStyle.backgroundColor",
       "name": "ImageStyle.backgroundColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -7802,12 +7796,6 @@
     {
       "id": "ImageStyle.overflow",
       "name": "ImageStyle.overflow",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageStyle.overlayColor",
-      "name": "ImageStyle.overlayColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -19710,12 +19698,6 @@
       "category": "Declarations"
     },
     {
-      "id": "TextStyle.backfaceVisibility",
-      "name": "TextStyle.backfaceVisibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "TextStyle.backgroundColor",
       "name": "TextStyle.backgroundColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26549,11 +26531,25 @@
       "reason": "Its name in React Native says that it is for iOS alone"
     },
     {
+      "id": "ImageStyle.backfaceVisibility",
+      "name": "ImageStyle.backfaceVisibility",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a plain view has a back in React Native on Android"
+    },
+    {
       "id": "ImageStyle.borderCurve",
       "name": "ImageStyle.borderCurve",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ImageStyle.overlayColor",
+      "name": "ImageStyle.overlayColor",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "ImageStyle.shadowOffset",
@@ -30775,6 +30771,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "TextStyle.backfaceVisibility",
+      "name": "TextStyle.backfaceVisibility",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a plain view has a back in React Native on Android"
     },
     {
       "id": "TextStyle.borderCurve",

@@ -71,7 +71,31 @@ const facts: Record<Look, (props: any) => any> = {
   ground: ({ backgroundColor }) => ground(backgroundColor),
   under: ({ underlineColorAndroid: ink }) => (ink ? ink >>> 0 : null),
   dashes: ({ textDecorationStyle }) => textDecorationStyle,
-  line: ({ textDecorationColor }) => color(textDecorationColor)
+  line: ({ textDecorationColor }) => color(textDecorationColor),
+  filter: ({ filter }) =>
+    filter.map((effect: any) => {
+      const [[name, value]] = Object.entries<any>(effect);
+      return name === "dropShadow"
+        ? [
+            name,
+            value.offsetX,
+            value.offsetY,
+            value.standardDeviation ?? 0,
+            color(value.color)
+          ]
+        : [name, value];
+    }),
+  blend: ({ mixBlendMode }) => mixBlendMode ?? "normal",
+  isolated: ({ isolation }) => isolation === "isolate",
+  /* setBackfaceVisibilityDependantOpacity in ReactViewGroup.kt. */
+  back: ({ backfaceVisibility, transform, opacity }) => {
+    const front = (transform ?? []).every(({ rotateX, rotateY }: any) => {
+      const text = String(rotateX ?? rotateY ?? 0),
+        turn = parseFloat(text) * (text.endsWith("rad") ? 180 / Math.PI : 1);
+      return turn >= -90 && turn < 90;
+    });
+    return front || backfaceVisibility === "visible" ? opacity : 0;
+  }
 };
 
 export const readLook: ReadLook = async (element, look) => {

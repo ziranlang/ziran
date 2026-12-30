@@ -92,8 +92,19 @@ export const dormant: [property: string, file: string, says: RegExp][] = [
     "statusBarBackgroundColor",
     "views/drawer/ReactDrawerLayoutManager.kt",
     /fun setStatusBarBackgroundColor\([^)]*\): Unit = Unit/
+  ],
+  // It fills the corners that a picture's own rounding leaves, which is always 0.
+  [
+    "overlayColor",
+    "views/image/ReactImageView.kt",
+    /RoundingParams\.fromCornersRadius\(0f\)/
   ]
 ];
+/* Only a plain view has a back. No other Kotlin file than this one has the word. */
+export const backed = "views/view/ReactViewManager.kt";
+export const backless = ["TextStyle", "ImageStyle"].map(
+  (name) => `${name}.backfaceVisibility`
+);
 
 /* These only report that they do nothing, which reference/idle.ts proves, too. */
 export const reports = [

@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`.
 - Web pages pass a `Date` to the browser's own interfaces, such as IndexedDB and `input.valueAsDate`, and get one back.
 - Pages show an uncaught error by its own kind, such as `ValueError: odd`, and go on when a program removes or replaces built-ins such as `Array` or `Math`.
 - Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
@@ -54,6 +55,5 @@
 - TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29
 - Large apps keep their compiled machine code between launches on 64-bit x86 Linux.
-- Link Python and C package images together when they share files that wait on the task scheduler.
-- Python web pages that call `input()` can also create page elements.
+- Link Python and C package images together when they share files that wait on the task scheduler. Python web pages that call `input()` can also create page elements.
 - On Android, a long press opens the menu of an `onContextMenu` handler that returns true.

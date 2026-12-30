@@ -117,7 +117,7 @@ def measure(paths, table):
         print(f'{path.name} median {statistics.median(values):.3f} ms, n={len(values)}', flush=True)
 
 
-def build(work, body, check):
+def build(work, body, check, export):
     original, portable = work / 'original.asm', work / 'portable.asm'
     obj, image = work / 'original.o', work / 'portable.zx'
     reference, native = work / 'nasm', work / 'native'
@@ -131,12 +131,22 @@ def build(work, body, check):
     sections.unlink(missing_ok=True)
     env = dict(os.environ, CC=str(HERE / 'measure-cc'),
                ASSEMBLIUM_CC=os.environ.get('CC', 'cc'), ASSEMBLIUM_SECTIONS=str(sections))
+    paths = [reference, native]
+    if export:
+        assembly, rebuilt = work / 'output.s', work / 'output.o'
+        executable = work / 'reassembled'
+        executable.unlink(missing_ok=True)
+        run('./ziran', 'zx2asm', image, '-o', assembly)
+        run('clang', '-c', assembly, '-o', rebuilt)
+        env.update(ASSEMBLIUM_OBJECT=str(rebuilt), ASSEMBLIUM_PROGRAM=str(executable))
+        paths.append(executable)
     run('./ziran', 'build', image, '--target', 'native', '-o', native, env=env)
     if not check:
         text('app.o', sections.read_text())
-        for path in (obj, reference, native):
+        print(f'ZX image {image.stat().st_size} bytes')
+        for path in [obj, *paths] + ([rebuilt] if export else []):
             text(path.name, subprocess.check_output(['size', '-A', path], text=True))
-    return [reference, native]
+    return paths
 
 
 def main():
@@ -148,18 +158,12 @@ def main():
         work = Path(tmp)
         digits = b'0123456789abcdef'
         table = [digits.find(bytes([i]).lower()) for i in range(256)]
-        for path in build(work, body, check=True):
+        for path in build(work, body, check=True, export=not args.baseline):
             actual = subprocess.check_output([path], timeout=60)
             if actual != bytes(value & 255 for value in table):
                 raise ValueError(f'{path.name} failed exhaustive byte check')
-        print('All 256 inputs matched for both decoders')
-        measure(build(work, body, check=False), table)
-        image = work / 'portable.zx'
-        if not args.baseline:
-            assembly, rebuilt = work / 'output.s', work / 'output.o'
-            run('./ziran', 'build', image, '--target', 'asm', '-o', assembly)
-            run('clang', '-c', assembly, '-o', rebuilt)
-            text(rebuilt.name, subprocess.check_output(['size', '-A', rebuilt], text=True))
+        print('All 256 inputs matched for every executable')
+        measure(build(work, body, check=False, export=not args.baseline), table)
 
 
 if __name__ == '__main__':

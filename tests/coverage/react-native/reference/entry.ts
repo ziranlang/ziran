@@ -1,5 +1,10 @@
 import { listCases } from "../lists.ts";
 import { replacedCases } from "../replaced.ts";
+import { plainCases } from "../plain-props.ts";
+import { measureCases } from "../measures.ts";
+import { measureStage } from "./measures.ts";
+import { lookCases } from "../looks.ts";
+import { readLook } from "./looks.ts";
 import { controlCases } from "../controls.ts";
 import { mountControl } from "./controls.ts";
 import { modalCases } from "../modal.ts";
@@ -301,6 +306,9 @@ measure(
     ...controlCases(native, createElement, mountControl),
     ...modalCases(native, createElement, mountDialog),
     ...replacedCases(native, createElement, shapeOf),
+    ...plainCases(native, createElement, shapeOf),
+    ...measureCases(native, createElement, measureStage),
+    ...lookCases(native, createElement, readLook),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(
         interactionTag(name, i),

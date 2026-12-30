@@ -34,7 +34,11 @@ export const types: Record<string, string> = {
   SafeAreaViewInstance: "SafeAreaView"
 };
 
-export const components = [...new Set(Object.values(types)), "ImageBackground"];
+export const components = [
+  ...new Set(Object.values(types)),
+  "ImageBackground",
+  "DrawerLayoutAndroid"
+];
 
 /** The tree of one component: a root with three children and a grandchild. */
 export const tree = (create: any, native: any, component: string, refs: any) => {
@@ -79,6 +83,9 @@ export const tree = (create: any, native: any, component: string, refs: any) => 
       native[component],
       {
         ...(component === "ScrollView" ? { innerViewRef: keep("content") } : {}),
+        ...(component === "DrawerLayoutAndroid"
+          ? { renderNavigationView: () => create(View, {}) }
+          : {}),
         ref: keep("first"),
         nativeID: `first-${component}`,
         style: places.first
@@ -299,6 +306,29 @@ export const elements = (trees: () => any, native: any): Case[] => [
       return steps;
     }
   })),
+  ...["measure", "measureInWindow", "measureLayout"].map((member) => ({
+    id: `DrawerLayoutAndroidInstance.${member}`,
+    covers: ["", "Instance"].map((end) => `DrawerLayoutAndroid${end}.${member}`),
+    run: () => readings[member](trees().DrawerLayoutAndroid, () => null)
+  })),
+  {
+    id: "DrawerLayoutAndroidInstance.setNativeProps",
+    covers: ["", "Instance"].map((end) => `DrawerLayoutAndroid${end}.setNativeProps`),
+    run: async () => {
+      const refs = trees().DrawerLayoutAndroid,
+        steps: any[] = [];
+      const { left, width } = places.first;
+      for (const style of [
+        { left: 14, width: 77 },
+        { left, width }
+      ]) {
+        refs.first.setNativeProps({ style });
+        await wait(60);
+        steps.push(readings.measureLayout(refs, () => null));
+      }
+      return steps;
+    }
+  },
   {
     id: "ImageBackground.picture and caption",
     covers: [

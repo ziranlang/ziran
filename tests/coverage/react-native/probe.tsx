@@ -14,6 +14,11 @@ import { controlCases } from "./controls.ts";
 import { controlHost } from "./controls-host.ts";
 import { modalCases } from "./modal.ts";
 import { replacedCases } from "./replaced.ts";
+import { plainCases } from "./plain-props.ts";
+import { measureCases } from "./measures.ts";
+import { lookCases } from "./looks.ts";
+import { lookHost } from "./looks-host.ts";
+import { measureHost } from "./measures-host.ts";
 import { retention } from "./retention.ts";
 import { retentionHost } from "./retention-host.ts";
 import { interaction } from "./interaction.ts";
@@ -281,6 +286,20 @@ const Main = component(() => {
         dialogHost(native, createElement, renderApplication, useState)
       ),
       ...replacedCases(native, createElement, shapeHost(native, renderApplication)),
+      ...plainCases(native, createElement, shapeHost(native, renderApplication)),
+      ...measureCases(
+        native,
+        createElement,
+        measureHost(
+          native,
+          listHost(native, createElement, renderApplication, useState)
+        )
+      ),
+      ...lookCases(
+        native,
+        createElement,
+        lookHost(native, listHost(native, createElement, renderApplication, useState))
+      ),
       ...interaction(interactionHost(native, createElement, renderApplication)),
       ...editing(editingHost(native, createElement, renderApplication)),
       ...navigation(navigationHost(native, createElement, renderApplication)),

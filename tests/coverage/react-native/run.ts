@@ -8,6 +8,9 @@ import { listCases } from "./lists.ts";
 import { controlCases } from "./controls.ts";
 import { modalCases } from "./modal.ts";
 import { replacedCases } from "./replaced.ts";
+import { plainCases } from "./plain-props.ts";
+import { measureCases } from "./measures.ts";
+import { lookCases } from "./looks.ts";
 import { retention } from "./retention.ts";
 import { interaction } from "./interaction.ts";
 import { editing } from "./editing.ts";
@@ -234,6 +237,27 @@ export async function reactNative(
       }
     ),
     ...replacedCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...plainCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...measureCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...lookCases(
       {},
       () => null,
       () => {

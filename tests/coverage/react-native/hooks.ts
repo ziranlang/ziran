@@ -63,9 +63,14 @@ export const hooks = (R: any, renders: any): Case[] => {
     {
       id: "useWindowDimensions",
       covers: ["useWindowDimensions"],
-      run: () => {
+      run: async () => {
         const size: any = R.Dimensions.get("window");
-        const latest: any = renders[renders.length - 1].size;
+        let latest: any = renders[renders.length - 1].size;
+        // An earlier case changed the size and restored it. The render can follow later.
+        for (let i = 0; i < 100 && latest.width !== size.width; i++) {
+          await wait(20);
+          latest = renders[renders.length - 1].size;
+        }
         return [
           Object.keys(latest).sort(),
           latest.width === size.width,

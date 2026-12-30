@@ -188,7 +188,8 @@ async function main(tries: Try[]) {
       for (const value of values()) {
         calls = 0;
         const { text, handlers } = show(name, { ...base(), [property]: value });
-        if (text !== before) {
+        // The picture can fail to load between two pages, so compare with a new one too.
+        if (text !== before && text !== show(name, base()).text) {
           result = "elements";
         } else if (calls) {
           result = "call";

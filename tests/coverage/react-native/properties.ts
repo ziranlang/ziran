@@ -223,6 +223,8 @@ const elsewhere: [string[], string[]][] = [
   [
     ["DrawerLayoutAndroid"],
     [
+      "drawerLockMode",
+      "drawerPosition",
       "drawerBackgroundColor",
       "drawerWidth",
       "keyboardDismissMode",

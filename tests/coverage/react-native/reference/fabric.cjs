@@ -176,7 +176,7 @@ const dom = {
   getInnerSize: inside,
   getScrollPosition: () => [0, 0],
   getScrollSize: inside,
-  getTagName: (node) => `RN:${names[node.family.name] ?? node.family.name.slice(3)}`,
+  getTagName: (node) => `RN:${names[node.family.name] ?? node.family.name.replace(/^RCT/, "")}`,
   getTextContent: text,
   hasPointerCapture: (node, id) => captured.get(id) === node.family,
   setPointerCapture: (node, id) => captured.set(id, node.family),

@@ -1,0 +1,103 @@
+import type { Case } from "./case.ts";
+
+/* Styles that React Native writes as objects or in its own words. Both sides give them as
+ * the same facts, from what they hand to their host.
+ * tests/ui/react_looks.py looks at them in a window. */
+export type Look =
+  | "shadow"
+  | "raised"
+  | "image"
+  | "size"
+  | "position"
+  | "repeat"
+  | "origin"
+  | "textShadow"
+  | "place"
+  | "selects"
+  | "tint";
+/** The facts of LOOK for the view named "own" of ELEMENT. */
+export type ReadLook = (element: any, look: Look) => Promise<any>;
+
+const red = "#ff0000",
+  blue = "#0000ff";
+const stops = [
+  { color: red, positions: ["0%"] },
+  { color: "rgba(0, 0, 255, 0.5)", positions: ["80%"] }
+];
+const grounds: Record<string, [Look, any[]]> = {
+  backgroundImage: [
+    "image",
+    [
+      "linear-gradient(90deg, #ff0000 10%, #0000ff 60%)",
+      [{ type: "linear-gradient", direction: "to right", colorStops: stops }],
+      [{ type: "linear-gradient", colorStops: stops }]
+    ]
+  ],
+  backgroundSize: ["size", ["20px 30px", [{ x: 12, y: "50%" }], [{ x: 9, y: "auto" }]]],
+  backgroundPosition: ["position", ["left 4px top 6px", [{ left: "10%", top: 5 }]]],
+  backgroundRepeat: ["repeat", ["no-repeat repeat", [{ x: "repeat", y: "no-repeat" }]]]
+};
+const shared: Record<string, [Look, any[], any?]> = {
+  boxShadow: [
+    "shadow",
+    [
+      "2px 3px 4px 1px #ff0000",
+      [{ offsetX: 2, offsetY: "3px", blurRadius: 4, spreadDistance: 1, color: red }],
+      [
+        { offsetX: -1, offsetY: 5, inset: true },
+        { offsetX: 0, offsetY: 7, color: blue }
+      ]
+    ]
+  ],
+  elevation: ["raised", [6, 0], { backgroundColor: "white" }],
+  shadowColor: ["raised", [red], { backgroundColor: "white", elevation: 8 }],
+  transformOrigin: ["origin", ["10px 20%", [4, "25%", 0]]],
+  ...grounds,
+  ...Object.fromEntries(
+    Object.entries(grounds).map(([name, value]) => [`experimental_${name}`, value])
+  )
+};
+const styles: Record<string, Record<string, [Look, any[], any?]>> = {
+  View: shared,
+  Text: {
+    ...shared,
+    textShadowColor: ["textShadow", [red], { textShadowRadius: 3 }],
+    textShadowOffset: [
+      "textShadow",
+      [{ width: 2, height: 5 }],
+      { textShadowColor: blue }
+    ],
+    textShadowRadius: ["textShadow", [4], { textShadowColor: blue }],
+    textAlignVertical: ["place", ["top", "center", "bottom"]],
+    verticalAlign: ["place", ["top", "middle", "bottom"]],
+    userSelect: ["selects", ["text", "none", "auto"]]
+  },
+  Image: { ...shared, tintColor: ["tint", [red, "rgba(0, 0, 255, 0.5)"]] }
+};
+const fields = ["blurRadius", "color", "inset", "offsetX", "offsetY", "spreadDistance"];
+
+export function lookCases(R: any, create: any, read: ReadLook): Case[] {
+  return Object.entries(styles).flatMap(([name, properties]) =>
+    Object.entries(properties).map(([property, [look, values, base]]) => ({
+      id: `${name} look ${property}`,
+      covers: [
+        `${name}Style.${property}`,
+        ...(name === "View" && property === "boxShadow"
+          ? fields.map((field) => `BoxShadowValue.${field}`)
+          : [])
+      ],
+      run: async () => {
+        const seen: any[] = [];
+        for (const value of values) {
+          const props: any = { nativeID: "own", style: { ...base, [property]: value } };
+          if (name === "Image") {
+            props.source = { uri: "a.png" };
+          }
+          const child = name === "Text" ? "words" : null;
+          seen.push(await read(create(R[name], props, child), look));
+        }
+        return seen;
+      }
+    }))
+  );
+}

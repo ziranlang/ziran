@@ -6,6 +6,11 @@
 #include <stdlib.h>
 
 int wmain(int argc, WCHAR **wide) {
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
+  if (zx_windows_runner_begin()) {
+    zx_before_exit = zx_windows_error_box;
+  }
+#endif
   char **argv = calloc((size_t)argc + 1, sizeof *argv);
   if (!argv) {
     return 1;

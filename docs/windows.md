@@ -180,8 +180,12 @@ own. Let Explorer open `.zx` files with it. A program with a window then opens
 only its window and writes its errors to `ziran-runw-errors.log` beside the
 runner. A program without a window gets a console, as with `ziran-run.exe`. In a
 Command Prompt, keep using `ziran-run.exe`: it waits for the program and shows
-what it prints. Programs whose launch configuration loads provider DLLs also need
-`ziran-run.exe`, because those DLLs link against it by name.
+what it prints. When a double-clicked program fails (a missing file, bad CSS, an
+uncaught error), a message box shows the first lines of the error and the path of
+`ziran-runw-errors.log`, then the runner exits. A caller that gives the runner a
+pipe or file never gets a box, and `ZIRAN_NO_ERROR_BOX=1` turns it off.
+Programs whose launch configuration loads provider DLLs also
+need `ziran-run.exe`, because those DLLs link against it by name.
 
 ### Later builds are quick
 

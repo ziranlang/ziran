@@ -1409,3 +1409,20 @@ rounded before they are printed.
 A timed `draw(batch, delta)` counts particles from before that frame's spawns, so it
 can start more than `update(delta)` would. ZX keeps that. Loading an effect or its
 images through `FileHandle` is not covered, because ZX has no `FileHandle` yet.
+
+### Capacities, suppliers and shared pools
+
+`container_cases.py` checks the capacity members of every hashed container, the
+constructors that take an `ArraySupplier` or a class, identity keys, predicates,
+`AtomicQueue`, `FlushablePool` and `Pools`. Invalid capacities compare the exception
+and what the container still holds.
+
+libGDX does not specify the order of a hashed container, so a text with several
+entries is compared by its characters. Zero comes first with primitive keys, which is
+compared exactly. `shrink(int)` below the current size never returns in libGDX and is
+not run. ZX strings and numbers have no identity of their own, so `IdentityMap` tests
+use mutable objects as keys. A ZX array has no component type: a class given to a
+constructor only sets the length.
+
+A container that declares a field and a method with the same name, such as
+`ArrayMap.keys` or `PredicateIterable.iterator`, can expose only one of them in ZX.

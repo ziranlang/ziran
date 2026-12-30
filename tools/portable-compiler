@@ -1,0 +1,57 @@
+#!/bin/sh
+# Launch locally prepared ZX compilers. Only the compiler discovers imports.
+set -eu
+case ${1:-} in
+    build|check|encode) ;;
+    *) echo 'usage: ziran portable build|check|encode SOURCE [options]' >&2; exit 2 ;;
+esac
+command=$1
+source=${2:?expected a source path}
+shift 2
+case $source in
+    *.c|*.s|*.asm) language=c99 ;;
+    *.kt|*.kts) language=kotlin ;;
+    *.[Pp][Ss]|*.[Ss][Cc][Rr][Ii][Pp][Tt]) language=pascalscript ;;
+    *.py) language=python ;;
+    *.lua|*.go|*.java) language=${source##*.} ;;
+    *) language=typescript ;;
+esac
+IFS= read -r version < "$ZIRAN_ROOT/VERSION"
+images=${ZIRAN_COMPILER_IMAGES:-$BUILD_DIR/compilers}
+small=$images/$language.zx
+complete=$images/all.zx
+cache=${XDG_CACHE_HOME:-${HOME:-}/.cache}/ziran/compilers
+key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" | sha256sum)
+marker=$cache/${key%% *}
+run_compiler() {
+    image=$1
+    shift
+    if [ ! -f "$image" ]; then
+        printf 'ziran: missing portable compiler %s\n' "$image" >&2
+        return 1
+    fi
+    "$BUILD_DIR/ziran-compile" run "$image" -- "$command" "$source" --sdk-version "$version" "$@"
+}
+# A changed entry or compiler should get another chance to use the small image.
+if [ -f "$complete" ] && [ "$marker" -nt "$source" ] && [ "$marker" -nt "$small" ] && [ "$marker" -nt "$complete" ]; then
+    run_compiler "$complete" "$@"
+    exit 0
+fi
+errors=$(mktemp "${TMPDIR:-/tmp}/ziran-portable.XXXXXXXX")
+trap 'rm -f "$errors"' EXIT
+if run_compiler "$small" "$@" 2>"$errors"; then
+    cat "$errors" >&2
+    exit 0
+else
+    status=$?
+fi
+if ! grep -Eq '^ziran: (.*: )?this compiler has no [A-Za-z ]+ support$' "$errors"; then
+    cat "$errors" >&2
+    exit "$status"
+fi
+if [ ! -f "$complete" ]; then
+    cat "$errors" >&2
+fi
+run_compiler "$complete" "$@"
+# This hint is optional. Never turn a successful build into a cache error.
+(mkdir -p "$cache" && touch "$marker") 2>/dev/null || true

@@ -87,8 +87,8 @@ SIMD, system calls and the rest of the browser in NASM. A System V bridge
 passes live operands to one saved ZX image through `getchar` and captures the
 result via `putchar`. Both the native object and the Clang reassembly run
 inside the SDK host. Per-block calls include register preservation, console
-I/O and ZX entry overhead. In particular the PNG decoder pays this cost per
-Paeth byte. These are hybrid workload measurements, not whole-browser ZX builds.
+I/O and ZX entry overhead. The PNG comparison measures this cost at two
+different call frequencies. These are hybrid workload measurements, not whole-browser ZX builds.
 
 The host times 100 HTML or CSS operations or three PNG decodes after one
 warm-up per process. Input reads, host startup, CSS document preparation,
@@ -109,3 +109,21 @@ The median decode took 549 µs with NASM, 13,263 µs with the ZX native block
 and 13,302 µs with the reassembled block. The paired differences were +399
 and +388 ns per call. Crossing once per byte dominated this test even though
 individual scalar loops ran competitively when kept inside ZX.
+
+
+### PNG scanline comparison
+
+`browser.py` rotates both PNG modes through the same rounds with a shared
+NASM reference. The native and reassembled binaries each contain both modes.
+`png` crosses into ZX for every Paeth byte. `png-row` enters once per
+Paeth scanline and reconstructs all 512 bytes inside ZX. Two 32-bit registers
+retain the previous four reconstructed bytes and the previous four bytes from
+the row above. This supplies the left and upper-left values to the same
+extracted predictor without extra console reads. The host rejects input that
+does not match the pinned image’s four-byte pixel stride and row length.
+
+The harness requires 31,744 byte calls or 62 row calls per image and checks
+both modes against the same NASM pixel buffer. It reports the median of the
+11 within-round byte-time/row-time ratios for each executable. These ratios
+cover the complete decode, including inflate and all other filters. The
+per-block difference from NASM has a different denominator in each mode.

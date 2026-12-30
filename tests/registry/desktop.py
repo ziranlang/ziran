@@ -9,7 +9,8 @@ from PIL import Image
 sdk = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=str(root / 'data'))
+    env = dict(os.environ, HOME=tmp, XDG_DATA_HOME=str(root / 'data'),
+               ZIRAN_ICON_THEME='Adwaita')
     manifest = root / 'ziran.toml'
     manifest.write_text('[app]\nid="probe"\n[package]\nicon="art.png"\n')
     Image.new('RGBA', (32, 32), (123, 45, 67, 128)).save(root / 'art.png')
@@ -56,6 +57,21 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([*command[:-1], "--native", manifest], env=env, check=True)
     assert native.read_text() == main + 'Icon=system-file-manager\nStartupWMClass=plain\n' + action
     assert not (apps / 'org.ziran_lang.plain.desktop').exists()
+    # Only explicitly selected standalone installs can use existing native entries.
+    helper = root / '.local/libexec/ziran-sdl-icon' / ('a' * 64)
+    native.write_text(f'[Desktop Entry]\nName=Plain\nExec="{helper}" "old.png" "{binary}"\n'
+                      'Icon=org.ziran_lang.capybara\n' + action)
+    update = [*command[:-1], '--native-theme', 'plain', 'utilities-terminal']
+    for _ in range(2):
+        subprocess.run(update, env=env, check=True)
+    artwork = root / 'data/icons/hicolor/512x512/apps/plain.png'
+    assert f'Exec="{helper}" "{artwork}" "{binary}"\n' in native.read_text()
+    assert 'Icon=utilities-terminal\n' in native.read_text() and native.read_text().endswith(action)
+    native.write_text('[Desktop Entry]\nExec=other %f\n' + action)
+    before = native.read_bytes(), artwork.read_bytes()
+    rejected = subprocess.run(update, env=env, capture_output=True, text=True)
+    assert rejected.returncode and 'preserving unrelated launcher' in rejected.stderr
+    assert before == (native.read_bytes(), artwork.read_bytes())
     runner = apps / 'org.ziran_lang.zx.desktop'
     old = root / 'data/ziran/bootstrap/build/bin/zx'
     runner.write_text(f'# retained\n[Desktop Entry]\nExec={old} %f\nTryExec={old}\n' + action)

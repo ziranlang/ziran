@@ -4,6 +4,12 @@ from urllib.request import urlopen
 
 PIN = '67c98aa08a0b9a313a447895b96bc55201c1e301'
 SHA256 = {
+    'include/abi.inc': '89835dce43a975a38ee35e387a0a3912c3da59d1f4537b6195d2d4cc7efbefc7',
+    'include/syscall.inc': 'bd083deac5ecf20e5ca1f97ad422a45747659d06a9eb9b21017f7b4a114d6aef',
+    'src/sys.asm': 'ef2085d5df2eb4db5690c8a7dce39591e72c3efa86963494969cce7c9d2a9bab',
+    'src/mem.asm': 'e3cbea2a50af9d17947fedca282f675a40037c4d5423a118ca0edbed08716766',
+    'src/util.asm': 'cf9539e7332439b1ac2e4f7195ddfa46d4a3de6d1d4cd391c4e137eef4487c19',
+    'src/net/inflate.asm': '16dbbad0375d1544cfc9f88676151503b205cf8422fa8ef24c993d28e432d4b1',
     'src/dom/css.asm': '7266d1e8870f4bd6c5a5ae497ea41f2ee2d3c09f263c5f67117203ca865bfc05',
     'src/dom/html.asm': '217265c9990166c04e815c4a817a660fcaa362eae0cf86dd6eefba3a260a2c24',
     'src/render/fb.asm': '5fa40eec3074f97b86db35c372dd32b70b1cf959f11d84ad6961dfe4f0ae915a',

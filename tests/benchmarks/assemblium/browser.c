@@ -1,0 +1,195 @@
+/* Host for the pinned Linux x86-64 Assemblium ABI. */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+extern int dom_init(void *);
+extern void dom_free(void *);
+extern int html_parse(void *, const void *, size_t);
+extern int css_parse_external_sheet(void *, const void *, size_t);
+extern void css_apply_document(void *);
+extern int png_decode(const void *, size_t, void **, uint32_t *, uint32_t *, size_t *);
+extern void mem_free_pages(void *, size_t);
+
+static void require(int ok, const char *action) {
+  if (!ok) {
+    fprintf(stderr, "Assemblium failed %s\n", action);
+    exit(1);
+  }
+}
+
+static unsigned calls;
+#ifdef EMBED_ZX
+#include "zx/runtime.h"
+static ZxRuntime *runtime;
+static int result;
+static int active;
+
+static void capture(void *host, const char *bytes, size_t length) {
+  (void)host;
+  require(length == 1 && result == -1, "scalar output");
+  result = (unsigned char)bytes[0];
+}
+
+/* Supply each live block's input bytes to the portable console in read order. */
+int browser_scalar(int kind, int a, int b, int c) {
+  if (kind == 2) {
+    require(ungetc(c, stdin) != EOF && ungetc(b, stdin) != EOF, "PNG arguments");
+  }
+  require(ungetc(a, stdin) != EOF && ungetc(kind, stdin) != EOF, "scalar arguments");
+  ZxProgram *p = &runtime->program;
+  result = -1;
+  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  require(result >= 0, "missing scalar output");
+  if (kind == active) {
+    calls++;
+  }
+  return kind == 1 && result == 255 ? -1 : result;
+}
+#endif
+
+static uint64_t nanos(void) {
+  struct timespec t;
+  require(clock_gettime(CLOCK_MONOTONIC, &t) == 0, "clock");
+  return (uint64_t)t.tv_sec * 1000000000 + t.tv_nsec;
+}
+
+static unsigned char *input(const char *path, size_t *length) {
+  FILE *f = fopen(path, "rb");
+  require(f && !fseek(f, 0, SEEK_END), path);
+  long n = ftell(f);
+  require(n > 0 && n < 1000000, path);
+  rewind(f);
+  *length = n;
+  unsigned char *data = calloc(1, n + 32);
+  require(data && fread(data, 1, n, f) == (size_t)n && !fclose(f), path);
+  return data;
+}
+
+static void output(const void *data, size_t size) {
+  if (size) {
+    require(fwrite(data, 1, size, stdout) == size, "output");
+  }
+}
+
+/* Only serialize values and pointed-to bytes, never process addresses. */
+static uint32_t word(const unsigned char *p) {
+  uint32_t n;
+  memcpy(&n, p, sizeof n);
+  return n;
+}
+
+static unsigned char *pointer(const unsigned char *p) {
+  unsigned char *data;
+  memcpy(&data, p, sizeof data);
+  return data;
+}
+
+static void string_field(const unsigned char *p) {
+  output(p + 8, 4);
+  output(pointer(p), word(p + 8));
+}
+
+static void document(const unsigned char *doc, int css) {
+  uint32_t nodes = word(doc + 32), attrs = word(doc + 48), rules = word(doc + 96);
+  require(nodes > 1 && attrs && (!css || rules), "document counts");
+  output(&nodes, 4);
+  output(&attrs, 4);
+  output(&rules, 4);
+  for (unsigned i = 0; i < nodes; i++) {
+    unsigned char *p = pointer(doc + 24) + 128 * i;
+    output(p, 24);
+    string_field(p + 24);
+    output(p + 36, 48);
+  }
+  for (unsigned i = 0; i < attrs; i++) {
+    unsigned char *p = pointer(doc + 40) + 32 * i;
+    string_field(p);
+    output(p + 12, 4);
+    string_field(p + 16);
+  }
+  for (unsigned i = 0; i < rules; i++) {
+    unsigned char *p = pointer(doc + 88) + 96 * i;
+    string_field(p);
+    output(p + 12, 4);
+    string_field(p + 16);
+  }
+}
+
+static void benchmark(void) {
+  const char *name = getenv("BROWSER_CASE");
+  int css = !strcmp(name, "css"), png = !strcmp(name, "png");
+  size_t len, css_len = 0;
+  unsigned char *data = input(
+      png ? "examples/account-forms/flower.png" : "tests/ui/page_look.html", &len);
+  unsigned char *sheet =
+      css ? input("tests/native-inline-flow/view.css", &css_len) : NULL;
+  unsigned char doc[256];
+  if (!png) {
+    require(!dom_init(doc), "dom_init");
+  }
+  unsigned count = png ? 3 : 100;
+  uint64_t total = 0;
+  for (unsigned i = 0; i <= count; i++) {
+    uint64_t start;
+    if (png) {
+      void *pixels = NULL;
+      uint32_t w = 0, h = 0;
+      size_t allocation = 0;
+      start = nanos();
+      int status = png_decode(data, len, &pixels, &w, &h, &allocation);
+      uint64_t duration = nanos() - start;
+      require(!status && pixels && w == 128 && h == 128 && allocation >= w * h * 4,
+              "png_decode");
+      if (i) {
+        total += duration;
+      }
+      if (i == count) {
+        output(pixels, w * h * 4);
+      }
+      mem_free_pages(pixels, allocation);
+    } else {
+      start = nanos();
+      require(!html_parse(doc, data, len), "html_parse");
+      if (css) {
+        start = nanos();
+        require(!css_parse_external_sheet(doc, sheet, css_len),
+                "css_parse_external_sheet");
+        css_apply_document(doc);
+      }
+      if (i) {
+        total += nanos() - start;
+      }
+      if (i == count) {
+        document(doc, css);
+      }
+    }
+  }
+  if (!png) {
+    dom_free(doc);
+  }
+  free(sheet);
+  free(data);
+  fprintf(stderr, "%llu %u %u\n", (unsigned long long)total, count, calls);
+}
+
+#ifdef EMBED_ZX
+ZxValue __wrap_zx_start(ZxRuntime *r) {
+  runtime = r;
+  r->write = capture;
+  const char *name = getenv("BROWSER_CASE");
+  active = !strcmp(name, "png") ? 2 : !strcmp(name, "css");
+  zx_initialize(r);
+  require(r->program.entry >= 0, "ZX entry");
+  benchmark();
+  r->exit_status = 0;
+  return zx_void();
+}
+#else
+int main(void) {
+  benchmark();
+  return 0;
+}
+#endif

@@ -65,3 +65,38 @@ A separate full run measured 6.863 ms for NASM, 5.785 ms for ZX native and
 executable sections. All three executables matched the 256 byte results and
 returned checksum `3d8e4000` for 4,194,304 calls. These short process timings
 vary with system load and do not measure the whole browser.
+
+## Whole browser operations
+
+```sh
+python3 tests/benchmarks/assemblium/browser.py
+```
+
+The Linux host builds the pinned browser’s HTML, CSS, PNG, inflate, memory,
+utility and syscall modules directly from verified streams using anonymous
+memory files. No source tree or installed browser is needed. The three builds
+use the same repository inputs, pinned by SHA-256 in `browser.py`.
+
+| Timed operation | Input | Block executed in ZX in the two hybrid builds |
+| --- | --- | --- |
+| `html_parse` including tokenization and DOM construction | `tests/ui/page_look.html` | Known void-tag comparisons in `is_void_tag` |
+| `css_parse_external_sheet` and `css_apply_document` on a freshly parsed page | `tests/native-inline-flow/view.css` | `hex_nibble` for CSS colors |
+| `png_decode` including inflate and scanline reconstruction | `examples/account-forms/flower.png` | Paeth predictor selection for filter 4 |
+
+The reference uses upstream NASM throughout. The other two keep memory access,
+SIMD, system calls and the rest of the browser in NASM. A System V bridge
+passes live operands to one saved ZX image through `getchar` and captures the
+result via `putchar`. Both the native object and the Clang reassembly run
+inside the SDK host. Per-block calls include register preservation, console
+I/O and ZX entry overhead. In particular the PNG decoder pays this cost per
+Paeth byte. These are hybrid workload measurements, not whole-browser ZX builds.
+
+The host times 100 HTML or CSS operations or three PNG decodes after one
+warm-up per process. Input reads, host startup, CSS document preparation,
+output serialization and pixel release are outside the clock. Eleven measured
+rounds rotate process order after a warm-up round. Each process returns its
+last document’s node links, text, attributes, selected style fields and rule
+contents, or the complete 128 × 128 pixel buffer. The harness checks the
+reference digest, compares bytes across all runs and requires consistent,
+nonzero calls to the relevant ZX block. Reported times are medians of the
+per-process averages.

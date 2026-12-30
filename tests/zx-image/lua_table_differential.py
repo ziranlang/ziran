@@ -152,6 +152,31 @@ case("err-maxn", function() local r = table.maxn(1) return r end)
 case("err-foreachi-fn", function() local r = table.foreachi({}, nil) return r end)
 case("err-getn", function() local r = table.getn() return r end)
 
+-- Many keys that share a slot, growing while others are deleted.
+local spread = {
+  text = function(i) return "key/" .. i end,
+  negative = function(i) return -i end,
+  fraction = function(i) return i + 0.25 end,
+  step = function(i) return i * 1024 + 2000000 end,
+  huge = function(i) return i * 4294967296 end,
+}
+for _, name in ipairs({"text", "negative", "fraction", "step", "huge"}) do
+  case("grow-" .. name, function()
+    local key, t = spread[name], {}
+    for i = 1, 3000 do
+      t[key(i)] = i
+      if i % 3 == 0 then t[key(i - 1)] = nil end
+    end
+    local count, sum, removed = 0, 0, 0
+    for k, v in pairs(t) do
+      count, sum = count + 1, sum + v
+      if v % 2 == 0 then t[k] = nil removed = removed + 1 end
+    end
+    for k in pairs(t) do count = count + 1 end
+    return count, sum, removed, t[key(1)], t[key(2)], t[key(3000)], t[key(2999)]
+  end)
+end
+
 for _, text in ipairs(out) do
   print(text)
 end

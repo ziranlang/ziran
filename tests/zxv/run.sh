@@ -137,6 +137,8 @@ lua() {
 timeout 60 ./ziran run "$work/numeric-views.zx"
 ./build/ziran-compile build tests/zxv/function-fields.lua -o "$work/function-fields.zx"
 timeout 60 ./ziran run "$work/function-fields.zx"
+./build/ziran-compile build tests/zxv/table-churn.lua -o "$work/table-churn.zx"
+timeout 60 ./ziran run "$work/table-churn.zx"
 ./build/ziran-compile build tests/zxv/foreign-lists.lua -o "$work/foreign-lists.zx"
 timeout 60 ./ziran run "$work/foreign-lists.zx"
 for program in loops number-loops library-calls; do

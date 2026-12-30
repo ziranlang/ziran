@@ -4,6 +4,44 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+// One atomic, replaceable version record per executable. Validate it against
+// the current toolchain even when the driver reports the same version string.
+export function compilerVersion(command: string, identity: string, reusable: boolean) {
+  const probe = () => execFileSync(command, ["--version"], { encoding: "utf8" });
+  if (!reusable) {
+    return probe();
+  }
+  const directory = path.join(
+    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
+    "ziran/web-compilers"
+  );
+  const slot = path.join(directory, createHash("sha256").update(command).digest("hex"));
+  const digest = (version: string) =>
+    createHash("sha256").update(identity).update(version).digest("hex");
+  try {
+    const saved = fs.readFileSync(slot, "utf8");
+    const version = saved.slice(64);
+    if (version && digest(version) === saved.slice(0, 64)) {
+      return version;
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
+  const version = probe();
+  fs.mkdirSync(directory, { recursive: true });
+  const staging = fs.mkdtempSync(slot + "-");
+  try {
+    const file = path.join(staging, "version");
+    fs.writeFileSync(file, digest(version) + version);
+    fs.renameSync(file, slot);
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+  return version;
+}
+
 // Track include search paths separately from assets. Concurrent writes to
 // unrelated source files can change a directory's ctime without changing the
 // set of headers seen by the compiler. Actual dependencies keep file stamps.

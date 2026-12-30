@@ -222,6 +222,19 @@ export const ruleCases = [
   ),
   nestedMedia("selector", ".container{@media screen{& > .card{width:37px}}}"),
   nestedMedia(
+    "supports",
+    "#target{width:91px;@media screen{@supports (display:grid){width:37px}@supports (display:unknown){width:92px}}}"
+  ),
+  nestedMedia(
+    "inside-supports",
+    ".container{@supports (display:flex){@media (width < 600px){& > .card{width:37px}}@media print{.card{width:91px}}}}",
+    "narrow"
+  ),
+  nestedMedia(
+    "supports-parents",
+    "#target{width:37px;@supports (display:unknown){@media screen{width:91px}}@media print{@supports (display:grid){width:92px}}}"
+  ),
+  nestedMedia(
     "parents",
     "#target{width:37px;@media print{@media screen{width:92px}}}@media print{#target{@media screen{width:91px}}}"
   ),

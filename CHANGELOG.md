@@ -3,7 +3,7 @@
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.
 - Rounded corners now stay with grid items as they scroll.
 - Views with more than 65,536 elements keep running and show omitted content when space becomes available.
-- CSS now applies nested `@media` rules in order and skips unsupported rules without losing the rest of the stylesheet.
+- CSS now applies nested `@media` and `@supports` rules in order and skips unsupported rules without losing the rest of the stylesheet.
 - Windows apps follow the system theme and reduced motion settings, stay maximized across redraws and can offer a maximize button.
 - Opening a Windows `.zx` program from Explorer now shows startup errors without opening an extra console.
 - Compile C files to Linux programs with `ziran cc`, without another compiler, assembler or linker. Ziran builds its own compiler with it: `make SELF=1`.

@@ -1252,9 +1252,19 @@ static MediaCondition *new_condition(CP *p, const char *query) {
   return condition;
 }
 
-static void parse_media(CP *p, char *query, const char *selector) {
-  MediaCondition *condition = new_condition(p, trim(query));
-  expand_aliases(p, condition->query, 0);
+static int query_block(const char *at) {
+  return at_rule(at, "@media") || at_rule(at, "@supports");
+}
+
+static void parse_query_block(CP *p, char *at, const char *selector) {
+  int supports = at_rule(at, "@supports");
+  MediaCondition *condition = new_condition(p, trim(at + (supports ? 9 : 6)));
+  if (supports) {
+    condition->supports = 1;
+    condition->supported = css_supports_matches(condition->query, supports_test, NULL);
+  } else {
+    expand_aliases(p, condition->query, 0);
+  }
   p->media = condition;
   if (selector) {
     parse_block(p, selector);
@@ -1388,19 +1398,18 @@ static void parse_sheet(CP *p, int nested) {
         definition_block(p, trim(s + 9), at_rule(s, "@function"));
         continue;
       }
-      int supports = at_rule(s, "@supports"), scoped = at_rule(s, "@scope"),
-          container = at_rule(s, "@container");
-      int conditional = otherwise || at_rule(s, "@when");
-      if (at_rule(s, "@media")) {
-        parse_media(p, s + 6, NULL);
+      if (query_block(s)) {
+        parse_query_block(p, s, NULL);
         continue;
       }
-      if (!supports && !scoped && !container && !conditional) {
+      int scoped = at_rule(s, "@scope"), container = at_rule(s, "@container");
+      int conditional = otherwise || at_rule(s, "@when");
+      if (!scoped && !container && !conditional) {
         css_skip(p, "unsupported at-rule '%.*s'", at_keyword(s), s);
         skip_block(p);
         continue;
       }
-      char *query = trim(s + (supports ? 9 : container ? 10 : conditional ? 5 : 6));
+      char *query = trim(s + (container ? 10 : conditional ? 5 : 6));
       if (conditional &&
           ((otherwise && (!chain || !*chain->query)) ||
            !css_at_rule_prelude(otherwise ? "else" : "when", query, 1))) {
@@ -1429,9 +1438,6 @@ static void parse_sheet(CP *p, int nested) {
           css_die(p, "invalid scope boundaries");
         }
       }
-      condition->supports = supports;
-      condition->supported =
-          supports && css_supports_matches(query, supports_test, NULL);
       p->media = condition;
       parse_sheet(p, 1);
       p->media = condition->parent;
@@ -1478,7 +1484,7 @@ static void parse_block(CP *p, const char *selector) {
       char combined[CSS_MAX_SELECTOR * 2];
       selector_comments(chunk);
       char *at = trim(chunk);
-      if (*at == '@' && !at_rule(at, "@media")) {
+      if (*at == '@' && !query_block(at)) {
         css_skip(p, "unsupported nested at-rule '%.*s'", at_keyword(at), at);
         skip_block(p);
         continue;
@@ -1492,7 +1498,7 @@ static void parse_block(CP *p, const char *selector) {
         decls[0] = 0;
       }
       if (*at == '@') {
-        parse_media(p, at + 6, selector);
+        parse_query_block(p, at, selector);
       } else {
         combine_selector(p, selector, at, combined, sizeof combined);
         parse_block(p, combined);

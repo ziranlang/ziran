@@ -1,0 +1,49 @@
+video/webm true false maybe|
+audio/webm true false maybe|
+video/webm;codecs=vp8 true true probably|
+video/webm;codecs="vp8,opus" true true probably|
+video/webm; codecs="vp8, opus" true true probably|
+video/webm;codecs=vp9 true true probably|
+video/webm;codecs=vp09.00.10.08 false true probably|
+video/webm;codecs=opus true true probably|
+audio/webm;codecs=opus true true probably|
+audio/webm;codecs=vp8 false false |
+audio/webm;codecs=pcm false false |
+audio/ogg false false |
+video/x-matroska;codecs=vp8 false false |
+VIDEO/WEBM;CODECS=VP8 true false |
+video/webm;codecs=foo false false |
+video/mp4 false false |
+webm false false |
+video/webm;codecs=vp8,vp9 true true probably|
+no args TypeError: Failed to construct 'MediaRecorder': 1 argument required, but only 0 present.
+odd arg TypeError: Failed to construct 'MediaRecorder': parameter 1 is not of type 'MediaStream'.
+empty stream NotSupportedError: Failed to execute 'start' on 'MediaRecorder': The MediaRecorder cannot start because there are no audio or video tracks available.
+{} 128000 2500000 variable |
+{"bitsPerSecond":50000} 5000 75000 variable |
+{"bitsPerSecond":300000} 30000 270000 variable |
+{"audioBitsPerSecond":1,"videoBitsPerSecond":1} 1 1 variable |
+{"bitsPerSecond":700000,"audioBitsPerSecond":96000} 70000 630000 variable |
+{"audioBitsPerSecond":1000000000} 1000000000 2500000 variable |
+{"audioBitrateMode":"constant"} 128000 2500000 constant |
+{"videoKeyFrameIntervalDuration":100} 128000 2500000 variable |
+{"bitsPerSecond":10000000} 510000 9490000 variable |
+|
+inactive video/webm;codecs=vp8|
+start:recording:Event:video/webm;codecs=vp8
+dataavailable:paused:BlobEvent:video/webm;codecs=vp8:true:true:video/webm;codecs=vp8
+pause:paused:Event:video/webm;codecs=vp8
+resume:recording:Event:video/webm;codecs=vp8
+dataavailable:inactive:BlobEvent:video/webm;codecs=vp8:true:true:video/webm;codecs=vp8
+stop:inactive:Event:video/webm;codecs=vp8
+start 2 undefined
+start 2 InvalidStateError: Failed to execute 'start' on 'MediaRecorder': The MediaRecorder's state is 'recording'.
+inactive
+start:recording:Event:video/webm;codecs=vp8
+D
+stop:inactive:Event:video/webm;codecs=vp8
+ended NotSupportedError: Failed to execute 'start' on 'MediaRecorder': There was an error starting the MediaRecorder.
+audio/webm
+audio only NotSupportedError: Failed to execute 'start' on 'MediaRecorder': There was an error starting the MediaRecorder.
+inactive
+constructor,start,stop,pause,resume,requestData,audioBitrateMode,audioBitsPerSecond,mimeType,state,stream,videoBitsPerSecond,ondataavailable,onerror,onpause,onresume,onstart,onstop

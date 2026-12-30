@@ -216,13 +216,35 @@ static void wave_track(ZxRuntime *, Node *, int);
 static void media_seek(ZxRuntime *, Node *, double);
 static void settle_play(ZxRuntime *, Node *, const char *);
 
+static ZxValue ask_player(ZxRuntime *, Node *, const char *, ZxValue, ZxValue, ZxValue);
+static ZxValue media_library(ZxRuntime *, Node *, const char *);
+
+static int media_playable(ZxRuntime *, Node *);
+
 static void clear_wave(ZxRuntime *r, Node *node) {
   wave_track(r, node, 0);
+  if (field(r, node->media, "player").type != ZX_VOID) {
+    ask_player(r, node, "close", zx_void(), zx_void(), zx_void());
+    put(r, node->media, "player", zx_void());
+  }
+  put(r, node->media, "videoWidth", zx_void());
+  put(r, node->media, "videoHeight", zx_void());
   put(r, node->media, "wave", zx_void());
   put(r, node->media, "seekTask", zx_void());
   put(r, node->media, "seeking", zx_boolean(0));
   put(r, node->media, "ended", zx_boolean(0));
   put(r, node->media, "currentSrc", zx_utf8(r, ""));
+}
+
+/* Tells that NODE gives up what it had. */
+static void media_emptied(ZxRuntime *r, Node *node) {
+  int network = (int)field(r, node->media, "networkState").number;
+  if (network == 1 || network == 2) {
+    queue_event(r, node->self, new_event(r, "Event", "abort"));
+  }
+  if (network != 0) {
+    queue_event(r, node->self, new_event(r, "Event", "emptied"));
+  }
 }
 
 /* Tries SOURCE and the source elements after it until one loads or is on its way. */
@@ -244,15 +266,10 @@ static void media_sources(ZxRuntime *r, Node *node, Node *source) {
   put(r, node->media, "networkState", zx_number(candidates ? 3 : 0));
 }
 
+static void media_error(ZxRuntime *, Node *, int, const char *);
+
 static void media_failed(ZxRuntime *r, Node *node) {
-  settle_play(r, node, "NotSupportedError");
-  put(r, node->media, "paused", zx_boolean(1));
-  ZxValue error = zx_object(r, NULL, NULL, 0);
-  link_parent(r, error, class_prototype(r, class_fields(r), "MediaError"));
-  define_hidden(r, error, "code", zx_number(4), 0);
-  define_hidden(r, error, "message", zx_utf8(r, "No supported media source"), 0);
-  put(r, node->media, "error", error);
-  put(r, node->media, "networkState", zx_number(3));
+  media_error(r, node, 4, "No supported media source");
   fire_event(r, node, "onerror", 0, 0);
 }
 
@@ -295,7 +312,7 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!count || args[0].type != ZX_NUMBER || !isfinite(args[0].number)) {
       dom_exception(r, "TypeError", "invalid seek position");
     }
-    if (field(r, node->media, "wave").type != ZX_VOID) {
+    if (media_playable(r, node)) {
       media_seek(r, node, args[0].number);
     }
     return zx_void();
@@ -305,6 +322,12 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       dom_exception(r, "TypeError", "media type required");
     }
     char *type = zx_to_utf8(r, args[0]);
+    const char *name = type + strspn(type, " \t\r\n\f");
+    if (!strncasecmp(name, "video/webm", 10) || !strncasecmp(name, "audio/webm", 10)) {
+      free(type);
+      ZxValue given = zx_text(r, args[0]);
+      return zx_call(r, media_library(r, node, "canPlay"), &given, 1);
+    }
     char *params = strchr(type, ';');
     if (params) {
       *params++ = 0;
@@ -327,6 +350,7 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "load")) {
     pause_capture(r, node);
     clear_wave(r, node);
+    media_emptied(r, node);
     ZxValue gen = zx_number(field(r, node->media, "loadId").number + 1);
     put(r, node->media, "loadId", gen);
     /* Resource selection starts at NETWORK_NO_SOURCE. With no metadata,

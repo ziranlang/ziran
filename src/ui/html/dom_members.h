@@ -13,6 +13,8 @@ static const struct {
      MEMBER_WRITE},
     {"Element", "webkitMatchesSelector", 1},
     {"HTMLInputElement", "webkitEntries", MEMBER_READ},
+    {"HTMLMediaElement", "mediaKeys", MEMBER_READ},
+    {"HTMLMediaElement", "setMediaKeys", 1},
     {"Animation", "overallProgress", MEMBER_READ},
     {"AnimationTimeline", "duration", MEMBER_READ},
     {"Performance", "eventCounts interactionCount", MEMBER_READ}};

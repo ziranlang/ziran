@@ -171,9 +171,11 @@ static const char *const navigator_libraries[] = {
     "mediaSession",  "permissions",  "geolocation",       "wakeLock",
     "clipboard",     "login",        "storage",           "credentials",
     "serviceWorker", "mediaDevices", "mediaCapabilities", NULL};
-static const char *const navigator_methods[] = {"setAppBadge", "clearAppBadge",
-                                                "getGamepads", "requestMIDIAccess",
-                                                "vibrate",     NULL};
+static const char *const navigator_methods[] = {
+    "setAppBadge", "clearAppBadge",
+    "getGamepads", "requestMIDIAccess",
+    "vibrate",     "requestMediaKeySystemAccess",
+    NULL};
 
 static ZxValue library_value(ZxRuntime *, Node *, const char *);
 

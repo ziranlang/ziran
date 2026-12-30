@@ -186,21 +186,75 @@ const readers = {
 
 const NEEDS = ["required", "optional", "not-allowed"];
 
-/** The answer to CONFIGURATION, whose type is one of TYPES. */
-function capability(configuration, types) {
+const LIVE = /^\s*(audio\/(opus|G722|PCMU|PCMA)|video\/(VP8|VP9))\s*(;.*)?$/i;
+
+/** The answer to CONFIGURATION for the METHOD, whose type is one of TYPES. */
+function capability(configuration, method, types, sort) {
+  const text = (message) =>
+    `Failed to execute '${method}' on 'MediaCapabilities': ${message}`;
   const { audio, type, video } = dictionary(configuration, "configuration");
-  oneOf(required(type, "type"), types, "MediaDecodingType");
+  if (!types.includes(String(required(type, "type")))) {
+    refuse(
+      text(`The provided value '${type}' is not a valid enum value of type ${sort}.`)
+    );
+  }
   if (audio === undefined && video === undefined) {
-    refuse("The configuration must have an audio or a video field.");
+    refuse(
+      text("The configuration dictionary has neither |video| nor |audio| specified.")
+    );
   }
   const wanted = [
     audio !== undefined && readers.audio(audio),
     video !== undefined && readers.video(video, type)
   ].filter(Boolean);
   const player = document.createElement("video");
-  const supported =
-    type === "file" && wanted.every((name) => player.canPlayType(name) !== "");
-  return { powerEfficient: supported, smooth: supported, supported };
+  const supported = wanted.every((name) =>
+    type === "webrtc"
+      ? LIVE.test(name)
+      : /codecs\s*=\s*("[^",]*"|[^",]*)\s*$/i.test(name) &&
+        (type === "file"
+          ? player.canPlayType(name) === "probably"
+          : MediaSource.isTypeSupported(name))
+  );
+  return {
+    powerEfficient: supported && video === undefined && type !== "webrtc",
+    smooth: supported,
+    supported
+  };
+}
+
+/** The access that the configuration KEYS of a key system gives, or null. */
+function keyAccess(keys, { audio, video }) {
+  const given = dictionary(keys, "keySystemConfiguration");
+  const { distinctiveIdentifier, initDataType, keySystem, persistentState } = given;
+  const { sessionTypes } = given;
+  const system = String(required(keySystem, "keySystem"));
+  const capabilities = (name, media) => {
+    const track = given[name];
+    if (track !== undefined && !media) {
+      refuse(
+        `Failed to execute 'decodingInfo' on 'MediaCapabilities': The keySystemConfiguration object contains ${name === "audio" ? "an" : "a"} ${name} property but the root configuration has no ${name} configuration.`
+      );
+    }
+    const { encryptionScheme, robustness } = dictionary(track, name);
+    return media
+      ? [{ contentType: media.contentType, encryptionScheme, robustness }]
+      : undefined;
+  };
+  const clear = host("library", "_clearKey");
+  const wanted = clear.read(
+    {
+      audioCapabilities: capabilities("audio", audio),
+      distinctiveIdentifier,
+      initDataTypes: initDataType === undefined ? undefined : [initDataType],
+      persistentState,
+      sessionTypes,
+      videoCapabilities: capabilities("video", video)
+    },
+    String
+  );
+  const found = system === clear.system && clear.match(wanted);
+  return found ? clear.access(found) : null;
 }
 
 class MediaCapabilities {
@@ -210,41 +264,30 @@ class MediaCapabilities {
   decodingInfo(configuration) {
     return attempt(() => {
       own(this, "media capabilities");
-      const result = capability(configuration, ["file", "media-source", "webrtc"]);
+      const result = capability(
+        configuration,
+        "decodingInfo",
+        ["file", "media-source", "webrtc"],
+        "MediaDecodingType"
+      );
       const { keySystemConfiguration: keys, type } = configuration;
+      let keySystemAccess = null;
       if (keys !== undefined) {
-        const given = dictionary(keys, "keySystemConfiguration");
-        for (const name of ["audio", "video"]) {
-          const track = given[name];
-          if (track !== undefined) {
-            const { encryptionScheme = null, robustness = "" } = dictionary(
-              track,
-              name
-            );
-            void [encryptionScheme, robustness].map((part) => part && String(part));
-          }
-        }
-        oneOf(given.distinctiveIdentifier, NEEDS, "MediaKeysRequirement");
-        String(given.initDataType ?? "");
-        String(required(given.keySystem, "keySystem"));
-        oneOf(given.persistentState, NEEDS, "MediaKeysRequirement");
-        Array.from(given.sessionTypes ?? [], String);
         if (type === "webrtc") {
           refuse("The keySystemConfiguration object cannot be set for webrtc.");
         }
-        if (!isSecureContext) {
-          wrong("SecurityError", "A key system needs a secure context.");
+        keySystemAccess = keyAccess(keys, configuration);
+        if (!keySystemAccess) {
+          result.supported = result.smooth = result.powerEfficient = false;
         }
-        result.supported = result.smooth = result.powerEfficient = false;
       }
-      return { ...result, keySystemAccess: null };
+      return { ...result, keySystemAccess };
     });
   }
   encodingInfo(configuration) {
     return attempt(() => {
       own(this, "media capabilities");
-      const result = capability(configuration, ["record", "webrtc"]);
-      return { ...result, supported: false, smooth: false, powerEfficient: false };
+      return capability(configuration, "encodingInfo", ["webrtc"], "MediaEncodingType");
     });
   }
 }

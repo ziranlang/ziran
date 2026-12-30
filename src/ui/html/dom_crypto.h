@@ -974,3 +974,21 @@ static ZxValue window_crypto(ZxRuntime *r, ZxValue scope) {
   ZxValue object = webidl_instance(r, HOST_SUBTLE_KEY, "SubtleCrypto", key, subtle);
   return webidl_instance(r, HOST_CRYPTO_KEY, "Crypto", object, crypto);
 }
+
+/* decrypt(key, counter, data): what AES makes of data in counter mode. */
+static ZxValue decrypt_media(ZxRuntime *r, const ZxValue *args) {
+  size_t key_size, counter_size, size;
+  CryptoKey key = {.library = crypto_library(r), .algorithm = CRYPTO_CTR};
+  key.bytes = codec_bytes(r, args[0], &key_size);
+  key.size = key_size;
+  const unsigned char *counter = codec_bytes(r, args[1], &counter_size);
+  const unsigned char *data = codec_bytes(r, args[2], &size);
+  unsigned char *out = malloc(size + 32);
+  if (!out) {
+    zx_error("out of memory");
+  }
+  int length = aes_counter(&key, counter, 64, data, size, out);
+  ZxValue result = zx_numeric_array(r, ZX_TA_U8, out, length < 0 ? 0 : (size_t)length);
+  free(out);
+  return result;
+}

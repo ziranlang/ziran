@@ -4,6 +4,7 @@
  * is for this engine only. */
 #include "web-library.inc"
 
+#include "dom_picture.h"
 #include "dom_transform.h"
 #include <glob.h>
 
@@ -61,10 +62,53 @@ static ZxValue media_kinds(ZxRuntime *r) {
   return out;
 }
 
+static ZxValue library_value(ZxRuntime *, Node *, const char *);
+
+/* What a canvas track shows, or null if that is what it showed the last time. */
+static ZxValue recorded_frame(ZxRuntime *r, ZxValue data, int always) {
+  ZxValue before = field(r, data, "recorded"), frame = canvas_frame(r, data);
+  Canvas *old = zx_userdata_data(before, &canvas_class),
+         *new = zx_userdata_data(frame, &canvas_class);
+  if (!new) {
+    return zx_null();
+  }
+  if (!always && old && old->width == new->width && old->height == new->height) {
+    size_t size =
+        (size_t)raster.image_surface_get_stride(new->surface) * (size_t)new->height;
+    raster.surface_flush(new->surface);
+    if (!memcmp(raster.image_surface_get_data(old->surface),
+                raster.image_surface_get_data(new->surface), size)) {
+      return zx_null();
+    }
+  }
+  put(r, data, "recorded", frame);
+  return frame;
+}
+
+/* [where the next call goes on, the sound for two speakers that came in since PLACE] */
+static ZxValue recorded_sound(ZxRuntime *r, ZxValue data, double place, double rate) {
+  AudioRing *ring = zx_userdata_data(field(r, data, "source"), &audio_ring_class);
+  size_t size = ring ? (size_t)rate : 0, n = 0;
+  float *out = malloc((size + 1) * 2 * sizeof *out);
+  if (!out) {
+    zx_error("out of memory");
+  }
+  int on = zx_truth(field(r, data, "enabled"));
+  while (n < size && audio_ring_read(ring, &place, rate, out + 2 * n)) {
+    if (!on) {
+      out[2 * n] = out[2 * n + 1] = 0;
+    }
+    n++;
+  }
+  ZxValue pair[] = {zx_number(place),
+                    zx_numeric_array(r, ZX_TA_F32, out, n * 2 * sizeof *out)};
+  free(out);
+  return zx_array(r, pair, 2);
+}
+
 /* What the scripts ask from the engine. The first argument says what. */
 static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
-  (void)count;
   Node *page = unwrap(fn.heap->items[0]);
   char action[32];
   member_name(args[0], action);
@@ -98,6 +142,52 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(action, "frame")) {
     return run_media_codec(r, args + 1);
+  }
+  if (!strcmp(action, "picture")) {
+    return read_picture(r, args + 1, count - 1);
+  }
+  if (!strcmp(action, "compose")) {
+    return compose_picture(r, args + 1);
+  }
+  if (!strcmp(action, "opaque pixels")) {
+    return opaque_pixels(r, args[1]);
+  }
+  if (!strcmp(action, "media")) {
+    return media_field(r, args + 1, count - 1);
+  }
+  if (!strcmp(action, "media go")) {
+    media_resume(r, unwrap(args[1]));
+    return zx_void();
+  }
+  if (!strcmp(action, "media unlock")) {
+    Node *node = unwrap(args[1]);
+    ZxValue pair[] = {args[1], field(r, node->media, "player")};
+    zx_call(r, media_library(r, node, "unlock"), pair, 2);
+    return zx_void();
+  }
+  if (!strcmp(action, "library")) { /* What another script has for the engine. */
+    char name[64];
+    member_name(args[1], name);
+    return library_value(r, page, name);
+  }
+  if (!strcmp(action, "decrypt")) {
+    return decrypt_media(r, args + 1);
+  }
+  if (!strcmp(action, "media fail")) {
+    Node *node = unwrap(args[1]);
+    disconnect_capture(r, node);
+    media_error(r, node, (int)args[2].number, "The media source has failed.");
+    queue_event(r, node->self, new_event(r, "Event", "error"));
+    return zx_void();
+  }
+  if (!strcmp(action, "track frame")) {
+    return recorded_frame(r, track_data(r, args[1]), zx_truth(args[2]));
+  }
+  if (!strcmp(action, "track sound")) {
+    return recorded_sound(r, track_data(r, args[1]), args[2].number, args[3].number);
+  }
+  if (!strcmp(action, "time ranges")) {
+    return time_ranges(r, args[1]);
   }
   if (!strcmp(action, "pixels")) {
     return source_pixels(r, args + 1);

@@ -1,0 +1,58 @@
+load loadstart durationchange resize loadedmetadata4 progress suspend loadeddata4 canplay4 canplaythrough4
+1 64 32 0.000-1.000 0.000-1.000 1 4 4,0,0,4 true 0
+at 0.25 0.25 0,4,0,4
+at 0.55 0.55 0,0,4,4
+at 0.95 0.95 4,4,4,4
+at 0.05 0.05 4,0,0,4
+seek seeking seeked seeking seeked seeking seeked seeking seeked
+false
+true 1 true true 4,4,4,4
+play play4 playing4 pause ended4
+true 0 0.050-1.000
+true
+loop play4
+64,32,number,0.7
+4 3 0 0 NaN
+bad playing4 pause seeking seeked abort emptied loadstart error
+1
+closed NotSupportedError: Failed to execute 'addSourceBuffer' on 'MediaSource': The type provided ('video/webm') is unsupported.
+closed InvalidStateError: Failed to set the 'duration' property on 'MediaSource': The MediaSource's readyState is not 'open'.
+closed InvalidStateError: Failed to execute 'endOfStream' on 'MediaSource': The MediaSource's readyState is not 'open'.
+NaN closed
+0 closed
+0 2 open
+no codecs NotSupportedError: Failed to execute 'addSourceBuffer' on 'MediaSource': The type provided ('video/webm') is unsupported.
+empty TypeError: Failed to execute 'addSourceBuffer' on 'MediaSource': The type provided is empty
+none TypeError: Failed to execute 'addSourceBuffer' on 'MediaSource': 1 argument required, but only 0 present.
+NaN 0
+added sourceopen
+1 1 64 0 1
+init sourceBuffers:addsourcebuffer updatestart:true activeSourceBuffers:addsourcebuffer update:false updateend:false
+init loadstart durationchange loadedmetadata4 progress suspend loadeddata4 canplay4 canplaythrough4 loadstart durationchange resize loadedmetadata1
+busy InvalidStateError: Failed to execute 'appendBuffer' on 'SourceBuffer': This SourceBuffer is still processing an 'appendBuffer' or 'remove' operation.
+aborted updatestart:false abort:false updateend:false
+4 0.000-0.500 0.000-0.500 0.000-1.000 4,0,0,4
+media updatestart:true update:false updateend:false
+media loadeddata4 canplay4 canplaythrough4 progress
+true false 2
+starved play4 playing4 waiting2
+1.00 0.000-1.000
+1.00 4,4,4,4
+end updatestart:true update:false updateend:false sourceended
+end canplay4 canplaythrough4 progress progress pause ended4
+remove undefined
+open 0.500-1.000
+removed sourceopen updatestart:true update:false updateend:false
+removed 
+dur InvalidStateError: Failed to set the 'duration' property on 'MediaSource': Setting duration below highest presentation timestamp of any buffered coded frames is disallowed. Instead, first do asynchronous remove(newDuration, oldDuration) on all sourceBuffers, where newDuration < oldDuration.
+offset undefined
+0.500-1.500 1.50
+0.500-1.500
+0.300-1.500 0.30
+ended 3 false
+garbage updatestart:true error:false updateend:false sourceended
+garbage durationchange progress progress progress error
+closed 0 0 0
+closed activeSourceBuffers:removesourcebuffer sourceBuffers:removesourcebuffer sourceclose
+closed abort emptied
+revoked open

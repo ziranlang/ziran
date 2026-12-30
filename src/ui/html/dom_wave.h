@@ -52,6 +52,9 @@ static int decode_media(ZxRuntime *r, Node *node, ZxValue url, const void *data,
   if (size < 12) {
     return 0;
   }
+  if (!memcmp(data, "\x1a\x45\xdf\xa3", 4)) {
+    return open_player(r, node, url, zx_numeric_array(r, ZX_TA_U8, data, size));
+  }
   OfflineContext ctx = {.rate = 48000,
                         .buffer_proto =
                             class_prototype(r, class_fields(r), "AudioBuffer")};
@@ -187,6 +190,10 @@ static int load_media(ZxRuntime *r, Node *node, Node *source, const char *src) {
   }
   free(address);
   ZxValue method = zx_utf8(r, "GET"), blob = acquire_blob_url(r, doc, url, method);
+  int attached = attach_source(r, node, url, blob);
+  if (attached >= 0) {
+    return attached;
+  }
   FetchResult result = fetch_resource(r, doc, url, method, new_headers(r, zx_void(), 1),
                                       NULL, 0, 0, blob);
   BlobData *data = result.status >= 200 && result.status < 300
@@ -201,6 +208,16 @@ static ZxValue finish_seek(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)count;
   Node *node = unwrap(fn.heap->items[0]);
   if (zx_same_value(field(r, node->media, "seekTask"), fn)) {
+    if (has_player(r, node)) {
+      if (player_until(r, node) < 0) {
+        put(r, node->media, "readyState", zx_number(1));
+        return zx_void(); /* until that part comes in */
+      }
+      if (!player_picture(r, node)) {
+        player_broken(r, node);
+        return zx_void();
+      }
+    }
     put(r, node->media, "seekTask", zx_void());
     put(r, node->media, "seeking", zx_boolean(0));
     fire_event(r, node, "ontimeupdate", 0, 0);
@@ -213,7 +230,7 @@ static void media_seek(ZxRuntime *r, Node *node, double position) {
   (void)read_media(r, node, "paused");
   ZxValue media = node->media;
   node->media_time = fmax(0, position);
-  if (field(r, media, "wave").type != ZX_VOID) {
+  if (media_playable(r, node)) {
     node->media_time = fmin(node->media_time, field(r, media, "duration").number);
     put(r, media, "ended", zx_boolean(0));
     put(r, media, "seeking", zx_boolean(1));
@@ -313,23 +330,44 @@ static ZxValue wave_step(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
       return zx_void();
     }
   }
-  ZxValue data = audio_buffer_data(r, field(r, media, "wave"));
-  ZxValue planes = data.heap->items[BUFFER_PLANES];
-  ZxValue track = field(r, media, "audioTracks").heap->items[0];
+  int player = has_player(r, node);
+  double until = player ? player_until(r, node) : duration;
+  if (until < duration && until - node->media_time < 0.001) {
+    /* The media has not come in yet: media_resume goes on from here. */
+    if (field(r, media, "readyState").number > 2) {
+      put(r, media, "readyState", zx_number(2));
+      queue_event(r, node->self, new_event(r, "Event", "waiting"));
+    }
+    return zx_void();
+  }
+  ZxValue tracks = field(r, media, "audioTracks");
+  int heard = tracks.heap->length &&
+              zx_truth(field(r, tracks.heap->items[0], "enabled")) &&
+              !zx_truth(field(r, media, "muted"));
   double rate = field(r, media, "playbackRate").number;
-  double volume =
-      zx_truth(field(r, media, "muted")) || !zx_truth(field(r, track, "enabled"))
-          ? 0
-          : field(r, media, "volume").number;
+  double volume = heard ? field(r, media, "volume").number : 0;
   double offset = node->media_time * 48000;
-  size_t frames = (size_t)data.heap->items[BUFFER_LENGTH].number;
+  double frames = fmin(until, duration) * 48000;
   size_t n =
       rate > 0 ? (size_t)fmax(1, fmin(960, ceil((frames - offset) / rate))) : 960;
   if (volume && rate) {
     float samples[1920];
-    for (int ch = 0; ch < 2; ch++) {
-      int kind;
-      size_t length;
+    int kind;
+    size_t length;
+    ZxValue sound = player ? ask_player(r, node, "sound", zx_number(offset),
+                                        zx_number(n), zx_number(rate))
+                           : zx_void();
+    if (player && sound.type == ZX_VOID) {
+      player_broken(r, node);
+      return zx_void();
+    }
+    const float *mixed = player ? zx_numeric_elements(sound, &kind, &length) : NULL;
+    for (size_t i = 0; mixed && i < 2 * n; i++) {
+      samples[i] = volume * mixed[i];
+    }
+    for (int ch = 0; !player && ch < 2; ch++) {
+      ZxValue planes =
+          audio_buffer_data(r, field(r, media, "wave")).heap->items[BUFFER_PLANES];
       const float *plane = zx_numeric_elements(
           planes.heap->items[ch && planes.heap->length > 1], &kind, &length);
       for (size_t i = 0; i < n; i++) {
@@ -357,8 +395,16 @@ static ZxValue wave_step(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
     settle_play(r, node, NULL);
   }
   media_advance(r, node, fmin(duration, (offset + n * rate) / 48000));
+  if (player && element_in(node, "video") && !player_picture(r, node)) {
+    player_broken(r, node);
+    return zx_void();
+  }
   put(r, media, "scheduled", fn);
-  queue_task(r, fn, zx_array(r, NULL, 0), n / 48.0, 0, 0);
+  /* The clock keeps its pace when a step took long, up to a point. */
+  double now = monotonic_ms(), due = field(r, media, "due").number + n / 48.0;
+  due = due < now - 200 ? now : due;
+  put(r, media, "due", zx_number(due));
+  queue_task(r, fn, zx_array(r, NULL, 0), fmax(0, due - now), 0, 0);
   return zx_void();
 }
 
@@ -369,5 +415,6 @@ static void start_wave(ZxRuntime *r, Node *node) {
   put(r, node->media, "ended", zx_boolean(0));
   ZxValue task = zx_native_closure(r, wave_step, &node->self, 1);
   put(r, node->media, "scheduled", task);
+  put(r, node->media, "due", zx_number(monotonic_ms()));
   queue_task(r, task, zx_array(r, NULL, 0), 0, 0, 0);
 }

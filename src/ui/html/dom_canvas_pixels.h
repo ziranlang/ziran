@@ -392,13 +392,13 @@ static int canvas_compress(Canvas *c, int webp, double quality, CanvasPng *out) 
                  unsigned long *, int, int, int))dlsym(turbo, "tjCompress2");
     int (*stop)(void *) = (int (*)(void *))dlsym(turbo, "tjDestroy");
 
-    enum { BLUE_FIRST = 3, HALF_COLORS = 2 };
+    enum { BLUE_FIRST = 3, ALL_COLORS = 0, HALF_COLORS = 2 };
 
     unsigned long length = 0;
     void *state = start();
-    if (state &&
-        !compress(state, rows, c->width, pitch, c->height, BLUE_FIRST, &made, &length,
-                  HALF_COLORS, (int)fmax(1, round(quality * 100)), 0)) {
+    if (state && !compress(state, rows, c->width, pitch, c->height, BLUE_FIRST, &made,
+                           &length, quality == 1 ? ALL_COLORS : HALF_COLORS,
+                           (int)fmax(1, round(quality * 100)), 0)) {
       size = length;
     }
     if (state) {

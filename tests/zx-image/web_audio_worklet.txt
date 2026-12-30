@@ -1,0 +1,23 @@
+0 1 2 max true true [object AudioWorkletNode] null
+2 level,slow false undefined 0.5 0.25 0 2 a-rate k-rate true true true true [object AudioParamMap]
+level 0.5 true 1
+slow 0 true 1
+1,1,2,2 2,4
+{"numberOfInputs":0,"numberOfOutputs":1,"outputChannelCount":[2],"parameterData":{"level":0.5},"processorOptions":{"scale":2}}
+0||2|1|1
+chain 0.875,0.875,0.875
+osc 0.2611,2,-1,2 0.2611,2,-1,2
+two 1,1
+bad 0,0,0,0 processorerror|ErrorEvent|true|true|Uncaught Error: no
+late 1,1,0,0 processorerror|ErrorEvent|true|true|Uncaught Error: later
+once 0.5,0.5,0,0 
+NotSupportedError;NotSupportedError;TypeError;TypeError;
+name InvalidStateError
+args TypeError
+context TypeError
+zero NotSupportedError
+width IndexSizeError
+wide NotSupportedError
+map TypeError
+many NotSupportedError
+module InvalidStateError

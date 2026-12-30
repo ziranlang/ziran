@@ -295,6 +295,8 @@ static void random_id(char id[37]) {
   }
 }
 
+static int is_media_source(ZxRuntime *, ZxValue);
+
 static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   if (!count) {
     dom_exception(r, "TypeError", "object URL requires an argument");
@@ -309,7 +311,7 @@ static ZxValue blob_url(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
     }
     return zx_void();
   }
-  if (!zx_userdata_data(args[0], &blob_class)) {
+  if (!zx_userdata_data(args[0], &blob_class) && !is_media_source(r, args[0])) {
     dom_exception(r, "TypeError", "expected Blob");
   }
   char id[37];

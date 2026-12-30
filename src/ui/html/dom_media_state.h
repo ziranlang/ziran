@@ -20,11 +20,15 @@ static ZxValue range_boundary(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return ranges.heap->items[2 * index + (int)args[0].number];
 }
 
+static ZxValue ask_player(ZxRuntime *, Node *, const char *, ZxValue, ZxValue, ZxValue);
+
 static ZxValue media_ranges(ZxRuntime *r, Node *node, const char *name) {
   ZxValue played = field(r, node->media, "played");
   ZxValue ranges = zx_array(r, played.heap->items,
                             !strcmp(name, "played") ? played.heap->length : 0);
-  if (strcmp(name, "played") && field(r, node->media, "wave").type != ZX_VOID) {
+  if (strcmp(name, "played") && field(r, node->media, "player").type != ZX_VOID) {
+    ranges = ask_player(r, node, name, zx_void(), zx_void(), zx_void());
+  } else if (strcmp(name, "played") && field(r, node->media, "wave").type != ZX_VOID) {
     push(r, ranges, zx_number(0));
     push(r, ranges, field(r, node->media, "duration"));
   }

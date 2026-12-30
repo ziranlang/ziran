@@ -1,0 +1,108 @@
+none TypeError: Failed to execute 'requestMediaKeySystemAccess' on 'Navigator': 2 arguments required, but only 0 present.
+empty TypeError: Failed to execute 'requestMediaKeySystemAccess' on 'Navigator': The keySystem parameter is empty.
+no conf TypeError: Failed to execute 'requestMediaKeySystemAccess' on 'Navigator': The supportedConfigurations parameter is empty.
+other NotSupportedError: Unsupported keySystem or supportedConfigurations.
+bare NotSupportedError: Unsupported keySystem or supportedConfigurations.
+plain {"audioCapabilities":[],"distinctiveIdentifier":"not-allowed","initDataTypes":["keyids"],"label":"","persistentState":"not-allowed","sessionTypes":["temporary"],"videoCapabilities":[{"contentType":"video/webm; codecs=\"vp8\"","encryptionScheme":null,"robustness":""}]}
+only NotSupportedError: Unsupported keySystem or supportedConfigurations.
+opus {"audioCapabilities":[{"contentType":"audio/webm;codecs=opus","encryptionScheme":null,"robustness":""}],"distinctiveIdentifier":"not-allowed","initDataTypes":[],"label":"","persistentState":"not-allowed","sessionTypes":["temporary"],"videoCapabilities":[]}
+wrong NotSupportedError: Unsupported keySystem or supportedConfigurations.
+mixed {"audioCapabilities":[],"distinctiveIdentifier":"not-allowed","initDataTypes":["webm","cenc","keyids"],"label":"","persistentState":"not-allowed","sessionTypes":["temporary"],"videoCapabilities":[{"contentType":"video/webm;codecs=\"vp9\"","encryptionScheme":null,"robustness":""}]}
+robust NotSupportedError: Unsupported keySystem or supportedConfigurations.
+foo NotSupportedError: Unsupported keySystem or supportedConfigurations.
+persist NotSupportedError: Unsupported keySystem or supportedConfigurations.
+id NotSupportedError: Unsupported keySystem or supportedConfigurations.
+lic NotSupportedError: Unsupported keySystem or supportedConfigurations.
+opt {"audioCapabilities":[],"distinctiveIdentifier":"not-allowed","initDataTypes":["keyids"],"label":"","persistentState":"not-allowed","sessionTypes":["temporary"],"videoCapabilities":[{"contentType":"video/webm; codecs=\"vp8\"","encryptionScheme":null,"robustness":""}]}
+scheme {"audioCapabilities":[],"distinctiveIdentifier":"not-allowed","initDataTypes":[],"label":"","persistentState":"not-allowed","sessionTypes":["temporary"],"videoCapabilities":[{"contentType":"video/webm;codecs=\"vp9\"","encryptionScheme":"cbcs","robustness":""}]}
+badtype NotSupportedError: Unsupported keySystem or supportedConfigurations.
+emptyct NotSupportedError: Unsupported keySystem or supportedConfigurations.
+new TypeError: Failed to construct 'MediaKeys': Illegal constructor
+new TypeError: Illegal constructor
+new TypeError: Failed to construct 'MediaKeyStatusMap': Illegal constructor
+cert TypeError: Failed to execute 'setServerCertificate' on 'MediaKeys': The serverCertificate parameter is empty.
+cert TypeError: Failed to execute 'setServerCertificate' on 'MediaKeys': 1 argument required, but only 0 present.
+policy TypeError: Failed to execute 'getStatusForPolicy' on 'MediaKeys': Invalid HDCP version
+policy usable
+policy usable
+type TypeError: Failed to execute 'createSession' on 'MediaKeys': The provided value 'x' is not a valid enum value of type MediaKeySessionType.
+plic NotSupportedError: Failed to execute 'createSession' on 'MediaKeys': Unsupported session type.
+| NaN 0
+early update InvalidStateError: Failed to execute 'update' on 'MediaKeySession': The session is not callable.
+early remove InvalidStateError: Failed to execute 'remove' on 'MediaKeySession': The session is not callable.
+early close InvalidStateError: Failed to execute 'close' on 'MediaKeySession': The session is not callable.
+no type TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': The initDataType parameter is empty.
+no data TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': The initData parameter is empty.
+bad type NotSupportedError: Failed to execute 'generateRequest' on 'MediaKeySession': The initialization data type 'foo' is not supported.
+again InvalidStateError: Failed to execute 'generateRequest' on 'MediaKeySession': The session is already initialized.
+not json TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': Not valid JSON: \u0001\u0002
+no kids TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': Missing 'kids' parameter or not a list
+empty kids undefined
+bad kid TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': 'kids'[0] is not valid base64url encoded. Value: *
+long kid TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': Incorrect key size.
+webm undefined
+webm long TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': Initialization data for WebM is too long.
+cenc TypeError: Failed to execute 'generateRequest' on 'MediaKeySession': Initialization data for CENC is incorrect.
+request undefined
+string true
+twice InvalidStateError: Failed to execute 'generateRequest' on 'MediaKeySession': The session is already initialized.
+message:MediaKeyMessageEvent:license-request:{"kids":["AAECAwQFBgcICQoLDA0ODw"],"type":"temporary"}:0
+empty TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid response.
+|0
+no keys TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid response.
+|0
+bad key TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid response.
+|0
+rsa TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid response.
+|0
+short TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid key length.
+|0
+badtype TypeError: Failed to execute 'update' on 'MediaKeySession': Invalid response.
+|0
+one undefined
+keystatuseschange:Event:::1|1
+same undefined
+keystatuseschange:Event:::1|1
+two undefined
+keystatuseschange:Event:::2|2
+change undefined
+keystatuseschange:Event:::2|2
+empty upd TypeError: Failed to execute 'update' on 'MediaKeySession': The response parameter is empty.
+0.1.2.3.4.5.6.7.8.9.10.11.12.13.14.15=usable,16.17.18.19.20.21.22.23.24.25.26.27.28.29.30.31=usable
+true undefined false [object MediaKeyStatusMap] [object MediaKeyStatusMap Iterator] [object MediaKeySession] NaN
+load InvalidStateError: Failed to execute 'load' on 'MediaKeySession': The session is already initialized.
+load none TypeError: Failed to execute 'load' on 'MediaKeySession': The sessionId parameter is empty.
+remove undefined
+keystatuseschange:Event:::2|2released,released
+upd after undefined
+close undefined
+keystatuseschange:Event:::0,keystatuseschange:Event:::0 closed-by-application 0
+closed upd InvalidStateError: Failed to execute 'update' on 'MediaKeySession': The session is already closed.
+closed rm InvalidStateError: Failed to execute 'remove' on 'MediaKeySession': The session is already closed.
+closed close undefined
+null null null
+set undefined
+set two QuotaExceededError: The MediaKeys object is already in use by another media element.
+set same undefined
+set odd TypeError: Failed to execute 'setMediaKeys' on 'HTMLMediaElement': parameter 1 is not of type 'MediaKeys'.
+set none TypeError: Failed to execute 'setMediaKeys' on 'HTMLMediaElement': 1 argument required, but only 0 present.
+ev TypeError: Failed to construct 'MediaKeyMessageEvent': 2 arguments required, but only 1 present.
+ev TypeError: Failed to construct 'MediaKeyMessageEvent': Failed to read the 'messageType' property from 'MediaKeyMessageEventInit': The provided value 'x' is not a valid enum value of type MediaKeyMessageType.
+enc |null
+enc webm|3
+constructor,createSession,setServerCertificate,getStatusForPolicy constructor,sessionId,expiration,closed,keyStatuses,generateRequest,load,update,remove,close,onkeystatuseschange,onmessage constructor,size,get,has,entries,forEach,keys,values constructor,keySystem,getConfiguration,createMediaKeys
+file [true,true,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+nocodec [false,false,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+mse [true,true,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+wav [false,false,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+webrtc [true,true,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+webrtc file [false,false,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+two [false,false,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+enc webrtc [true,true,false,null,false,"powerEfficient,smooth,supported"]
+enc webrtc [false,false,false,null,false,"powerEfficient,smooth,supported"]
+record TypeError: Failed to execute 'encodingInfo' on 'MediaCapabilities': The provided value 'record' is not a valid enum value of type MediaEncodingType.
+record TypeError: Failed to execute 'encodingInfo' on 'MediaCapabilities': The provided value 'record' is not a valid enum value of type MediaEncodingType.
+ks [true,true,false,"org.w3.clearkey",true,"powerEfficient,smooth,supported,keySystemAccess"]
+ks [true,true,false,"org.w3.clearkey",true,"powerEfficient,smooth,supported,keySystemAccess"]
+ks bad [false,false,false,null,true,"powerEfficient,smooth,supported,keySystemAccess"]
+ks audio only TypeError: Failed to execute 'decodingInfo' on 'MediaCapabilities': The keySystemConfiguration object contains a video property but the root configuration has no video configuration.

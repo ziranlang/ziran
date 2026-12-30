@@ -804,8 +804,8 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                    : count  ? init_field(r, args[0], "type", zx_void())
                             : zx_void();
     ZxValue quality = callback ? (count > 2 ? args[2] : zx_void())
-                      : count  ? init_field(r, args[0], "quality", zx_void())
-                               : zx_void();
+                      : count  ? init_field(r, args[0], "quality", zx_number(1))
+                               : zx_number(1);
     if (c->offscreen.type == ZX_USERDATA) {
       c = zx_userdata_data(c->offscreen, &canvas_class);
     }

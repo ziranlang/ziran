@@ -281,6 +281,7 @@ static int load_worker(WorkerRealm *w, int worklet) {
     ZxValue audio = webidl_interface(r, scope, "AudioWorkletGlobalScope");
     link_parent(r, audio, base);
     link_parent(r, scope, audio);
+    error_globals(r, scope);
   } else {
     put(r, scope, "name", worker_copy(r, w->name));
     put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));

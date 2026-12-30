@@ -28,3 +28,20 @@ bare 3,7
 bare 3
 script true,true,object,object,true,undefined
 symbol true true 2 true {"value":2,"writable":true,"enumerable":true,"configurable":true} true true false
+var 4number{"value":4,"writable":true,"enumerable":true,"configurable":true}
+function 4
+later 6
+early undefinedundefinedtrue
+delete trueundefinedtrue
+deleted ReferenceError
+inner 10
+loop b4
+pattern 9{"q":2}
+both 3
+block 2
+eval 4number
+strict undefined1
+let 3undefined
+refused TypeError
+absent undefined
+kept 1

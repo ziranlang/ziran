@@ -1445,3 +1445,21 @@ The 2D and 3D `Animation` classes share a simple name, so the 2D cases are compi
 `FrameCases.java`. Timers check that a short wait is measured, not its exact length.
 `MathUtils.random` with an int or float bound and `ScreenUtils` framebuffer reads are
 not covered.
+
+### JSON readers, events and patterns
+
+`json_parse_cases.py` parses about 110 well-formed and broken documents, including
+comments, bare names, missing commas, bad escapes and unfinished strings. It compares
+the whole tree, or the error text with its line and position. The three Ragel state
+tables are the upstream ones, so the parsers accept the same mistakes. A `Reader` fills
+a buffer that starts at 1,024 characters and doubles; its unused end is part of the
+error text, and the cases check that as well.
+
+`JsonSkimmer` and `JsonReader` report their protected callbacks, and `JsonMatcher` runs
+each pattern against each tree with every action a processor can take. A program
+assigns these callbacks, because a class cannot extend a C type on ZX. The replaced
+`JsonReader` callbacks cannot call the original ones.
+
+A long beyond 2^53 keeps its spelling and type, but its number is rounded to a double.
+`parse(FileHandle)` is not covered yet, and neither are the `JsonValue` methods that
+share a name with a field, such as `child()` and `size()`.

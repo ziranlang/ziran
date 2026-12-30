@@ -527,7 +527,12 @@ export function eventPromise(value: unknown) {
 export function hostPromises(ZxPromise: PromiseClass) {
   const known = new WeakMap<object, ZxPromise>();
   return (value: unknown) => {
-    if (!(value instanceof Promise)) {
+    // Looking further up the chain could run the traps of a program's proxy.
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      Object.getPrototypeOf(value) !== Promise.prototype
+    ) {
       return value;
     }
     const prior = known.get(value);

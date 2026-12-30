@@ -122,6 +122,10 @@ const intrinsicFunctions: Record<number, Function> = {
   21: Object.keys,
   22: String.fromCharCode,
   65: String.fromCodePoint,
+  79: Number.isFinite,
+  80: Number.isInteger,
+  81: Number.isNaN,
+  82: Number.isSafeInteger,
   85: Array.from,
   105: Map,
   106: Set,
@@ -371,6 +375,9 @@ export class Runtime extends PageHost<ZxProgram> {
   // The native constructors have non-configurable prototype properties, so a
   // Proxy around them cannot expose the guest prototypes to reflection.
   private realmConstructors = new Map<Function, Function>();
+  // The page's own values by name, in a program that asks for built-in values by name.
+  private pageGlobals?: Map<string, unknown>;
+  private ownDescriptor?: Function;
   private prototypes = new Map<object, object>();
   private parents?: Parents;
   private readonly methods = new Methods();
@@ -685,6 +692,9 @@ export class Runtime extends PageHost<ZxProgram> {
     Object.defineProperty(this.objectConstructor, "getPrototypeOf", {
       value: this.builtin(103)
     });
+    if (program.strings.includes("[[language]]") && typeof document !== "undefined") {
+      this.nameGlobals();
+    }
     Object.defineProperties(this.objectConstructor, {
       preventExtensions: { value: objectIntegrity.preventExtensions },
       freeze: { value: objectIntegrity.freeze },
@@ -734,6 +744,40 @@ export class Runtime extends PageHost<ZxProgram> {
   private ownParent(kind: number): object | undefined {
     const parent = ownParent(kind, (id) => this.builtin(id));
     return parent && (this.prototypes.get(parent) ?? parent);
+  }
+  private nameGlobals() {
+    const runtime = this;
+    this.pageGlobals = new Map();
+    for (const [name, own] of Object.entries(
+      Object.getOwnPropertyDescriptors(globalThis)
+    )) {
+      if ("value" in own) {
+        this.pageGlobals.set(name, own.value);
+      }
+    }
+    this.ownDescriptor = {
+      getOwnPropertyDescriptor(target: unknown, key: PropertyKey) {
+        const own = Object.getOwnPropertyDescriptor(target, key);
+        if (own && "value" in own && target === globalThis) {
+          own.value =
+            runtime.languageGlobal(key, own.value) ??
+            runtime.realmConstructors.get(own.value) ??
+            own.value;
+        }
+        return own;
+      }
+    }.getOwnPropertyDescriptor;
+    Object.defineProperty(this.objectConstructor, "getOwnPropertyDescriptor", {
+      value: this.ownDescriptor
+    });
+  }
+  // A program's Math or Date is not the page's. The program tells its own by name.
+  private languageGlobal(key: unknown, value: unknown) {
+    return value !== undefined &&
+      typeof key === "string" &&
+      this.pageGlobals.get(key) === value
+      ? (document as any)["[[language]]"]?.(key)
+      : undefined;
   }
   private hasPrototype(value: unknown, prototype: object) {
     for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
@@ -927,6 +971,9 @@ export class Runtime extends PageHost<ZxProgram> {
     }
     if (id === 177) {
       return Boolean;
+    }
+    if (id === 145 && this.ownDescriptor) {
+      return this.ownDescriptor;
     }
     if (intrinsicFunctions[id]) {
       return intrinsicFunctions[id];
@@ -1898,14 +1945,6 @@ export class Runtime extends PageHost<ZxProgram> {
             viewport: typeof this.viewport === "function",
             focus: typeof this.focus === "function"
           };
-        case 79:
-          return Number.isFinite(args[0]);
-        case 80:
-          return Number.isInteger(args[0]);
-        case 81:
-          return Number.isNaN(args[0]);
-        case 82:
-          return Number.isSafeInteger(args[0]);
         case 83:
           return Number.parseFloat(args[0]);
         case 84:
@@ -2139,6 +2178,12 @@ export class Runtime extends PageHost<ZxProgram> {
     // Boxed numbers inherit guest Object methods after Number.prototype.
     if (typeof obj === "number" && !Object.hasOwn(Number.prototype, key)) {
       return Reflect.get(this.objectPrototype, key, obj);
+    }
+    if (this.pageGlobals && obj === globalThis) {
+      const own = this.languageGlobal(key, obj[key]);
+      if (own !== undefined) {
+        return own;
+      }
     }
     const value = getProperty(obj, key);
     const member = key === "promise" ? eventPromise(value) : value;
@@ -3963,6 +4008,7 @@ function adaptProperty(obj, key, value) {
   return typeof member === "function" &&
     key !== "constructor" &&
     !obj[realmPrototype] &&
+    !delegates.has(obj) &&
     (obj instanceof Promise ||
       obj instanceof Error ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||

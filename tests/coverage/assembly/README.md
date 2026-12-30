@@ -30,7 +30,12 @@ iced must decode exactly one instruction between those labels. Both dialects
 must give the same opcode ID and bytes. Setup, observation, padding and helper
 instructions receive no credit. The tests cover selected data results, carry,
 sign, condition outcomes, short and near branches, stack and local control flow.
-They do not assert equivalence of all registers, flags or possible operands.
+At arithmetic boundaries, a separate observation packs CF, OF, ZF, SF and PF
+into bits 0 through 4 before any flag-changing operations. The expected byte
+comes from integer arithmetic at the selected width and even parity of the low
+byte. Signed multiply checks only its defined carry and overflow flags. Shift
+counts that mask to zero check preservation of the operand and incoming carry.
+These tests do not assert equivalence of all registers, flags or possible operands.
 
 The GNU executable must match the expected bytes before we compare the saved
 ZX and native runs. A missing byte, unexpected length, failed stage or wrong

@@ -84,6 +84,23 @@ def vectors():
                  [ins('shr', 'q', 'rax', 32)], 1)
     yield from conditions(widths)
     yield from control()
+    for suffix, left, right in [('w', 'cx', 'dx'), ('l', 'ecx', 'edx'), ('q', 'rcx', 'rdx')]:
+        # Avoid the accumulator-only short encoding. Check both exchanged values.
+        yield Vector([mov('ecx', 12), mov('edx', 47)], ins('xchg', suffix, right, left),
+                     [mov('eax', 'ecx'), ins('sub', 'l', 'eax', 'edx')], 35)
+    yield Vector([mov('edx', -17), mov('eax', 0)], ('movsxd %edx, %eax', 'movsxd eax, edx'), [], 239)
+    yield from boundaries(widths)
+    for op in ('movsx', 'movzx'):
+        yield Vector([mov('eax', 0), mov('edx', -513)], ins(op, '', 'ax', 'dx'),
+                     [ins('shr', 'l', 'eax', 8)], 253)
+    for _, suffix, acc, _ in widths:
+        for op in ('inc', 'dec'):
+            yield Vector([mov('eax', 47), ins('cmp', 'l', 'eax', 48)], ins(op, suffix, acc),
+                         [ins('setc', '', 'al')], 1)
+    yield Vector([mov('eax', 0x12345678)], ins('mov', 'b', 'ah', 43),
+                 [ins('shr', 'l', 'eax', 8)], 43)
+    yield Vector([ins('mov', 'q', 'rax', -1)], ins('mov', 'l', 'eax', 43),
+                 [ins('shr', 'q', 'rax', 32)], 0)
 
 
 def conditions(widths):
@@ -132,3 +149,43 @@ def control():
             yield Vector(test.setup, test.target, [('nop', 'nop')] * 128 + test.observe, test.expected)
     yield Vector([mov('eax', 71)], ('jmp .Lend@',) * 2,
                  [('nop', 'nop')] * 128 + [mov('eax', 13), ('.Lend@:',) * 2], 71)
+
+
+def boundaries(widths):
+    # Snapshot all five flags before any observation arithmetic changes them.
+    flags = [('c', 'al'), ('o', 'cl'), ('z', 'dl'), ('s', 'sil'), ('p', 'dil')]
+    observe = [ins('set' + cc, '', reg) for cc, reg in flags]
+    for bit, (_, reg) in enumerate(flags[1:], 1):
+        observe += [ins('shl', 'b', reg, bit), ins('or', 'b', 'al', reg)]
+    for width, suffix, acc, other in widths:
+        sign = 1 << (width - 1)
+        mask = 2 * sign - 1
+        for op, left, right in [('add', sign - 1, 1), ('add', -1, 1), ('sub', -sign, 1),
+                                ('sub', 0, 1), ('cmp', -sign, 1), ('cmp', -1, -1),
+                                ('test', -1, -sign), ('xor', -1, -1)]:
+            if op in ('add', 'sub', 'cmp'):
+                delta = right if op == 'add' else -right
+                result = left + delta
+                overflow = not -sign <= result < sign
+                carry = ((left & mask) + (right & mask) > mask if op == 'add'
+                         else (left & mask) < (right & mask))
+            else:
+                result = left & right if op == 'test' else left ^ right
+                overflow = carry = False
+            result &= mask
+            bits = [carry, overflow, result == 0, bool(result & sign), (result & 255).bit_count() % 2 == 0]
+            setup = [ins('mov', suffix, acc, left), ins('mov', suffix, other, right)]
+            yield Vector(setup, ins(op, suffix, acc, other), observe,
+                         sum(int(value) << bit for bit, value in enumerate(bits)))
+        # Masking a CL count to zero preserves the incoming flags and operand.
+        for op in ('shl', 'shr', 'sar'):
+            setup = [mov('eax', 37), mov('ecx', 64 if width == 64 else 32), ins('cmp', 'l', 'eax', 38)]
+            yield Vector(setup, ins(op, suffix, acc, 'cl'),
+                         [ins('setc', '', 'dl'), ins('add', 'b', 'al', 'dl')], 38)
+        if width >= 16:
+            # IMUL defines CF and OF, but leaves the other arithmetic flags undefined.
+            for multiplier in (-1, 1):
+                yield Vector([ins('mov', suffix, acc, -sign), ins('mov', suffix, other, multiplier)],
+                             ins('imul', suffix, acc, other),
+                             [ins('setc', '', 'al'), ins('seto', '', 'dl'), ins('add', 'b', 'al', 'dl')],
+                             2 if multiplier == -1 else 0)

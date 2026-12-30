@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 
 assert.ok(process.argv[2], "Supply the verified capture evidence directory");
 const evidence = resolve(process.argv[2]);
-const site = resolve(import.meta.dirname, "../../../../site");
+const site = resolve(import.meta.dirname, "../../../../website/site");
 const canonical = process.env.SHOVEY_CANONICAL_ASSETS === "1";
 const live = process.env.SHOVEY_LIVE === "1";
 assert.ok(!(live && canonical), "Select either local canonical files or the live site");

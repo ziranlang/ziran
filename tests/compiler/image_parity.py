@@ -49,7 +49,7 @@ def discover(root):
             if stem in {'love', 'marked', 'react', 'three', 'xterm'}:
                 groups['examples/frameworks/' + stem].append(str(relative))
         # These launchers are the public six-language palette entries in
-        # scripts/site_frameworks.py. Their sample.* files are imported
+        # website/scripts/site_frameworks.py. Their sample.* files are imported
         # libraries, rather than standalone UI programs.
         elif (relative.parent in {Path('examples/raylib'), Path('examples/raygui')}
               and source.suffix == '.tsx'

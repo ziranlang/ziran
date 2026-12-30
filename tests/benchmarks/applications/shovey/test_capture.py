@@ -22,8 +22,8 @@ import verify
 class EvidenceChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = (run.ROOT / 'site/assets/shovey-benchmarks-linux.json').read_bytes()
-        cls.phase_raw = (run.ROOT / 'site/assets/shovey-phases-linux.json').read_bytes()
+        cls.raw = (run.ROOT / 'website/site/assets/shovey-benchmarks-linux.json').read_bytes()
+        cls.phase_raw = (run.ROOT / 'website/site/assets/shovey-phases-linux.json').read_bytes()
         cls.report = json.loads(cls.raw)
 
     def test_campaign_reference(self):

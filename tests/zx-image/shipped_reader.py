@@ -130,7 +130,7 @@ def without_emscripten(directory):
 def main():
     checked = passed(run('node', WEB / 'reader.mjs', '--check')).splitlines()[-1]
     rebuilt = Path(checked) if checked.endswith('.wasm') else None
-    images = sorted((ROOT / 'site/assets/zx-spec').rglob('*.zx'))
+    images = sorted((ROOT / 'spec/zx-spec/examples').rglob('*.zx'))
     assert len(images) > 5
     answers = [passed(run('node', '--experimental-transform-types', '--no-warnings',
                           ROOT / 'tests/zx-image/shipped_reader.mjs', reader, *images))

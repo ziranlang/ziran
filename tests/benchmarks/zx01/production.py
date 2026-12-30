@@ -12,7 +12,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORT = ROOT / 'tests/benchmarks/suites/zx01-production.json'
-EXAMPLES = ('spec/zx-spec/examples/library.zx', 'site/assets/hello.zx', 'site/assets/guest.zx')
+EXAMPLES = ('spec/zx-spec/examples/library.zx', 'website/site/assets/hello.zx', 'website/site/assets/guest.zx')
 APPS = ('explorer', 'kanban', 'terminal', 'workbook')
 FUNCTION_FIELDS = 20  # module, name, signature, captures and block count
 

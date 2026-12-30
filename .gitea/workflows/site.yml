@@ -2,7 +2,7 @@
 #
 # Pages are rendered from the pushed commit only, so uncommitted work never
 # reaches the site. No test suite runs here: an outdated report keeps its last
-# verified numbers, dated. scripts/site_deploy.py checks the result and refuses
+# verified numbers, dated. website/scripts/site_deploy.py checks the result and refuses
 # to replace a newer commit's pages with older ones.
 name: Publish website
 
@@ -11,16 +11,8 @@ on:
     branches: [master]
     paths:
       - .gitea/workflows/site.yml
+      - website
       - examples/**
-      - scripts/coverage*
-      - scripts/framework.html
-      - scripts/gallery*
-      - scripts/header.html
-      - scripts/site*
-      - scripts/ui_preview_check.mjs
-      - scripts/cui/**
-      - scripts/mui/**
-      - site/**
       # Publish the inputs used by the coverage and benchmark pages. Raw
       # compiler and runner timings must not displace a queued site update.
       - tests/benchmarks/core/**
@@ -76,7 +68,7 @@ jobs:
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git submodule update --init --recursive --depth 1 --jobs 4 -- \
-            spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+            spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode website
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -134,7 +126,7 @@ jobs:
           cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
           export CCACHE_DIR="$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _)-frontends"
           export CCACHE_MAXSIZE=128M CCACHE_NODIRECT=1 CCACHE_COMPILERCHECK=content
-          CC="ccache ${CC:-cc}" python3 scripts/site_coverage.py render --keep-stale
+          CC="ccache ${CC:-cc}" python3 website/scripts/site_reports.py render --keep-stale
           ccache --show-stats
       - name: Build the galleries and previews
         run: |
@@ -147,8 +139,8 @@ jobs:
           # The runner gives each checkout a different absolute path. The web
           # builder resolves relative dependency rules from this same directory.
           export CCACHE_BASEDIR="$PWD"
-          export EM_COMPILER_WRAPPER="$PWD/scripts/site_ccache.sh"
-          python3 scripts/site_assets.py
+          export EM_COMPILER_WRAPPER="$PWD/website/scripts/site_ccache.sh"
+          python3 website/scripts/site_assets.py
           ccache --show-stats
       - name: Render core pages, check and publish
         env:
@@ -158,4 +150,4 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Add the CLOUDFLARE_API_TOKEN repository secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Add the CLOUDFLARE_ACCOUNT_ID repository secret}"
-          python3 scripts/site_deploy.py --from-commit
+          python3 website/scripts/site_deploy.py --from-commit

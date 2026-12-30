@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'scripts'))
+sys.path.insert(0, str(ROOT / 'website/scripts'))
 from site_benchmarks import ASSETS, SOURCE, gui_pairs, paired_cases, require
 from site_gui import CATALOG, distill_run
 

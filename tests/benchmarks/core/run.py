@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import core_modules
 
 shared = runpy.run_path(str(HERE.parent / 'tk/run.py'))
-BASELINE = ROOT / 'site/assets/core-results.json'
+BASELINE = ROOT / 'website/site/assets/core-results.json'
 RUNS = 9
 BUILD = ROOT / 'build'
 TOOLS = [BUILD / name for name in ('ziran-compile', 'ziran-run', 'zx-modules.so')]

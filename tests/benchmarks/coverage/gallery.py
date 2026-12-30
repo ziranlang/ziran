@@ -17,7 +17,7 @@ def relocated(tmp):
     (job / 'value.h').write_text('#define VALUE 7\n')
     (job / 'unit.c').write_text('#include "value.h"\nint value(void) { return VALUE; }\n')
     env = dict(os.environ, CCACHE_DIR=str(tmp / 'jobs-cache'), CCACHE_NODIRECT='1',
-               CCACHE_COMPILERCHECK='content', EM_COMPILER_WRAPPER=str(ROOT / 'scripts/site_ccache.sh'))
+               CCACHE_COMPILERCHECK='content', EM_COMPILER_WRAPPER=str(ROOT / 'website/scripts/site_ccache.sh'))
 
     def compile_unit():
         env['CCACHE_BASEDIR'] = str(job)
@@ -43,7 +43,7 @@ def relocated(tmp):
 def measure(tmp):
     env = dict(os.environ, CCACHE_DIR=str(tmp / 'cache'), EMCC_CORES='1')
     env.pop('EM_COMPILER_WRAPPER', None)
-    cached = dict(env, CCACHE_BASEDIR=str(ROOT), EM_COMPILER_WRAPPER=str(ROOT / 'scripts/site_ccache.sh'),
+    cached = dict(env, CCACHE_BASEDIR=str(ROOT), EM_COMPILER_WRAPPER=str(ROOT / 'website/scripts/site_ccache.sh'),
                   CCACHE_MAXSIZE='512M', CCACHE_NODIRECT='1', CCACHE_COMPILERCHECK='content')
     includes = tmp / 'include'
     includes.mkdir()

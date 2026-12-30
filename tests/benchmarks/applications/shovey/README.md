@@ -98,7 +98,7 @@ TMPDIR=/mnt/storage/Projects/tmp \
   tests/benchmarks/applications/run --app shovey --platform linux
 ```
 
-The public report at `site/assets/shovey-benchmarks-linux.json` requires
+The public report at `website/site/assets/shovey-benchmarks-linux.json` requires
 seven pairs and automatically includes the CPU profile and campaign replay.
 Use `--output FILE` for a separate report. That allows `--runs N` (default
 seven) and makes `--cpu-profile` and `--campaign` opt-in. `--keep`

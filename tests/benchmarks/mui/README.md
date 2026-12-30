@@ -74,5 +74,5 @@ and population standard deviations for each runtime. `muiToZx` divides the
 React median by the Ziran median. Values above one indicate a faster Ziran
 result. The report also records the SDK compiler's SHA-256 at build time.
 
-Publish a complete report as `site/assets/mui-benchmarks.json`. Update the pinned
-source links in `site/benchmarks.html` with the revision used for that run.
+Publish a complete report as `website/site/assets/mui-benchmarks.json`. Update the pinned
+source links in `website/site/benchmarks.html` with the revision used for that run.

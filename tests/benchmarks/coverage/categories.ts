@@ -27,7 +27,7 @@ function scan(features: Feature[]) {
 }
 
 for (const name of ["javascript", "java", "python", "pdf", "typescript"]) {
-  const dir = path.resolve(import.meta.dirname, "../../../site/assets/coverage", name);
+  const dir = path.resolve(import.meta.dirname, "../../../website/site/assets/coverage", name);
   const features: Feature[] = fs
     .readdirSync(dir)
     .filter((file) => /^features-\d+\.json$/.test(file))

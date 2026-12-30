@@ -8,7 +8,7 @@ per-frame timing, peak process RSS and explicit validation checks. Stock
 LÖVE executes the same Lua and assets with an in-process binding for the
 compiled service modules. No report is published unless both games finish.
 
-Writes site/assets/shovey-benchmarks-linux.json (schema 1). Never commits.
+Writes website/site/assets/shovey-benchmarks-linux.json (schema 1). Never commits.
 """
 
 import argparse
@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 APP = ROOT.parents[1] / "waozi" / "shovey"
 BENCH = HERE / "bench"
-DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
+DEFAULT_JSON = ROOT / "website/site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
     "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE", "ZIRAN_CPU_PROFILE",

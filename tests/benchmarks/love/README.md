@@ -42,7 +42,7 @@ Each of four pairs starts two fresh processes in sequence, alternating which run
 
 Times cover work inside the Lua function, including object creation and internal checks. The final comparison against the expected result occurs after timing; batched WebGL workloads verify every call's result after timing and report normalized per-call durations. Graphics include full 256 × 256 canvas readback and an RGBA8 image copy at unit DPI scale. This copy runs on every runtime and its conversion cost is included. Every output byte is checked; the black and white fixtures are exactly representable in both RGBA4 and RGBA8. Audio tests operate on PCM in memory. File operations use each runtime's save filesystem without a forced sync. Timings omit build, launch, display refresh and audio playback. Browser storage, phone storage and desktop filesystems have different costs. Inspect raw samples and compare within a platform.
 
-Review the platform, runtime details, hashes, raw samples and errors before copying a measured report into `site/assets/love-benchmarks-<platform>.json`. The website selects reports through `site/assets/benchmark-platforms.json`. Keep unmeasured platforms explicit and preserve the legacy report. Follow the site verification steps in [site/README.md](../../../site/README.md).
+Review the platform, runtime details, hashes, raw samples and errors before copying a measured report into `website/site/assets/love-benchmarks-<platform>.json`. The website selects reports through `website/site/assets/benchmark-platforms.json`. Keep unmeasured platforms explicit and preserve the legacy report. Follow the site verification steps in [website/site/README.md](../../../website/site/README.md).
 
 ## Phase diagnostics
 

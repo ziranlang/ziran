@@ -218,7 +218,7 @@ The `providers` reference starts a new private offline Chromium process for each
 
 ### Three.js timings
 
-The 16 fixtures cover the same 2,816 distinct names as the [measured report](../../../site/coverage/three.html).
+The 16 fixtures cover the same 2,816 distinct names as the [measured report](../../../website/site/coverage/three.html).
 Each name occurs in one fixture. Times are medians of nine runs in milliseconds.
 The `providers` reference includes Chromium. All other references use Node.
 

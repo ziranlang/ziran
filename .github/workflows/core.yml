@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/core.yml
       - .gitmodules
+      - website
       - spec/zx-spec
       - zx-runtime
       - zx-runner
@@ -15,19 +16,10 @@ on:
       - examples/core/**
       - examples/module-libraries/**
       - examples/python-libs/**
-      - scripts/site_core.py
-      - scripts/site_core_api.mjs
-      - scripts/site_core_docs.py
-      - scripts/site_core_links.py
-      - site/assets/core.css
-      - site/assets/core.js
-      - site/core.html
-      - site/core/**
       - src/**
       - tests/benchmarks/core/**
       - tests/benchmarks/modules/peak.c
       - tests/benchmarks/tk/run.py
-      - site/assets/core-results.json
       - tools/check-repository-layout.py
       - tools/vscode
       - tests/repository-layout/**
@@ -71,7 +63,7 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          set -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode website
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
           git submodule update --init --recursive --depth 1 --jobs 4 -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
@@ -142,7 +134,7 @@ jobs:
           done
           ../../../ziran update
       # The pages name every module's commit, so each new pin changes them.
-      # scripts/site_deploy.py refuses outdated pages; here they only have to build.
+      # website/scripts/site_deploy.py refuses outdated pages; here they only have to build.
       - name: Build the core pages and run their examples
         if: steps.scope.outputs.selection == 'all'
         run: |

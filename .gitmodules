@@ -478,3 +478,6 @@
 	path = modules/gtk3
 	url = https://git.waozi.xyz/ziran/gtk3.git
 	branch = master
+[submodule "website"]
+	path = website
+	url = https://git.waozi.xyz/ziran/website.git

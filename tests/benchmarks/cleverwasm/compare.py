@@ -11,7 +11,7 @@ from statistics import geometric_mean, median
 import subprocess
 
 BASE = '09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d'
-ASSET = 'site/assets/cleverwasm-benchmarks-linux.json'
+ASSET = 'website/site/assets/cleverwasm-benchmarks-linux.json'
 ROOT = Path(__file__).resolve().parents[3]
 ZX01 = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
 ARCHIVE = ZX01.with_name('cleverwasm-full162-20261217.json')

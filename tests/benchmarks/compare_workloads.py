@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from statistics import median
 
-SITE = Path(__file__).resolve().parents[2] / 'site'
+SITE = Path(__file__).resolve().parents[2] / 'website/site'
 SOURCES = {
     'cui': ('driver.c', 'scenes.ts'),
     'love': ('main.lua',),

@@ -13,7 +13,7 @@ sys.path.insert(0, str(SDK / 'tools'))
 from desktop import (DATA, desktop_command, exec_path, icons, launcher,
                      mascot as publish_mascot, sections, upgrade_runner)
 
-MASCOT = SDK / 'site/assets/logo-capybara.png'
+MASCOT = SDK / 'zx-runner/logo-capybara.png'
 
 
 def mascot():

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const origin = "http://127.0.0.1";
-const read = (url) => JSON.parse(readFileSync(`site${new URL(url, origin).pathname}`));
+const read = (url) => JSON.parse(readFileSync(`website/site${new URL(url, origin).pathname}`));
 const { shards, ...manifest } = read("/assets/android-coverage.json");
 const results = shards.results.flatMap(read);
 const passed = results.filter((row) => row.backends && row.status === "pass");
@@ -17,7 +17,7 @@ const browser = await chromium.launch({
 async function check(revision) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const previous =
-    revision && execFileSync("git", ["show", `${revision}:site/assets/coverage.js`]);
+    revision && execFileSync("git", ["-C", "website", "show", `${revision}:site/assets/coverage.js`]);
   const requests = [];
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -32,7 +32,7 @@ async function check(revision) {
     if (url.pathname.startsWith("/assets/coverage/android/")) {
       requests.push(url.pathname + url.search);
     }
-    return route.fulfill({ path: `site${url.pathname}` });
+    return route.fulfill({ path: `website/site${url.pathname}` });
   });
   await page.goto(`${origin}/coverage/android.html?outcome=pass#android-features`);
   const rows = page.locator("#android-table tbody tr");

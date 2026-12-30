@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
-const site = join(root, "site");
+const site = join(root, "website/site");
 const index = JSON.parse(readFileSync(join(site, "assets/benchmark-platforms.json")));
 const summary = JSON.parse(readFileSync(join(site, "assets/benchmark-pairs.json")));
 const bytes = readFileSync(join(root, summary.source));

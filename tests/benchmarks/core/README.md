@@ -1,6 +1,6 @@
 # Shared C99 checks and client benchmarks
 
-The [core directory](../../../site/core.html) lists every core registered in
+The [core directory](../../../website/site/core.html) lists every core registered in
 [the SDK catalog](../../../modules/catalog.json). All entries link to source
 and frontend examples. Only measured clients have performance reports.
 The [compatibility inventories](../../coverage/README.md) measure public APIs separately.
@@ -10,7 +10,7 @@ The [compatibility inventories](../../coverage/README.md) measure public APIs se
 Follow the [module guide](../../../modules/compatibility.md) first. Add a direct
 C99 check to `direct.c` or an equivalent ZX check in `run.py`. Add a deterministic
 `clients/NAME.py` workload with 16 observations and a matching `BENCHMARKS` entry
-in `scripts/site_core.py`. Record a fresh comparison below, inspect each result
+in `website/scripts/site_core.py`. Record a fresh comparison below, inspect each result
 and review changes to the baseline. Keep all existing clients. A new core
 appears in the directory even before it has a measured workload.
 
@@ -42,7 +42,7 @@ kernel benchmark before attributing a difference to an algorithm. ZX heap
 and interpreted call counts come from a separate instrumented run.
 
 Review output, resource changes, module revisions and the graph before replacing
-`site/assets/core-results.json`. Update the descriptions in `scripts/site_core.py`
+`website/site/assets/core-results.json`. Update the descriptions in `website/scripts/site_core.py`
 when a workload changes. Run `npm run site:core` to refresh the pages and sitemap.
 Keep consumer links in sync with the [coverage generator](../../../scripts/site_coverage.py).
 

@@ -7,7 +7,7 @@ import campaign_targets as campaign
 
 class Replay(unittest.TestCase):
     def setUp(self):
-        assets = campaign.run.ROOT / 'site/assets'
+        assets = campaign.run.ROOT / 'website/site/assets'
         report = json.loads((assets / 'shovey-phases-linux.json').read_bytes())
         self.times = report['samples']['zx'][0][:4]
         self.text = '\n'.join([

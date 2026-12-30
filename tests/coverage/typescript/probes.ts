@@ -11,7 +11,10 @@ export type Program = {
   securePage?: boolean;
   dependency?: string;
   tsx?: boolean;
+  // The program writes to the console too, so its own lines begin with MARK.
+  marked?: boolean;
 };
+export const MARK = "#";
 export type Rejection = {
   id: string;
   feature: string;

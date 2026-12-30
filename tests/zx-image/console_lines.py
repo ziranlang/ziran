@@ -58,9 +58,19 @@ def check(extension):
         print(f'PASS console lines of .{extension}, {name}')
 
 
+def check_methods():
+    """The other methods of console print what console_methods.txt has from Node."""
+    source, image = ROOT / 'tests/zx-image/console_methods.mjs', ROOT / 'build/console-methods.zx'
+    run('build/ziran-compile', 'source', str(source), '-o', str(image))
+    if run('build/ziran-run', str(image)) != source.with_suffix('.txt').read_text():
+        raise AssertionError('console methods')
+    print('PASS console methods')
+
+
 def main():
     check('js')
     check('ts')
+    check_methods()
 
 
 if __name__ == '__main__':

@@ -8,7 +8,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
-import type { Program } from "./probes.ts";
+import { MARK, type Program } from "./probes.ts";
 
 type Artifacts = {
   // A bundled copy of this module, for suites that start it long after the freeze.
@@ -188,7 +188,7 @@ if (!isMainThread) {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  for (const { id, feature, tsx, secureContext, securePage } of programs) {
+  for (const { id, feature, tsx, secureContext, securePage, marked } of programs) {
     const secure = secureContext || securePage;
     const source = javascript
       ? path.join(javascript.sources, id + ".js")
@@ -210,7 +210,13 @@ if (!isMainThread) {
     const failures: string[] = [];
     function observe(name: string, run: () => string) {
       try {
-        const output = run();
+        const lines = run();
+        const output = marked
+          ? lines
+              .split("\n")
+              .filter((line) => line.startsWith(MARK))
+              .join("\n")
+          : lines;
         if (output !== expected[id]) {
           throw Error(
             `expected ${JSON.stringify(expected[id])}, observed ${JSON.stringify(output)}`

@@ -1,7 +1,8 @@
+import { MARK } from "../typescript/probes.ts";
 import type { browserProbes } from "./browser.ts";
 // Observe the page API's argument conversion and invocation behavior. The separate
 // Node console suite owns comparisons of rendered stdout and stderr.
-export function browserConsole({ run }: ReturnType<typeof browserProbes>) {
+export function browserConsole({ marked }: ReturnType<typeof browserProbes>) {
   const setup = `const c=window.console;let reads=0;const label={toString(){reads++;return 'probe';}};`;
   for (const [name, body] of Object.entries({
     assert: `c.assert(true,'%s',label);print(reads);print(c.assert(false,'%s',label),reads);`,
@@ -20,11 +21,13 @@ export function browserConsole({ run }: ReturnType<typeof browserProbes>) {
     timeStamp: `print(Reflect.apply(c.timeStamp,c,[label]),reads);`,
     trace: `const trace=c.trace;print(trace('%s',label),reads);`
   })) {
-    run(
+    marked(
       "console." + name,
-      setup +
+      (
+        setup +
         body +
         `const method=c.${name};print(method.name,method.length,method===window.console.${name});try{Reflect.construct(method,[]);}catch(e){print((e as Error).name);}`
+      ).replaceAll("print(", `print("${MARK}",`)
     );
   }
 }

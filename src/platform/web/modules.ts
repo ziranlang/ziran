@@ -55,11 +55,19 @@ export class ModuleNamespaces {
     if (cached) {
       return cached;
     }
-    const value = Object.create(null);
     const { program, globals } = this.runtime;
+    const maker = program.modules[module].exports.find(
+      (item) => program.strings[item.name] === "[[object]]"
+    );
+    if (maker && globals[module][maker.slot]) {
+      const made = globals[module][maker.slot]();
+      this.values.set(module, made);
+      return made;
+    }
+    const value = Object.create(null);
     for (const { name, slot } of program.modules[module].exports) {
       const key = program.strings[name];
-      if (key === "[[evaluate]]") {
+      if (key === "[[evaluate]]" || key === "[[object]]") {
         continue;
       }
       Object.defineProperty(value, key, {

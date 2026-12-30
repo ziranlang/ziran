@@ -71,7 +71,7 @@ try {
   );
   const names = provider.exports
     .map((e) => program.strings[e.name])
-    .filter((name) => name !== "[[evaluate]]");
+    .filter((name) => !name.startsWith("[["));
   // U+10400 sorts before U+FF21 by UTF-16 code unit and after it by code point.
   assert.deepEqual(names, ["a", "aa", "bump", "z", "𐐀", "Ａ"]);
   const expected = "a,aa,bump,z,𐐀,Ａ 44";
@@ -101,7 +101,7 @@ import image from "./entry.zx";
 installReader(reader);
 const program=decode(image);
 const provider=program.modules.find(m=>program.strings[m.id].endsWith("provider.mjs"));
-assert.deepEqual(provider.exports.map(e=>program.strings[e.name]).filter(n=>n!=="[[evaluate]]"), ${JSON.stringify(names)});
+assert.deepEqual(provider.exports.map(e=>program.strings[e.name]).filter(n=>!n.startsWith("[[")), ${JSON.stringify(names)});
 const lines=[];
 await new Runtime(program,{write(text){lines.push(text)}}).start();
 assert.equal(lines.join("").trim(),${JSON.stringify(expected)});

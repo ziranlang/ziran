@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { OP, type ZxProgram } from "../../src/zx/format.ts";
 import { VALUE_BUILTIN } from "../../src/zx/opcodes.ts";
@@ -1124,10 +1126,11 @@ const Kind = { Power: 5, Live: 6, Realm: 7, Hosted: 8 };
  *  some are not written out in it. */
 function registered(program: ZxProgram, code: number[][]): number[] | undefined {
   const methods: number[] = [];
-  // What a register holds at an instruction, if a constant was put there before.
-  const constant = (at: number, register: number) => {
-    while (at-- > 0 && code[at][1] !== register) {}
-    const [op, , low, high] = code[at] ?? [];
+  // Track the last definition once per function. Read arguments before
+  // installing the result, since a call can overwrite its own input.
+  const definitions = new Map<number, number[]>();
+  const constant = (register: number) => {
+    const [op, , low, high] = definitions.get(register) ?? [];
     if (op === OP.STRING) {
       return program.strings[low];
     }
@@ -1135,16 +1138,15 @@ function registered(program: ZxProgram, code: number[][]): number[] | undefined 
       return new Float64Array(Uint32Array.of(low, high).buffer)[0];
     }
   };
-  for (const [at, [op, , callee, ...args]] of code.entries()) {
-    if (op !== OP.CALL) {
-      continue;
-    }
-    const target = code.slice(0, at).findLast((one) => one[1] === callee);
+  for (const instruction of code) {
+    const [op, result, callee] = instruction;
+    const target = op === OP.CALL ? definitions.get(callee) : undefined;
     if (target?.[0] !== OP.BUILTIN || target[2] !== VALUE_BUILTIN.METHOD_DEFINE) {
+      definitions.set(result, instruction);
       continue;
     }
-    for (let i = 0; i < args.length; i += 4) {
-      const value = constant(at, args[i]);
+    for (let i = 3; i < instruction.length; i += 4) {
+      const value = constant(instruction[i]);
       if (typeof value === "number") {
         methods.push(value);
       } else if (value !== undefined) {
@@ -1156,6 +1158,7 @@ function registered(program: ZxProgram, code: number[][]): number[] | undefined 
         return;
       }
     }
+    definitions.set(result, instruction);
   }
   return methods;
 }
@@ -1170,7 +1173,9 @@ export function engineUses(
   const values = new Set(hosted ? [Kind.Hosted] : []);
   let methods: Set<number> | undefined = new Set();
   for (const { code } of program.functions) {
-    for (const [at, [op, first, second]] of code.entries()) {
+    let defines = false;
+    for (let at = 0; at < code.length; at++) {
+      const [op, first, second] = code[at];
       if (op === OP.ARITH && second === 5) {
         values.add(Kind.Power);
       }
@@ -1181,8 +1186,17 @@ export function engineUses(
         values.add(Kind.Live);
       }
       if (op === OP.BUILTIN && second === VALUE_BUILTIN.METHOD_DEFINE) {
-        const some = registered(program, code);
-        methods = some && methods && new Set([...methods, ...some]);
+        defines = true;
+      }
+    }
+    if (defines && methods) {
+      const some = registered(program, code);
+      if (!some) {
+        methods = undefined;
+      } else {
+        for (const method of some) {
+          methods.add(method);
+        }
       }
     }
   }
@@ -1207,8 +1221,55 @@ export function fitEngine(output: string, uses = everything()) {
   const file = path.join(output, "native-module.wasm");
   const bytes = fs.readFileSync(file);
   if (hasParts(bytes)) {
-    fs.writeFileSync(file, new Engine(bytes).cutFor(uses).bytes);
+    fs.writeFileSync(file, fittedBytes(bytes, uses));
   }
+}
+
+// The cut depends only on the linked engine, its reachability rules and
+// the four sets passed to cutFor. Different apps can need identical code.
+// Keep 32 slots of at most 4 MiB each even for a long sweep of programs.
+function fittedBytes(bytes: Buffer, uses: Uses) {
+  const facts = [uses.operations, uses.builtins, uses.methods, uses.values].map((set) =>
+    [...set].sort((a, b) => a - b)
+  );
+  const key = createHash("sha256")
+    .update(fs.readFileSync(new URL(import.meta.url)))
+    .update(JSON.stringify(facts))
+    .update(bytes)
+    .digest();
+  const directory = path.join(
+    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
+    "ziran/web-fitted"
+  );
+  const slot = path.join(directory, String(key[0] % 32));
+  const max = 4 << 20;
+  try {
+    const saved = fs.readFileSync(slot);
+    if (saved.length > 64 && saved.subarray(0, 32).equals(key)) {
+      const body = saved.subarray(64);
+      if (createHash("sha256").update(body).digest().equals(saved.subarray(32, 64))) {
+        return body;
+      }
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
+  const body = new Engine(bytes).cutFor(uses).bytes;
+  if (body.length + 64 <= max) {
+    fs.mkdirSync(directory, { recursive: true });
+    const temporary = fs.mkdtempSync(path.join(directory, "fit-"));
+    try {
+      const pending = path.join(temporary, "module");
+      const digest = createHash("sha256").update(body).digest();
+      fs.writeFileSync(pending, Buffer.concat([key, digest, body]));
+      fs.renameSync(pending, slot);
+    } finally {
+      fs.rmSync(temporary, { recursive: true, force: true });
+    }
+  }
+  return body;
 }
 
 /** Whether an engine was compiled with ZX_PARTS. */

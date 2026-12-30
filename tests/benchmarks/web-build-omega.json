@@ -1,0 +1,29 @@
+{
+  "machine": "Omega, 32 logical CPUs, 30 GiB, Node 22.24.0, shared load",
+  "date": "2026-12-30",
+  "environment": { "EMCC_CORES": 2, "BINARYEN_CORES": 2, "ZIRAN_WEB_ENGINE": "build" },
+  "method": "web-build.py alternating sources, private SDK cache per sequence. Pairs are wall and child CPU seconds. First round per source required three compile batches, one relocatable and two final links. Every round queried emcc version. Reachability uses seven in-process iterations per image including first use.",
+  "baseline": "013c046fd working tree",
+  "candidate": "f7357b308 working tree with parts.ts changes. Concurrent development and system load, not controlled A/B.",
+  "loop_sendfile.py": {
+    "functions": 9479,
+    "before_s": [[18.97,20.524],[2.537,2.812]],
+    "after_s": [[24.706,26.47],[2.29,2.751],[2.312,2.675],[1.994,2.29]],
+    "before_analysis_ms": [1034,441,305,308,349,314,268],
+    "after_analysis_ms": [553,142,124,124,145,147,125],
+    "facts_sha256": "cae086c00fa2e68b255ffcc04f95e3ef9dee916f8bd1bcd58257e7caba819b30",
+    "bytes": 7046656,
+    "outputs_sha256": "5a92528abafdb0e2a8218beadf64eba055ddac46febadddfad19572f611365e6"
+  },
+  "os_current_dir.py": {
+    "functions": 3222,
+    "before_s": [[18.71,20.133],[1.005,1.432]],
+    "after_s": [[22.314,23.254],[1.133,1.48],[1.973,1.901],[0.895,1.162]],
+    "fit_create_hit_repair_s": [[48.515,46.918],[2.531,2.868],[3.157,3.988]],
+    "before_analysis_ms": [572,93,79,92,90,86,135],
+    "after_analysis_ms": [478,62,42,50,67,63,51],
+    "facts_sha256": "58ea1942197db72791ad7269eef236a6bb5164fb651d97d364e64bcdc3ce4aa8",
+    "bytes": 3860269,
+    "outputs_sha256": "29ea5150369d5a6cd15c0a15ae11d04b6a2a5413da288015d1129a3f79c259af"
+  }
+}

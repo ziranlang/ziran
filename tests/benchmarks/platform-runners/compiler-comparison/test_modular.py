@@ -18,6 +18,8 @@ class Dependencies(unittest.TestCase):
             ('codegen/lower.c', 'java_parse(frontend, source);'),
             ('codegen/lower.c', 'path_ends(m, ".py")'),
             ('codegen/link.c', 'python_module(m)'),
+            ('driver/main.c', 'python_read_script(script)'),
+            ('semantics/binding/modules.c', 'python_script_inputs(f, script)'),
             ('core/source.h', 'int lua_extra;'),
         ]:
             with self.subTest(addition=addition):

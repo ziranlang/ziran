@@ -27,3 +27,4 @@ bare ReferenceError,5
 bare 3,7
 bare 3
 script true,true,object,object,true,undefined
+symbol true true 2 true {"value":2,"writable":true,"enumerable":true,"configurable":true} true true false

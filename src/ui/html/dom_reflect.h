@@ -207,10 +207,13 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
   if (operation == ZX_OPERATION_CALL || operation == ZX_OPERATION_CONSTRUCT) {
     dom_exception(r, "TypeError", "a window is not callable");
   }
-  ZxValue key = zx_text(r, count > 1 ? args[1] : zx_void());
+  ZxValue key = count > 1 ? args[1] : zx_void();
   ZxValue value = count > 2 ? args[2] : zx_void();
-  char name[64];
-  member_name(key, name);
+  char name[64] = "";
+  if (!zx_is_symbol(key)) { /* No member of a window has a symbol as its key. */
+    key = zx_text(r, key);
+    member_name(key, name);
+  }
   int intrinsic = token_in(members, name);
   int changes = operation == ZX_OPERATION_SET || operation == ZX_OPERATION_DEFINE ||
                 operation == ZX_OPERATION_DELETE;

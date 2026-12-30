@@ -120,3 +120,17 @@ globalThis.seen = [];
   "'use strict'; function strict() { return typeof this; } seen.push(this === globalThis, strict());"
 );
 console.log("script", globalThis.seen.join());
+// A symbol is a key of the global object like any other.
+const mark = Symbol("mark");
+globalThis[mark] = 1;
+console.log(
+  "symbol",
+  mark in globalThis,
+  Reflect.set(globalThis, mark, 2),
+  Reflect.get(globalThis, mark),
+  Object.hasOwn(globalThis, mark),
+  JSON.stringify(Object.getOwnPropertyDescriptor(globalThis, mark)),
+  Reflect.ownKeys(globalThis).includes(mark),
+  delete globalThis[mark],
+  mark in globalThis
+);

@@ -52,13 +52,20 @@ export function prepareLibrary(
     directory,
     probes,
     (file, args, cwd) => {
-      const result = spawnSync(file, args, {
-        cwd,
-        env,
-        encoding: "utf8",
-        timeout: 180000,
-        maxBuffer: 4 * 1024 * 1024
-      });
+      const run = (timeout: number) =>
+        spawnSync(file, args, {
+          cwd,
+          env,
+          encoding: "utf8",
+          timeout,
+          maxBuffer: 4 * 1024 * 1024
+        });
+      let result = run(180000);
+      // The limit is elapsed time, so a busy machine can also reach it. Repeat the batch
+      // from the start, as the other reference commands do.
+      if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") {
+        result = run(900000);
+      }
       if (result.error) {
         throw result.error;
       }

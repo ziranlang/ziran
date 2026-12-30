@@ -17,7 +17,7 @@ PY_LIB_SUITES = {
 SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 
-def pinned_files(repo, revision, prefix=''):
+def pinned_files(repo, revision, prefix='', *, requested=None):
     """Index committed blobs by SDK path, following only pins in the requested tree."""
     files = {}
     tree = subprocess.check_output(['git', 'ls-tree', '-rz', revision], cwd=ROOT / repo)
@@ -28,11 +28,13 @@ def pinned_files(repo, revision, prefix=''):
         mode, kind, oid = metadata.split()
         if kind == 'commit':
             child = repo + '/' + path
+            if requested is not None and not any(p.startswith(child + '/') for p in requested):
+                continue
             if path.startswith(prefix) or prefix.startswith(path + '/'):
                 if not (ROOT / child / '.git').exists():
                     raise ValueError(f'Missing coverage repository {child}')
                 remaining = '' if path.startswith(prefix) else prefix[len(path) + 1:]
-                files.update(pinned_files(child, oid, remaining))
+                files.update(pinned_files(child, oid, remaining, requested=requested))
         elif path.startswith(prefix):
             files[repo + '/' + path] = (repo, revision, path, mode, oid)
     return files
@@ -490,7 +492,7 @@ def capture_inputs(name, paths):
             entry = git('ls-tree', commit, '--', repo)
             if entry.startswith('160000 commit '):
                 mounts.append(repo + '/')
-                sources.update(pinned_files(repo, entry.split()[2]))
+                sources.update(pinned_files(repo, entry.split()[2], requested=paths))
     modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []

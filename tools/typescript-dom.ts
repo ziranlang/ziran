@@ -349,6 +349,12 @@ for (const name of [
     "dispatchEvent(event: Event): boolean;"
   ]);
 }
+// The transferable handle is an opaque interface with no public members.
+record(
+  "MediaSourceHandle",
+  interfaces.get("MediaSourceHandle")!.members.map(mediaMember)
+);
+
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [

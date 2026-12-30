@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 354,
+  "library_entries": 355,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -22,6 +22,7 @@
     "elements",
     "elf",
     "extended",
+    "gdk",
     "gestures",
     "gtk3",
     "host_files",
@@ -47,26 +48,26 @@
     "services",
     "shader"
   ],
-  "example_entries": 303,
+  "example_entries": 304,
   "unexercised_entries": 51,
   "matrix": {
     "python": {
-      "passed": 303
+      "passed": 304
     },
     "ts": {
-      "passed": 303
+      "passed": 304
     },
     "js": {
-      "passed": 303
+      "passed": 304
     },
     "lua": {
-      "passed": 303
+      "passed": 304
     },
     "c99": {
-      "passed": 303
+      "passed": 304
     },
     "java": {
-      "passed": 303
+      "passed": 304
     }
   },
   "modules": [
@@ -27524,6 +27525,204 @@
         "m.validateShader(\"glsl\", \"#version 330\\n#define C(x) vec4(x)\\nvoid main(){gl_Position=C(1.0);}\", \"vertex\", \"main\")",
         "m.submitShaderProgram(0, \"wgsl\", \"\", \"\")",
         "m.dropShaderProgram(-1)"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/main.c",
+      "source_sha256": "d9af4f13911eeaf84aab27a6facc58cdb8330dd70fe9e175387034797be7a821",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/main.c",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/main.c": "d9af4f13911eeaf84aab27a6facc58cdb8330dd70fe9e175387034797be7a821",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.175,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.850529+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/Main.java",
+      "source_sha256": "7244fbb41e3a3f211edf81cc45f389a69ca24c80a60dfe0a9958d7da3fc7737e",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/Main.java",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/Main.java": "7244fbb41e3a3f211edf81cc45f389a69ca24c80a60dfe0a9958d7da3fc7737e",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.175,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.851392+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/main.js",
+      "source_sha256": "428e0fc4b91c975c255366a3e420b7d678d91df66fde5e0eecdba4f36c8213c0",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/main.js",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/main.js": "428e0fc4b91c975c255366a3e420b7d678d91df66fde5e0eecdba4f36c8213c0",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.851658+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/main.lua",
+      "source_sha256": "89c8cbe3eaea796e39e23e67201153e75774105680750c5ef6fc485cf413b005",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/main.lua",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/main.lua": "89c8cbe3eaea796e39e23e67201153e75774105680750c5ef6fc485cf413b005",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.224,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.851849+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/main.py",
+      "source_sha256": "065234e58f711c5686561e2204be93f4ff5aefc2abbb416d8495a2e7bfa33685",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/main.py",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/main.py": "065234e58f711c5686561e2204be93f4ff5aefc2abbb416d8495a2e7bfa33685",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.536,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.851982+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+      ]
+    },
+    {
+      "module": "gtk3/gdk",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_gdk/main.ts",
+      "source_sha256": "4ad0c66dc40f3f9f12a966457ad511d352a805fb5ae3c07add43019c55969d37",
+      "runner_entry": "examples/module-libraries/entries/gtk3_gdk/main.ts",
+      "module_sha256": "e8111cb76850474e51d70ac88c80fc631255b63c9057029ebfb1b48084cb5692",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_gdk/main.ts": "4ad0c66dc40f3f9f12a966457ad511d352a805fb5ae3c07add43019c55969d37",
+        "examples/module-libraries/entries/gtk3_gdk/binding.c": "3eac56785821178fc91208d6d42866a1335c3343f8ea37353535182c8d06b21c",
+        "examples/module-libraries/entries/gtk3_gdk/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "0280b9711dd9c0da6aa113e89f8519f930b804d2253d21926f0571b8e7fee9b5",
+      "runner_sha256": "4b92f1fff8e9b2154497e2f9203f1c15d44ae1afac876399a21dc31c9a22c2c5",
+      "prepared_fixture": {},
+      "seconds": 0.178,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T17:42:18.852124+00:00",
+      "package": "ziran/gtk3",
+      "entry": "gdk",
+      "module_source": "modules/gtk3/gdk.c",
+      "assertions": 3,
+      "operations": [
+        "hints = {\"min_width\":320,\"min_height\":240,\"width_inc\":8,\"height_inc\":16}",
+        "size = m.gdk_window_constrain_size(hints, 34, 643, 123)",
+        "size.width",
+        "size.height",
+        "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
       ]
     },
     {
@@ -76680,9 +76879,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-30T17:24:10.050835+00:00",
+  "updated_at": "2026-12-30T17:42:18.865887+00:00",
   "refreshed_modules": [
-    "graphics/shader"
+    "gtk3/gdk"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

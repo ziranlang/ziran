@@ -11,7 +11,7 @@ enum {
   PlatformKey = 16,
   PlatformPaste = 32,
   PlatformMove = 64,
-  PlatformScroll = 128,
+  PlatformScroll = 128, /* x across, y down; the keysym is 1 for a notch that glides. */
   PlatformResize = 256,
   PlatformLeave = 512,
   PlatformSecondary = 1024,

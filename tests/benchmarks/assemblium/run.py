@@ -45,8 +45,6 @@ def program(case, body, nasm, count):
         header = '.text\n.globl main\n'
         body = re.sub(r"'(.)'(?: - (\d+))?",
                       lambda m: str(ord(m[1]) - int(m[2] or 0)), body)
-        # The next dec/jnz reads no flags from adc. r10 is dead here.
-        body = body.replace('adc edx, 0', 'setc r10b\n    movzx r10d, r10b\n    add edx, r10d')
     check = count is None
     index = 'r12d' if check else 'r8d'
     dest = 'edi' if case == 'framebuffer' else 'eax'

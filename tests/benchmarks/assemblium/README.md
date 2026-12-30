@@ -18,10 +18,9 @@ select a routine. Repeat the option to select several. The default runs all four
 The script streams [pinned Assemblium sources](https://github.com/abedelez/assemblium/tree/67c98aa08a0b9a313a447895b96bc55201c1e301/src)
 and checks each complete file against `sources.py` before using a routine.
 NASM gets the original body. Portable Intel input uses numeric character
-expressions and GNU section and symbol directives. For `_png_bitrev`, the
-portable input expands `adc edx, 0` into `setc`, zero extension and addition
-using an unused register. The next `dec` supplies the loop condition. Both
-paths use the same caller. The portable source is deleted before native builds.
+expressions and GNU section and symbol directives. Both paths use the same
+caller and keep the original `adc edx, 0` in `_png_bitrev`. The portable
+source is deleted before native builds.
 
 Untimed programs check all 32 result bits against Python for every input
 byte to `hex_nibble`, `_b64_val` and `_fb_byte_to_cp`. The PNG encoder check

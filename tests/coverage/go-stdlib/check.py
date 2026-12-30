@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp:
     native = frontend / 'native/tests'
     sources = {file.stem: file for file in sorted(shared.glob('*.go'))}
     if args.typed:
-        typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'cipher_api', 'codecs',
+        typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'certificates', 'cipher_api', 'codecs',
                  'commands', 'crypto_api', 'ed25519_verify', 'embedded', 'faults', 'file_deadlines', 'file_methods', 'files', 'flags',
                  'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
                  'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',

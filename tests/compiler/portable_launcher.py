@@ -11,7 +11,7 @@ HOST = ROOT / 'build/ziran-compile'
 def check(work):
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_COMPILER_IMAGES=str(work),
                XDG_CACHE_HOME=str(work / 'cache'))
-    for name in ('typescript', 'lua', 'all'):
+    for name in ('typescript', 'lua', 'kotlin', 'all'):
         selection = ['--languages', name] if name != 'all' else []
         subprocess.run(['python3', '-B', ROOT / 'src/compiler/tools/bootstrap.py', *selection,
                         '-o', work / (name + '.zx')], check=True, cwd=ROOT, env=env)
@@ -53,6 +53,22 @@ def check(work):
     assert subprocess.check_output([HOST, 'run', work / 'lua-c.zx'], env=env, cwd=work) == b'7\n'
     (work / 'lua.zx').unlink()
     build('lua-c-remembered')
+    (work / 'client').mkdir()
+    (work / 'values').mkdir()
+    source = work / 'client/Main.kt'
+    source.write_text('package client\nimport values.Sum as Numbers\n'
+                      'fun main() { println(Numbers.add(3, 4)) }\n')
+    java = work / 'values/Sum.java'
+    java.write_text('package wrong; public class Sum {}\n')
+    assert 'does not match values.Sum' in build('wrong-package', False)
+    assert len(list(markers.glob('*'))) == 2
+    java.write_text('package values; public class Sum { '
+                    'public static int add(int a, int b) { return a + b; } }\n')
+    build('kotlin-java')
+    assert len(list(markers.glob('*'))) == 3
+    assert subprocess.check_output([HOST, 'run', work / 'kotlin-java.zx'], env=env, cwd=work) == b'7\n'
+    (work / 'kotlin.zx').unlink()
+    build('kotlin-java-remembered')
     source = previous
     source.write_text('console.log(7)\n')
     (work / 'all.zx').write_bytes(b'invalid image')

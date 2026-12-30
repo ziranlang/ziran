@@ -265,6 +265,9 @@ static void gpu_validation(ZxRuntime *r, ZxValue device, const char *message) {
 #include "dom_gpu_commands.h"
 #include "dom_gpu_external.h"
 #include "dom_gpu_bundle.h"
+#include "dom_gpu_shader.h"
+#include "dom_gpu_dispatch.h"
+#include "dom_gpu_pipeline.h"
 
 static ZxValue gpu_canvas_call(ZxRuntime *r, ZxValue state, const char *method,
                                ZxValue d) {
@@ -463,8 +466,26 @@ static ZxValue gpu_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (token_in("createBindGroupLayout createBindGroup createPipelineLayout", method)) {
     return gpu_binding_call(r, state, method, call + 1, n);
   }
+  if (token_in("createShaderModule getCompilationInfo", method)) {
+    return gpu_shader_call(r, state, method, call + 1, n);
+  }
+  if (token_in("createRenderPipeline createRenderPipelineAsync", method) ||
+      !strcmp(name, "GPURenderPipeline")) {
+    return gpu_pipeline_call(r, state, method, call + 1, n);
+  }
+  if (token_in("createComputePipeline createComputePipelineAsync", method) ||
+      !strcmp(name, "GPUComputePipeline") ||
+      (!strcmp(name, "GPUComputePassEncoder") &&
+       token_in(
+           "setPipeline setBindGroup dispatchWorkgroups dispatchWorkgroupsIndirect",
+           method))) {
+    return gpu_dispatch_call(r, state, method, call + 1, n);
+  }
   if (!strcmp(method, "beginComputePass") || !strcmp(name, "GPUComputePassEncoder")) {
     return gpu_compute_pass(r, state, method, call + 1, n);
+  }
+  if (!strcmp(method, "importExternalTexture")) {
+    return gpu_import_frame(r, state, a);
   }
   if (!strcmp(method, "copyExternalImageToTexture")) {
     return gpu_external_call(r, state, call + 1, n);
@@ -512,7 +533,10 @@ static const struct {
      "subgroupMinSize vendor",
      ""},
     {"GPUDevice", "label features limits adapterInfo queue lost onuncapturederror",
-     "createRenderBundleEncoder createCommandEncoder createBindGroupLayout "
+     "createShaderModule createComputePipeline createComputePipelineAsync "
+     "createRenderPipeline createRenderPipelineAsync importExternalTexture "
+     "createRenderBundleEncoder createCommandEncoder "
+     "createBindGroupLayout "
      "createBindGroup createPipelineLayout "
      "createBuffer createSampler createTexture createQuerySet destroy pushErrorScope "
      "popErrorScope"},
@@ -545,8 +569,9 @@ static const struct {
     {"GPUCompilationInfo", "messages", ""},
     {"GPUCompilationMessage", "length lineNum linePos message offset type", ""},
     {"GPUComputePassEncoder", "label",
-     "end pushDebugGroup popDebugGroup insertDebugMarker"},
-    {"GPUComputePipeline", "label", ""},
+     "end pushDebugGroup popDebugGroup insertDebugMarker setPipeline setBindGroup "
+     "dispatchWorkgroups dispatchWorkgroupsIndirect"},
+    {"GPUComputePipeline", "label", "getBindGroupLayout"},
     {"GPUExternalTexture", "label", ""},
     {"GPURenderBundle", "label", ""},
     {"GPURenderBundleEncoder", "label",
@@ -557,8 +582,8 @@ static const struct {
      "setBlendConstant setStencilReference "
      "beginOcclusionQuery endOcclusionQuery pushDebugGroup popDebugGroup "
      "insertDebugMarker"},
-    {"GPURenderPipeline", "label", ""},
-    {"GPUShaderModule", "label", ""},
+    {"GPURenderPipeline", "label", "getBindGroupLayout"},
+    {"GPUShaderModule", "label", "getCompilationInfo"},
     {NULL, NULL, NULL}};
 
 static int gpu_interface_name(const char *name) {
@@ -574,7 +599,8 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                          const char *key, int method) {
   ZxValue data[] = {scope, zx_utf8(r, type), zx_utf8(r, key), zx_number(!method)};
   int promise = token_in(
-      "requestAdapter requestDevice lost popErrorScope mapAsync onSubmittedWorkDone",
+      "requestAdapter requestDevice lost popErrorScope mapAsync onSubmittedWorkDone "
+      "getCompilationInfo createComputePipelineAsync createRenderPipelineAsync",
       key);
   ZxNative entry = promise ? gpu_promise : gpu_member;
   if (method) {
@@ -584,10 +610,15 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                           key);
     if (token_in("insertDebugMarker pushDebugGroup clearBuffer beginRenderPass "
                  "setBlendConstant setStencilReference beginOcclusionQuery "
-                 "createRenderBundleEncoder executeBundles",
+                 "importExternalTexture createRenderBundleEncoder executeBundles "
+                 "createShaderModule createComputePipeline createComputePipelineAsync "
+                 "createRenderPipeline createRenderPipelineAsync getBindGroupLayout "
+                 "setPipeline dispatchWorkgroups",
                  key)) {
       length = 1;
-    } else if (token_in("copyBufferToBuffer setIndexBuffer setVertexBuffer", key)) {
+    } else if (token_in("copyBufferToBuffer setIndexBuffer setVertexBuffer "
+                        "setBindGroup dispatchWorkgroupsIndirect",
+                        key)) {
       length = 2;
     } else if (token_in("copyBufferToTexture copyTextureToBuffer copyTextureToTexture "
                         "writeBuffer copyExternalImageToTexture",
@@ -672,6 +703,7 @@ static void gpu_install(ZxRuntime *r, ZxValue fields, Node *doc) {
           scope = own_fields(r);
   put(r, nav, "gpuScope", scope);
   webidl_getter(r, class_prototype(r, fields, "Navigator"), "gpu", gpu_navigator, 0);
+  put(r, scope, "GPUPipelineError", field(r, fields, "GPUPipelineError"));
   put(r, scope, "GPUValidationError", field(r, fields, "GPUValidationError"));
   put(r, scope, "GPUUncapturedErrorEvent", field(r, fields, "GPUUncapturedErrorEvent"));
   put(r, scope, "eventBase", class_prototype(r, fields, "EventTarget"));

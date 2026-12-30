@@ -156,7 +156,26 @@ static ZxValue construct_vf(ZxRuntime *r, ZxValue ctor, ZxValue args) {
     s[VF_DURATION] = codec_time(r, duration, 1);
   }
   ZxValue rect = field(r, init, "visibleRect");
-  if (clone) {
+  Canvas *canvas = clone ? NULL : canvas_source(r, a[0]);
+  if (canvas) {
+    if (canvas->lost || !canvas->surface || !canvas->width || !canvas->height) {
+      dom_exception(r, "InvalidStateError", "Canvas is unavailable");
+    }
+    VideoRegion bounds = {0, 0, canvas->width, canvas->height};
+    // Capture a private pixel snapshot before invoking any nested option getters.
+    ZxValue image =
+        canvas_read_pixels(r, canvas, 0, 0, canvas->width, canvas->height, zx_void());
+    s[VF_BYTES] = codec_view(r, field(r, image, "data"), 1);
+    s[VF_WIDTH] = zx_number(bounds.w);
+    s[VF_HEIGHT] = zx_number(bounds.h);
+    s[VF_CODED] = s[VF_VISIBLE] = vf_rect(r, doc, bounds);
+    s[VF_DISPLAY_W] = s[VF_WIDTH];
+    s[VF_DISPLAY_H] = s[VF_HEIGHT];
+    s[VF_STRIDE] = zx_number(bounds.w * 4);
+    s[VF_FORMAT] = zx_utf8(r, canvas->opaque ? "RGBX" : "RGBA");
+    s[VF_COLOR] = vf_color(r, s[VF_COLOR_PROTO], zx_void());
+  }
+  if (clone || canvas) {
     if (s[VF_BYTES].type == ZX_VOID) {
       dom_exception(r, "InvalidStateError", "VideoFrame is closed");
     }

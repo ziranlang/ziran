@@ -179,8 +179,9 @@ static int gb_matches(ZxRuntime *r, ZxValue e, ZxValue spec, ZxValue device) {
             gb_is(r, s, "mipmapFilter", "nearest"));
   }
   if (field(r, spec, "externalTexture").type != ZX_VOID) {
-    return gb_is(r, s, "gpuType", "GPUExternalTexture") &&
-           !zx_truth(field(r, s, "expired"));
+    ZxValue frame = field(r, s, "frame");
+    return gb_is(r, s, "gpuType", "GPUExternalTexture") && frame.type == ZX_ARRAY &&
+           frame.heap->items[VF_BYTES].type != ZX_VOID;
   }
   if (!gb_is(r, s, "gpuType", "GPUTextureView")) {
     return 0;

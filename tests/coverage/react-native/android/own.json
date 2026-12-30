@@ -1,0 +1,19 @@
+{
+ "phone": "moto e6 play",
+ "sources": "4aba64c7688aef86c114d920750551bc53961225559563b51fa09485493c932e",
+ "names": [
+  "Platform.OS",
+  "Platform.Version",
+  "StatusBar.currentHeight"
+ ],
+ "wanted": [
+  "android",
+  28,
+  30.285714285714285
+ ],
+ "answers": [
+  "android",
+  28,
+  30.285715
+ ]
+}

@@ -35,6 +35,7 @@ import { imageServer } from "./image-server.ts";
 import { events } from "./events.ts";
 import { targetCases } from "./targets.ts";
 import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -222,6 +223,38 @@ export function ignored(features: { id: string }[], results: { feature: string }
         backends: { native: "fail" as const }
       }))
   );
+}
+
+/** What android/own.py asked a phone, as long as the sources it tried are the same. */
+function onPhone() {
+  const file = path.join(here, "android/own.json");
+  if (!fs.existsSync(file)) {
+    return [];
+  }
+  const own = JSON.parse(fs.readFileSync(file, "utf8"));
+  const hash = createHash("sha256");
+  for (const name of ["native_platform.h", "native_status.h"]) {
+    hash.update(fs.readFileSync(path.join(root, "modules/react", name)));
+  }
+  if (hash.digest("hex") !== own.sources) {
+    return [];
+  }
+  // Android measures in 32-bit numbers.
+  const told = (value: unknown) =>
+    JSON.stringify(typeof value === "number" ? Math.fround(value) : value);
+  return own.names.map((feature: string, i: number) => {
+    const expected = told(own.wanted[i]),
+      actual = told(own.answers[i]);
+    const status = actual === expected ? ("pass" as const) : ("fail" as const);
+    return {
+      id: `${feature} on ${own.phone}`,
+      feature,
+      expected: [expected],
+      actual: [actual],
+      status,
+      backends: { native: status }
+    };
+  });
 }
 
 export async function reactNative(
@@ -441,6 +474,7 @@ export async function reactNative(
         };
       })
   );
+  results.push(...onPhone());
   results.push(...ignored(reference.features, results));
   results.push(...inherited(reference.features, results));
   results.push(...unions(reference.features));

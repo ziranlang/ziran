@@ -376,7 +376,7 @@ function cases(page: Page) {
       }
     ]
   ];
-  return probes;
+  return { title, probes };
 }
 
 export async function cui(
@@ -466,12 +466,15 @@ export async function cui(
         ? route.fulfill({ path: file })
         : route.fulfill({ status: 404 });
     });
-    for (const [feature, id, probe] of cases(page)) {
+    const { title, probes } = cases(page);
+    for (const [feature, id, probe] of probes) {
       errors.length = 0;
       await page.setViewportSize({ width: 640, height: 640 });
       await page.goto(target + "console.html");
       try {
-        await page.getByRole("heading", { name: "Recording" }).waitFor();
+        // The load event can precede Wasm startup and the first painted surface.
+        // Keep the shorter interaction deadline for each probe below.
+        await title.waitFor({ timeout: 30000 });
         await probe();
         assert.deepEqual(errors, []);
         results.push({

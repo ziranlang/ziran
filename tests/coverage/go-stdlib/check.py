@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
     files = sorted((here / 'programs').glob('*.go'))
     if args.typed:
         typed = ('atomic', 'binary', 'calendar', 'codecs', 'ed25519_verify', 'flags',
-                 'json_api', 'pixels', 'radix', 'regexp', 'synchronization', 'url')
+                 'json_api', 'pixels', 'radix', 'regexp', 'structured', 'synchronization', 'url')
         files.extend(frontend / 'native/tests' / (name + '.go') for name in typed)
     sources = {file.stem: file for file in files}
     if len(sources) != len(files):
@@ -37,11 +37,13 @@ with tempfile.TemporaryDirectory() as tmp:
     # The independent typed examples also exercise packages outside the pinned inventory.
     inventory = json.loads((here / 'inventory.json').read_text())
     selected = {row['id'] for row in inventory['features'] if '.' not in row['category'].split('/')[0]}
-    # Build the SDK tools once. Waiting for a shared provider to rebuild is
-    # independent of the program's execution timeout.
+    # These console programs need the process provider. The runner also has
+    # an order-only prerequisite for the optional HTML provider, which none
+    # of these images use. Keep its build independent of the Go tests.
     directory = Path(os.environ.get('BUILD_DIR', 'build'))
     compiler, runner = directory / 'ziran-compile', directory / 'ziran-run'
-    subprocess.run(['make', '-s', compiler, runner, directory / 'zx-process.so'], cwd=root, check=True)
+    subprocess.run(['make', '-s', '-o', directory / 'zx-html.so', compiler, runner,
+                    directory / 'zx-process.so'], cwd=root, check=True)
     if args.typed:
         tool = Path(tmp) / 'gonative'
         subprocess.run(['go', 'build', '-o', tool, '.'], cwd=frontend / 'native', check=True, timeout=120)

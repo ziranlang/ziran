@@ -41,10 +41,11 @@ cases=src/compiler/frontends/go/native/tests
 go run tests/coverage/go-stdlib/calls.go -- "$cases/json_api.go" "$cases/ed25519_verify.go"
 ```
 
-The JSON example calls all 48 selected `encoding/json` functions and methods.
+The JSON API example calls all 48 selected `encoding/json` functions and methods.
 It checks streams, number text, formatting, option values and errors. Two
 obsolete error types are constructed directly because Go no longer returns them.
-The Ed25519 example calls all 11 selected functions and methods. It checks
+The record test checks escaped strings, invalid UTF-8, truncation, integer bounds
+and input buffer reuse. The Ed25519 example calls all 11 selected functions and methods. It checks
 key generation and export, signatures with contexts and prehashes, and errors.
 Run the [typed comparisons](../../../src/compiler/frontends/go/native/README.md)
 to check execution against Go. Direct calls alone do not earn coverage. These

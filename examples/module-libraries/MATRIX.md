@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-303 example entries / 354 manifest library entries outside the Python compatibility inventory.
+304 example entries / 355 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -106,6 +106,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/graphics:image` | [graphics/image.ts](../../modules/graphics/image.ts) | P | P | P | P | P | P |
 | `ziran/graphics:shader` | [graphics/shader.c](../../modules/graphics/shader.c) | P | P | P | P | P | P |
 | `ziran/gtk3:view` | [gtk3/view.c](../../modules/gtk3/view.c) | P | P | P | P | P | P |
+| `ziran/gtk3:gdk` | [gtk3/gdk.c](../../modules/gtk3/gdk.c) | P | P | P | P | P | P |
 | `ziran/host:host` | [host/host.ts](../../modules/host/host.ts) | P | P | P | P | P | P |
 | `ziran/http:text` | [http/text.c](../../modules/http/text.c) | P | P | P | P | P | P |
 | `ziran/http:mime` | [http/mime.c](../../modules/http/mime.c) | P | P | P | P | P | P |
@@ -361,6 +362,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 303}; ts {'passed': 303}; js {'passed': 303}; lua {'passed': 303}; c99 {'passed': 303}; java {'passed': 303}.
+Per frontend: python {'passed': 304}; ts {'passed': 304}; js {'passed': 304}; lua {'passed': 304}; c99 {'passed': 304}; java {'passed': 304}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

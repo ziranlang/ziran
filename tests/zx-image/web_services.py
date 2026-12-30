@@ -31,3 +31,4 @@ def check(name):
 if __name__ == '__main__':
     check('web_crypto')
     check('web_locks')
+    check('web_gl')

@@ -755,10 +755,11 @@ static void webgl_draw(WebGLDevice *d, int op, const GLuint *a) {
     GLsizei count = a[k];
     GLenum type = a[k + 1];
     GLuint offset = a[k + 2];
-    int size = type == GL_UNSIGNED_BYTE               ? 1
-               : type == GL_UNSIGNED_SHORT            ? 2
-               : d->second && type == GL_UNSIGNED_INT ? 4
-                                                      : 0;
+    int size =
+        type == GL_UNSIGNED_BYTE                                                    ? 1
+        : type == GL_UNSIGNED_SHORT                                                 ? 2
+        : type == GL_UNSIGNED_INT && (d->second || webgl_enabled(d, WX_INDEX_UINT)) ? 4
+                                                                                    : 0;
     if (!size) {
       webgl_error(d, GL_INVALID_ENUM);
       return;
@@ -924,7 +925,8 @@ static ZxValue webgl_attribute_call(ZxRuntime *r, ZxValue fn, const ZxValue *arg
       case GL_VERTEX_ATTRIB_ARRAY_STRIDE:
       case GL_VERTEX_ATTRIB_ARRAY_DIVISOR:
         if (!second && (a[1] == GL_VERTEX_ATTRIB_ARRAY_INTEGER ||
-                        a[1] == GL_VERTEX_ATTRIB_ARRAY_DIVISOR)) {
+                        (a[1] == GL_VERTEX_ATTRIB_ARRAY_DIVISOR &&
+                         !webgl_enabled(d, WX_INSTANCED)))) {
           webgl_error(d, GL_INVALID_ENUM);
           result = zx_null();
           break;

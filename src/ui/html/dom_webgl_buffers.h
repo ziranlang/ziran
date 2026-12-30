@@ -138,28 +138,110 @@ static const void *webgl_sequence(ZxRuntime *r, ZxValue value, int kind,
   return data;
 }
 
-static const struct {
-  const char *name;
-  GLenum internal, format, type;
-  int channels;
-} webgl_norm16[] = {
-    {"R16_EXT", GL_R16_EXT, GL_RED, GL_UNSIGNED_SHORT, 1},
-    {"R16_SNORM_EXT", GL_R16_SNORM_EXT, GL_RED, GL_SHORT, 1},
-    {"RG16_EXT", GL_RG16_EXT, GL_RG, GL_UNSIGNED_SHORT, 2},
-    {"RG16_SNORM_EXT", GL_RG16_SNORM_EXT, GL_RG, GL_SHORT, 2},
-    {"RGB16_EXT", GL_RGB16_EXT, GL_RGB, GL_UNSIGNED_SHORT, 3},
-    {"RGB16_SNORM_EXT", GL_RGB16_SNORM_EXT, GL_RGB, GL_SHORT, 3},
-    {"RGBA16_EXT", GL_RGBA16_EXT, GL_RGBA, GL_UNSIGNED_SHORT, 4},
-    {"RGBA16_SNORM_EXT", GL_RGBA16_SNORM_EXT, GL_RGBA, GL_SHORT, 4},
-};
-
 static int webgl_norm16_format(GLenum internal) {
-  for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
-    if (webgl_norm16[i].internal == internal) {
+  const char *at = webgl_extensions[WX_NORM16].constants;
+  char name[64];
+  GLenum value;
+  while (webgl_constant(&at, name, &value)) {
+    if (value == internal) {
       return 1;
     }
   }
   return 0;
+}
+
+/* The typed array for a pixel type. packed is set when one element is a pixel. */
+static int webgl_pixel_view(GLenum type, int *packed) {
+  *packed = 0;
+  switch (type) {
+  case GL_UNSIGNED_BYTE:
+    return ZX_TA_U8;
+  case GL_BYTE:
+    return ZX_TA_I8;
+  case GL_SHORT:
+    return ZX_TA_I16;
+  case GL_UNSIGNED_SHORT:
+  case GL_HALF_FLOAT:
+  case GL_HALF_FLOAT_OES:
+    return ZX_TA_U16;
+  case GL_INT:
+    return ZX_TA_I32;
+  case GL_UNSIGNED_INT:
+    return ZX_TA_U32;
+  case GL_FLOAT:
+    return ZX_TA_F32;
+  case GL_UNSIGNED_SHORT_5_6_5:
+  case GL_UNSIGNED_SHORT_4_4_4_4:
+  case GL_UNSIGNED_SHORT_5_5_5_1:
+    *packed = 1;
+    return ZX_TA_U16;
+  case GL_UNSIGNED_INT_24_8:
+  case GL_UNSIGNED_INT_2_10_10_10_REV:
+  case GL_UNSIGNED_INT_10F_11F_11F_REV:
+  case GL_UNSIGNED_INT_5_9_9_9_REV:
+    *packed = 1;
+    return ZX_TA_U32;
+  }
+  return 0;
+}
+
+static int webgl_channels(GLenum format) {
+  switch (format) {
+  case GL_ALPHA:
+  case GL_LUMINANCE:
+  case GL_RED:
+  case GL_RED_INTEGER:
+  case GL_DEPTH_COMPONENT:
+    return 1;
+  case GL_LUMINANCE_ALPHA:
+  case GL_RG:
+  case GL_RG_INTEGER:
+  case GL_DEPTH_STENCIL:
+    return 2;
+  case GL_RGB:
+  case GL_RGB_INTEGER:
+  case GL_SRGB_EXT:
+    return 3;
+  case GL_RGBA:
+  case GL_RGBA_INTEGER:
+  case GL_SRGB_ALPHA_EXT:
+    return 4;
+  }
+  return 0;
+}
+
+/* Bytes of a pixel, or 0 when this version and its enabled extensions do not
+ * have the format or type. The driver checks how they go together. */
+static int webgl_pixel_bytes(const WebGLDevice *d, GLenum format, GLenum type) {
+  int packed, kind = webgl_pixel_view(type, &packed), channels = webgl_channels(format);
+  int depth = format == GL_DEPTH_COMPONENT || format == GL_DEPTH_STENCIL,
+      srgb = format == GL_SRGB_EXT || format == GL_SRGB_ALPHA_EXT;
+  if (!kind || !channels || (srgb && !webgl_enabled(d, WX_SRGB))) {
+    return 0;
+  }
+  if (d->second) {
+    int plain =
+        format == GL_RED || format == GL_RG || format == GL_RGB || format == GL_RGBA;
+    if (type == GL_HALF_FLOAT_OES ||
+        (plain && (type == GL_SHORT || type == GL_UNSIGNED_SHORT) &&
+         !webgl_enabled(d, WX_NORM16))) {
+      return 0;
+    }
+  } else if (depth) {
+    if (!webgl_enabled(d, WX_DEPTH) ||
+        (type != GL_UNSIGNED_SHORT && type != GL_UNSIGNED_INT &&
+         type != GL_UNSIGNED_INT_24_8)) {
+      return 0;
+    }
+  } else if ((!srgb && format != GL_ALPHA && format != GL_LUMINANCE &&
+              format != GL_LUMINANCE_ALPHA && format != GL_RGB && format != GL_RGBA) ||
+             (type == GL_FLOAT            ? !webgl_enabled(d, WX_FLOAT)
+              : type == GL_HALF_FLOAT_OES ? !webgl_enabled(d, WX_HALF)
+              : type == GL_UNSIGNED_BYTE  ? 0
+                                          : !(packed && kind == ZX_TA_U16))) {
+    return 0;
+  }
+  return zx_typed_bytes(kind) * (packed ? 1 : channels);
 }
 
 /* WebGL texture uploads take element offsets, while GLES consumes an aligned
@@ -173,22 +255,21 @@ static void webgl_upload_pixels(WebGLDevice *d, const GLint *a, int volume, int 
     webgl_error(d, GL_INVALID_VALUE);
     return;
   }
-  int pixel = format == GL_RGBA && type == GL_UNSIGNED_BYTE ? 4 : 0;
-  if (d->norm16 && (type == GL_SHORT || type == GL_UNSIGNED_SHORT)) {
-    for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
-      if (format == webgl_norm16[i].format && type == webgl_norm16[i].type) {
-        if (!sub && (GLenum)a[2] != webgl_norm16[i].internal) {
-          webgl_error(d, GL_INVALID_OPERATION);
-          return;
-        }
-        pixel = 2 * webgl_norm16[i].channels;
-        break;
-      }
-    }
-  }
-  if (!pixel || (!sub && !d->norm16 && webgl_norm16_format(a[2]))) {
+  GLenum internal = a[2];
+  int pixel = webgl_pixel_bytes(d, format, type);
+  if (!pixel || (!sub && !webgl_enabled(d, WX_NORM16) && webgl_norm16_format(a[2]))) {
     webgl_error(d, GL_INVALID_ENUM);
     return;
+  }
+  if (!d->second && !sub && internal != format) {
+    webgl_error(d, GL_INVALID_OPERATION);
+    return;
+  }
+  /* GLES 3 names sRGB textures by their sized formats. */
+  if (format == GL_SRGB_EXT || format == GL_SRGB_ALPHA_EXT) {
+    int alpha = format == GL_SRGB_ALPHA_EXT;
+    internal = alpha ? GL_SRGB8_ALPHA8 : GL_SRGB8;
+    format = alpha ? GL_RGBA : GL_RGB;
   }
   GLint buffer = 0, align = 4;
   if (d->second) {
@@ -228,14 +309,53 @@ static void webgl_upload_pixels(WebGLDevice *d, const GLint *a, int volume, int 
       dom_gl.TexSubImage3D(a[0], a[1], a[2], a[3], a[4], w, h, depth, format, type,
                            data);
     } else {
-      dom_gl.TexImage3D(a[0], a[1], a[2], w, h, depth, 0, format, type, data);
+      dom_gl.TexImage3D(a[0], a[1], internal, w, h, depth, 0, format, type, data);
     }
   } else if (sub) {
     dom_gl.TexSubImage2D(a[0], a[1], a[2], a[3], w, h, format, type, data);
   } else {
-    dom_gl.TexImage2D(a[0], a[1], a[2], w, h, 0, format, type, data);
+    dom_gl.TexImage2D(a[0], a[1], internal, w, h, 0, format, type, data);
   }
   free(zeros);
+}
+
+/* Compressed data is a whole number of blocks and has exactly their size. */
+static void webgl_upload_blocks(WebGLDevice *d, const GLint *a, int volume, int sub,
+                                const unsigned char *data, size_t bytes) {
+  int start = sub ? 4 + volume : 3;
+  int64_t w = a[start], h = a[start + 1], depth = volume ? a[start + 2] : 1;
+  GLenum format = a[sub ? 6 + 2 * volume : 2];
+  GLint formats[64];
+  int count = webgl_compressed_formats(d, formats, 64), block[3], known = 0;
+  for (int i = 0; i < count; i++) {
+    known |= (GLenum)formats[i] == format;
+  }
+  if (!known) {
+    webgl_error(d, GL_INVALID_ENUM);
+    return;
+  }
+  if (w < 0 || h < 0 || depth < 0 || (!sub && a[5 + volume])) {
+    webgl_error(d, GL_INVALID_VALUE);
+    return;
+  }
+  webgl_block(format, block);
+  int64_t across = (w + block[0] - 1) / block[0], down = (h + block[1] - 1) / block[1];
+  if ((across && down > INT_MAX / across) ||
+      (depth && across * down > INT_MAX / block[2] / depth) ||
+      (size_t)(across * down * depth * block[2]) != bytes) {
+    webgl_error(d, GL_INVALID_VALUE);
+    return;
+  }
+  if (volume && sub) {
+    dom_gl.CompressedTexSubImage3D(a[0], a[1], a[2], a[3], a[4], w, h, depth, format,
+                                   bytes, data);
+  } else if (volume) {
+    dom_gl.CompressedTexImage3D(a[0], a[1], format, w, h, depth, 0, bytes, data);
+  } else if (sub) {
+    dom_gl.CompressedTexSubImage2D(a[0], a[1], a[2], a[3], w, h, format, bytes, data);
+  } else {
+    dom_gl.CompressedTexImage2D(a[0], a[1], format, w, h, 0, bytes, data);
+  }
 }
 
 static ZxValue webgl_texture_parameter(WebGLDevice *d, GLuint id, GLenum key,
@@ -247,6 +367,12 @@ static ZxValue webgl_texture_parameter(WebGLDevice *d, GLuint id, GLenum key,
   case GL_TEXTURE_WRAP_S:
   case GL_TEXTURE_WRAP_T:
     break;
+  case GL_TEXTURE_MAX_ANISOTROPY_EXT:
+    if (webgl_enabled(d, WX_ANISOTROPY)) {
+      break;
+    }
+    webgl_error(d, GL_INVALID_ENUM);
+    return zx_null();
   case GL_TEXTURE_IMMUTABLE_FORMAT:
   case GL_TEXTURE_IMMUTABLE_LEVELS:
   case GL_TEXTURE_BASE_LEVEL:
@@ -277,8 +403,15 @@ static ZxValue webgl_texture_parameter(WebGLDevice *d, GLuint id, GLenum key,
   return key == GL_TEXTURE_IMMUTABLE_FORMAT ? zx_boolean(v[0] != 0) : zx_number(v[0]);
 }
 
-static ZxValue webgl_attachment(ZxValue state, const GLint *a) {
-  GLint v = 0, type = 0;
+static ZxValue webgl_attachment(WebGLDevice *d, ZxValue state, const GLint *a) {
+  GLint v = 0, type = 0, count = 1;
+  if (d->second || webgl_enabled(d, WX_DRAW)) {
+    dom_gl.GetIntegerv(GL_MAX_COLOR_ATTACHMENTS, &count);
+  }
+  if (a[1] >= GL_COLOR_ATTACHMENT0 + count && a[1] < GL_DEPTH_ATTACHMENT) {
+    webgl_error(d, GL_INVALID_ENUM);
+    return zx_null();
+  }
   if (a[2] == GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) {
     dom_gl.GetFramebufferAttachmentParameteriv(
         a[0], a[1], GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
@@ -424,11 +557,9 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!empty) {
       int kind = 0;
       data = zx_numeric_elements(call[n], &kind, &length);
-      GLenum type = a[n - 2];
-      int expected = type == GL_SHORT            ? ZX_TA_I16
-                     : type == GL_UNSIGNED_SHORT ? ZX_TA_U16
-                                                 : ZX_TA_U8;
-      if (kind != expected || !zx_buffer_fixed_private(zx_view_storage(call[n])) ||
+      int packed, expected = webgl_pixel_view(a[n - 2], &packed);
+      if ((expected && kind != expected) || !kind ||
+          !zx_buffer_fixed_private(zx_view_storage(call[n])) ||
           !zx_buffer_attached(zx_view_storage(call[n])) || offset > length) {
         webgl_error(d, GL_INVALID_OPERATION);
         return zx_void();
@@ -438,6 +569,15 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       }
       length = (length - offset) * zx_typed_bytes(kind);
     }
+  } else if (op == WI_COMPRESSED || op == WI_COMPRESSED_SUB || op == WI_COMPRESSED3 ||
+             op == WI_COMPRESSED_SUB3) {
+    size_t offset = second && argc > n ? webidl_uint32(r, call[n + 1]) : 0,
+           size = second && argc > n + 1 ? webidl_uint32(r, call[n + 2]) : 0;
+    unsigned char *bytes = NULL;
+    if (!webgl_span(r, d, call[n], offset, size, 0, &bytes, &length)) {
+      return zx_void();
+    }
+    data = bytes;
   } else if (op >= WI_CLEAR_F && op <= WI_CLEAR_U) {
     size_t offset = argc > n ? webidl_uint32(r, call[n + 1]) : 0;
     int kind = op == WI_CLEAR_F ? ZX_TA_F32 : op == WI_CLEAR_I ? ZX_TA_I32 : ZX_TA_U32;
@@ -478,7 +618,7 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     dom_gl.FramebufferRenderbuffer(a[0], a[1], a[2], a[3]);
     break;
   case WI_ATTACHMENT:
-    result = webgl_attachment(state, a);
+    result = webgl_attachment(d, state, a);
     break;
   case WI_RENDER_INFO:
     dom_gl.GetRenderbufferParameteriv(a[0], a[1], &v);
@@ -517,8 +657,9 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   case WI_COMPRESSED_SUB:
   case WI_COMPRESSED3:
   case WI_COMPRESSED_SUB3:
-    /* Compressed internal formats require an enabled compression extension. */
-    webgl_error(d, GL_INVALID_ENUM);
+    webgl_upload_blocks(d, a, op == WI_COMPRESSED3 || op == WI_COMPRESSED_SUB3,
+                        op == WI_COMPRESSED_SUB || op == WI_COMPRESSED_SUB3, data,
+                        length);
     break;
   case WI_SAMPLER_I:
     dom_gl.SamplerParameteri(a[0], a[1], a[2]);
@@ -579,7 +720,7 @@ static ZxValue webgl_image_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     break;
   case WI_STORAGE:
   case WI_STORAGE3:
-    if (!d->norm16 && webgl_norm16_format(a[2])) {
+    if (!webgl_enabled(d, WX_NORM16) && webgl_norm16_format(a[2])) {
       webgl_error(d, GL_INVALID_ENUM);
     } else if (op == WI_STORAGE) {
       dom_gl.TexStorage2D(a[0], a[1], a[2], a[3], a[4]);

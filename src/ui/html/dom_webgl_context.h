@@ -249,7 +249,8 @@ static int webgl_capability(GLenum key) {
 
 static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int second,
                                ZxValue state) {
-  int kind_id = webgl_binding_kind(key, second);
+  int kind_id = webgl_binding_kind(key, second || (key == GL_VERTEX_ARRAY_BINDING &&
+                                                   webgl_enabled(d, WX_VERTEX_ARRAY)));
   if (kind_id >= 0) {
     return webgl_binding(d, state, key, kind_id);
   }
@@ -264,6 +265,30 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
     return zx_number(key == GL_STENCIL_VALUE_MASK || key == GL_STENCIL_BACK_VALUE_MASK
                          ? d->stencil_value[back]
                          : d->stencil_write[back]);
+  }
+  if (key == GL_VENDOR || key == GL_RENDERER || key == GL_VERSION ||
+      key == GL_SHADING_LANGUAGE_VERSION ||
+      ((key == 0x9245 || key == 0x9246) && webgl_enabled(d, WX_RENDERER))) {
+    const char *text = "WebKit";
+    if (key == 0x9245 || key == 0x9246) {
+      text = (const char *)dom_gl.GetString(key == 0x9245 ? GL_VENDOR : GL_RENDERER);
+    } else if (key == GL_RENDERER) {
+      text = "WebKit WebGL";
+    } else if (key == GL_VERSION) {
+      text = second ? "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+                    : "WebGL 1.0 (OpenGL ES 2.0 Chromium)";
+    } else if (key == GL_SHADING_LANGUAGE_VERSION) {
+      text = second ? "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)"
+                    : "WebGL GLSL ES 1.0 (OpenGL ES GLSL ES 1.0 Chromium)";
+    }
+    webgl_unbind(d, old);
+    return zx_utf8(r, text ? text : "");
+  }
+  if (key == GL_COMPRESSED_TEXTURE_FORMATS) {
+    GLint formats[64];
+    webgl_unbind(d, old);
+    return zx_numeric_array(r, ZX_TA_U32, formats,
+                            webgl_compressed_formats(d, formats, 64));
   }
   GLint integers[4] = {0};
   GLfloat floats[4] = {0};
@@ -315,12 +340,17 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
       kind = ZX_TA_F32;
       break;
     case GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES:
-      if (!second) {
+    case GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT:
+    case GL_MAX_VIEWS_OVR:
+      if (key == GL_MAX_VIEWS_OVR ? !webgl_enabled(d, WX_MULTIVIEW)
+          : key == GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+              ? !webgl_enabled(d, WX_ANISOTROPY)
+              : !second && !webgl_enabled(d, WX_DERIVATIVES)) {
         webgl_error(d, GL_INVALID_ENUM);
         webgl_unbind(d, old);
         return zx_null();
       }
-      kind = ZX_TA_I32;
+      kind = key == GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT ? ZX_TA_F32 : ZX_TA_I32;
       break;
     case GL_ACTIVE_TEXTURE:
     case GL_GENERATE_MIPMAP_HINT:
@@ -364,14 +394,67 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
     case GL_MAX_VARYING_VECTORS:
       kind = ZX_TA_I32;
       break;
+    case GL_MAX_3D_TEXTURE_SIZE:
+    case GL_MAX_ARRAY_TEXTURE_LAYERS:
+    case GL_MAX_COMBINED_UNIFORM_BLOCKS:
+    case GL_MAX_ELEMENTS_INDICES:
+    case GL_MAX_ELEMENTS_VERTICES:
+    case GL_MAX_FRAGMENT_INPUT_COMPONENTS:
+    case GL_MAX_FRAGMENT_UNIFORM_BLOCKS:
+    case GL_MAX_FRAGMENT_UNIFORM_COMPONENTS:
+    case GL_MAX_PROGRAM_TEXEL_OFFSET:
+    case GL_MAX_SAMPLES:
+    case GL_MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS:
+    case GL_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS:
+    case GL_MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS:
+    case GL_MAX_UNIFORM_BUFFER_BINDINGS:
+    case GL_MAX_VARYING_COMPONENTS:
+    case GL_MAX_VERTEX_OUTPUT_COMPONENTS:
+    case GL_MAX_VERTEX_UNIFORM_BLOCKS:
+    case GL_MAX_VERTEX_UNIFORM_COMPONENTS:
+    case GL_MIN_PROGRAM_TEXEL_OFFSET:
+    case GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT:
     case GL_READ_BUFFER:
+    case GL_MAX_COLOR_ATTACHMENTS:
+    case GL_MAX_DRAW_BUFFERS:
     case GL_DRAW_BUFFER0:
-      if (!second) {
+    case GL_DRAW_BUFFER0 + 1:
+    case GL_DRAW_BUFFER0 + 2:
+    case GL_DRAW_BUFFER0 + 3:
+    case GL_DRAW_BUFFER0 + 4:
+    case GL_DRAW_BUFFER0 + 5:
+    case GL_DRAW_BUFFER0 + 6:
+    case GL_DRAW_BUFFER0 + 7:
+    case GL_DRAW_BUFFER0 + 8:
+    case GL_DRAW_BUFFER0 + 9:
+    case GL_DRAW_BUFFER0 + 10:
+    case GL_DRAW_BUFFER0 + 11:
+    case GL_DRAW_BUFFER0 + 12:
+    case GL_DRAW_BUFFER0 + 13:
+    case GL_DRAW_BUFFER0 + 14:
+    case GL_DRAW_BUFFER0 + 15:
+      if (!second && !(webgl_enabled(d, WX_DRAW) &&
+                       (key == GL_MAX_COLOR_ATTACHMENTS || key == GL_MAX_DRAW_BUFFERS ||
+                        (key >= GL_DRAW_BUFFER0 && key <= GL_DRAW_BUFFER0 + 15)))) {
         webgl_unbind(d, old);
         webgl_error(d, GL_INVALID_ENUM);
         return zx_null();
       }
       kind = ZX_TA_I32;
+      /* The canvas has one buffer, which every draw buffer names. */
+      if (key > GL_DRAW_BUFFER0 && key <= GL_DRAW_BUFFER0 + 15) {
+        GLint buffers = 0, bound = 0;
+        dom_gl.GetIntegerv(GL_MAX_DRAW_BUFFERS, &buffers);
+        dom_gl.GetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &bound);
+        if (key >= (GLenum)(GL_DRAW_BUFFER0 + buffers)) {
+          webgl_unbind(d, old);
+          webgl_error(d, GL_INVALID_ENUM);
+          return zx_null();
+        }
+        if (!bound) {
+          key = GL_DRAW_BUFFER0;
+        }
+      }
       break;
     case GL_PACK_ALIGNMENT:
     case GL_UNPACK_ALIGNMENT:
@@ -566,91 +649,7 @@ static void webgl_stencil_mask(WebGLDevice *d, GLenum face, GLuint masks[2],
   }
 }
 
-/* Explicit context loss keeps the DOM context object but retires all of
- * its resources. Restoration initializes a fresh drawing buffer and state. */
-static ZxValue webgl_lose(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)fn;
-  (void)count;
-  ZxValue state = args[0];
-  if (!zx_same_value(args[1].heap->items[0], state.heap->items[2])) {
-    dom_exception(r, "TypeError", "Illegal invocation");
-  }
-  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
-  WebGLDevice *d = c->gl;
-  if (d->lost) {
-    webgl_error(d, GL_INVALID_OPERATION);
-  } else {
-    d->lost = 1;
-    d->error = 0x9242;
-    state.heap->items[3] = zx_void();
-    while (state.heap->length > 4) {
-      remove_index(state, state.heap->length - 1);
-    }
-  }
-  return zx_void();
-}
-
-static ZxValue webgl_restore(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  (void)fn;
-  (void)count;
-  ZxValue state = args[0];
-  if (!zx_same_value(args[1].heap->items[0], state.heap->items[2])) {
-    dom_exception(r, "TypeError", "Illegal invocation");
-  }
-  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
-  WebGLDevice *d = c->gl;
-  if (!d->lost) {
-    webgl_error(d, GL_INVALID_OPERATION);
-  } else {
-    WebGLDevice *fresh =
-        webgl_create(d->second ? 3 : 2, d->options, c->width, c->height);
-    if (fresh) {
-      WebGLDevice old = *d;
-      *d = *fresh;
-      *fresh = old;
-      webgl_destroy(fresh);
-    }
-  }
-  return zx_void();
-}
-
-static ZxValue webgl_extension(ZxRuntime *r, WebGLDevice *d, ZxValue state,
-                               ZxValue key) {
-  char name[64];
-  member_name(zx_text(r, key), name);
-  if (d->has_norm16 && !d->lost && !strcasecmp(name, "EXT_texture_norm16")) {
-    ZxValue ext = state.heap->items[3];
-    if (ext.type == ZX_VOID) {
-      ext = zx_object(r, NULL, NULL, 0);
-      state.heap->items[3] = ext;
-      ZxValue desc = property_of(r, zx_void(), 0, 1);
-      ZxRoots roots = {r->roots, &desc, 1};
-      r->roots = &roots;
-      put(r, desc, "configurable", zx_boolean(0));
-      for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
-        put(r, desc, "value", zx_number(webgl_norm16[i].internal));
-        define_with(r, ext, zx_utf8(r, webgl_norm16[i].name), desc);
-      }
-      r->roots = roots.parent;
-    }
-    d->norm16 = 1;
-    return ext;
-  }
-  if (strcasecmp(name, "WEBGL_lose_context")) {
-    return zx_null();
-  }
-  ZxValue ext = state.heap->items[2];
-  if (ext.type == ZX_VOID) {
-    ext = zx_object(r, NULL, NULL, 0);
-    state.heap->items[2] = ext;
-    put(r, ext, "loseContext",
-        receiver_function(r, webgl_lose, state, "loseContext", 0));
-    put(r, ext, "restoreContext",
-        receiver_function(r, webgl_restore, state, "restoreContext", 0));
-  }
-  return ext;
-}
+#include "dom_webgl_extension_calls.h"
 
 static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
@@ -673,13 +672,14 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     if (d->lost) {
       return zx_null();
     }
-    ZxValue names[] = {zx_utf8(r, "WEBGL_lose_context"), zx_void()};
-    ZxRoots roots = {r->roots, names, 2};
+    ZxValue result = zx_array(r, NULL, 0);
+    ZxRoots roots = {r->roots, &result, 1};
     r->roots = &roots;
-    if (d->has_norm16) {
-      names[1] = zx_utf8(r, "EXT_texture_norm16");
+    for (int i = 0; i < WX_COUNT; i++) {
+      if (webgl_supports(d, i)) {
+        push(r, result, zx_utf8(r, webgl_extensions[i].name));
+      }
     }
-    ZxValue result = zx_array(r, names, 1 + d->has_norm16);
     r->roots = roots.parent;
     return result;
   }
@@ -868,7 +868,8 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     break;
   case W_HINT:
     if (a[0] != GL_GENERATE_MIPMAP_HINT &&
-        !(second && a[0] == GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES)) {
+        !((second || webgl_enabled(d, WX_DERIVATIVES)) &&
+          a[0] == GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES)) {
       webgl_error(d, GL_INVALID_ENUM);
     } else {
       dom_gl.Hint(a[0], a[1]);

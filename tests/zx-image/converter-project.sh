@@ -10,20 +10,23 @@ cat > ziran.toml <<'TOML'
 [entries]
 hello = "main.ts"
 [build]
-converters = ["zx2native"]
+converters = ["zx2native", "zx2asm"]
 TOML
 echo 'console.log(61723);' > main.ts
 "$sdk/ziran" build . --target zx
 test ! -e tools
 "$sdk/ziran"
 test "$(build/hello)" = 61723
-test "$(ls tools)" = zx2native
+test "$(ls tools)" = "$(printf '%s\n' zx2asm zx2native)"
+clang -c build/hello.s -o build/hello.o
 sha256sum build/hello.zx > input.sha256
 rm main.ts
 # A cached converter must work with the origin unreachable and source absent.
 export https_proxy=http://127.0.0.1:1 no_proxy= HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=
 "$sdk/zx2native" build/hello.zx -o build/offline
 test "$(build/offline)" = 61723
+"$sdk/zx2asm" build/hello.zx -o build/offline.s
+cmp build/hello.s build/offline.s
 if "$sdk/ziran" zx2native build/hello.zx -o build/hello.zx; then exit 1; fi
 sha256sum -c input.sha256
 set -- tools/zx2native/*/zx2native.zx

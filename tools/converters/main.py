@@ -9,6 +9,7 @@ from registry import PINS, tool_image
 
 ZIRAN = Path(__file__).resolve().parents[2] / 'ziran'
 OUTPUTS = {
+    'zx2asm': ('.s',),
     'zx2native': ('',),
     'zx2exe': ('.exe',),
     'zx2apk': ('.apk',),

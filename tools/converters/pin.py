@@ -11,7 +11,7 @@ parser.add_argument('checkout', type=Path)
 args = parser.parse_args()
 repo = args.checkout.resolve()
 name = repo.name
-if name not in ('zx2native', 'zx2exe', 'zx2wasm', 'zx2apk'):
+if name not in ('zx2asm', 'zx2native', 'zx2exe', 'zx2wasm', 'zx2apk'):
     parser.error('expected a Ziran converter checkout')
 
 

@@ -149,6 +149,19 @@ writes a `.zx.d.ts` interface.
 ```
 
 Native builds need Clang with opaque pointer support (`ZIRAN_CLANG`).
+On Linux with Clang and LLD, export the optimized host assembly from that same image.
+
+```sh
+./ziran zx2asm build/greetings.zx -o build/greetings.s
+clang -c build/greetings.s -o build/greetings.o
+```
+
+`build IMAGE.zx --target asm` invokes the same backend. Each `# ZX unit` marks
+one input to the native ThinLTO link. The object contains the application code
+and image data. Use `zx2native` to link the runtime and host providers.
+The [Assemblium benchmark](../tests/benchmarks/assemblium/) compares a browser's
+original NASM decoder with the saved-image build and its reassembled listing.
+
 Inspect the IR with `./ziran emit-native build/greetings.zx -o build/greetings.ll`.
 
 On POSIX hosts, native builds share compiled C runtime and provider objects in

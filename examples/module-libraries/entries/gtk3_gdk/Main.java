@@ -194,6 +194,74 @@ public class Main {
             throw new RuntimeException(("m.gdk_events_get_angle(origin,"
                 + " {\"type\":3,\"x\":1,\"y\":0})"));
         };
+        var display =
+            Library.gdk_display_open(Values.record("width", 640, "height", 480));
+        if (!(Values.equal(Library.gdk_display_get_n_monitors(display), 1))) {
+            throw new RuntimeException(("m.gdk_display_get_n_monitors(d"
+                + "isplay)"));
+        };
+        var screen = Library.gdk_display_get_default_screen(display);
+        if (!(Values.equal(Library.gdk_screen_get_width(screen), 640))) {
+            throw new RuntimeException("m.gdk_screen_get_width(screen)");
+        };
+        if (!(Values.equal(Library.gdk_screen_get_height(screen), 480))) {
+            throw new RuntimeException(("m.gdk_screen_get_height(screen"
+                + ")"));
+        };
+        var monitor = Library.gdk_display_get_monitor(display, 0);
+        if (!(Values.equal(Library.gdk_monitor_get_geometry(monitor).width, 640))) {
+            throw new RuntimeException(("m.gdk_monitor_get_geometry(mon"
+                + "itor).width"));
+        };
+        if (!(Values.equal(Library.gdk_monitor_get_scale_factor(monitor), 1))) {
+            throw new RuntimeException(("m.gdk_monitor_get_scale_factor"
+                + "(monitor)"));
+        };
+        var win = Library.gdk_window_new(Library.gdk_screen_get_root_window(screen),
+            Values.record(
+                "width", 160, "height", 90, "window_type", 1, "event_mask", 0),
+            0);
+        if (!(Values.equal(Library.gdk_window_get_width(win), 160))) {
+            throw new RuntimeException("m.gdk_window_get_width(win)");
+        };
+        Library.gdk_window_resize(win, 250, 150);
+        if (!(Values.equal(Library.gdk_window_get_height(win), 150))) {
+            throw new RuntimeException("m.gdk_window_get_height(win)");
+        };
+        Library.gdk_window_show(win);
+        if (!(Values.equal(Library.gdk_window_is_visible(win), true))) {
+            throw new RuntimeException("m.gdk_window_is_visible(win)");
+        };
+        Library.gdk_window_hide(win);
+        if (!(Values.equal(Library.gdk_window_is_visible(win), false))) {
+            throw new RuntimeException("m.gdk_window_is_visible(win)");
+        };
+        var atom = Library.gdk_atom_intern_static_string("UTF8_STRING");
+        if (!(Values.equal(Library.gdk_atom_name(atom), "UTF8_STRING"))) {
+            throw new RuntimeException("m.gdk_atom_name(atom)");
+        };
+        Library.gdk_set_program_class("Example");
+        if (!(Values.equal(Library.gdk_get_program_class(), "Example"))) {
+            throw new RuntimeException("m.gdk_get_program_class()");
+        };
+        var color = Library.gdk_rgba_parse("#ff0000");
+        if (!(Values.equal(Library.gdk_rgba_to_string(color), "rgb(255,0,0)"))) {
+            throw new RuntimeException("m.gdk_rgba_to_string(color)");
+        };
+        if (!(Values.equal(
+                Library.gdk_rgba_equal(color, Library.gdk_rgba_copy(color)), true))) {
+            throw new RuntimeException(("m.gdk_rgba_equal(color, m.gdk_"
+                + "rgba_copy(color))"));
+        };
+        Library.gdk_window_destroy(win);
+        if (!(Values.equal(Library.gdk_window_is_destroyed(win), true))) {
+            throw new RuntimeException("m.gdk_window_is_destroyed(win)");
+        };
+        Library.gdk_display_close(display);
+        if (!(Values.equal(Library.gdk_display_is_closed(display), true))) {
+            throw new RuntimeException(("m.gdk_display_is_closed(displa"
+                + "y)"));
+        };
         System.out.println(("PASS gtk3/gdk -> modules/gtk3/"
             + "gdk.c"));
     }

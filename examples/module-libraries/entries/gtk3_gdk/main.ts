@@ -167,5 +167,66 @@ export function main() {
   if (!(m.gdk_events_get_angle(origin, { type: 3, x: 1, y: 0 }) == 0)) {
     throw new Error('m.gdk_events_get_angle(origin, {"type":3,"x":1,"y":0})');
   }
+  const display: any = m.gdk_display_open({ width: 640, height: 480 });
+  if (!(m.gdk_display_get_n_monitors(display) == 1)) {
+    throw new Error("m.gdk_display_get_n_monitors(display)");
+  }
+  const screen: any = m.gdk_display_get_default_screen(display);
+  if (!(m.gdk_screen_get_width(screen) == 640)) {
+    throw new Error("m.gdk_screen_get_width(screen)");
+  }
+  if (!(m.gdk_screen_get_height(screen) == 480)) {
+    throw new Error("m.gdk_screen_get_height(screen)");
+  }
+  const monitor: any = m.gdk_display_get_monitor(display, 0);
+  if (!((m.gdk_monitor_get_geometry(monitor) as any).width == 640)) {
+    throw new Error("m.gdk_monitor_get_geometry(monitor).width");
+  }
+  if (!(m.gdk_monitor_get_scale_factor(monitor) == 1)) {
+    throw new Error("m.gdk_monitor_get_scale_factor(monitor)");
+  }
+  const win: any = m.gdk_window_new(
+    m.gdk_screen_get_root_window(screen),
+    { width: 160, height: 90, window_type: 1, event_mask: 0 },
+    0
+  );
+  if (!(m.gdk_window_get_width(win) == 160)) {
+    throw new Error("m.gdk_window_get_width(win)");
+  }
+  m.gdk_window_resize(win, 250, 150);
+  if (!(m.gdk_window_get_height(win) == 150)) {
+    throw new Error("m.gdk_window_get_height(win)");
+  }
+  m.gdk_window_show(win);
+  if (!(m.gdk_window_is_visible(win) == true)) {
+    throw new Error("m.gdk_window_is_visible(win)");
+  }
+  m.gdk_window_hide(win);
+  if (!(m.gdk_window_is_visible(win) == false)) {
+    throw new Error("m.gdk_window_is_visible(win)");
+  }
+  const atom: any = m.gdk_atom_intern_static_string("UTF8_STRING");
+  if (!(m.gdk_atom_name(atom) == "UTF8_STRING")) {
+    throw new Error("m.gdk_atom_name(atom)");
+  }
+  m.gdk_set_program_class("Example");
+  if (!(m.gdk_get_program_class() == "Example")) {
+    throw new Error("m.gdk_get_program_class()");
+  }
+  const color: any = m.gdk_rgba_parse("#ff0000");
+  if (!(m.gdk_rgba_to_string(color) == "rgb(255,0,0)")) {
+    throw new Error("m.gdk_rgba_to_string(color)");
+  }
+  if (!(m.gdk_rgba_equal(color, m.gdk_rgba_copy(color)) == true)) {
+    throw new Error("m.gdk_rgba_equal(color, m.gdk_rgba_copy(color))");
+  }
+  m.gdk_window_destroy(win);
+  if (!(m.gdk_window_is_destroyed(win) == true)) {
+    throw new Error("m.gdk_window_is_destroyed(win)");
+  }
+  m.gdk_display_close(display);
+  if (!(m.gdk_display_is_closed(display) == true)) {
+    throw new Error("m.gdk_display_is_closed(display)");
+  }
   print("PASS gtk3/gdk -> modules/gtk3/gdk.c");
 }

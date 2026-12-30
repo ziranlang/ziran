@@ -3952,6 +3952,15 @@ static void broken_border_test(void) {
     }
     assert(css_border_raster(&r, 0, 0, W, H, image, W, 0));
     assert(image[3 * W + 24] == 0xff8899aau);
+    if (style == CSS_BORDER_DOTTED) {
+      /* Check the phase after two quarter turns, away from the start. */
+      for (int i = 0; i < 4; i++) {
+        r.css_box.width[i] = 3;
+      }
+      assert(css_border_raster(&r, 0, 0, W, H, image, W, 0));
+      assert(!image[(H - 2) * W + 26]);
+      assert(image[(H - 2) * W + 29] == 0xff8899aau);
+    }
   }
 }
 

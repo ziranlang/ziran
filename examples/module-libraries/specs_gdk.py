@@ -9,6 +9,8 @@ CASES = {
         ('origin = {"type":3,"x":0,"y":0}', None),
         ('key = {"type":8,"hardware_keycode":38,"keyval":65}', None),
         ('smooth = {"type":31,"direction":4,"is_stop":True,"delta_x":2,"delta_y":3}', None),
+        ('m.gdk_keyval_from_name("Next")', 65366),
+        ('m.gdk_keyval_name(65366)', "Page_Down"),
         ('m.gdk_keyval_to_unicode(65293)', 13),
         ('m.gdk_unicode_to_keyval(913)', 1985),
         ('m.gdk_keyval_to_lower(1985)', 2017),

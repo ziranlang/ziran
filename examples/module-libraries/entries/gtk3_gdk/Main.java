@@ -24,6 +24,13 @@ public class Main {
         var key = Values.record("type", 8, "hardware_keycode", 38, "keyval", 65);
         var smooth = Values.record(
             "type", 31, "direction", 4, "is_stop", true, "delta_x", 2, "delta_y", 3);
+        if (!(Values.equal(Library.gdk_keyval_from_name("Next"), 65366))) {
+            throw new RuntimeException(("m.gdk_keyval_from_name(\"Next"
+                + "\")"));
+        };
+        if (!(Values.equal(Library.gdk_keyval_name(65366), "Page_Down"))) {
+            throw new RuntimeException("m.gdk_keyval_name(65366)");
+        };
         if (!(Values.equal(Library.gdk_keyval_to_unicode(65293), 13))) {
             throw new RuntimeException("m.gdk_keyval_to_unicode(65293)");
         };

@@ -355,8 +355,9 @@ export async function buildWeb(
   }
   // Fetch the image while the host module downloads and parses. The standalone
   // runner has no bundled image and waits for the user to select one.
+  // Browsers ignore integrity on as="fetch" hints. The fetch above checks the image.
   const preload = !runner
-    ? `<link rel="preload" as="fetch" crossorigin href="./app.zx"${integrity ? ` integrity="${integrity}"` : ""}>` +
+    ? '<link rel="preload" as="fetch" crossorigin href="./app.zx">' +
       (hasNatives
         ? '<link rel="modulepreload" href="./native-module.mjs"><link rel="preload" as="fetch" crossorigin href="./native-module.wasm">'
         : "")

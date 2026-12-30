@@ -8,10 +8,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def check(name):
+def check(name, **more):
     source = ROOT / f'tests/zx-image/{name}.mjs'
     expected = source.with_suffix('.txt').read_text().splitlines()
-    env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), **more)
     with tempfile.TemporaryDirectory(prefix='web-services-') as temp:
         image = Path(temp, 'program.zx')
         subprocess.run([ROOT / 'build/ziran-compile', 'source', source, '-o', image],
@@ -45,6 +45,7 @@ if __name__ == '__main__':
     check('web_page_facts')
     check('web_assembly')
     check('web_xslt')
+    check('web_address', ZIRAN_HTML_ADDRESS='http://127.0.0.1:9/app/')
     check('web_image_decoder')
     check('web_image_capture')
     check('web_media_files')

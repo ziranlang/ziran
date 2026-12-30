@@ -1915,6 +1915,9 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     DocumentLoad load = begin_document_load();
     document = new_html_document(r)->self;
     state.heap->items[0] = document;
+    if (host_address()) {
+      unwrap(document)->address = zx_utf8(r, host_address());
+    }
     create_window(r, unwrap(document), zx_void(), &load);
     finish_document_load(r, unwrap(document), &load);
   }

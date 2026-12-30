@@ -243,7 +243,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
     put(r, fields, ops[i], zx_native_closure(r, window_action, pair, 2));
   }
   display_globals(r, doc, fields);
-  put(r, fields, "isSecureContext", zx_boolean(DOM_SECURE_CONTEXT));
+  put(r, fields, "isSecureContext", zx_boolean(secure_context()));
   put(r, fields, "crossOriginIsolated", zx_boolean(0));
   put(r, fields, "getSelection", zx_native_closure(r, window_selection, &doc->self, 1));
   put(r, fields, "getComputedStyle", zx_native_closure(r, computed_style, NULL, 0));

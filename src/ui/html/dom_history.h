@@ -445,7 +445,11 @@ static void init_history(ZxRuntime *r, Node *doc, ZxValue fields) {
     put(r, i < 5 ? doc->history : doc->navigation, ops[i],
         zx_native_closure(r, history_action, captures, 3));
   }
-  put(r, fields, "origin", url_part(r, doc->address, "origin"));
+  /* A page without an address of its own has the origin of the page that made it. */
+  ZxValue from = doc->inherited_base.type == ZX_STRING && !doc->opaque_origin
+                     ? doc->inherited_base
+                     : doc->address;
+  put(r, fields, "origin", url_part(r, from, "origin"));
   put(r, fields, "location", url_object(r, doc->self));
   put(r, fields, "history", doc->history);
   put(r, fields, "navigation", doc->navigation);

@@ -2629,7 +2629,7 @@ test("platform listener overloads exercise inherited operations with typed event
 
 test("hardware WebGPU probes require a device and observe each descriptor field", () => {
   const probes = libraryProbes(Infinity).programs.filter(
-    (p) => "hardwareGPU" in p && p.hardwareGPU
+    (p) => p.feature.startsWith("library/GPU") && "hardwareGPU" in p && p.hardwareGPU
   );
   assert.equal(probes.length, 173);
   assert.equal(new Set(probes.map((p) => p.feature)).size, probes.length);
@@ -2661,6 +2661,21 @@ test("GPU pipelines and copy probes submit commands to the device", () => {
     assert.match(
       p.source,
       /createCommandEncoder.*queue.submit.*onSubmittedWorkDone.*popErrorScope/s
+    );
+  }
+});
+
+test("hardware WebGL2 uploads all signed and unsigned normalized 16-bit formats", () => {
+  const programs = checkBrowserSelection(
+    ["R", "RG", "RGB", "RGBA"].flatMap((c) =>
+      ["", "_SNORM"].map((sign) => `EXT_texture_norm16.${c}16${sign}_EXT`)
+    )
+  );
+  for (const p of programs) {
+    assert.ok("hardwareGPU" in p && p.hardwareGPU);
+    assert.match(
+      p.source,
+      /getExtension\('EXT_texture_norm16'\).*texStorage2D.*texSubImage2D.*upload\(pixels\).*upload\(pixels.subarray\(1\)\).*INVALID_OPERATION.*deleteTexture/s
     );
   }
 });

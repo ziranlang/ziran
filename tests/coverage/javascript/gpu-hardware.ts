@@ -451,3 +451,36 @@ await invoke();${after}`;
   state("GPUStencilFaceState", "compare depthFailOp failOp passOp", face);
   state("GPUMultisampleState", "alphaToCoverageEnabled count mask", multisample);
 }
+
+// Vulkan exposes EXT_texture_norm16 on the hardware WebGL2 context. Upload
+// exactly two pixels, then verify the same dimensions reject a short buffer.
+export function normalizedTextures({ run }: ReturnType<typeof secureBrowser>) {
+  for (const channels of ["R", "RG", "RGB", "RGBA"]) {
+    const format = channels === "R" ? "RED" : channels;
+    for (const signed of [false, true]) {
+      const key = channels + "16" + (signed ? "_SNORM" : "") + "_EXT";
+      const program = run(
+        "EXT_texture_norm16." + key,
+        `
+const gl=window.document.createElement('canvas').getContext('webgl2')!;
+const ext=gl.getExtension('EXT_texture_norm16');
+if(!ext)throw Error('EXT_texture_norm16 required');
+const value=ext.${key};
+const pixels=new ${signed ? "Int16Array" : "Uint16Array"}(${channels.length * 2});
+pixels.fill(${signed ? "-32768" : "65535"});
+const texture=gl.createTexture();
+try{
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texStorage2D(gl.TEXTURE_2D,1,value,2,1);
+  const upload=(data:typeof pixels)=>gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2,1,gl.${format},gl.${signed ? "SHORT" : "UNSIGNED_SHORT"},data);
+  upload(pixels);
+  if(gl.getError()!==gl.NO_ERROR)throw Error('16-bit texture upload failed');
+  print(value,gl.getTexParameter(gl.TEXTURE_2D,gl.TEXTURE_IMMUTABLE_FORMAT));
+  upload(pixels.subarray(1));
+  print(gl.getError()===gl.INVALID_OPERATION,gl.getError()===gl.NO_ERROR);
+}finally{gl.deleteTexture(texture);}`
+      );
+      Object.assign(program, { hardwareGPU: true });
+    }
+  }
+}

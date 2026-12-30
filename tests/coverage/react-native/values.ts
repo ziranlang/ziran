@@ -588,6 +588,24 @@ export const values = (R: any): Case[] => [
     }
   },
   {
+    // A later part doesn't hold back the end, and nothing on Android reads the velocity.
+    id: "LayoutAnimation ends after its common duration",
+    covers: ["LayoutAnimationAnim.delay", "LayoutAnimationAnim.initialVelocity"],
+    run: async () => {
+      const log: any[] = [];
+      R.LayoutAnimation.configureNext(
+        {
+          duration: 20,
+          update: { type: "spring", springDamping: 1, initialVelocity: 9, delay: 900 }
+        },
+        () => log.push("end")
+      );
+      log.push("called");
+      await wait(300);
+      return log;
+    }
+  },
+  {
     id: "unstable_VirtualArray",
     covers: ["unstable_VirtualArray.at", "unstable_VirtualArray.size"],
     run: () => {

@@ -81,9 +81,12 @@ export function controlTree(R: any, create: any, name: string, props: any) {
     props.renderNavigationView = () => create(R.View, {});
   }
   if (name === "RefreshControl") {
-    return create(R.ScrollView, {
-      refreshControl: create(R.RefreshControl, { ...props, refreshing: false })
-    });
+    const { children, ...own } = props;
+    return create(
+      R.ScrollView,
+      { refreshControl: create(R.RefreshControl, { ...own, refreshing: false }) },
+      children
+    );
   }
   if (name.startsWith("Touchable")) {
     return create(R[name], props, create(R.View, {}));

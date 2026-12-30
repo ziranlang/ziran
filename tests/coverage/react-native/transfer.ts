@@ -12,11 +12,18 @@ const children = [
   "DrawerLayoutAndroid",
   "KeyboardAvoidingView",
   "Text",
-  "unstable_NativeText"
+  "unstable_NativeText",
+  "RefreshControl"
 ];
 // ImageBackground hands its listeners to the picture beside its children, so it never
 // asks an inner view for the contact.
-const parents = ["View", "KeyboardAvoidingView", "DrawerLayoutAndroid", "Pressable"];
+const parents = [
+  "View",
+  "KeyboardAvoidingView",
+  "DrawerLayoutAndroid",
+  "Pressable",
+  "RefreshControl"
+];
 export const transfers = [
   ...children.map((child) => ({
     child,

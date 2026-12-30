@@ -4,7 +4,10 @@ import type { Case } from "./case.ts";
 // Compare the request assembled by React Native's Android Image component
 // with the path and headers that reach the loopback server from ZX.
 export const imageControls = ["Image", "ImageBackground"];
-export const requests = ["set", "source", "error"];
+export const requests = ["set", "source", "error", "cached", "kept"];
+/* The cache modes of a source. No server has the picture of "cached" seen before. */
+const modes: Record<string, string> = { cached: "only-if-cached", kept: "force-cache" };
+export const failing = (variant: string) => ["error", "cached"].includes(variant);
 export const requestName = (component: string, variant: string) =>
   `${component}-${variant}`;
 export const requestTree = (native: any, create: any, origin: string, logs: any) => {
@@ -25,11 +28,17 @@ export const requestTree = (native: any, create: any, origin: string, logs: any)
         onLoadEnd: () => record("end"),
         onError: (event: any) => {
           record(exerciseEvent(event));
+          if (variant === "cached") {
+            record("error");
+            return;
+          }
           record(event.nativeEvent.error ? "error" : "empty error");
         }
       };
       if (variant === "error") {
         image.src = url;
+      } else if (modes[variant]) {
+        image.source = { uri: url, cache: modes[variant] };
       } else {
         image.crossOrigin = "use-credentials";
         image.referrerPolicy = "no-referrer";
@@ -53,6 +62,13 @@ export const pictures = (read: (name: string, variant: string) => any): Case[] =
   imageControls.flatMap((component) =>
     requests.map((variant) => {
       const name = requestName(component, variant);
+      if (modes[variant]) {
+        return {
+          id: `${name} request`,
+          covers: ["ImageURISource.cache"],
+          run: () => read(name, variant)
+        };
+      }
       const props =
         variant === "error"
           ? ["src", "onError", "onLoadStart"]

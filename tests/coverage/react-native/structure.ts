@@ -60,6 +60,63 @@ export function structureCases(
       ["unstable_NativeView"],
       () => R.unstable_NativeView
     ),
+    {
+      // These are classes in React Native, so a reference knows the properties.
+      id: "References of class components know their properties",
+      covers: ["Button", "KeyboardAvoidingView", "RefreshControl", "StatusBar"].map(
+        (name) => `${name}Instance`
+      ),
+      run: async () => {
+        const refs: Record<string, any> = {};
+        const ref = (name: string) => (node: any) => {
+          refs[name] = node ?? refs[name];
+        };
+        const read = () => [
+          typeof refs.Button.props.onPress,
+          refs.KeyboardAvoidingView.props.behavior,
+          refs.KeyboardAvoidingView.props.keyboardVerticalOffset,
+          refs.RefreshControl.props.refreshing,
+          refs.RefreshControl.props.progressViewOffset,
+          refs.StatusBar.props.barStyle
+        ];
+        const seen: any[] = [];
+        await shown(
+          () => [
+            create(R.Button, {
+              key: "a",
+              ref: ref("Button"),
+              title: "go",
+              onPress() {}
+            }),
+            create(R.KeyboardAvoidingView, {
+              key: "b",
+              ref: ref("KeyboardAvoidingView"),
+              behavior: "padding"
+            }),
+            create(R.ScrollView, {
+              key: "c",
+              refreshControl: create(R.RefreshControl, {
+                ref: ref("RefreshControl"),
+                refreshing: true,
+                progressViewOffset: 7
+              })
+            }),
+            create(R.StatusBar, {
+              key: "d",
+              ref: ref("StatusBar"),
+              barStyle: "dark-content"
+            })
+          ],
+          () => {
+            for (const [name, node] of Object.entries(refs)) {
+              seen.push([name, typeof node, typeof node?.props]);
+            }
+            seen.push(read());
+          }
+        );
+        return seen;
+      }
+    },
     named("SafeAreaView shows its children", ["SafeAreaView"], () => R.SafeAreaView),
     {
       id: "requireNativeComponent makes a component by its name",

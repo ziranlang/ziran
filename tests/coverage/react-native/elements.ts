@@ -309,7 +309,9 @@ export const elements = (trees: () => any, native: any): Case[] => [
   })),
   ...["measure", "measureInWindow", "measureLayout"].map((member) => ({
     id: `DrawerLayoutAndroidInstance.${member}`,
-    covers: ["", "Instance"].map((end) => `DrawerLayoutAndroid${end}.${member}`),
+    covers: ["", "Instance", "Props"].map(
+      (end) => `DrawerLayoutAndroid${end}.${end === "Props" ? "style" : member}`
+    ),
     run: () => readings[member](trees().DrawerLayoutAndroid, () => null)
   })),
   {

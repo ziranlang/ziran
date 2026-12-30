@@ -70,6 +70,7 @@ const facts: Record<Look, (props: any) => any> = {
   way: ({ writingDirection }) => writingDirection ?? "auto",
   ground: ({ backgroundColor }) => ground(backgroundColor),
   under: ({ underlineColorAndroid: ink }) => (ink ? ink >>> 0 : null),
+  dashes: ({ textDecorationStyle }) => textDecorationStyle,
   line: ({ textDecorationColor }) => color(textDecorationColor)
 };
 

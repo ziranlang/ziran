@@ -18,6 +18,7 @@ export type Look =
   | "cursor"
   | "way"
   | "line"
+  | "dashes"
   | "ground"
   | "under";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
@@ -78,6 +79,7 @@ const styles: Record<string, Record<string, [Look, any[], any?]>> = {
     verticalAlign: ["place", ["top", "middle", "bottom"]],
     writingDirection: ["way", ["rtl", "ltr", "auto"]],
     textDecorationColor: ["line", [red, "rgba(0, 0, 255, 0.5)"]],
+    textDecorationStyle: ["dashes", ["solid", "double", "dotted", "dashed", "wavy"]],
     userSelect: ["selects", ["text", "none", "auto"]]
   },
   Image: { ...shared, tintColor: ["tint", [red, "rgba(0, 0, 255, 0.5)"]] }

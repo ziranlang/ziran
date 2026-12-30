@@ -52,7 +52,7 @@ import { editing, editingID, editingTag, editor, editors } from "../editing.ts";
 import { navigation, navigationTree, navigationID } from "../navigation.ts";
 import { accessibility, readerTree, readers, readerID } from "../accessibility.ts";
 import { keyboard, keyboardView } from "../keyboard.ts";
-import { pictures, requestTree } from "../image-requests.ts";
+import { failing, pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
 import { controls, eventControl, events, pointerPhases } from "../events.ts";
 import {
@@ -273,11 +273,11 @@ measure(
       if (
         !log ||
         log[0] !== "start" ||
-        log.at(-1) !== (variant === "error" ? "error" : "end")
+        log.at(-1) !== (failing(variant) ? "error" : "end")
       ) {
         throw Error(`Incomplete image events for ${name}`);
       }
-      return [hits, log];
+      return hits.length ? [hits, log] : log;
     }),
     ...pictureCases(({ tag, id }) =>
       (globalThis as any).readInteraction(tag, id, false)

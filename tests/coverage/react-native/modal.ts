@@ -71,7 +71,7 @@ export function modalCases(
     const refs: any = {};
     const close = await stand(tree(create, R, "Modal", refs));
     try {
-      return look(refs);
+      return await look(refs);
     } finally {
       close();
     }
@@ -122,6 +122,19 @@ export function modalCases(
           return name(first[member] + from);
         })
     })),
+    {
+      // ModalHostViewComponentDescriptor.h gives it the size of the window each time.
+      id: "ModalInstance.setNativeProps leaves the size of the window",
+      covers: ["ModalInstance.setNativeProps"],
+      run: () =>
+        sized(async ({ first }) => {
+          const { width, height } = R.Dimensions.get("window");
+          first.setNativeProps({ style: { left: 14, width: 77, height: 41 } });
+          await wait(60);
+          const box = first.getBoundingClientRect();
+          return [box.x, box.y, box.width === width, box.height === height];
+        })
+    },
     {
       id: "Modal comes in",
       covers: ["ModalProps.animationType", "ModalBaseProps.animationType"],

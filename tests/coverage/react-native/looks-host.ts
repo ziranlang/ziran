@@ -84,6 +84,8 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
       return style("direction") ?? "auto";
     } else if (look === "line") {
       return color(style("text-decoration-color")!);
+    } else if (look === "dashes") {
+      return style("text-decoration-style");
     } else if (look === "ground") {
       return color(style("background-color")!);
     } else if (look === "under") {

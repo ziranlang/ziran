@@ -17,6 +17,11 @@ module.exports = (tag, origin, name, variant) => {
   const send = (type, payload) =>
     fabric.send(target.family, type, { target: target.family.tag, ...payload });
   send("topLoadStart", {});
+  // ReactImageView.kt allows such a request the disk only, and nothing is there.
+  if (source[0].cache === "only-if-cached") {
+    send("topError", { error: "" });
+    return [];
+  }
   if (variant === "error") send("topError", { error: "HTTP 404" });
   else {
     send("topLoad", { source: { uri, width: 4, height: 4 } });

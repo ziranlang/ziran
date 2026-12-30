@@ -20,7 +20,14 @@ typedef struct CanvasState {
 
 enum { CANVAS_ELEMENT, CANVAS_OFFSCREEN, CANVAS_BITMAP, CANVAS_PATH };
 
-enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER, CANVAS_WEBGL, CANVAS_WEBGL2 };
+enum {
+  CANVAS_UNBOUND,
+  CANVAS_2D,
+  CANVAS_RENDERER,
+  CANVAS_WEBGL,
+  CANVAS_WEBGL2,
+  CANVAS_WEBGPU
+};
 
 typedef struct {
   ZxValue owner, context, document, players, offscreen;
@@ -569,6 +576,8 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+static ZxValue gpu_canvas(ZxRuntime *, Canvas *);
+
 static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
                                   const ZxValue *args, size_t count) {
   if (!count) {
@@ -578,6 +587,7 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
   int mode = !strcmp(id, "2d")                                           ? CANVAS_2D
              : !strcmp(id, "webgl") || !strcmp(id, "experimental-webgl") ? CANVAS_WEBGL
              : !strcmp(id, "webgl2")                                     ? CANVAS_WEBGL2
+             : !strcmp(id, "webgpu")                                     ? CANVAS_WEBGPU
              : !strcmp(id, "bitmaprenderer") ? CANVAS_RENDERER
                                              : CANVAS_UNBOUND;
   free(id);
@@ -610,6 +620,9 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
   }
   if (!mode || (c->mode && mode != c->mode)) {
     return zx_null();
+  }
+  if (mode == CANVAS_WEBGPU) {
+    return gpu_canvas(r, c);
   }
   if (mode == CANVAS_WEBGL || mode == CANVAS_WEBGL2) {
     return webgl_context(r, c, surface, mode, count > 1 ? args[1] : zx_void());

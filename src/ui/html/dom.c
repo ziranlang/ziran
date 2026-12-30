@@ -801,6 +801,8 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_window_members.h"
 #include "dom_highlight.h"
 #include "dom_codec.h"
+#include "dom_gpu_errors.h"
+#include "dom_gpu.h"
 #include "dom_window.h"
 #include "dom_microdata.h"
 #include "dom_user_input.h"
@@ -1972,6 +1974,8 @@ static int html_constructor(ZxNative entry) {
                                           file_constructor,
                                           mark_constructor,
                                           exception_constructor,
+                                          gpu_error_constructor,
+                                          gpu_realm_error,
                                           rtc_value_ctor,
                                           typed_style_ctor,
                                           animation_ctor,
@@ -2072,6 +2076,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_SDP_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WEBGL_PRECISION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_GPU_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WEBGL_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WEBGL2_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_PERFORMANCE_KEY] = zx_object(r, NULL, NULL, 0),

@@ -142,6 +142,7 @@ import { workerRegistration } from "./worker-registration.ts";
 import { inputTiming } from "./input-timing.ts";
 import { midiPorts } from "./midi-ports.ts";
 import { audioCapabilities } from "./audio-capabilities.ts";
+import { gpuBindings } from "./gpu-bindings.ts";
 import { gpuHardware, normalizedTextures } from "./gpu-hardware.ts";
 import { gpuProperties } from "./gpu-properties.ts";
 import { rtpSources } from "./rtp-sources.ts";
@@ -312,5 +313,6 @@ export function registerLibrary(probes: Probes) {
   touchWindow(secure);
   platformListeners(secure);
   gpuHardware(secure);
+  gpuBindings(secure);
   normalizedTextures(secure);
 }

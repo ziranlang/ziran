@@ -16,7 +16,11 @@ READER = ROOT / 'spec/zx-spec/build/zx01-check'
 # One earlier state of the C99 test. All compilers accept it.
 FIXTURE = ROOT / 'tests/benchmarks/platform-runners/compiler-comparison/fixture.c'
 CHECKER = ROOT / 'spec/zx-spec/tests/wire-framing.c'
-TOOLS = ['Ziran', 'TCC', 'FTLC', 'Clang', 'GCC', 'Ziran ZX', 'Clang O2', 'GCC O2', 'FTLC O2']
+# Ziran writes an image, and Ziran ZX does so running as an image itself. Ziran cc writes a
+# Linux program, as the others do.
+IMAGES = ['Ziran', 'Ziran ZX']
+TOOLS = ['Ziran', 'Ziran cc', 'TCC', 'FTLC', 'Clang', 'GCC',
+         'Ziran ZX', 'Ziran cc O2', 'Clang O2', 'GCC O2', 'FTLC O2']
 
 
 def digest(path):
@@ -39,10 +43,9 @@ def timed(command, env):
 
 
 def bootstrap(work, env, rebuild=False):
-    sources = runpy.run_path(str(ROOT / 'src/compiler/tools/bootstrap.py'))['sources']()
-    args = [*sources, '-DZX_PORTABLE', '-D_GNU_SOURCE', '-DZX_NO_INTERPRETER', '-DZX_NO_ASYNC',
-            '-Isrc', '-include', 'src/compiler/frontends/c99/include/zx/runtime.h',
-            '-DZIRAN_C_WHOLE_PROGRAM', '-DZIRAN_COMPILER_ZX', '--target', 'zx']
+    tool = runpy.run_path(str(ROOT / 'src/compiler/tools/bootstrap.py'))
+    sources = tool['sources']()
+    args = [*sources, *tool['portable_options'](), '--target', 'zx']
     guest = work / 'compiler.zx'
     image = work / 'rebuilt.zx' if rebuild else guest
     prefix = [HOST, 'run', guest, '--'] if rebuild else [HOST]
@@ -56,11 +59,12 @@ def bootstrap(work, env, rebuild=False):
 
 
 def command(tool, source, dest, guest):
-    if tool.startswith('Ziran'):
+    if tool in IMAGES:
         prefix = [HOST] if tool == 'Ziran' else [HOST, 'run', guest, '--']
         return [*prefix, 'build', source, '-Ispec/zx-spec/src', '--target', 'zx', '-o', dest]
     flags = {'FTLC': ['-j', '1', '-O0'], 'FTLC O2': ['-j', '1', '-O2'], 'TCC': []}.get(tool, ['-O2' if tool.endswith('O2') else '-O0'])
-    return [tool.split()[0].lower(), '-std=c99', *flags, '-Ispec/zx-spec/src', source, '-o', dest]
+    program = [HOST, 'cc', '-j', '1'] if tool.startswith('Ziran cc') else [tool.split()[0].lower()]
+    return [*program, '-std=c99', *flags, '-Ispec/zx-spec/src', source, '-o', dest]
 
 
 def call_chain(chain, count):
@@ -114,7 +118,7 @@ def compare(work, target, env):
         zx_hash = None
         for r in range(len(TOOLS)):
             for tool in TOOLS[r:] + TOOLS[:r]:
-                zx = tool.startswith('Ziran')
+                zx = tool in IMAGES
                 with tempfile.TemporaryDirectory(dir=work) as folder:
                     path = Path(folder) / ('out.zx' if zx else 'out')
                     local = dict(env, XDG_CACHE_HOME=folder)

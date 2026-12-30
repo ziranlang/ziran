@@ -26,13 +26,10 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src/compiler/tools"))
 import bootstrap  # noqa: E402
 
-COMPILER_OPTIONS = ["-DZX_PORTABLE", "-D_GNU_SOURCE", "-DZX_NO_INTERPRETER", "-DZX_NO_ASYNC", "-Isrc",
-                    "-include", "src/compiler/frontends/c99/include/zx/runtime.h",
-                    "-DZIRAN_C_WHOLE_PROGRAM", "-DZIRAN_COMPILER_ZX", "-DZIRAN_WITHOUT_PYTHON"]
 PROGRAMS = {
     "small": lambda: ["tests/benchmarks/gpu/hello.c"],
     "middle": lambda: ["examples/python-libs/main.c"],
-    "large": lambda: [*map(str, bootstrap.sources(bootstrap.LANGUAGES)), *COMPILER_OPTIONS],
+    "large": lambda: [*bootstrap.sources(), *bootstrap.portable_options()],
 }
 TIMINGS = re.compile(r"^native-(llvm|build): units=(\d+) reused=(\d+) .*?compile=([\d.]+)s link=([\d.]+)s", re.M)
 

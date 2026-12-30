@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Typed Go reports caller names, source lines and goroutine stacks, and supports changing the working directory.
-- Typed Go supports reflection calls and callbacks, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
+- Typed Go supports `runtime/cgo.Incomplete`, reflection calls and callbacks, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
 - Typed Go preserves deferred receivers and overlapping append arguments, and clears maps with NaN keys.
 - Typed Go handles overlapping assignments, invalid map keys, long conditionals and timers during busy loops.
 - Typed Go preserves zero-sized array and slice addresses and reports bounds errors with the original index.

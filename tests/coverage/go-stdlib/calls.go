@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"go/ast"
 	"go/importer"
 	"go/parser"
@@ -34,14 +35,24 @@ func method(chosen *types.Selection) string {
 }
 
 func main() {
-	files, err := filepath.Glob("tests/coverage/go-stdlib/programs/*.go")
-	if err != nil || len(files) == 0 {
-		panic("missing Go library examples")
+	// An explicit program list lets the typed frontend use the same call
+	// accounting without changing the default SDK's measured corpus.
+	flag.Parse()
+	files := flag.Args()
+	if len(files) == 0 {
+		var err error
+		files, err = filepath.Glob("tests/coverage/go-stdlib/programs/*.go")
+		if err != nil || len(files) == 0 {
+			panic("missing Go library examples")
+		}
 	}
 	result := map[string][]string{}
 	conf := types.Config{Importer: importer.Default()}
 	for _, file := range files {
 		id := strings.TrimSuffix(filepath.Base(file), ".go")
+		if _, exists := result[id]; exists {
+			panic("duplicate program name: " + id)
+		}
 		fset := token.NewFileSet()
 		parsed, e := parser.ParseFile(fset, file, nil, parser.SkipObjectResolution)
 		if e != nil {
@@ -104,7 +115,7 @@ func main() {
 		}
 		sort.Strings(result[id])
 	}
-	if err = json.NewEncoder(os.Stdout).Encode(result); err != nil {
+	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		panic(err)
 	}
 }

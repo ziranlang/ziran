@@ -6,6 +6,22 @@ package runners keep independent source hashes and timestamps. Refreshing
 either measurement updates the combined card and searchable inventory.
 Third-party packages remain in the [package evidence](https://ziran.run/coverage/go-stdlib?depth=external#go-stdlib-features).
 
+## Measuring the typed compiler separately
+
+The default SDK and typed compiler have separate test programs. To list the
+API calls made by one or more independent typed examples, pass their paths
+after `--` from the SDK root.
+
+```sh
+go run tests/coverage/go-stdlib/calls.go -- src/compiler/frontends/go/native/tests/ed25519_verify.go
+```
+
+The Ed25519 example calls all 11 selected functions and methods. It checks
+key generation and export, signatures with contexts and prehashes, and errors.
+Run the [typed comparisons](../../../src/compiler/frontends/go/native/README.md)
+to check execution against Go. Direct calls alone do not earn coverage. These
+checks leave the default SDK report unchanged.
+
 ## Grammar coverage
 
 Run `python3 tests/coverage/go/refresh.py` with Go 1.27.4 on PATH to rebuild

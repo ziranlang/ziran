@@ -267,7 +267,7 @@ void zx_ui_click(int x, int y) {
         ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, 0);
         if (choice_kind(target) || select_tag(target, "button") ||
             ui_form_submit_button(zx_ui.bundle, index)) {
-          zx_ui_activate(index);
+          zx_ui_activate_pointer(index);
         } else if (select_tag(target, "select")) {
           zx_ui_input_focus(-1);
           select_focus(&zx_ui.dropdown, zx_ui.bundle, index, 0);

@@ -62,4 +62,8 @@ refused TypeError,TypeError
 leaving ReferenceError,ReferenceError,2,3,5,5,5
 names 4,4,5,d
 names block,2,3,6
+values ,3,6,,,3,q
+parameters inner,inner,outer,own,outer,outer
+operand 2,12
+prototype TypeError,TypeError,TypeError
 window name function

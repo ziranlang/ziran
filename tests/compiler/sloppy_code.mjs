@@ -201,6 +201,18 @@ out = [];
 (function () { var let = 1; let = 2; if (false) let
 { out.push("block"); } let y = let + 1; let [z] = [6]; out.push(let, y, z); })();
 print("names", out.join());
+out = [];
+(function () { out.push((0, eval)("var a; 1; for (a in { x: 0 }) { }"), (0, eval)("2; for (a in { x: 0 }) { 3; }"), (0, eval)("4; o: do { for (a of [0]) { 6; continue o; } } while (false)"), (0, eval)("for (a = 0; a < 2; ++a) { if (a) { try {} finally { continue; } } 'early'; }"), (0, eval)("1; with ({}) { }"), (0, eval)("2; with ({}) { 3; }"), (0, eval)("var let; for (let in { q: 0 }) { } let")); })();
+print("values", out.join());
+out = [];
+(function () { var x = "outer", p, q; ({ m(...[_ = (eval("var x = 'inner';"), p = function () { return x; })]) { q = function () { return x; }; } }).m(); out.push(p(), q(), x); function g({ a: i = eval("var x = 'own'") }) { return x; } out.push(g({}), g({ a: 1 }), x); })();
+print("parameters", out.join());
+out = [];
+(function () { var x = 3; (function () { x *= (eval("var x = 2;"), 4); out.push(x); })(); out.push(x); })();
+print("operand", out.join());
+out = [];
+(function () { "use strict"; [Map, TypeError, Array].forEach(function (c) { try { c.prototype = {}; } catch (e) { out.push(e.name); } }); })();
+print("prototype", out.join());
 `
 )(console.log);
 

@@ -291,11 +291,11 @@ import java.lang.reflect.Proxy;
 import java.nio.*;
 import java.util.ArrayList;
 /** Records the calls and the bytes at the GL30 boundary. Nothing is drawn. */
-public final class GlTrace {
+public class GlTrace {
     public String log = "";
     private int next = 5;
     private GL20 gl, gl20; private GL30 gl30;
-    private final ArrayList<String> attributes = new ArrayList<>(), uniforms = new ArrayList<>();
+    protected final ArrayList<String> attributes = new ArrayList<>(), uniforms = new ArrayList<>();
     public byte byteOf(int v) { return (byte)v; } public short shortOf(int v) { return (short)v; } public int intOf(int v) { return v; }
     public long longOf(int v) { return v; } public float floatOf(int v) { return v; } public double doubleOf(int v) { return v; }
     public byte[] bytes() { return new byte[] {1, -2, 3, 127, -128, 6}; }
@@ -308,7 +308,7 @@ public final class GlTrace {
     public FloatBuffer direct(float[] v) { FloatBuffer b = BufferUtils.newFloatBuffer(v.length); b.put(v); b.position(0); return b; }
     public String n(double v) { return v == Math.rint(v) && Math.abs(v) < 1e9 ? "" + (long)v : Math.abs(v) > 1e14 ? "huge" : "~" + Math.round(v * 10000); }
     public void show(Buffer value) { log += text(value); }
-    private String text(Object value) {
+    protected String text(Object value) {
         if (value == null) return "null";
         if (value instanceof IntBuffer) return "I";
         if (value instanceof Buffer) {
@@ -321,10 +321,10 @@ public final class GlTrace {
         if (value instanceof Number) return n(((Number)value).doubleValue());
         return value.toString().replace('\n', '|');
     }
-    private void names(String text, String word, ArrayList<String> list) {
+    protected void names(String text, String word, ArrayList<String> list) {
         for (String part : text.split(";")) { String line = part.trim(); if (line.startsWith(word)) list.add(line.substring(line.lastIndexOf(' ') + 1)); }
     }
-    private Object call(String name, Object[] a) {
+    protected Object call(String name, Object[] a) {
         log += name;
         for (int i = 0; a != null && i < a.length; i++) log += "/" + text(a[i]);
         log += ";";
@@ -404,6 +404,7 @@ export class GlTrace {
     }
     begin():void {
         this.gl=Gdx.gl; this.gl20=Gdx.gl20; this.gl30=Gdx.gl30;
+        if(Gdx.app===null) Gdx.app={error(tag:string,message:string){throw new Error(message);}} as any;
         ShaderProgram.pedantic=true; ShaderProgram.prependVertexCode=""; ShaderProgram.prependFragmentCode="";
         const driver:any={};
         for(const name of NAMES) driver[name]=(...a:any[])=>this.call(name,a);

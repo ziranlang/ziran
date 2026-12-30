@@ -346,11 +346,6 @@
       "CosineOffset",
       "SineOffset"
     ],
-    "com.badlogic.gdx.graphics.g3d.utils.DefaultTextureBinder": [
-      "ROUNDROBIN",
-      "LRU",
-      "MAX_GLES_UNITS"
-    ],
     "com.badlogic.gdx.graphics.g3d.utils.MeshBuilder": [
       "MAX_VERTICES",
       "MAX_INDEX"

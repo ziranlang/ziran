@@ -49,6 +49,10 @@ delete p[Symbol.toStringTag];
 console.log(Object.prototype.toString.call(it));''', '[object Iterator]'),
     'comparison with a shift in parentheses': (
         'const i = 1, k = 2;\nconsole.log(i < (2 >> (k)), i < (8 >> (k)));', 'false true'),
+    # So long that the compiler leaves out the types of its registers.
+    'class with thousands of private fields': (
+        'class C {\n' + ''.join(f'#x{i} = {i};\n' for i in range(3200)) +
+        't() { return this.#x7 + this.#x3199; }\n}\nconsole.log(new C().t());', '3206'),
     'symbol as a primitive': (
         'console.log(Symbol.iterator[Symbol.toPrimitive]() === Symbol.iterator);', 'true'),
 }

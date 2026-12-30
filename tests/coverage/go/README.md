@@ -22,10 +22,9 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
   `//go:embed` strings, byte slices and filesystems, SQL nullable values and
   conversions, subprocess pipes, process control, signals and memory mapping
 - Network interfaces, numeric IP and port resolution, network errors, Unix
-  streams and datagrams (including message truncation and sender addresses),
-  HTTP messages,
-  cookies, forms, multipart uploads, routing, origin checks, file serving and
-  range requests
+  streams and datagrams, sender addresses, file descriptor passing, truncated
+  control messages, HTTP messages, cookies, forms, multipart uploads, routing,
+  origin checks, file serving and range requests
 
 The address checks use numeric inputs. DNS and Internet transports remain untested.
 The HTTP examples run locally without opening a listener or contacting a remote

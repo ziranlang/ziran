@@ -34,7 +34,7 @@ to retry a failed capture. Check receipts and coordinate recovery first.
    Never reset the checkout. Run `make -j1 build/ziran-compile` separately again.
 5. `verify` requires the original production identities, including the executable,
    archive and manifest. Then run `python3 "$d/held-diagnostic-test.py" --check-preimage`
-   and `python3 tests/compiler/held_results.py` for focused production verification.
+   and `python3 src/compiler/frontends/typescript/tests/sdk/held_results.py` for focused production verification.
    Report any mismatch and preserve the journal, including unsuccessful phases.
 
 The driver never runs Make. Each phase holds a nonblocking lock on its journal

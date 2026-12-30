@@ -975,27 +975,34 @@ static int hit_in(const char *id, int x, int y) {
                           ui_pointer_hit(zx_ui.bundle, x, y));
 }
 
-/* A round overflow clip in retained contents moves its corners with them, so its rows
- * still take the pointer. The round frame around the scrollport stays in place. */
+/* The rows of a round overflow clip take the pointer inside its corners. */
+static void round_rows(void) {
+  const Node *card = node("card"), *top = node("top"), *bottom = node("bottom");
+  assert(card->shape_count && card->shape.kind == APP_SHAPE_ROUND);
+  assert(card->shape.y == card->y && card->shape.x == card->x);
+  assert(top->shape_count && !memcmp(&top->shape, &card->shape, sizeof top->shape));
+  int middle = card->x + card->w / 2;
+  assert(hit_in("top", middle, top->y + 30));
+  assert(hit_in("bottom", middle, bottom->y + 30));
+  assert(!hit_in("card", card->x, card->y));
+}
+
+/* The card sits in the second row of a grid, which measures it in the first. A
+ * retained scroll moves its corners with it; the round frame around the
+ * scrollport stays in place. */
 static void round_checks(void) {
+  round_rows();
   int card_y = node("card")->y;
   unsigned long updates = zx_ui_update_count();
   assert(zx_ui_frame(100) == ZX_UI_PIXELS);
   assert(zx_ui_update_count() == updates);
   assert(node("scroll")->scroll->layout_y == 100);
-  const Node *card = node("card"), *top = node("top"), *bottom = node("bottom");
+  assert(node("card")->y == card_y - 100);
+  round_rows();
   const Node *frame = node("frame"), *below = node("below");
-  assert(card->y == card_y - 100);
-  assert(card->shape_count && card->shape.kind == APP_SHAPE_ROUND);
-  assert(card->shape.y == card->y && card->shape.x == card->x);
-  assert(top->shape_count && !memcmp(&top->shape, &card->shape, sizeof top->shape));
   assert(frame->shape_count && frame->shape.y == frame->y);
   assert(below->shape_count &&
          !memcmp(&below->shape, &frame->shape, sizeof below->shape));
-  int middle = card->x + card->w / 2;
-  assert(hit_in("top", middle, top->y + 30));
-  assert(hit_in("bottom", middle, bottom->y + 30));
-  assert(!hit_in("card", card->x, card->y));
   int last = frame->y + frame->h - 1;
   assert(hit_in("below", frame->x + frame->w / 2, last));
   assert(!hit_in("below", frame->x, last));
@@ -1076,7 +1083,7 @@ int main(int argc, char **argv) {
     zx_ui_close();
     zx_dispose(&runtime);
     free(bytes);
-    puts("Native round clips: retained scrolls move the corners that take the pointer");
+    puts("Native round clips: grid rows and retained scrolls keep their corners");
     return 0;
   }
   if (!strcmp(mode, "field")) {

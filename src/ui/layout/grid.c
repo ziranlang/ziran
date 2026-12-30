@@ -218,6 +218,8 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
       cs->height = pixel(cell_h * cs->height / 100.0) + edges_y;
       cs->height_mode = STYLE_BORDER_PX;
     }
+    /* The measuring pass placed the item in the first row and left its clips there. */
+    layout_clear_clips(b, kids[i]);
     LayoutMark before = layout_scene_mark(b);
     int column = pixel(xs[items[i].x]);
     int left = x + st->padding[3] +

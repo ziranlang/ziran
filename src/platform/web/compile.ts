@@ -939,12 +939,14 @@ export function compileBundle(program: ZxProgram) {
           : `vm.direct(${id})`;
       return `function ${name}(${args}){return ${target}(${args});}`;
     }),
+    // The page's document.all can be called, although its type is "undefined".
+    `function callsAll(x){return x!==undefined&&typeof x==="undefined";}`,
     // Share checks without allocating a rest array on each VM call.
     ...Array.from(calls, (count) => {
       const args = names("arg", count);
       return [
         `function invoke${count}(${["id", "callee", ...args]}){`,
-        `if(typeof callee!=="function")throw new TypeError("value is not callable");`,
+        `if(typeof callee!=="function"&&!callsAll(callee))throw new TypeError("value is not callable");`,
         `const result=callee(${args});`,
         `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[id],result);`,
         `return vm.normalizeResult(result);}`

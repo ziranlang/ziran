@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-302 example entries / 351 manifest library entries outside the Python compatibility inventory.
+302 example entries / 352 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -86,6 +86,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:batches` | [gdx/batches.c](../../modules/gdx/batches.c) | U | U | U | U | U | U |
 | `ziran/gdx:files` | [gdx/files.c](../../modules/gdx/files.c) | U | U | U | U | U | U |
 | `ziran/gdx:controllers` | [gdx/controllers.c](../../modules/gdx/controllers.c) | U | U | U | U | U | U |
+| `ziran/gdx:particlebatches` | [gdx/particlebatches.c](../../modules/gdx/particlebatches.c) | U | U | U | U | U | U |
 | `ziran/gdx:particles3d` | [gdx/particles3d.c](../../modules/gdx/particles3d.c) | U | U | U | U | U | U |
 | `ziran/gdx:compression` | [gdx/compression.c](../../modules/gdx/compression.c) | U | U | U | U | U | U |
 | `ziran/gdx:rangecoder` | [gdx/rangecoder.c](../../modules/gdx/rangecoder.c) | U | U | U | U | U | U |

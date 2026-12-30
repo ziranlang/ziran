@@ -198,7 +198,7 @@ import com.badlogic.gdx.graphics.g3d.model.data.*;
 import com.badlogic.gdx.graphics.g3d.utils.*;
 import com.badlogic.gdx.math.*;
 import com.badlogic.gdx.utils.*;
-public final class FileModelTrace extends AssetTrace {
+public class FileModelTrace extends AssetTrace {
     private void add(Object... parts) { for (Object p : parts) log += p + " "; }
     private String of(Color c) { return c == null ? "-" : n(c.r) + "," + n(c.g) + "," + n(c.b) + "," + n(c.a); }
     private String of(Vector2 v) { return v == null ? "-" : n(v.x) + "," + n(v.y); }

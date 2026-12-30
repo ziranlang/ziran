@@ -34,9 +34,15 @@ def changes(before, after):
     return sorted(p for p in old.keys() | new.keys() if old.get(p) != new.get(p))
 
 
-def measure(name, directory):
+def measure(name, directory, *, full=False):
     # Local diagnostics can exercise uncommitted work. Keep both real revisions
     # and the runner's original report. Never promote these to integrated scores.
+    command = ['node', 'tests/coverage/run.ts', name]
+    if full:
+        if name != 'javascript':
+            raise ValueError('--full is only for JavaScript')
+        # Both Test262 and API probes use the same upper bound.
+        command += ['--limit', str(0xffffffff), '--seed', '262']
     directory = directory.resolve()
     if directory.is_relative_to(site.ROOT):
         raise ValueError('Choose a new output directory outside the SDK')
@@ -45,11 +51,23 @@ def measure(name, directory):
     inputs(before)
     (directory / 'before.json').write_text(json.dumps(before) + '\n')
     pending = directory / 'unverified.json'
-    subprocess.run(['node', 'tests/coverage/run.ts', name, '--output', str(pending)],
-                   cwd=site.ROOT, check=True)
-    after = site.capture(name)
-    (directory / 'after.json').write_text(json.dumps(after) + '\n')
-    changed = changes(before, after)
+    failure = None
+    try:
+        subprocess.run([*command, '--output', str(pending)], cwd=site.ROOT, check=True)
+    except subprocess.CalledProcessError as error:
+        failure = error
+    try:
+        after = site.capture(name)
+        (directory / 'after.json').write_text(json.dumps(after) + '\n')
+        changed = changes(before, after)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        if failure is not None:
+            raise failure from error
+        raise
+    if failure is not None:
+        if changed:
+            print(f'{name} inputs changed: ' + ', '.join(changed), file=sys.stderr)
+        raise failure
     if changed:
         raise ValueError(f'{name} inputs changed: ' + ', '.join(changed))
     pending.rename(directory / 'diagnostic.json')
@@ -64,9 +82,10 @@ def main():
     run = commands.add_parser('run', help='Measure one suite without locking other modules')
     run.add_argument('suite', choices=SUITES)
     run.add_argument('directory', type=Path)
+    run.add_argument('--full', action='store_true', help='Select all eligible Test262 and JavaScript API cases')
     args = parser.parse_args()
     if args.command == 'run':
-        measure(args.suite, args.directory)
+        measure(args.suite, args.directory, full=args.full)
         return
     paths = []
     for value in args.paths:

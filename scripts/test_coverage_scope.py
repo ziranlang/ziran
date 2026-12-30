@@ -58,6 +58,36 @@ class CoverageScope(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 scope.measure('css', Path(tmp) / 'result')
             run.assert_called_once()
+            self.assertTrue((Path(tmp) / 'result/after.json').exists())
+            self.assertFalse((Path(tmp) / 'result/diagnostic.json').exists())
+
+    def test_failed_run_preserves_report_and_input_drift(self):
+        def fail(command, **kwargs):
+            Path(command[-1]).write_text('partial')
+            raise subprocess.CalledProcessError(7, command)
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(scope.site, 'capture', side_effect=[snapshot(('a', '1')), snapshot(('a', '2'))]), \
+                patch.object(subprocess, 'run', side_effect=fail), patch.object(scope.sys, 'stderr') as stderr:
+            output = Path(tmp) / 'result'
+            with self.assertRaises(subprocess.CalledProcessError) as caught:
+                scope.measure('css', output)
+            self.assertEqual(caught.exception.returncode, 7)
+            self.assertEqual((output / 'unverified.json').read_text(), 'partial')
+            self.assertFalse((output / 'diagnostic.json').exists())
+            stderr.write.assert_any_call('css inputs changed: a')
+
+    def test_full_javascript(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(scope.site, 'capture', return_value=dict(snapshot(('a', '1')), suite='javascript')), \
+                patch.object(subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'node')) as run:
+            output = Path(tmp) / 'result'
+            with self.assertRaisesRegex(ValueError, 'only for JavaScript'):
+                scope.measure('html', output, full=True)
+            self.assertFalse(output.exists())
+            with self.assertRaises(subprocess.CalledProcessError):
+                scope.measure('javascript', output, full=True)
+            self.assertEqual(run.call_args.args[0][3:7], ['--limit', '4294967295', '--seed', '262'])
 
 
 if __name__ == '__main__':

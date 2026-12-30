@@ -605,7 +605,7 @@ export class LinearMemory {
 
   // Most texts are a name or a word. The host's decoder costs far more to call
   // than such a text costs to read.
-  private text(at: number, length: number, decoder: TextDecoder): string {
+  private text(at: number, length: number, decoder: typeof textDecoder): string {
     if (length <= SHORT_TEXT) {
       let text = "";
       for (let i = at; i < at + length; i++) {

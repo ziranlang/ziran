@@ -166,8 +166,9 @@ export class WasmModule {
     const bodies = this.bodies.map(({ locals, code }) => {
       const groups: number[][] = [];
       for (const type of locals) {
-        if (groups.at(-1)?.[1] === type) {
-          groups.at(-1)[0]++;
+        const last = groups.at(-1);
+        if (last && last[1] === type) {
+          last[0]++;
         } else {
           groups.push([1, type]);
         }
@@ -198,13 +199,20 @@ export class WasmModule {
       section(10, bodies)
     );
     const module = new WebAssembly.Module(new Uint8Array(bytes));
+    // Numeric kernels without memory operations can omit linear memory.
+    function memory(): LinearMemory {
+      if (!linear) {
+        throw Error("WebAssembly memory operation without linear memory");
+      }
+      return linear;
+    }
     return new WebAssembly.Instance(module, {
       zx: {
         // Keep guest addresses unsigned and use the same memory as the JS
         // frames, including after a growth or an exception mid-call.
-        load: (kind: number, address: number) => linear.load(kind, address >>> 0),
+        load: (kind: number, address: number) => memory().load(kind, address >>> 0),
         store: (kind: number, address: number, value: number) =>
-          linear.store(kind, address >>> 0, value >>> 0),
+          memory().store(kind, address >>> 0, value >>> 0),
         word: (n: number) => n | 0,
         mod: (x: number, y: number) => x % y,
         fail: (message: number) => {

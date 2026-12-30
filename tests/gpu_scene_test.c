@@ -3857,6 +3857,42 @@ static void shadow_test(void) {
   }
 }
 
+/* A curved edge shades each pixel by how much of it the box covers, as browsers
+ * antialias it, not in the five steps of four samples. Edges on whole pixels stay
+ * sharp. */
+static void round_edge_test(void) {
+  enum { S = 56 };
+
+  static uint32_t image[S * S];
+  AppRect r = {.w = S, .h = S, .color = STYLE_TRANSPARENT};
+  r.css_box.active = 1;
+  for (int i = 0; i < 4; i++) {
+    r.css_box.radius[2 * i] = r.css_box.radius[2 * i + 1] = S / 2;
+    r.css_box.shape[i] = 1;
+    r.css_box.width[i] = 2;
+    r.css_box.style[i] = CSS_BORDER_SOLID;
+    r.css_box.color[i] = 0xff2563ebu;
+  }
+  assert(css_border_raster(&r, 0, 0, S, S, image, S, 0));
+  unsigned char seen[256] = {0};
+  int steps = 0;
+  for (int i = 0; i < S * S; i++) {
+    steps += !seen[image[i] >> 24];
+    seen[image[i] >> 24] = 1;
+  }
+  assert(steps > 16);
+  assert(image[S / 2] >> 24 >= 250 && !image[0] && !image[S / 2 * S + S / 2]);
+  for (int i = 0; i < 8; i++) {
+    r.css_box.radius[i] = 0;
+  }
+  assert(css_border_raster(&r, 0, 0, S, S, image, S, 0));
+  for (int i = 0; i < S * S; i++) {
+    assert(image[i] == (i % S < 2 || i % S >= S - 2 || i < 2 * S || i >= (S - 2) * S
+                            ? 0xff2563ebu
+                            : 0));
+  }
+}
+
 /* A 393px banner at Pixel density spans 1080.75 physical pixels. Snapping
  * its edges must preserve both the gradient and gaps in spaced backgrounds. */
 static void snapped_gradient_test(void) {
@@ -4147,6 +4183,7 @@ int main(void) {
   blur_test();
   shadow_test();
   snapped_gradient_test();
+  round_edge_test();
   border_tile_test();
   broken_border_test();
   figure_test(renderer);

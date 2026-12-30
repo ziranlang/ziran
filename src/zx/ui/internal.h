@@ -344,6 +344,8 @@ void zx_ui_select_commit(int option);
 void zx_ui_select_picked(void);
 SelectMode zx_ui_select_mode(void);
 int zx_ui_choice_activate(Node *node);
+/* zx_ui_activate for a click on a label: the focus it moves shows no ring. */
+int zx_ui_activate_pointer(int index);
 int zx_ui_dismiss_dialog(int beside);
 /* Opens or closes the details element of a summary; 0 for other elements. */
 int zx_ui_unfold(int index);

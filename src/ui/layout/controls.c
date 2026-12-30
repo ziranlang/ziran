@@ -271,6 +271,98 @@ unsigned long layout_list_background(unsigned long text) {
   return is_dark(text) ? 0xffffff : 0x3b3b3b;
 }
 
+/* A stroke of a check mark, WIDTH thick, from the corner (X, Y) of the mark toward
+ * (TO_X, TO_Y). It also reaches half its width back past the corner, so that two
+ * strokes meet in a square. A turned group carries a rectangle that starts at the
+ * whole point (AT_X, AT_Y); moving the group moves both. */
+static void mark_stroke(Bundle *b, int idx, int at_x, int at_y, float x, float y,
+                        float to_x, float to_y, int width, unsigned long color) {
+  const float dx = to_x - x, dy = to_y - y, length = sqrtf(dx * dx + dy * dy);
+  if (length <= 0 || width <= 0) {
+    return;
+  }
+  const float c = dx / length, s = dy / length, half = width / 2.f;
+  const float from_x = x - half * c, from_y = y - half * s;
+  layout_paint(b, PaintTransformBegin, idx + 1);
+  AppPaint *group = &b->scene.paint[b->scene.npaint - 1];
+  group->line = -1;
+  /* (AT_X + u, AT_Y + v) lands on FROM + u along the stroke + (v - half) across it. */
+  const float turn[6] = {c,
+                         s,
+                         -s,
+                         c,
+                         from_x - c * at_x + s * (at_y + half),
+                         from_y - s * at_x - c * (at_y + half)};
+  memcpy(group->transform, turn, sizeof turn);
+  layout_add_rect(b, at_x, at_y, (int)lroundf(length + half), width, color, 0, 0, 0);
+  b->scene.paint[b->scene.npaint - 1].line = -1;
+  layout_paint(b, PaintTransformEnd, 1);
+  b->scene.paint[b->scene.npaint - 1].line = -1;
+}
+
+/* The face of a checkbox or radio button as Chrome draws it on Windows, for a box with
+ * no border or background of the page's own: a 13px box with a gray edge, filled with
+ * the accent color, Chrome's blue unless accent-color names one, while checked. The
+ * default 20px of width or height also holds Chrome's margins, 4px left, 3px right,
+ * 3px above and below; flex and grid items arrive with their width set, so the size
+ * tells the default. The face is square, in the middle. */
+static void choice_face(Bundle *b, int idx, int choice, AppClip slot, int margin_x,
+                        int margin_y) {
+  enum { EDGE = 0x767676, CHROME_ACCENT = 0x0075ff, FADED = 77 };
+
+  const Node *n = &b->node[idx];
+  const Style *st = &b->style[n->style_id];
+  int x = slot.x, y = slot.y, w = slot.w, h = slot.h;
+  if (margin_x && w > 7) {
+    x += 4;
+    w -= 7;
+  }
+  if (margin_y && h > 6) {
+    y += 3;
+    h -= 6;
+  }
+  const int side = w < h ? w : h;
+  if (side <= 0) {
+    return;
+  }
+  x += (w - side) / 2;
+  y += (h - side) / 2;
+  const int checked = select_flag(n, SEM_CHECKED);
+  const int mixed = choice == 1 && n->indeterminate;
+  const int disabled = select_flag(n, SEM_DISABLED);
+  const unsigned long accent = (st->flags & STYLE_ACCENT) ? st->accent : CHROME_ACCENT;
+  const unsigned long fill = disabled ? style_background_color(accent, FADED) : accent;
+  const unsigned long edge = disabled ? style_background_color(EDGE, FADED) : EDGE;
+  const unsigned long mark = is_dark(accent) ? 0xffffff : 0x000000;
+  if (choice == 2) {
+    layout_add_rect(b, x, y, side, side, 0xffffff, side / 2, 1, checked ? fill : edge);
+    if (checked) {
+      const int inset = (side + 2) / 4, dot = side - 2 * inset;
+      layout_add_rect(b, x + inset, y + inset, dot, dot, fill, dot / 2, 0, 0);
+    }
+    return;
+  }
+  if (!checked && !mixed) {
+    layout_add_rect(b, x, y, side, side, 0xffffff, 2, 1, edge);
+    return;
+  }
+  layout_add_rect(b, x, y, side, side, fill, 2, 0, 0);
+  const int stroke = side * 16 >= 150 ? (side * 16 + 50) / 100 : 1;
+  if (mixed) {
+    const int inset = (side * 2 + 5) / 10;
+    layout_add_rect(b, x + inset, y + (side - stroke) / 2, side - 2 * inset, stroke,
+                    mark, 0, 0, 0);
+    return;
+  }
+  /* Chrome's mark: from 20% across and 50% down to 40% and 70%, then up to 80% and
+   * 30%. */
+  const float corner_x = x + side * .4f, corner_y = y + side * .7f;
+  mark_stroke(b, idx, x, y, corner_x, corner_y, x + side * .2f, y + side * .5f, stroke,
+              mark);
+  mark_stroke(b, idx, x, y, corner_x, corner_y, x + side * .8f, y + side * .3f, stroke,
+              mark);
+}
+
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   GaugeKind gauge = ui_gauge_kind(n);
@@ -313,14 +405,23 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     int checked = select_flag(n, SEM_CHECKED), mixed = choice == 1 && n->indeterminate;
     unsigned long accent = (st->flags & STYLE_ACCENT) ? st->accent : color;
     int corner = choice == 2 ? (iw < ih ? iw : ih) / 2 : radius;
-    int rect = layout_add_rect(
-        b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT, corner,
-        border ? border : 2, (checked || mixed) ? accent : border_color);
     /* A browser keeps these two faces even with a background of the page's own. */
     const int native = st->native_appearance == STYLE_NATIVE_SWITCH
                            ? native_appearance(st)
                            : st->native_appearance;
-    if (native) {
+    /* A box with no border or background of the page's own has the face of Chrome. */
+    const int styled = (st->flags & (STYLE_BG | STYLE_BORDER)) || st->edge_width_set ||
+                       st->border_css.style_set;
+    int rect =
+        native || styled
+            ? layout_add_rect(b, bx, by, iw, ih,
+                              (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT,
+                              corner, border ? border : 2,
+                              (checked || mixed) ? accent : border_color)
+            : -1;
+    if (rect < 0) {
+      choice_face(b, idx, choice, (AppClip){bx, by, iw, ih}, iw == 20, ih == 20);
+    } else if (native) {
       b->scene.rect[rect].appearance =
           layout_appearance(st,
                             native == STYLE_NATIVE_SWITCH ? AppNativeSwitch

@@ -716,6 +716,68 @@ static void check_files(void) {
   free(a);
 }
 
+/* ---- the editor of a focused field ---- */
+static unsigned long pixel_at(int x, int y) {
+  const unsigned char *p = frame + ((size_t)y * WIDTH + x) * 4;
+  return (unsigned long)p[0] << 16 | (unsigned long)p[1] << 8 | p[2];
+}
+
+static int close_to(unsigned long have, unsigned long want) {
+  for (int shift = 0; shift < 24; shift += 8) {
+    if (abs((int)((have >> shift) & 255) - (int)((want >> shift) & 255)) > 8) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* The editor of a focused field draws no frame of its own: the field's rounded border
+ * stays as its rectangle drew it, and a field without a border shows none. */
+static void check_editor(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  must(a != NULL, "memory");
+  a->w = WIDTH;
+  a->h = HEIGHT;
+  a->bg = 0xffffff;
+  a->rect[0] = (AppRect){.x = 20,
+                         .y = 20,
+                         .w = 120,
+                         .h = 30,
+                         .color = 0xffffff,
+                         .radius = 6,
+                         .border = 1,
+                         .border_color = 0xd1d5db};
+  a->rect[1] = (AppRect){.x = 20, .y = 80, .w = 120, .h = 30, .color = 0xffffff};
+  a->paint[0] = (AppPaint){.kind = PaintRect, .index = 0};
+  a->paint[1] = (AppPaint){.kind = PaintRect, .index = 1};
+  a->nrect = a->npaint = 2;
+  a->editor = (AppEditor){.visible = 1,
+                          .x = 20,
+                          .y = 20,
+                          .w = 120,
+                          .h = 30,
+                          .border = {1, 1, 1, 1},
+                          .radius = 6,
+                          .bg = 0xffffff,
+                          .paint_after = 2};
+  draw(renderer, a, 1);
+  check(close_to(pixel_at(20, 35), 0xd1d5db) && close_to(pixel_at(80, 20), 0xd1d5db) &&
+            close_to(pixel_at(20, 20), 0xffffff),
+        "a focused field keeps its own border", "editor", 1);
+  a->editor = (AppEditor){.visible = 1,
+                          .x = 20,
+                          .y = 80,
+                          .w = 120,
+                          .h = 30,
+                          .bg = 0xffffff,
+                          .paint_after = 2};
+  draw(renderer, a, 1);
+  check(close_to(pixel_at(20, 95), 0xffffff) && close_to(pixel_at(80, 80), 0xffffff) &&
+            close_to(pixel_at(139, 109), 0xffffff),
+        "a focused field without a border has no frame", "editor", 1);
+  free(a);
+}
+
 int main(int argc, char **argv) {
   static const Mode wine[] = {
       {"cleartype", {1.8f, .5f, 1, 1, 2, DWRITE_PIXEL_GEOMETRY_RGB}, 1, 0},
@@ -806,6 +868,7 @@ int main(int argc, char **argv) {
   check_shaping();
   check_emoji();
   check_files();
+  check_editor(renderer);
   must(windows_fonts_set_stacks(a) >= 0, "fonts");
   /* At 200 % this line is wider than an image can be. */
   char *letters = calloc(3000, 1);

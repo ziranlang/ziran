@@ -441,6 +441,13 @@ export default (
         />
         <input id="base-off" tabIndex={-1} type="checkbox" />
         <input id="base-on" tabIndex={-1} type="checkbox" checked={true} />
+        <input
+          id="base-accent"
+          tabIndex={-1}
+          type="checkbox"
+          checked={true}
+          style="accent-color:#228833"
+        />
         <div style="position:relative">
           Badged
           <div style="position:absolute;top:-14px;left:0">Badge</div>

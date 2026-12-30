@@ -7,10 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decode, serviceNames, ASYNC_RESULT } from "../../src/zx/format.ts";
 import { webBindings } from "../../src/platform/web/execution.ts";
-import { engineUses } from "../../tools/web/parts.ts";
+import { Engine, engineUses, everything } from "../../tools/web/parts.ts";
 
 if (process.argv[1]?.endsWith("/tools/web/publish.mjs")) {
-  assert.equal(process.argv[2], "--stage-engine");
+  assert.equal(process.argv[2], "--stage-fit");
   const staging = process.argv[3];
   const inputs = JSON.parse(
     fs.readFileSync(path.join(staging, "web-inputs.json"), "utf8")
@@ -48,7 +48,24 @@ if (process.argv[1]?.endsWith("/tools/web/publish.mjs")) {
       }
     }
   }
-  fs.writeFileSync(process.env.ZX_CHECK_INPUTS!, "checked");
+  // The compiler resumes when publication exits. Compute the independent
+  // reference while the linked, unmodified engine is still staged.
+  process.once("beforeExit", () => {
+    if (process.exitCode) {
+      return;
+    }
+    const [flags] = fs.readFileSync(path.join(staging, "web-fit"));
+    const bytes = fs.readFileSync(path.join(staging, "native-module.wasm"));
+    const uses =
+      flags & 1
+        ? everything()
+        : engineUses(program, bindings, {
+            hosted: !!(flags & 2),
+            live: !!(flags & 4)
+          });
+    const expected = new Engine(bytes).cutFor(uses).bytes;
+    fs.writeFileSync(process.env.ZX_CHECK_INPUTS!, expected);
+  });
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "zx-web-inputs-"));
@@ -73,7 +90,13 @@ if (process.argv[1]?.endsWith("/tools/web/publish.mjs")) {
           }
         }
       );
-      assert.equal(fs.readFileSync(marker, "utf8"), "checked");
+      const expected = fs.readFileSync(marker);
+      const actual = fs.readFileSync(path.join(folder, "app.wasm"));
+      assert(WebAssembly.validate(actual));
+      assert(
+        actual.equals(expected),
+        `Native engine differs from SDK for ${source} at byte ${actual.findIndex((b, i) => b !== expected[i])} (${actual.length} vs ${expected.length})`
+      );
       fs.unlinkSync(marker);
       assert(!fs.existsSync(path.join(folder, "web-inputs.json")));
     }

@@ -352,6 +352,27 @@ export default (
         <div id="stretch-auto" style="width:40px;margin-top:auto;height:14px" />
         <div id="stretch-self" style="width:40px;align-self:center;height:20px" />
       </div>
+      <div id="base-row" style="display:flex;align-items:baseline;gap:4px">
+        <span style="font-size:12px">Lowline</span>
+        <span id="base-large" style="font-size:28px">
+          Highline
+        </span>
+        <div
+          id="base-box"
+          style="width:10px;height:10px;padding-bottom:4px;border-bottom:2px solid;margin-bottom:3px"
+        />
+        <div style="padding-top:4px">Padline</div>
+        <button id="base-button" tabIndex={-1}>
+          Pressline
+        </button>
+      </div>
+      <div id="self-row" style="display:flex;align-items:flex-start;height:60px">
+        <span style="font-size:12px;align-self:baseline">Selfsmall</span>
+        <span id="self-large" style="font-size:28px;align-self:baseline">
+          Selflarge
+        </span>
+        <div id="self-top" style="width:10px;height:10px;margin-top:2px" />
+      </div>
       <div style="display:flex;flex-wrap:wrap;width:200px;align-items:stretch">
         <div style="width:100px;height:64px" />
         <div id="wrap-short" style="width:100px">

@@ -67,16 +67,24 @@ export function verifyPageInputs(
   }
 }
 
+// Large imports can take longer to optimize than to execute. The native
+// linker compiles the app, bindings and library modules separately.
+export function commandTimeout(command: string, args: string[], directory: string) {
+  const buildingSdk = command === "make" || (command === "sh" && args[1] === "make");
+  const compilingUnit =
+    command === "clang" &&
+    args.includes("-c") &&
+    args.some(
+      (arg) =>
+        arg.endsWith(".ll") && path.dirname(arg) === path.join(directory, "units")
+    );
+  return buildingSdk || compilingUnit ? 600000 : 120000;
+}
+
 /** Run a command and return its output. DIRECTORY holds the program being compiled. */
 export function commands(root: string, directory: string, env: NodeJS.ProcessEnv) {
   return function run(command: string, args: string[], input?: string) {
-    // A small import can pull a whole library into the native translation
-    // unit. Allow time for optimization without extending program execution.
-    const buildingSdk = command === "make" || (command === "sh" && args[1] === "make");
-    const timeout =
-      buildingSdk || args.includes(path.join(directory, "program.ll"))
-        ? 600000
-        : 120000;
+    const timeout = commandTimeout(command, args, directory);
     // Isolate both file I/O and Tcl profile lookup for each interpreter run.
     const cwd =
       input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-"));

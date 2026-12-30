@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { freezePageInputs, verifyPageInputs } from "./commands.ts";
+import { commandTimeout, freezePageInputs, verifyPageInputs } from "./commands.ts";
 
 test("page builds use the measured runtime and reject later damage to it", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "python-web-"));
@@ -37,4 +37,14 @@ test("page builds use the measured runtime and reject later damage to it", (t) =
   verifyPageInputs(pageRoot, pageInputs);
   fs.writeFileSync(path.join(pageRoot, "src/zx/value.c"), "changed");
   assert.throws(() => verifyPageInputs(pageRoot, pageInputs), /value.c/);
+});
+
+test("the native build timeout covers each emitted unit and excludes execution", () => {
+  const directory = path.join(os.tmpdir(), "cases-0");
+  for (const name of ["program.ll", "app.ll", "module-abc.ll"]) {
+    const file = path.join(directory, "units", name);
+    assert.equal(commandTimeout("clang", ["-c", "-O2", file], directory), 600000);
+    assert.equal(commandTimeout("python3", [file], directory), 120000);
+  }
+  assert.equal(commandTimeout(path.join(directory, "program"), [], directory), 120000);
 });

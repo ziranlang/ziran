@@ -31,7 +31,8 @@ def fixtures():
         yield REQ,method,NEW+stream+'r.setContent(stream,3); return r.getContentStream()==stream ? 1 : 0;'
     yield BUILDER,'content(java.io.InputStream,long)',BUILD+stream+'return b.newRequest().content(stream,3).build().getContentStream()==stream ? 1 : 0;'
     yield REQ,'reset()',NEW+stream+'r.setContent(stream,3); r.reset(); return r.getContentStream()==null ? 1 : 0;'
-    yield REQ,'setFollowRedirects(boolean)',NEW+'try { r.setFollowRedirects(false); } catch (NullPointerException error) { return r.getFollowRedirects(); } return false;'
+    for app in ('t.noApp()', 't.type(true)', 't.type(false)'):
+        yield REQ,'setFollowRedirects(boolean)','var t=new ToolTrace(); '+NEW+app+'; var kind="set"; try { r.setFollowRedirects(false); } catch(Exception e) { kind=ToolTrace.kind(e); } t.end(); return kind+r.getFollowRedirects();'
     for method, expr in [('getContentStream()', 'r.getContentStream() == null ? 1 : 0'),('getContentLength()', 'r.getContentLength()')]:
         yield REQ, method, NEW+f'return {expr};'
         yield REQ, method, NEW+'r.setContent(null,150); '+f'return {expr};'
@@ -67,5 +68,5 @@ def helpers(language):
             yield f'static Object httpCase{i}() {{ {body} }}\n'
         else:
             body = body.replace('new java.io.ByteArrayInputStream(new byte[]{1,2,3})','new Uint8Array([1,2,3])').replace('catch (NullPointerException error)','catch (error)')
-            body = body.replace('var ', 'const ').replace('catch (RuntimeException error)', 'catch (error)').replace('error.getMessage()', '(error as Error).message')
+            body = body.replace('var kind', 'let kind').replace('var ', 'const ').replace('catch(Exception e)', 'catch(e)').replace('catch (RuntimeException error)', 'catch (error)').replace('error.getMessage()', '(error as Error).message')
             yield f'function httpCase{i}() {{ {body} }}\n'

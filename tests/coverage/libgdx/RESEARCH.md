@@ -1426,3 +1426,22 @@ constructor only sets the length.
 
 A container that declares a field and a method with the same name, such as
 `ArrayMap.keys` or `PredicateIterable.iterator`, can expose only one of them in ZX.
+
+### Exact predicates, octrees, animations and counters
+
+`algorithm_cases.py` checks `ShewchukExactPredicates` with points that share a line,
+plane, circle or sphere, then moves them by a few units in the last place. These
+inputs reach the estimated and the full expansion sums, and the returned doubles must
+match. `DelaunayTriangulator` compares index order, so equal coordinates must sort as
+upstream sorts them.
+
+Ziran's Java frontend stores overloaded methods under names such as
+`intersects$$Ray$$BoundingBox`. `Octree` finds these for a Java collider, and
+`BoxCollider.java` runs unchanged on both sides. Calling an overloaded method of
+another Java file directly is a frontend gap, so the test calls each overload from
+inside its class.
+
+The 2D and 3D `Animation` classes share a simple name, so the 2D cases are compiled in
+`FrameCases.java`. Timers check that a short wait is measured, not its exact length.
+`MathUtils.random` with an int or float bound and `ScreenUtils` framebuffer reads are
+not covered.

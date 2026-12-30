@@ -29,6 +29,7 @@ def check(name, **more):
 
 
 if __name__ == '__main__':
+    check('web_small')
     check('web_crypto')
     check('web_locks')
     check('web_gl')
@@ -46,6 +47,10 @@ if __name__ == '__main__':
     check('web_assembly')
     check('web_xslt')
     check('web_address', ZIRAN_HTML_ADDRESS='http://127.0.0.1:9/app/')
+    with tempfile.NamedTemporaryFile('w') as keys:
+        keys.write('key a\n')
+        keys.flush()
+        check('web_input_timing', ZIRAN_HTML_ADDRESS='http://127.0.0.1:9/', ZIRAN_HTML_INPUT=keys.name)
     check('web_image_decoder')
     check('web_image_capture')
     check('web_media_files')

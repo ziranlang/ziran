@@ -9,4 +9,25 @@ size = m.gdk_window_constrain_size(hints, 34, 643, 123)
 assert size.width == 640, "size.width"
 assert size.height == 240, "size.height"
 assert m.gdk_window_constrain_size(hints, 0, 643, 123).width == 643, "m.gdk_window_constrain_size(hints, 0, 643, 123).width"
+press = _record("type", 5, "button", 1, "x", 3, "y", 4, "x_root", 23, "y_root", 44, "state", 0, "time", 30, "window", 7)
+origin = _record("type", 3, "x", 0, "y", 0)
+key = _record("type", 8, "hardware_keycode", 38, "keyval", 65)
+smooth = _record("type", 31, "direction", 4, "is_stop", True, "delta_x", 2, "delta_y", 3)
+assert m.gdk_event_get_event_type(press) == 5, "m.gdk_event_get_event_type(press)"
+assert m.gdk_event_get_window(press) == 7, "m.gdk_event_get_window(press)"
+assert m.gdk_event_get_event_sequence(_record("type", 37, "sequence", 9)) == 9, "m.gdk_event_get_event_sequence({\"type\":37,\"sequence\":9})"
+assert m.gdk_event_get_coords(press).x == 3, "m.gdk_event_get_coords(press).x"
+assert m.gdk_event_get_root_coords(press).y_root == 44, "m.gdk_event_get_root_coords(press).y_root"
+assert m.gdk_event_get_state(press) == 0, "m.gdk_event_get_state(press)"
+assert m.gdk_event_get_button(press) == 1, "m.gdk_event_get_button(press)"
+assert m.gdk_event_get_click_count(press) == 2, "m.gdk_event_get_click_count(press)"
+assert m.gdk_event_get_time(press) == 30, "m.gdk_event_get_time(press)"
+assert m.gdk_event_get_keycode(key) == 38, "m.gdk_event_get_keycode(key)"
+assert m.gdk_event_get_keyval(key) == 65, "m.gdk_event_get_keyval(key)"
+assert m.gdk_event_get_scroll_direction(_record("type", 31, "direction", 1)) == 1, "m.gdk_event_get_scroll_direction({\"type\":31,\"direction\":1})"
+assert m.gdk_event_get_scroll_deltas(smooth).delta_y == 3, "m.gdk_event_get_scroll_deltas(smooth).delta_y"
+assert m.gdk_event_is_scroll_stop_event(smooth) == True, "m.gdk_event_is_scroll_stop_event(smooth)"
+assert m.gdk_events_get_center(origin, press).y == 2, "m.gdk_events_get_center(origin, press).y"
+assert m.gdk_events_get_distance(origin, press) == 5, "m.gdk_events_get_distance(origin, press)"
+assert m.gdk_events_get_angle(origin, _record("type", 3, "x", 1, "y", 0)) == 0, "m.gdk_events_get_angle(origin, {\"type\":3,\"x\":1,\"y\":0})"
 print("PASS gtk3/gdk -> modules/gtk3/gdk.c")

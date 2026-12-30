@@ -27,6 +27,112 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));
     return 1;
   };
+  Value press = zx_props("type", 5, "button", 1, "x", 3, "y", 4, "x_root", 23, "y_root",
+                         44, "state", 0, "time", 30, "window", 7);
+  Value origin = zx_props("type", 3, "x", 0, "y", 0);
+  Value key = zx_props("type", 8, "hardware_keycode", 38, "keyval", 65);
+  Value smooth = zx_props("type", 31, "direction", 4, "is_stop", zx_bool(1), "delta_x",
+                          2, "delta_y", 3);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_event_type"), press),
+                5)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_window"), press),
+                7)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_event_sequence"),
+                        zx_props("type", 37, "sequence", 9)),
+                9)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_coords"), press),
+                 "x"),
+          3)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_root_coords"),
+                               press),
+                       "y_root"),
+                44)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_state"), press),
+                0)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_button"), press),
+                1)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_click_count"), press),
+          2)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_time"), press),
+                30)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_keycode"), key),
+                38)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_keyval"), key),
+                65)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_scroll_direction"),
+                        zx_props("type", 31, "direction", 1)),
+                1)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_scroll_deltas"),
+                         smooth),
+                 "delta_y"),
+          3)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_is_scroll_stop_event"),
+                        smooth),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_events_get_center"),
+                               origin, press),
+                       "y"),
+                2)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_events_get_distance"), origin,
+                        press),
+                5)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_events_get_angle"), origin,
+                        zx_props("type", 3, "x", 1, "y", 0)),
+                0)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gtk3/gdk -> modules/gtk3/gdk.c"));
   return 0;
 }

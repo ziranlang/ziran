@@ -195,6 +195,21 @@ static void check_retained_measurements(Bundle *b) {
   b->nnode = count;
 }
 
+/* A border of the page's own replaces the frame that the default padding of a text
+ * field includes. What is left is a browser's 1px 2px, and a 30px field with no
+ * border then fits the 36px row around it. */
+static void check_field_insets(void) {
+  const Node *row = find("field-row"), *bare = find("field-bare");
+  const Style *style = &zx_ui.bundle->style[bare->style_id];
+  assert((style->flags & STYLE_PADDING) && style->padding[0] == 1 &&
+         style->padding[1] == 2 && style->padding[2] == 1 && style->padding[3] == 2);
+  assert(row->h == 38 && bare->h == 32 && bare->y == row->y + 3);
+  assert(find("field-framed")->h == 34);
+  const Node *check = find("field-check");
+  assert(!(zx_ui.bundle->style[check->style_id].flags & STYLE_PADDING));
+  assert(check->w == 20 && check->h == 20);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -215,6 +230,7 @@ int main(int argc, char **argv) {
   x11_appearance_host(theme_face, NULL);
   zx_ui_open(&runtime);
   check_retained_measurements(zx_ui.bundle);
+  check_field_insets();
 
   /* A button painted entirely by its child needs no extra line of text. */
   Node *icon_button = find("icon-button");
@@ -661,5 +677,5 @@ int main(int argc, char **argv) {
        "stacking order, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
        "headings, table display, uncontrolled fields, field sizing, touch positions, "
-       "places in the parent and animated pictures");
+       "places in the parent, animated pictures and field insets");
 }

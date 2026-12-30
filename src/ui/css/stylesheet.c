@@ -2291,6 +2291,36 @@ resolve_keyframes(const CssMotionSpec *spec, const Style *parent, float text_siz
   return next;
 }
 
+/* The default padding of a text field also stands for the 2px frame that a browser
+ * draws as its border. A border of the page's own, none included, replaces that
+ * frame, so only the browser's padding is left: 1px 2px in an input, 2px in a
+ * textarea. */
+static void field_padding(const CssNode *node, Style *style) {
+  if (style->html || (style->flags & STYLE_PADDING) ||
+      !(style->edge_width_set || style->border_css.style_set ||
+        (style->flags & STYLE_BORDER))) {
+    return;
+  }
+  int block = 2, inline_ = 2;
+  if (!strcmp(node->tag, "input")) {
+    static const char *const unframed[] = {"checkbox", "radio",  "range",
+                                           "submit",   "button", "reset",
+                                           "image",    "color",  "file"};
+    const char *type = css_node_attribute(node, "type");
+    for (size_t i = 0; type && i < sizeof unframed / sizeof *unframed; i++) {
+      if (!strcasecmp(type, unframed[i])) {
+        return;
+      }
+    }
+    block = 1;
+  } else if (strcmp(node->tag, "textarea")) {
+    return;
+  }
+  style->padding[0] = style->padding[2] = (short)block;
+  style->padding[1] = style->padding[3] = (short)inline_;
+  style->flags |= STYLE_PADDING;
+}
+
 static void image_hints(const CssNode *node, Style *style) {
   for (size_t i = 0; i < node->attribute_count; i++) {
     const CssAttribute *a = &node->attributes[i];
@@ -2525,6 +2555,9 @@ void css_compute(const CssNode *node, Style *style) {
   }
   free_declarations(inline_style);
   style->html = resolve_resource != NULL;
+  if (node->tag && !node->pseudo_element) {
+    field_padding(node, style);
+  }
   if (style->html &&
       (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) &&
       !(style->flags & STYLE_DISPLAY)) {

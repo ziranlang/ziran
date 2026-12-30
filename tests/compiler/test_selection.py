@@ -7,7 +7,7 @@ import check
 
 class Selection(TestCase):
     @patch('check.git', side_effect=['old-pin', 'new-pin'])
-    @patch('check.changes', side_effect=[['src/compiler'], ['frontends/c99']])
+    @patch('check.changes', side_effect=[['CHANGELOG.md', 'src/compiler'], ['frontends/c99']])
     def test_push_range(self, changes, git):
         self.assertEqual(check.select('before', 'HEAD'), ['c99'])
         self.assertEqual(git.call_args_list, [call(check.ROOT, 'rev-parse', f'{ref}:src/compiler')

@@ -143,6 +143,8 @@ static ZxValue blob_slice(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return result;
 }
 
+static ZxValue blob_stream(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static ZxValue blob_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   ZxValue fields = fn.heap->items[0];
@@ -159,6 +161,9 @@ static ZxValue blob_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     if (zx_same_value(args[1], zx_utf8(r, "slice"))) {
       return zx_native_closure(r, blob_slice, args, 1);
+    }
+    if (zx_same_value(args[1], zx_utf8(r, "stream"))) {
+      return zx_native_closure(r, blob_stream, args, 1);
     }
     if (zx_same_value(args[1], zx_utf8(r, "size"))) {
       BlobData *blob = zx_userdata_data(args[0], &blob_class);

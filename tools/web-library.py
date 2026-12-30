@@ -11,7 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-LAST = re.compile(r'\nreturn web\(\{([\w\s,]+)\}\);\s*$')
+LAST = re.compile(r'\nreturn web\(\{(.+?)\n\}\);\s*$', re.S)
+NAME = re.compile(r'^  (\w+)\b', re.M)
 
 
 def main():
@@ -22,14 +23,14 @@ def main():
             text = script.read_text()
             names = LAST.search(text)
             if not names:
-                raise SystemExit(f'{script}: expected a last line of the form return web({{ names }});')
+                raise SystemExit(f'{script}: expected a last line of the form return web({{ names }}), one name in a line')
             source, image = Path(folder, 'library.web.js'), Path(folder, 'library.zx')
             source.write_text(text)
             subprocess.run([compiler, 'encode', source, '-o', image], check=True)
             name, data = script.stem.replace('-', '_'), image.read_bytes()
             lines = (','.join(map(str, data[i:i + 32])) for i in range(0, len(data), 32))
             images.append(f'static const unsigned char web_library_{name}[] = {{\n' + ',\n'.join(lines) + '};\n')
-            listed = ' '.join(re.findall(r'\w+', names[1]))
+            listed = ' '.join(NAME.findall(names[1]))
             rows.append(f'    {{"{listed}", web_library_{name}, sizeof web_library_{name}}}')
     Path(output).write_text('/* Made by tools/web-library.py. */\n' + ''.join(images)
                             + 'static const struct {\n  const char *names;\n  const unsigned char *image;\n'

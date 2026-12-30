@@ -133,7 +133,10 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
   } else if (token_in(language_names, name)) {
     result = language_value(r, doc->self, key);
   } else {
-    return library_member(r, doc, accessor, key, name);
+    return name[0] != '_' && run_library(r, doc, accessor.heap->items[1],
+                                         accessor.heap->items[2], name)
+               ? zx_get(r, accessor.heap->items[1], key)
+               : zx_void();
   }
   int constant = token_in("Infinity NaN undefined", name);
   zx_set(r, accessor.heap->items[2], key,

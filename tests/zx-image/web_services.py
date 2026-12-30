@@ -33,3 +33,4 @@ if __name__ == '__main__':
     check('web_locks')
     check('web_gl')
     check('web_streams')
+    check('web_bodies')

@@ -369,14 +369,13 @@ function tee(stream) {
       chunk: (value) =>
         queueMicrotask(() => {
           again = false;
+          // Each branch of a byte stream takes over the memory of its chunk.
+          const copy =
+            stream.controller.kind === "bytes" && !branches[0].canceled
+              ? value.slice()
+              : value;
           for (const branch of live()) {
-            const own =
-              stream.controller.kind === "bytes" &&
-              branch === branches[1] &&
-              !branches[0].canceled
-                ? value.slice()
-                : value;
-            branch.enqueue(own);
+            branch.enqueue(branch === branches[1] ? copy : value);
           }
           reading = false;
           if (again) {
@@ -1169,6 +1168,7 @@ function writableDesired(stream) {
 }
 
 function writerReady(writer, error) {
+  quiet(writer.ready.promise);
   writer.ready.reject(error);
   writer.ready = failed(error);
 }
@@ -1452,8 +1452,12 @@ function writerRelease(writer) {
   const error = new TypeError("The writer was released.");
   writerReady(writer, error);
   quiet(writer.ready.promise);
-  writer.closed.reject(error);
-  writer.closed = failed(error);
+  if (stream.state === "writable" || stream.state === "erroring") {
+    quiet(writer.closed.promise);
+    writer.closed.reject(error);
+  } else {
+    writer.closed = failed(error);
+  }
   stream.writer = undefined;
   writer.stream = undefined;
 }
@@ -1607,7 +1611,8 @@ function pipe(source, target, { preventAbort, preventCancel, preventClose, signa
   };
   const written = () => {
     const last = current;
-    return last.then(() => (last === current ? undefined : written()));
+    const next = () => (last === current ? undefined : written());
+    return last.then(next, next);
   };
   const shutdown = (action, isError, error) => {
     if (stopping) {
@@ -2052,6 +2057,9 @@ class TextDecoderStream {
 /** Members of a web class can be listed, unlike those of a class of a program. */
 function web(classes) {
   for (const [name, Class] of Object.entries(classes)) {
+    if (name.startsWith("_")) {
+      continue;
+    }
     Object.defineProperty(Class, "name", { value: name, configurable: true });
     for (const holder of [Class.prototype, Class]) {
       for (const [key, member] of Object.entries(
@@ -2076,7 +2084,122 @@ Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, {
   configurable: true
 });
 
+const compressors = new WeakMap();
+let host;
+
+/** The writable and readable ends that run DATA through zlib. */
+function compress(object, format, expand) {
+  format = String(format);
+  if (!["deflate", "deflate-raw", "gzip"].includes(format)) {
+    throw new TypeError(`Unsupported compression format: '${format}'`);
+  }
+  const state = host("compressor", format, expand);
+  const run = (chunk, last, controller) => {
+    const bytes = host("compress", state, chunk, last);
+    if (bytes.length) {
+      controller.enqueue(bytes);
+    }
+  };
+  compressors.set(
+    object,
+    new TransformStream({
+      transform(chunk, controller) {
+        if (!(chunk instanceof ArrayBuffer) && !ArrayBuffer.isView(chunk)) {
+          throw new TypeError("The chunk is not of type BufferSource.");
+        }
+        run(chunk, false, controller);
+      },
+      flush(controller) {
+        run(new Uint8Array(0), true, controller);
+      }
+    })
+  );
+}
+
+function compressor(object, Class) {
+  const stream = object instanceof Class && compressors.get(object);
+  if (!stream) {
+    throw new TypeError(ILLEGAL);
+  }
+  return stream;
+}
+
+class CompressionStream {
+  constructor(format) {
+    compress(this, format, false);
+  }
+  get readable() {
+    return compressor(this, CompressionStream).readable;
+  }
+  get writable() {
+    return compressor(this, CompressionStream).writable;
+  }
+}
+
+class DecompressionStream {
+  constructor(format) {
+    compress(this, format, true);
+  }
+  get readable() {
+    return compressor(this, DecompressionStream).readable;
+  }
+  get writable() {
+    return compressor(this, DecompressionStream).writable;
+  }
+}
+
+/** What the engine asks for the bodies of requests and responses. */
+const bodies = {
+  is: (value) => states.get(value)?.kind === "readable",
+  used: (stream) => Boolean(states.get(stream).disturbed),
+  tee: (stream) => stream.tee(),
+  open: (bytes) =>
+    new ReadableStream({
+      type: "bytes",
+      start(controller) {
+        if (bytes.length) {
+          controller.enqueue(bytes);
+        }
+        controller.close();
+      }
+    }),
+  /* The stream of a body that has been read in another way. */
+  read() {
+    const stream = bodies.open(new Uint8Array(0));
+    stream.getReader();
+    states.get(stream).disturbed = true;
+    return stream;
+  },
+  async drain(stream) {
+    const reader = stream.getReader();
+    const parts = [];
+    let size = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!(value instanceof Uint8Array)) {
+        throw new TypeError("Received non-Uint8Array chunk");
+      }
+      parts.push(value);
+      size += value.length;
+    }
+    const bytes = new Uint8Array(size);
+    size = 0;
+    for (const part of parts) {
+      bytes.set(part, size);
+      size += part.length;
+    }
+    return bytes;
+  }
+};
+
 return web({
+  _host: (value) => (host = value),
+  _body: (action, value) => bodies[action](value),
+  CompressionStream,
+  DecompressionStream,
   ReadableStream,
   ReadableStreamDefaultReader,
   ReadableStreamBYOBReader,

@@ -1,8 +1,8 @@
-/* The body bytes are immutable. A copy gets its own headers, dependent signal
+/* The bytes of a body are immutable. A copy gets its own headers, dependent signal
  * and consumption flag. Construction transfers a body, while clone tees it. */
 static const ZxClass request_class = {"Request", NULL, NULL};
 
-enum { REQUEST_PROPERTIES, REQUEST_BODY, REQUEST_HAS_BODY, REQUEST_DOCUMENT };
+enum { REQUEST_PROPERTIES, REQUEST_BODY, REQUEST_DOCUMENT };
 
 static int is_request(ZxValue value) {
   return value.type == ZX_USERDATA && value.heap->userdata_class == &request_class;
@@ -127,6 +127,10 @@ static ZxValue build_request(ZxRuntime *r, ZxValue document, ZxValue input,
   } else if (!webidl_object(init)) {
     dom_exception(r, "TypeError", "invalid RequestInit");
   }
+  ZxValue window = field(r, init, "window");
+  if (window.type != ZX_VOID && window.type != ZX_NULL) {
+    dom_exception(r, "TypeError", "the window of a request can only be null");
+  }
   Node *doc = unwrap(document);
   ZxValue *old = is_request(input) ? input.heap->items[0].heap->items : NULL;
   ZxValue prior = old ? old[REQUEST_PROPERTIES] : zx_void();
@@ -144,7 +148,8 @@ static ZxValue build_request(ZxRuntime *r, ZxValue document, ZxValue input,
   put(r, fields, "destination", zx_utf8(r, ""));
   ZxValue body = live[2] = field(r, init, "body");
   int supplied = body.type != ZX_VOID && body.type != ZX_NULL;
-  int transfer = old && !supplied && zx_truth(old[REQUEST_HAS_BODY]);
+  int transfer =
+      old && !supplied && zx_truth(old[REQUEST_BODY].heap->items[BODY_PRESENT]);
   int has_body = supplied || transfer;
   request_settings(r, doc, fields, prior, init);
   ZxValue method = field(r, fields, "method");
@@ -164,20 +169,22 @@ static ZxValue build_request(ZxRuntime *r, ZxValue document, ZxValue input,
     signal = field(r, prior, "signal");
   }
   put(r, fields, "signal", request_signal(r, signal));
-  if (transfer && zx_truth(field(r, prior, "bodyUsed"))) {
-    dom_exception(r, "TypeError", "request body already consumed");
+  ZxValue state = live[3] =
+      transfer ? copy_body(r, old[REQUEST_BODY]) : fetch_body(r, body, headers);
+  if (supplied && state.heap->items[BODY_STREAM].type != ZX_VOID &&
+      !zx_same_value(field(r, init, "duplex"), zx_utf8(r, "half"))) {
+    dom_exception(r, "TypeError", "a stream body needs the duplex member half");
   }
-  ZxValue blob = live[3] = transfer ? old[REQUEST_BODY] : fetch_body(r, body, headers);
   guard_request_headers(r, headers,
                         zx_same_value(field(r, fields, "mode"), zx_utf8(r, "no-cors")));
-  body_readers(r, fields, blob, has_body);
-  ZxValue slots[] = {fields, blob, zx_boolean(has_body), document};
+  body_members(r, fields, state);
+  ZxValue slots[] = {fields, state, document};
   ZxValue request = live[4] = zx_userdata(
-      r, &request_class, NULL, zx_native_closure(r, request_access, slots, 4));
+      r, &request_class, NULL, zx_native_closure(r, request_access, slots, 3));
   link_parent(r, request, class_prototype(r, class_fields(r), "Request"));
   put(r, fields, "clone", zx_native_closure(r, request_clone, &request, 1));
   if (transfer && !clone) {
-    put(r, prior, "bodyUsed", zx_boolean(1));
+    old[REQUEST_BODY].heap->items[BODY_USED] = zx_boolean(1);
   }
   r->roots = roots.parent;
   return request;

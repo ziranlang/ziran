@@ -560,6 +560,14 @@
     "unexercised": "Draws through a GL20 driver; tested by tests/coverage/libgdx/batch_cases.py."
   },
   {
+    "module": "gdx/files",
+    "source": "gdx/files.c",
+    "package": "ziran/gdx",
+    "entry": "files",
+    "example": false,
+    "unexercised": "Reads and writes real files; tested by tests/coverage/libgdx/file_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

@@ -286,7 +286,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import java.util.Comparator;
-public final class LoadTrace extends FrameTrace {
+public class LoadTrace extends FrameTrace {
     @Override protected void names(String text, String word, java.util.ArrayList<String> list) {
         for (String row : text.split("\n")) { String line = row.trim(); if (line.startsWith(word + " ")) list.add(line.substring(line.lastIndexOf(' ') + 1, line.indexOf(';'))); }
     }

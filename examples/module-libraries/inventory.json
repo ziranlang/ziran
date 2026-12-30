@@ -656,6 +656,22 @@
     "unexercised": "Draws flat images in 3D scenes through a graphics driver; tested by tests/coverage/libgdx/loaded_cases.py."
   },
   {
+    "module": "gdx/i18n",
+    "source": "gdx/i18n.c",
+    "package": "ziran/gdx",
+    "entry": "i18n",
+    "example": false,
+    "unexercised": "Reads translated texts from files; tested by tests/coverage/libgdx/manager_cases.py."
+  },
+  {
+    "module": "gdx/assets",
+    "source": "gdx/assets.c",
+    "package": "ziran/gdx",
+    "entry": "assets",
+    "example": false,
+    "unexercised": "Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

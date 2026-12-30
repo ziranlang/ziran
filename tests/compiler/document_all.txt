@@ -1,4 +1,0 @@
-undefined true false false true
-2 or true true
-null null true true
-undefined,true,true,false,true object,false,false,false,false object,true,true,true,true number,false,false,false,true

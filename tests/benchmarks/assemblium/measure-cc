@@ -1,8 +1,20 @@
-#!/bin/sh
-set -eu
-for arg do
-    case "$arg" in
-        */app.o) size -A "$arg" > "$ASSEMBLIUM_SECTIONS" ;;
-    esac
-done
-exec "$ASSEMBLIUM_CC" "$@"
+#!/usr/bin/env python3
+"""Link the reassembled application against the native build's exact host inputs."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+cc = os.environ['ASSEMBLIUM_CC']
+args = sys.argv[1:]
+for i, arg in enumerate(args):
+    if not arg.endswith('/app.o'):
+        continue
+    Path(os.environ['ASSEMBLIUM_SECTIONS']).write_bytes(subprocess.check_output(['size', '-A', arg]))
+    if 'ASSEMBLIUM_OBJECT' in os.environ:
+        rebuilt = args.copy()
+        rebuilt[i] = os.environ['ASSEMBLIUM_OBJECT']
+        rebuilt[args.index('-o') + 1] = os.environ['ASSEMBLIUM_PROGRAM']
+        subprocess.run([cc, *rebuilt], check=True)
+    break
+os.execvp(cc, [cc, *args])

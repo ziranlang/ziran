@@ -71,8 +71,8 @@ normally without cleaning shared artifacts. From the checkout:
 
 ```sh
 make -j1 build/ziran-compile
-python3 src/compiler/tools/test_compiler_profile.py
-python3 src/compiler/tools/test_header_reuse.py
+python3 src/compiler/tests/test_compiler_profile.py
+python3 src/compiler/frontends/c99/tests/sdk/test_header_reuse.py
 python3 tests/benchmarks/platform-runners/compiler-speed-analysis/measure-profile.py
 ```
 

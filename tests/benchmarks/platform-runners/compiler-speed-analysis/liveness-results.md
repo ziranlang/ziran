@@ -54,5 +54,5 @@ python3 -B "$d/live-input-measure.py" "$d/liveness-practice-new.json.gz" --case 
 python3 -B "$d/live-input-measure.py" "$d/liveness-breeze-new.json.gz" --case breeze --runs 4
 git -C src/compiler apply -R "$TMPDIR/liveness.patch"
 make -j1 build/ziran-compile
-python3 -B src/compiler/tools/test_compiler_profile.py
+python3 -B src/compiler/tests/test_compiler_profile.py
 ```

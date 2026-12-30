@@ -1884,9 +1884,19 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     binding_invalid = 1;
     return;
   }
-  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE) {
-    zx_error("the view has element %d, but at most %d are possible",
-             zx_ui.bundle->nnode + 1, BUNDLE_MAX_NODE);
+  /* Child indices have 16 bits. A view beyond them shows its first elements,
+   * in document order, and leaves out the rest instead of ending the app. */
+  if (zx_ui.bundle->nnode >= BUNDLE_MAX_NODE ||
+      zx_ui.bundle->nstyle +
+              ((zx_ui_key_is(tag, "input") || zx_ui_key_is(tag, "textarea")) ? 2 : 1) >
+          BUNDLE_MAX_STYLE) {
+    static int noted;
+    if (!noted) {
+      noted = 1;
+      bundle_note("the view has more than %d elements; the rest are left out",
+                  BUNDLE_MAX_NODE);
+    }
+    return;
   }
   node_room(zx_ui.bundle, zx_ui.bundle->nnode + 1);
   reserve_style();

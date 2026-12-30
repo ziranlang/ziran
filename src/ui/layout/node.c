@@ -981,13 +981,18 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
     }
     size_t from = start;
     char *text = layout_text_piece(b, parent, i < count ? children[i] : -1, &start);
-    if (text) {
-      if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE) {
-        bundle_fatal("the view has element %d, but at most %d are possible",
-                     (b->nnode > b->nstyle ? b->nnode : b->nstyle) + 1,
-                     BUNDLE_MAX_NODE);
+    if (text && (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE)) {
+      /* A full view leaves this text out, as the builder leaves out elements. */
+      static int noted;
+      if (!noted) {
+        noted = 1;
+        bundle_note("the view has more than %d elements; the rest are left out",
+                    BUNDLE_MAX_NODE);
       }
-      app_room(&b->scene, APP_ROOM_NODE, b->nnode + 1);
+      free(text);
+      text = NULL;
+    }
+    if (text) {
       app_room(&b->scene, APP_ROOM_STYLE, b->nstyle + 1);
       int id = b->nnode++;
       Node *item = &b->node[id];

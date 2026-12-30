@@ -6,6 +6,7 @@ export function secureBrowser(p: Probes) {
     const program = p.programs[p.programs.length - 1];
     program.browser = true;
     program.secureContext = true;
+    return program;
   }
   function group(
     owner: string,

@@ -362,6 +362,9 @@ test("document operations select the browser even without an html.document impor
     assert.equal(useCExecutor(bindings), false);
     if (id === 87 || id === 88) {
       bindings.memory.add(Memory.Bytes);
+      assert.equal(useCExecutor(bindings), false);
+      bindings.bytes = true;
+      assert.equal(useCExecutor(bindings), true);
       assert.throws(
         () =>
           requireDocument(
@@ -2621,5 +2624,43 @@ test("platform listener overloads exercise inherited operations with typed event
         /Reflect.apply\(proto\..*receiver.dispatchEvent.*finally.*frame.remove/s
       );
     }
+  }
+});
+
+test("hardware WebGPU probes require a device and observe each descriptor field", () => {
+  const probes = libraryProbes(Infinity).programs.filter(
+    (p) => "hardwareGPU" in p && p.hardwareGPU
+  );
+  assert.equal(probes.length, 173);
+  assert.equal(new Set(probes.map((p) => p.feature)).size, probes.length);
+  for (const p of probes) {
+    assert.equal(p.secureContext, true);
+    const [owner, key] = p.feature.slice("library/".length).split(".");
+    assert.ok(p.source.includes(`function observe(value:${owner})`));
+    assert.ok(p.source.includes(`Object.defineProperty(value,'${key}'`));
+    assert.match(
+      p.source,
+      /requestAdapter\(\).*isFallbackAdapter.*throw marker.*if\(e!==marker\)throw e.*await invoke\(\)/s
+    );
+    if (owner !== "GPUDeviceDescriptor") {
+      assert.match(p.source, /pushErrorScope.*popErrorScope.*finally.*device.destroy/s);
+    }
+  }
+  const [ordinary] = checkBrowserSelection(["GPU.requestAdapter"]);
+  assert.ok(!("hardwareGPU" in ordinary));
+});
+
+test("GPU pipelines and copy probes submit commands to the device", () => {
+  for (const name of [
+    "GPUProgrammableStage.entryPoint",
+    "GPUComputePassTimestampWrites.querySet",
+    "GPURenderPassColorAttachment.depthSlice",
+    "GPUTexelCopyTextureInfo.origin"
+  ]) {
+    const [p] = checkBrowserSelection([name]);
+    assert.match(
+      p.source,
+      /createCommandEncoder.*queue.submit.*onSubmittedWorkDone.*popErrorScope/s
+    );
   }
 });

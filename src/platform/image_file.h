@@ -1,1 +1,0 @@
-../../zx-runner/src/platform/image_file.h

@@ -51,10 +51,10 @@ class GraphicalSources(unittest.TestCase):
 
     def test_consumers(self):
         graphical = expand(f'include {FRAGMENT}\n', ['UI_GRAPHICAL_SRCS'])['UI_GRAPHICAL_SRCS']
-        expected = subprocess.check_output(['git', 'ls-files', 'src/ui/*.c'], cwd=ROOT,
+        expected = subprocess.check_output(['git', 'ls-files', '*.c'], cwd=ROOT / 'src/ui',
                                            text=True).splitlines()
-        self.assertCountEqual(graphical, [p for p in expected if not p.startswith(
-            ('src/ui/html/', 'src/ui/css/'))])
+        self.assertCountEqual(graphical, ['src/ui/' + p for p in expected if not p.startswith(
+            ('html/', 'css/', 'tests/'))])
         sets = expand('include Makefile\n', LISTS)
         for name in ('ZX_WINDOW_SRCS', 'ZX_WINDOW_TEST_SRCS', 'ZX_UI_HOST', 'WINDOWS_UI_HOST'):
             self.assertEqual([p for p in sets[name] if p in graphical], graphical, name)

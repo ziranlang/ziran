@@ -15,6 +15,8 @@ on:
       - zx-runtime
       - zx-runner
       - src/compiler
+      - src/ui
+      - src/platform
       - modules/**
       - tools/packages/manifest.py
       - tools/web/**
@@ -57,7 +59,7 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          set -- spec/zx-spec zx-runtime zx-runner src/compiler modules
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
           git submodule update --init --depth 1 --jobs 4 --recursive -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf

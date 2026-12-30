@@ -27,6 +27,8 @@ on:
       - zx-runtime
       - zx-runner
       - src/compiler
+      - src/ui
+      - src/platform
       - Makefile
       - modules/**
       - package.json
@@ -133,7 +135,7 @@ jobs:
           # Publication proves each new package descends from the live version.
           # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler "$@"
+            submodule update --init --recursive --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform "$@"
 
       - name: Use Node 22
         uses: actions/setup-node@v4

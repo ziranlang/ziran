@@ -84,16 +84,24 @@ def listed(commit, moved):
     """What is wrong with the lists of the interface's sources in COMMIT."""
     files = {name for name in git(ROOT, 'ls-tree', '-r', '--name-only', commit, 'src/ui',
                                   'src/zx/ui').splitlines() if name.endswith('.c')}
+    revisions = pins(commit, moved)
+    ui = revisions.get('src/ui')
+    if ui:
+        files.update('src/ui/' + name for name in git(ROOT / 'src/ui', 'ls-tree', '-r', '--name-only', ui).splitlines()
+                     if name.endswith('.c') and not name.startswith('tests/'))
     found = set()
     for repository, name in LISTS:
         label = f'{repository}/{name}'.lstrip('/')
-        revision = pins(commit, moved).get(repository) if repository else commit
+        revision = revisions.get(repository) if repository else commit
         if not revision or not git(ROOT / repository, 'ls-tree', '--name-only', revision, name):
             continue
         text = git(ROOT / repository, 'show', f'{revision}:{name}')
         if name == 'Makefile':
             for fragment in re.findall(r'^include (src/ui/[\w.-]+\.mk)$', text, re.M):
-                text += '\n' + git(ROOT, 'show', f'{revision}:{fragment}')
+                if ui:
+                    text += '\n' + git(ROOT / 'src/ui', 'show', ui + ':' + fragment.removeprefix('src/ui/'))
+                else:
+                    text += '\n' + git(ROOT, 'show', f'{revision}:{fragment}')
         names = SOURCE.findall(text)
         found.update(f'{label}: {source} is missing' for source in files - set(names))
         found.update(f'{label}: {source} does not exist' for source in set(names) - files)

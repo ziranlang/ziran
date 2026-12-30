@@ -273,6 +273,7 @@ static void canvas_attribute_changed(ZxRuntime *r, Node *node) {
 }
 
 static ZxValue image_bitmap(ZxRuntime *, Node *);
+static ZxValue video_frame_picture(ZxRuntime *, ZxValue);
 
 #include "dom_webgl_context.h"
 
@@ -284,6 +285,8 @@ static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
     value = image_bitmap(r, node);
   } else if (element_in(node, "video") && node->media.type == ZX_OBJECT) {
     value = field(r, node->media, "frame");
+  } else if (!node && !zx_userdata_data(value, &canvas_class)) {
+    value = video_frame_picture(r, value);
   }
   Canvas *c = zx_userdata_data(value, &canvas_class);
   if (c && c->offscreen.type == ZX_USERDATA) {

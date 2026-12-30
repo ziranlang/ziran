@@ -50,7 +50,7 @@ static const char *class_parent(const char *name) {
   if (token_in("PerformanceMark PerformanceMeasure PerformanceResourceTiming", name)) {
     return "PerformanceEntry";
   }
-  if (!strcmp(name, "OfflineAudioContext")) {
+  if (token_in("AudioContext OfflineAudioContext", name)) {
     return "BaseAudioContext";
   }
   if (token_in("AudioDestinationNode AudioWorkletNode", name)) {

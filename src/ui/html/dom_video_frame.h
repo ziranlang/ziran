@@ -17,6 +17,7 @@ enum {
   VF_PROTO,
   VF_DOC,
   VF_COLOR_PROTO,
+  VF_PICTURE, /* as a bitmap, once a canvas drew it */
   VF_SIZE
 };
 
@@ -146,6 +147,7 @@ static ZxValue construct_vf(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   s[VF_DOC] = ctor.heap->items[1];
   s[VF_COLOR_PROTO] = ctor.heap->items[2];
   s[VF_PROTO] = field(r, ctor, "prototype");
+  s[VF_PICTURE] = zx_void();
   Node *doc = unwrap(s[VF_DOC]);
   ZxValue timestamp = field(r, init, "timestamp"),
           duration = field(r, init, "duration");
@@ -216,6 +218,47 @@ static ZxValue construct_vf(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   ZxValue result = codec_object(r, CODEC_VIDEO, state, s[VF_PROTO]);
   r->roots = keep.parent;
   return result;
+}
+
+/* The bitmap of VALUE if that is a video frame, for a canvas that draws it. */
+static ZxValue video_frame_picture(ZxRuntime *r, ZxValue value) {
+  ZxValue keys[] = {value, host_state(r).heap->items[HOST_VIDEO_FRAME_KEY]};
+  ZxValue state = value.type == ZX_OBJECT || value.type == ZX_USERDATA
+                      ? zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2)
+                      : zx_void();
+  if (state.type != ZX_ARRAY) {
+    return zx_void();
+  }
+  ZxValue *s = state.heap->items;
+  if (s[VF_BYTES].type == ZX_VOID) {
+    dom_exception(r, "InvalidStateError", "VideoFrame is closed");
+  }
+  if (s[VF_PICTURE].type != ZX_VOID) {
+    return s[VF_PICTURE];
+  }
+  ZxValue *visible = rect_state(r, s[VF_VISIBLE], 0);
+  size_t x = (size_t)visible[0].number, y = (size_t)visible[1].number,
+         w = (size_t)visible[2].number, h = (size_t)visible[3].number, size;
+  s[VF_PICTURE] = canvas_new(r, CANVAS_BITMAP, NULL, (int)w, (int)h);
+  Canvas *picture = zx_userdata_data(s[VF_PICTURE], &canvas_class);
+  const unsigned char *bytes = codec_bytes(r, s[VF_BYTES], &size);
+  int swap = s[VF_FORMAT].heap->text[0] == 'B',
+      solid = s[VF_FORMAT].heap->text[3] == 'X';
+  raster.surface_flush(picture->surface);
+  unsigned char *data = raster.image_surface_get_data(picture->surface);
+  int stride = raster.image_surface_get_stride(picture->surface);
+  for (size_t j = 0; j < h; j++) {
+    uint32_t *row = (uint32_t *)(data + j * (size_t)stride);
+    const unsigned char *p = bytes + (y + j) * (size_t)s[VF_STRIDE].number + x * 4;
+    for (size_t i = 0; i < w; i++, p += 4) {
+      unsigned alpha = solid ? 255 : p[3], red = p[swap ? 2 : 0],
+               blue = p[swap ? 0 : 2];
+      row[i] = alpha << 24 | (red * alpha + 127) / 255 << 16 |
+               (p[1] * alpha + 127) / 255 << 8 | (blue * alpha + 127) / 255;
+    }
+  }
+  raster.surface_mark_dirty(picture->surface);
+  return s[VF_PICTURE];
 }
 
 /* Conversion through a premultiplied 8-bit surface quantizes translucent
@@ -303,7 +346,7 @@ static ZxValue vf_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
   member_name(args[0], op);
   if (!strcmp(op, "close")) {
     if (s[VF_BYTES].type != ZX_VOID) {
-      s[VF_BYTES] = zx_void();
+      s[VF_BYTES] = s[VF_PICTURE] = zx_void();
       s[VF_FORMAT] = s[VF_CODED] = s[VF_VISIBLE] = zx_null();
       s[VF_WIDTH] = s[VF_HEIGHT] = s[VF_DISPLAY_W] = s[VF_DISPLAY_H] = zx_number(0);
       s[VF_COLOR] = codec_color(r, s[VF_COLOR_PROTO], zx_void());

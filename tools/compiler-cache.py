@@ -1,7 +1,7 @@
 """Build the compiler, native runner and provider archives outside the checkout."""
 
 import concurrent.futures
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import hashlib
 import json
@@ -123,13 +123,50 @@ class Archive:
         os.replace(saved, self.manifest)
 
 
+@contextmanager
+def parallel_jobs(requested):
+    """Share worker slots across builds, including those with private caches.
+
+    Never queue a job behind another build. Even if every slot is taken the
+    caller can still do its work serially. Closing the descriptors (including
+    on process exit) returns the slots. Keep in sync with driver/c_program.c.
+    """
+    capacity = worker_limit()
+    limit = min(capacity, max(1, requested))
+    if not requested:
+        yield 1
+        return
+    directory = Path(f'/tmp/ziran-workers-{os.geteuid()}')
+    directory.mkdir(mode=0o700, exist_ok=True)
+    with ExitStack() as stack:
+        root = os.open(directory, os.O_DIRECTORY | os.O_NOFOLLOW)
+        stack.callback(os.close, root)
+        info = os.fstat(root)
+        if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise PermissionError(directory)
+        leased = 0
+        for slot in range(capacity):
+            fd = os.open(str(slot), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW,
+                         0o600, dir_fd=root)
+            stack.callback(os.close, fd)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            leased += 1
+            if leased == limit:
+                break
+        yield max(1, leased)
+
+
 def compile_archives(archives, workers):
     # Respect an explicit make -jN even though these jobs run inside Python.
-    workers = worker_limit(workers)
+    workers = workers or worker_limit()
     # Long translation units first. All providers share this one worker limit.
     jobs = [(archive, file) for archive in archives for file in dict.fromkeys(archive.dirty)]
     jobs.sort(key=lambda item: os.stat(item[1]).st_size, reverse=True)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+    with parallel_jobs(min(len(jobs), workers)) as workers, \
+            concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         pending = {
             (group, file): pool.submit(group.compile_unit, file)
             for group, file in jobs
@@ -319,8 +356,8 @@ def native(cache, plan):
             preprocessed.unlink()
             return position, str(obj), valid, dependencies
 
-        workers = worker_limit()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        with parallel_jobs(len(sources)) as workers, \
+                concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             # Submit first so a single worker also makes progress. Hash the
             # toolchain while other workers preprocess the largest units.
             config = pool.submit(configuration)
@@ -428,8 +465,8 @@ def native_units(cache, plan, assembly=False):
                                sort_keys=True).encode()
     started = time.monotonic()
     cache.mkdir(parents=True, exist_ok=True)
-    workers = min(len(files), worker_limit())
-    with tempfile.TemporaryDirectory(dir=cache) as temporary:
+    with parallel_jobs(len(files)) as workers, \
+            tempfile.TemporaryDirectory(dir=cache) as temporary:
         tmp = Path(temporary)
         env = dict(os.environ, TMPDIR=str(tmp.resolve()))
 

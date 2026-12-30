@@ -3,6 +3,8 @@
 import importlib.util
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 
@@ -62,6 +64,28 @@ def main():
                 raise AssertionError('invalid job count accepted')
             except ValueError:
                 pass
+        # A second process can use the remaining slots, then the full budget.
+        probe = """
+import runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+jobs = runpy.run_path(sys.argv[1])['parallel_jobs']
+with patch.dict(jobs.__wrapped__.__globals__, worker_limit=lambda: 4,
+                Path=lambda _: Path(sys.argv[2])):
+    with jobs(4) as n:
+        print(n)
+"""
+        slots = fixture / 'slots'
+        def available():
+            return int(subprocess.check_output([sys.executable, '-c', probe,
+                                                cache.__file__, slots]))
+        with patch.object(cache, 'worker_limit', return_value=4), \
+                patch.object(cache, 'Path', return_value=slots):
+            with cache.parallel_jobs(2) as first:
+                assert first == 2 and available() == 2
+                with cache.parallel_jobs(4) as second:
+                    assert second == 2 and available() == 1
+            assert available() == 4
     print('PASS worker budget: affinity, nested quotas, memory headroom, explicit limits and validation')
 
 

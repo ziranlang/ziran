@@ -33,8 +33,10 @@ for declaration in guard_source.split(','):
     guards.append((name, current))
 if not guards or any(len({row[i] for row in guards}) != len(guards) for i in (0, 1)):
     raise SystemExit('Unrecognized ZX guard definition')
-text += ('\nexport const GUARD = {\n' +
-         ',\n'.join(f'  {name}: {value}' for name, value in guards) + '\n} as const;\n')
+if dict(guards).get('ITER_VALUE') != 17:
+    raise SystemExit('Missing or renumbered ZX01 iterator guard')
+text += ('\n// Internal trace steps are not portable guard selectors.\n'
+         'export const GUARD = { ITER_VALUE: 17 } as const;\n')
 # Derive the neutral value ABI from its current C enum, including the error
 # macro above it. Reject new enum syntax rather than silently renumbering it.
 runtime = (zx / 'builtin_ids.h').read_text()

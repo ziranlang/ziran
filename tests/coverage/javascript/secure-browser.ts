@@ -6,6 +6,10 @@ export function secureBrowser(p: Probes) {
     const program = p.programs[p.programs.length - 1];
     program.browser = true;
     program.secureContext = true;
+    // A null adapter is not evidence that adapter selection works.
+    if (name === "GPU.requestAdapter" || name.startsWith("GPURequestAdapterOptions.")) {
+      Object.assign(program, { hardwareGPU: true, expected: "false true" });
+    }
     return program;
   }
   function group(

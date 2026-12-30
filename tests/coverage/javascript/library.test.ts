@@ -2654,7 +2654,11 @@ test("GPU launchers isolate CPU and hardware flags", (t) => {
 
 test("WebGPU probes require a device and observe each descriptor field", () => {
   const probes = libraryProbes(Infinity).programs.filter(
-    (p) => p.feature.startsWith("library/GPU") && "hardwareGPU" in p && p.hardwareGPU
+    (p) =>
+      p.feature.startsWith("library/GPU") &&
+      p.source.includes("function observe(value:") &&
+      "hardwareGPU" in p &&
+      p.hardwareGPU
   );
   assert.equal(probes.length, 173);
   assert.equal(new Set(probes.map((p) => p.feature)).size, probes.length);
@@ -2672,7 +2676,15 @@ test("WebGPU probes require a device and observe each descriptor field", () => {
       assert.match(p.source, /pushErrorScope.*popErrorScope.*finally.*device.destroy/s);
     }
   }
-  const [ordinary] = checkBrowserSelection(["GPU.requestAdapter"]);
+  for (const p of checkBrowserSelection([
+    "GPU.requestAdapter",
+    "GPURequestAdapterOptions.powerPreference",
+    "GPURequestAdapterOptions.forceFallbackAdapter"
+  ])) {
+    assert.ok("hardwareGPU" in p && p.hardwareGPU);
+    assert.equal(p.expected, "false true");
+  }
+  const [ordinary] = checkBrowserSelection(["GPU.getPreferredCanvasFormat"]);
   assert.ok(!("hardwareGPU" in ordinary));
 });
 

@@ -28,6 +28,11 @@ first = m.gtk_list_store_append(store)
 m.gtk_list_store_set_value(store, first, 0, "café 😀")
 assert m.gtk_tree_model_get_value(store, first, 0) == "café 😀", "m.gtk_tree_model_get_value(store, first, 0)"
 grid = m.gtk_icon_view_new_with_model(store)
+m.gtk_icon_view_set_text_column(grid, 0)
+m.gtk_widget_show(grid)
+m.gtk_widget_size_allocate(grid, m.gtk3_rectangle(0, 0, 160, 90))
+assert m.gtk3_render_widget(grid).tag == "div", "m.gtk3_render_widget(grid).tag"
+assert m.gtk_icon_view_get_item_at_pos(grid, 14, 14).path[0] == 0, "m.gtk_icon_view_get_item_at_pos(grid, 14, 14).path[0]"
 peer = m.gtk_icon_view_new_with_model(store)
 start = m.gtk_tree_path_new_first()
 m.gtk_icon_view_select_path(grid, start)

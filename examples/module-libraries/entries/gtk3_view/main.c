@@ -91,6 +91,26 @@ int main(void) {
   };
   Value grid =
       zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model"), store);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_set_text_column"), grid, 0);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_show"), grid);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_size_allocate"), grid,
+          zx_call(zx_import("ziran/gtk3/view", "gtk3_rectangle"), 0, 0, 160, 90));
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk3_render_widget"), grid),
+                 "tag"),
+          "div")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_call(zx_import("ziran/gtk3/view",
+                                                "gtk_icon_view_get_item_at_pos"),
+                                      grid, 14, 14),
+                              "path"),
+                       0),
+                0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value peer =
       zx_call(zx_import("ziran/gtk3/view", "gtk_icon_view_new_with_model"), store);
   Value start = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_path_new_first"));

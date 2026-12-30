@@ -425,3 +425,41 @@ test("secure library windows use isolated storage without enabling shared memory
     /requires a browser/
   );
 });
+
+test("a shared worker message can wake a blocked sender and terminate during wait", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "worker-wait-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const build = path.join(root, "build");
+  const env = { ...process.env, ZIRAN_ROOT: root, BUILD_DIR: build };
+  const file = path.join(dir, "agent.web.js"),
+    image = path.join(dir, "agent.zx");
+  fs.writeFileSync(
+    file,
+    `const source = \`onmessage = function(event) {
+       const state = new Int32Array(event.data);
+       const start = performance.now();
+       Atomics.store(state, 0, 1);
+       Atomics.notify(state, 0);
+       postMessage(performance.now() >= start);
+       Atomics.wait(state, 1, 0);
+     };\`;
+     const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+     const worker = new Worker(url);
+     const data = new Int32Array(new SharedArrayBuffer(8));
+     worker.onmessage = event => { console.log(event.data); worker.terminate(); };
+     worker.postMessage(data.buffer);
+     Atomics.wait(data, 0, 0, 2000);
+     console.log(Atomics.load(data, 0));
+     URL.revokeObjectURL(url);`
+  );
+  const run = (name: string, args: string[]) =>
+    execFileSync(path.join(build, name), args, {
+      cwd: root,
+      env,
+      encoding: "utf8",
+      timeout: 10000
+    });
+  run("ziran-compile", ["source", file, "-o", image]);
+  assert.equal(run("ziran-run", [image]), "1\ntrue\n");
+});

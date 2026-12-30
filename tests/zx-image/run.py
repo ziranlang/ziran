@@ -14,6 +14,7 @@ COMPILER = ROOT / 'build/ziran-compile'
 # These run one after another, and one that fails hides none of the others. The web
 # header gate and its linked-header host cache use the same feature word.
 PROGRAMS = ('tests/zx-image/web-contract.ts',
+            'tests/zx-image/wasm_writer.mjs',
             'tests/zx-image/web_methods.ts',
             'tests/zx-image/web_inputs.ts',
             'tests/zx-image/web_publish.py',
@@ -107,7 +108,7 @@ def main():
 
     failures = []
     for program in PROGRAMS:
-        runner = ('node', '--experimental-transform-types') if program.endswith('.ts') else (sys.executable,)
+        runner = ('node', '--experimental-transform-types') if program.endswith(('.ts', '.mjs')) else (sys.executable,)
         try:
             print(run(*runner, program).strip(), flush=True)
         except (RuntimeError, subprocess.TimeoutExpired) as error:

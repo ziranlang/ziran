@@ -1,6 +1,7 @@
 #ifndef ZIRAN_ZX_WASM_MODULE_H
 #define ZIRAN_ZX_WASM_MODULE_H
 /* Bytes, signatures and imports of the module being written. */
+#include "forms.h"
 #include "engine.h"
 #include "translate.h"
 #include <stddef.h>
@@ -14,13 +15,17 @@ typedef struct {
 } Bytes;
 
 static void put(Bytes *b, const void *from, size_t n) {
-  if (b->failed) {
+  if (b->failed || !n) {
+    return;
+  }
+  if (n > UINT32_MAX - b->used) {
+    b->failed = 1;
     return;
   }
   if (b->used + n > b->size) {
-    size_t size = b->size ? b->size * 2 : 256;
+    size_t size = b->size ? b->size : 256;
     while (size < b->used + n) {
-      size *= 2;
+      size = size > UINT32_MAX / 2 ? UINT32_MAX : size * 2;
     }
     unsigned char *data = realloc(b->data, size);
     if (!data) {
@@ -63,6 +68,13 @@ static void s64(Bytes *b, int64_t value) {
 typedef struct {
   unsigned char count, types[70], result;
 } Signature;
+
+/* Imports are numbered from zero, functions of the module above this bit. */
+enum { LOCAL_FUNCTION = 1 << 30 };
+
+/* Asyncify's globals: 0 while running, 1 while the stack unwinds, 2 while it
+   is built again. */
+enum { STATE, STATE_DATA };
 
 typedef struct {
   size_t at;
@@ -147,8 +159,13 @@ static Signature spelled(const char *types) {
 }
 
 static uint32_t import(Module *m, uint32_t pointer, const char *types) {
+  Signature s = spelled(types);
+  uint32_t type = signature(m, &s);
   for (uint32_t i = 0; i < m->import_count; i++) {
     if (m->imports[i].pointer == pointer) {
+      if (m->imports[i].signature != type) {
+        m->failed = 1;
+      }
       return i;
     }
   }
@@ -157,9 +174,8 @@ static uint32_t import(Module *m, uint32_t pointer, const char *types) {
     m->failed = 1;
     return 0;
   }
-  Signature s = spelled(types);
   m->imports[m->import_count].pointer = pointer;
-  m->imports[m->import_count].signature = signature(m, &s);
+  m->imports[m->import_count].signature = type;
   return m->import_count++;
 }
 

@@ -445,9 +445,10 @@ def target_results(image, count):
     native = image.with_name(image.stem + '-native')
     web = image.with_name(image.stem + '-web')
     results = {}
-    lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native)
+    # Even a focused client can spend over five minutes linking the native host.
+    lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native, timeout=1800)
     results['native'] = lines(native)
-    lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web)
+    lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web, timeout=1800)
     if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
         raise RuntimeError('Browser package changed the portable image')
     results['web'] = lines('node', HERE / 'browser.ts', web, str(count))

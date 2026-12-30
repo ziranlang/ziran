@@ -2,6 +2,7 @@
 #include "../events.h"
 #include "../../accessibility.h"
 #include "../../platform/compat.h"
+#include "../../ui/css/motion.h"
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
@@ -1394,18 +1395,138 @@ void zx_ui_scroll_page(int direction) {
   zx_ui_scroll_target(hit, 0, direction * (height - height / 5), x, y, 0);
 }
 
-void zx_ui_scroll(int pixels) {
-  if (platform_modifiers() & PlatformShift) {
-    zx_ui_wheel_delta(pixels, 0, 1);
+/* The wheel moves the contents by PIXELS, down or ACROSS, after it tells the program if
+ * TELL. With SCROLL 0 it only tells. Returns whether the program took it. */
+static int wheel_move(int across, int pixels, int tell, int scroll) {
+  wheel.turning = 1;
+  int taken = across
+                  ? scroll_delta(pixels, 0, tell, tell ? pixels : 0, scroll, NULL)
+                  : scroll_delta(0, pixels, tell && !zx_ui.html_input, 0, scroll, NULL);
+  wheel.turning = 0;
+  return taken;
+}
+
+/* Where everything is that the wheel moves, to tell when a glide runs into an end. */
+static uint64_t wheel_places(void) {
+  uint64_t places = (unsigned)zx_ui.scroll_y * 31u + (unsigned)zx_ui.dropdown.top;
+  for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    places = (places * 31 + (unsigned)box->x) * 31 + (unsigned)box->y;
+  }
+  for (size_t i = 0; i < zx_ui.dialogs.count; i++) {
+    places = places * 31 + (unsigned)zx_ui.dialogs.layers[i].scroll;
+  }
+  for (size_t i = 0; i < zx_ui.popovers.count; i++) {
+    places = places * 31 + (unsigned)zx_ui.popovers.layers[i].scroll;
+  }
+  return places;
+}
+
+/* A notch of the wheel glides as in Chromium: an ease-in-out of 12 frames of 60 Hz for
+ * up to 120 pixels, down to 6 frames from 480 on. A notch during the glide aims it
+ * further from where it is and starts the new curve at its speed, which is held to at
+ * most 2.5 times the mean speed of the rest
+ * (cc/animation/scroll_offset_animation_curve.cc). Places count from where the glide
+ * began; SENT is how far the contents have been moved. The glide keeps to what was
+ * under the pointer at the notch, at X and Y, or to the focused dialog. */
+static struct WheelGlide {
+  int across, sent, stuck, pointer, x, y;
+  double since, length, from, to, slope;
+} glide;
+
+static double glide_length(double way) {
+  return fmin(12, fmax(6, 14 - fabs(way) / 60)) * 1000 / 60;
+}
+
+/* Where the glide is at TIME, and its SPEED in pixels a millisecond. */
+static double glide_place(double time, double *speed) {
+  CssEasing ease = {.kind = CSS_EASE_BEZIER,
+                    .x1 = .42f,
+                    .y1 = (float)(.42 * glide.slope),
+                    .x2 = .58f,
+                    .y2 = 1};
+  double part = fmin(1, fmax(0, (time - glide.since) / glide.length));
+  double before = fmax(0, part - .001), after = fmin(1, part + .001);
+  double way = glide.to - glide.from;
+  *speed = way / glide.length *
+           (css_easing_value(&ease, after, 0) - css_easing_value(&ease, before, 0)) /
+           (after - before);
+  return glide.from + way * css_easing_value(&ease, part, 0);
+}
+
+void zx_ui_wheel_glide(double time) {
+  if (!glide.length || !zx_ui.bundle) {
+    glide.length = 0;
+    return;
+  }
+  double speed;
+  int done = time >= glide.since + glide.length;
+  int place = (int)lround(done ? glide.to : glide_place(time, &speed));
+  int step = place - glide.sent, across = glide.across, pointer = glide.pointer;
+  int x = glide.x, y = glide.y;
+  if (done) {
+    glide = (struct WheelGlide){0};
   } else {
-    zx_ui_scroll_delta(0, pixels);
+    glide.sent = place;
+  }
+  if (step) {
+    uint64_t places = wheel_places();
+    int hit = pointer ? ui_pointer_hit(zx_ui.bundle, x, y)
+                      : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+    wheel.turning = 1;
+    if (select_scroll(&zx_ui.dropdown, across ? 0 : step)) {
+      zx_ui_update();
+    } else {
+      zx_ui_scroll_target(hit, across ? step : 0, across ? 0 : step, x, y, 0);
+    }
+    wheel.turning = 0;
+    glide.stuck = !done && places == wheel_places();
   }
 }
 
+int zx_ui_wheel_glides(void) {
+  return glide.length > 0;
+}
+
+void zx_ui_wheel_turn(int x, int y, int glides, double time) {
+  int across = x || (platform_modifiers() & PlatformShift), pixels = x ? x : y;
+  if (!pixels) {
+    return;
+  }
+  if (!glides) {
+    glide = (struct WheelGlide){0};
+    wheel_move(across, pixels, 1, 1);
+    return;
+  }
+  /* The program hears of the whole notch at once. */
+  if (wheel_move(across, pixels, 1, 0)) {
+    return;
+  }
+  if (glide.length && glide.across != across) {
+    zx_ui_wheel_glide(INFINITY);
+  }
+  double speed = 0, place = glide.sent, to = place + pixels;
+  if (glide.length && !glide.stuck) {
+    place = glide_place(time, &speed);
+    to = glide.to + pixels;
+  }
+  double way = to - place, length = glide_length(way), bound = way / speed * 2.5;
+  if (bound > 0) {
+    length = fmin(length, bound);
+  }
+  glide.across = across;
+  glide.pointer = zx_ui.pointer.valid;
+  glide.x = zx_ui.pointer.x;
+  glide.y = zx_ui.pointer.y;
+  glide.stuck = 0;
+  glide.since = time;
+  glide.length = length;
+  glide.from = place;
+  glide.to = to;
+  glide.slope = way ? fmin(1000, fmax(-1000, speed * length / way)) : 0;
+}
+
 void zx_ui_wheel_step(int pixels) {
-  wheel.turning = 1;
-  zx_ui_scroll(pixels);
-  wheel.turning = 0;
+  zx_ui_wheel_turn(0, pixels, 0, 0);
 }
 
 void zx_ui_resize(int width, int height) {

@@ -16,6 +16,22 @@ JavaScript, Python, Java and HTML. If two extensions match, specify the source e
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
+## Build a native compiler for selected languages
+
+From the SDK root, pass a comma-separated list of frontend packages.
+
+```sh
+make compiler-languages LANGUAGES=c99
+make compiler-languages LANGUAGES=go,lua
+```
+
+The first command writes `build/ziran-compile-c99`. The second includes Go's
+TypeScript dependency and writes `build/ziran-compile-go-lua-typescript`.
+The filename lists all included languages in sorted order. Run that binary
+with the usual `build`, `check` or `encode` arguments. A selection without C
+uses the full SDK compiler at build time to prepare library records under
+`build/library-records`. The default `build/ziran-compile` retains all languages.
+
 ## Compile with a portable compiler
 
 `ziran portable build`, `check` and `encode` use local ZX compiler images.

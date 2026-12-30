@@ -27,7 +27,7 @@
 - `XSLTProcessor` transforms documents with the system's libxslt. `ImageDecoder` reads single pictures and animations, and `ImageCapture` takes pictures of a video track. `convertToBlob` writes full quality by default.
 - Media elements play WebM files with VP8, VP9 and Opus, also through `MediaSource` and with Clear Key encryption, and `MediaRecorder` writes them. `AudioWorkletNode` works anywhere in an audio graph, with options, parameters and `processorerror`.
 - JavaScript has every method of `console`, such as `table`, `group`, `count`, `time`, `dir` and `assert`. They print as in Node.
-- `eval` of another window, such as `frame.contentWindow.eval`, runs texts with several statements. With `ZIRAN_HTML_ADDRESS` a host gives the page of a program its address, so that relative addresses, caches and secure contexts work as on a server.
+- `eval` of another window, such as `frame.contentWindow.eval`, runs texts with several statements. With `ZIRAN_HTML_ADDRESS` a host gives the page of a program its address, so that relative addresses, caches and secure contexts work as on a server. Pages also have `Audio`, `webkitURL`, motion handlers and the time of the first input. A page no longer crashes or loses a value now and then while it loads a part such as `caches`.
 - Setting `protocol`, `host`, `hostname`, `port` or `pathname` of a `URL`, a link or `location` changes the address. Setting them did nothing before.
 - `Request`, `Response` and `Blob` give their content as a stream and take one as a body. New are `formData()`, `Response.json`, `Response.redirect` and `Response.error`.
 - JavaScript accepts any symbol at the start of the text of an element, such as `<b>⌄</b>`.

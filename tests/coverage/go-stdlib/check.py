@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
                  'json_records', 'log_methods', 'logger_fatal', 'logger_fatalf', 'logger_fatalln',
                  'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process',
                  'radix', 'random', 'regexp', 'sockets', 'sql_values', 'standard_packages', 'structured',
-                 'synchronization', 'url')
+                 'synchronization', 'unix_network', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name
             if key in sources:

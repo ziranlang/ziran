@@ -114,8 +114,11 @@ jobs:
           esac
           if test -n "$modules"; then
             # The contract fixtures use bytes and text. The selected entries also
-            # consume shared SDK headers from host, text and ui.
-            set -- modules/bytes modules/text modules/crypto modules/host modules/ui
+            # consume shared SDK headers from host, text and ui. The compiler itself
+            # is built from the others.
+            set -- modules/bytes modules/text modules/crypto modules/host modules/ui \
+              modules/asm modules/elf modules/javascript modules/json modules/lua \
+              modules/math modules/pcre2 modules/time
             for name in $modules; do
               set -- "$@" "modules/$name"
             done

@@ -18,6 +18,9 @@ import ndk_configmatch_reference
 import ndk_datasource_reference
 import ndk_extractor_reference
 import ndk_g711_reference
+import ndk_hardwarebuffer_reference
+import ndk_imagereader_reference
+import ndk_nnapi_reference
 import ndk_looper_reference
 import ndk_mediaformat_reference
 import ndk_obb_reference
@@ -27,12 +30,17 @@ import ndk_targets as targets
 REFERENCES = {'configmatch': ndk_configmatch_reference, 'datasource': ndk_datasource_reference,
               'extractor': ndk_extractor_reference, 'g711': ndk_g711_reference,
               'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference,
-              'sharedmem': ndk_sharedmem_reference, 'obb': ndk_obb_reference}
+              'sharedmem': ndk_sharedmem_reference, 'obb': ndk_obb_reference,
+              'hardwarebuffer': ndk_hardwarebuffer_reference, 'imagereader': ndk_imagereader_reference,
+              'nnapi': ndk_nnapi_reference}
 ARM = targets.ARM
 SAMPLES = 9
 
 
 def check_library(ref):
+    if hasattr(ref, 'LINK_STUBS'):
+        ref.api28.system_hashes(ref.BINDINGS, ref.LIBRARIES)
+        return
     with (Path.home() / '.cache/harmony/moto.lock').open('a') as lock:
         targets.lock_device(lock)
         fields = subprocess.check_output(['adb', '-s', 'ZE2223BQZT', 'shell', 'sha256sum', ref.LIBRARY],
@@ -103,9 +111,10 @@ def compare(ref, pin, exe, path, samples):
     artifacts.update({ARM: identity['binary'], 'moto_capture': receipt})
     report = {key: value for key, value in pin.items() if key != 'symbols'}
     remaining = len(rows) - len(measured)
+    libraries = ', '.join(sorted(set(probe.LIBRARIES.values())))
     report.update(inputs=before, artifacts=artifacts, abis=[ARM], device=device, verified=len(measured),
                   failed=0, untested=remaining, missing=remaining,
-                  scope=f'{ref.LIBRARY} on physical ARMv7 API 28 compared with ZX and native on Linux x86-64.')
+                  scope=f'{libraries} on physical ARMv7 API 28 compared with ZX and native on Linux x86-64.')
     return report, measured, times
 
 

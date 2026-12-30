@@ -72,11 +72,11 @@ def build(folder):
     entries.append("zx_process_register")
     sources.extend(ROOT / "modules/process" / file for file in ("process.c", "files-host.c", "capture-host.c"))
     unavailable = folder / 'headless.c'
-    services = ['scroll', 'react', 'http', 'websocket'] + [
+    services = ['scroll', 'react', 'http', 'websocket', 'clipboard'] + [
         path.parent.name for path in sorted((ROOT / 'modules/host').glob('*/service.json')) if path.parent.name != 'activity-lifecycle']
     # React initializes its stylesheet at module load. This runner has no monitor.
     metrics = json.dumps(dict(os='linux', version=os.uname().release, scale=1,
-                              fontScale=1, width=0, height=0))
+                              fontScale=1, width=0, height=0, window=dict(width=0, height=0)))
     unavailable.write_text(
         '#include "services.h"\n'
         '#include <stdlib.h>\n#include <string.h>\n'
@@ -88,6 +88,7 @@ def build(folder):
         'void headless(ZxRuntime *r, void *platform) {\n'
         + '  zx_register_value_service(r, "http", reject, "http", NULL);\n'
         + '  zx_register_value_service(r, "react", reject, "react", NULL);\n'
+        + '  zx_register_value_service(r, "clipboard", reject, "clipboard", NULL);\n'
         + ''.join(f'  zx_register_service(r, "{name}", reject, "{name}", NULL);\n'
                   for name in services) + '}\n')
     sources.append(unavailable)

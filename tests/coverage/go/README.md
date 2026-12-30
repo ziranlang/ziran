@@ -23,6 +23,7 @@ C99 frontend on ZX. The typed suite adds frontend programs covering
   exits, arbitrary-precision numbers, pinning, panic recovery and type errors
 - Buffered I/O, file transfers, pipe deadlines and raw descriptor callbacks,
   descriptor metadata, directory records, rooted filesystem operations,
+  direct and directory-relative file operations, links and file timestamps,
   syscall argument vectors, timestamps, error codes and signal descriptions,
   `//go:embed` strings, byte slices and filesystems, SQL nullable values and
   conversions, subprocess pipes, process control, signals and memory mapping

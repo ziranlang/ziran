@@ -53,8 +53,16 @@ export function readEngineInputs(
   bindings: ReturnType<typeof webBindings>
 ) {
   const file = path.join(staging, "web-inputs.json");
-  const inputs: EngineInputs = JSON.parse(fs.readFileSync(file, "utf8"));
+  const inputs: EngineInputs | { graph: true } = JSON.parse(
+    fs.readFileSync(file, "utf8")
+  );
   fs.unlinkSync(file);
+  if ("graph" in inputs) {
+    if (inputs.graph !== true) {
+      throw Error("Invalid web graph selection");
+    }
+    return undefined;
+  }
   for (const id of inputs.operations) {
     bindings.operations.add(id);
   }
@@ -75,13 +83,14 @@ export function readEngineInputs(
 }
 
 export async function buildWeb(
-  program: ZxProgram | ReturnType<typeof readEngineInputs>,
+  program: ZxProgram | NonNullable<ReturnType<typeof readEngineInputs>>,
   output,
   directories,
   linked: NativeBuild,
   inputs?: PreviewInputs,
   image: Uint8Array = fs.readFileSync(path.join(output, "app.zx")),
-  bindings = webBindings("functions" in program ? program : undefined)
+  bindings = webBindings("functions" in program ? program : undefined),
+  driverFit = false
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -247,7 +256,7 @@ export async function buildWeb(
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;
       const how = { hosted: !engineOnly || hostedView, live: !units.length };
-      if ("functions" in program) {
+      if (!driverFit && "functions" in program) {
         fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
       } else {
         // The driver retains operation and method sets. Report only the choices
@@ -259,6 +268,9 @@ export async function buildWeb(
         fs.writeFileSync(path.join(output, "web-fit"), Uint8Array.of(flags));
       }
     }
+  }
+  if (driverFit && !cExecutor) {
+    fs.writeFileSync(path.join(output, "web-fit"), Uint8Array.of(16));
   }
   fs.rmSync(listed, { recursive: true, force: true });
   if (hasNatives) {
@@ -546,9 +558,9 @@ export async function compileWeb(
   const services: Record<string, string | null> = JSON.parse(directories);
   const image = fs.readFileSync(path.join(staging, "app.zx"));
   const bindings = webBindings();
-  const program = engine
-    ? readEngineInputs(staging, bindings)
-    : decode(image, bindings);
+  const program =
+    (engine ? readEngineInputs(staging, bindings) : undefined) ??
+    decode(image, bindings);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
     "functions" in program &&
@@ -563,7 +575,8 @@ export async function compileWeb(
     JSON.parse(natives),
     inputs,
     image,
-    bindings
+    bindings,
+    engine
   );
   if (inputs && !hasC) {
     for (const directory of Object.values(services)) {

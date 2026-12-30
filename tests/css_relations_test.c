@@ -532,6 +532,32 @@ static void focus_on_unrelated_ancestor(void) {
   css_reset();
 }
 
+/* With the sheet and nodes unchanged, each resize invalidates the old style.
+ * A second pass at the same size should reuse the new one. */
+static void nested_media_resize(void) {
+  CssNode card = {.tag = "div", .classes = "card"};
+  CssNode label = {.tag = "span", .parent = &card};
+  load("span {color:#111111}"
+       "@media (width >= 600px) { .card { @media (height >= 400px) {"
+       "  & > span {color:#222222}"
+       "} } }");
+  static const int sizes[][2] = {{599, 400}, {600, 400}, {600, 399},
+                                 {800, 600}, {360, 640}};
+  for (size_t i = 0; i < sizeof sizes / sizeof sizes[0]; i++) {
+    int w = sizes[i][0], h = sizes[i][1];
+    css_viewport(w, h);
+    unsigned long before = css_cache_hits();
+    for (int pass = 0; pass < 2; pass++) {
+      Style style;
+      css_cache_tree(1);
+      css_compute(&label, &style);
+      css_cache_tree(0);
+      assert(style.color == (w >= 600 && h >= 400 ? 0x222222 : 0x111111));
+    }
+    assert(css_cache_hits() == before + 1);
+  }
+}
+
 static void relative_list_scope(void) {
   CssNode root = {.tag = "html"}, body = {.tag = "body", .parent = &root};
   CssNode early = {.tag = "div", .parent = &body};
@@ -567,6 +593,7 @@ int main(void) {
   large_theme_reuse();
   moved_parent_identity();
   sibling_scopes();
+  nested_media_resize();
   css_reset();
   puts("css relations: cached and uncached styles agree; baseline styles are reused; "
        "filtered rules match as the others do");

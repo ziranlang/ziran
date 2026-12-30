@@ -45,6 +45,7 @@ static void wait_title(const char *step, const char *wanted) {
   for (DWORD end = GetTickCount() + 5000; GetTickCount() < end; pump(50)) {
     title(now, sizeof now);
     if (!strcmp(now, wanted)) {
+      printf("%s: title '%s'\n", step, now);
       return;
     }
   }
@@ -93,6 +94,46 @@ static void right_click(int x, int y) {
 /* The menu window and its items. */
 static HWND menu;
 static HMENU items;
+static BOOL wine, opaque_menu;
+
+enum { FIELD_UNDO = 0, FIELD_DELETE = 5, FIELD_ALL = 7 };
+
+/* Sample the blue highlight across both words in the private Wine client. */
+static void selection(const char *step, int y, BOOL selected) {
+  if (!wine) {
+    return;
+  }
+  int left, right;
+  DWORD start = GetTickCount();
+  do {
+    left = right = 0;
+    HDC dc = GetDC(app);
+    for (int x = 10; x < 90; x++) {
+      COLORREF color =
+          GetPixel(dc, MulDiv(x, app_width, 320), MulDiv(y, app_width, 320));
+      if (color == CLR_INVALID) {
+        ReleaseDC(app, dc);
+        fail(step, "cannot read client pixels");
+      }
+      if (GetBValue(color) > GetRValue(color) + 30) {
+        if (x < 40) {
+          left++;
+        } else if (x >= 55) {
+          right++;
+        }
+      }
+    }
+    ReleaseDC(app, dc);
+    if (!selected || (left >= 8 && right >= 8)) {
+      break;
+    }
+    pump(50);
+  } while (GetTickCount() - start < 5000);
+  printf("%s: highlighted pixels left=%d right=%d\n", step, left, right);
+  if (selected ? (left < 8 || right < 8) : (left || right)) {
+    fail(step, "unexpected selection");
+  }
+}
 
 /* Opens the menu with a right click and compares its items with WANTED: one per line,
  * "-" before an item greyed out, "+" before one that is not, "?" either way, and "/"
@@ -103,6 +144,12 @@ static void open_menu(const char *step, int x, int y, const char *wanted) {
   items = menu ? (HMENU)SendMessageW(menu, MN_GETHMENU, 0, 0) : NULL;
   if (!items) {
     fail(step, "no menu");
+  }
+  /* Wine keeps the menu item table in the process that owns the popup. */
+  opaque_menu = wine && GetMenuItemCount(items) <= 0;
+  if (opaque_menu) {
+    printf("%s: popup visible (Wine)\n", step);
+    return;
   }
   char found[512] = "";
   for (int i = 0; i < GetMenuItemCount(items); i++) {
@@ -140,17 +187,27 @@ static void open_menu(const char *step, int x, int y, const char *wanted) {
   printf("%s: menu as wanted\n", step);
 }
 
-/* Moves to item ITEM with the Up key and chooses it with Enter, or closes the menu with
- * Escape where ITEM is -1. */
+/* Moves to item ITEM with posted keys and chooses it with Enter, or closes the menu
+ * with Escape where ITEM is -1. */
 static void choose(const char *step, int item) {
-  for (int i = 0; item >= 0 && i < 16 &&
-                  !(GetMenuState(items, (UINT)item, MF_BYPOSITION) & MF_HILITE);
-       i++) {
-    PostMessageW(menu, WM_KEYDOWN, VK_UP, 0);
+  if (opaque_menu && item >= 0) {
+    /* Select all is last in either menu. Delete precedes it across a separator. */
+    PostMessageW(menu, WM_KEYDOWN, item == FIELD_UNDO ? VK_HOME : VK_END, 0);
     pump(100);
-  }
-  if (item >= 0 && !(GetMenuState(items, (UINT)item, MF_BYPOSITION) & MF_HILITE)) {
-    fail(step, "the Up key does not reach the item");
+    if (item == FIELD_DELETE) {
+      PostMessageW(menu, WM_KEYDOWN, VK_UP, 0);
+      pump(100);
+    }
+  } else {
+    for (int i = 0; item >= 0 && i < 16 &&
+                    !(GetMenuState(items, (UINT)item, MF_BYPOSITION) & MF_HILITE);
+         i++) {
+      PostMessageW(menu, WM_KEYDOWN, VK_UP, 0);
+      pump(100);
+    }
+    if (item >= 0 && !(GetMenuState(items, (UINT)item, MF_BYPOSITION) & MF_HILITE)) {
+      fail(step, "the Up key does not reach the item");
+    }
   }
   PostMessageW(menu, WM_KEYDOWN, item >= 0 ? VK_RETURN : VK_ESCAPE, 0);
   for (DWORD end = GetTickCount() + 5000; GetTickCount() < end; pump(50)) {
@@ -169,6 +226,7 @@ int wmain(int argc, wchar_t **argv) {
     fprintf(stderr, "usage: menu.exe <ziran-run.exe> <menu.zx>\n");
     return 64;
   }
+  wine = GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version") != NULL;
   wchar_t command[2048];
   _snwprintf(command, 2048, L"\"%ls\" \"%ls\"", argv[1], argv[2]);
   command[2047] = 0;
@@ -200,12 +258,13 @@ int wmain(int argc, wchar_t **argv) {
   }
   printf("empty space: no menu\n");
 
-  /* Places in the menu of a field. */
-  enum { FIELD_UNDO = 0, FIELD_DELETE = 5, FIELD_ALL = 7 };
+  selection("field", 20, FALSE);
 
   open_menu("field", 20, 20,
             "-Undo\n/\n-Cut\n-Copy\n?Paste\n-Delete\n/\n+Select all\n");
   choose("field", FIELD_ALL);
+  wait_title("Select all", "value: one two");
+  selection("field Select all", 20, TRUE);
   open_menu("all of the field", 20, 20,
             "-Undo\n/\n+Cut\n+Copy\n?Paste\n+Delete\n/\n+Select all\n");
   choose("all of the field", FIELD_DELETE);
@@ -215,8 +274,10 @@ int wmain(int argc, wchar_t **argv) {
   choose("empty field", FIELD_UNDO);
   wait_title("Undo", "value: one two");
   printf("Delete and Undo: done\n");
+  selection("text", 60, FALSE);
   open_menu("text", 20, 60, "-Copy\n+Select all\n");
   choose("text", 1);
+  selection("text Select all", 60, TRUE);
   open_menu("selected text", 20, 60, "+Copy\n+Select all\n");
   choose("selected text", -1);
 

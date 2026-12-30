@@ -1,6 +1,7 @@
-"""Compare Assemblium's CSS hex decoder with its saved ZX translation."""
+"""Compare Assemblium scalar routines with their saved ZX translations."""
 import argparse
-import hashlib
+import sys
+sys.dont_write_bytecode = True
 import os
 from pathlib import Path
 import re
@@ -8,82 +9,96 @@ import statistics
 import subprocess
 import tempfile
 import time
-from urllib.request import urlopen
+from sources import fetch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PIN = '67c98aa08a0b9a313a447895b96bc55201c1e301'
-URL = f'https://raw.githubusercontent.com/abedelez/assemblium/{PIN}/src/dom/css.asm'
-SHA256 = '7266d1e8870f4bd6c5a5ae497ea41f2ee2d3c09f263c5f67117203ca865bfc05'
-ITERATIONS = 2**22
+CASES = {
+    'css': ('src/dom/css.asm', 'hex_nibble'),
+    'base64': ('src/dom/html.asm', '_b64_val'),
+    'framebuffer': ('src/render/fb.asm', '_fb_byte_to_cp'),
+    'png': ('src/render/png.asm', '_png_bitrev'),
+}
+SHORT = 2**22
+LONG = 8 * SHORT
 
 
-def extract():
-    digest = hashlib.sha256()
-    lines = []
-    with urlopen(URL, timeout=30) as stream:
-        for line in stream:
-            digest.update(line)
-            if line.strip() == b'hex_nibble:' or (lines and lines[-1].strip()):
-                lines.append(line)
-    if digest.hexdigest() != SHA256:
-        raise ValueError('Assemblium css.asm SHA-256 mismatch')
-    return b''.join(lines).decode('ascii')
+def reference(case, i):
+    if case == 'css':
+        return '0123456789abcdef'.find(chr(i + 32 if 65 <= i <= 70 else i))
+    if case == 'base64':
+        alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+        return {'=': -2, '-': 62, '_': 63}.get(chr(i), alphabet.find(chr(i)))
+    if case == 'framebuffer':
+        if 32 <= i <= 126 or i >= 160:
+            return i
+        return {128: 0x20ac, 149: 0x2022, 150: 0x2013, 151: 0x2014}.get(i, 32)
+    width = (5, 7, 8, 9)[i >> 9]
+    return int(f'{i & 511:09b}'[::-1][:width], 2)
 
 
-CHECK = """main:
-    push r12
-    xor r12d, r12d
-.next:
-    mov eax, r12d
-    call hex_nibble
-    mov edi, eax
-    call putchar
-    inc r12d
-    cmp r12d, 256
-    jb .next
-    pop r12
-    xor eax, eax
-    ret
-"""
-
-
-def program(body, nasm, check):
+def program(case, body, nasm, count):
+    label = CASES[case][1]
     if nasm:
         header = 'section .text\nglobal main\nextern putchar\n'
     else:
         header = '.text\n.globl main\n'
-        # Resolve NASM character constants for the portable Intel parser.
-        body = re.sub(r"'(.)'( - 10)?", lambda m: str(ord(m[1]) - (10 if m[2] else 0)), body)
+        body = re.sub(r"'(.)'(?: - (\d+))?",
+                      lambda m: str(ord(m[1]) - int(m[2] or 0)), body)
+        # The next dec/jnz reads no flags from adc. r10 is dead here.
+        body = body.replace('adc edx, 0', 'setc r10b\n    movzx r10d, r10b\n    add edx, r10d')
+    check = count is None
+    index = 'r12d' if check else 'r8d'
+    dest = 'edi' if case == 'framebuffer' else 'eax'
+    setup = f'mov {dest}, {index}'
+    if case == 'png':
+        setup += f'\n    mov ecx, {index}\n    shr ecx, 9\n    and ecx, 3\n    add ecx, 5'
+        setup += "\n    cmp ecx, 5\n    je .width\n    inc ecx\n.width:"
     if check:
-        return header + CHECK + body
-    return header + f'''main:
-    push r12
-    xor r12d, r12d
-    xor r8d, r8d
-.again:
-    mov eax, r8d
-    call hex_nibble
-    imul r12d, r12d, 33
+        # Preserve the complete signed or Unicode result across libc calls.
+        limit = 2048 if case == 'png' else 256
+        save = '    push r13\n    push r14\n'
+        loop = f"""    mov r13d, eax
+    mov r14d, 4
+.byte:
+    mov edi, r13d
+    call putchar
+    shr r13d, 8
+    dec r14d
+    jnz .byte
+    inc r12d
+    cmp r12d, {limit}
+    jb .again
+    pop r14
+    pop r13"""
+    else:
+        save = '    xor r8d, r8d\n'
+        # A sentinel above the 32-bit sum bounds one shared output call site.
+        loop = f"""    imul r12d, r12d, 33
     add r12d, eax
     inc r8d
-    cmp r8d, {ITERATIONS}
+    cmp r8d, {count}
     jb .again
+    mov eax, 1
+    shl rax, 32
+    or r12, rax
+.byte:
     mov edi, r12d
     call putchar
-    shr r12d, 8
-    mov edi, r12d
-    call putchar
-    shr r12d, 8
-    mov edi, r12d
-    call putchar
-    shr r12d, 8
-    mov edi, r12d
-    call putchar
+    shr r12, 8
+    cmp r12, 1
+    jne .byte"""
+    return header + f"""main:
+    push r12
+{save}    xor r12d, r12d
+.again:
+    {setup}
+    call {label}
+{loop}
     pop r12
     xor eax, eax
     ret
-''' + body
+""" + body
 
 
 def run(*args, env=None):
@@ -98,31 +113,51 @@ def text(name, sizes):
     print(f'{name} .text {size} bytes', flush=True)
 
 
-def measure(paths, table):
-    expected = 0
-    for i in range(ITERATIONS):
-        expected = (expected * 33 + table[i & 255]) & 0xffffffff
-    samples = {p: [] for p in paths}
+def checksum(table, count):
+    # Compose the affine update of one complete sweep, then repeat it.
+    mask = 0xffffffff
+    offset = 0
+    for value in table:
+        offset = (offset * 33 + value) & mask
+    scale = pow(33, len(table), mask + 1)
+    result = 0
+    for _ in range(count // len(table)):
+        result = (result * scale + offset) & mask
+    return result.to_bytes(4, 'little')
+
+
+def measure(short, long, table):
+    expected = {n: checksum(table, n) for n in (SHORT, LONG)}
+    samples = {p.name: [] for p in short}
+    pairs = list(zip(short, long, strict=True))
     for n in range(12):
-        for path in paths[::(-1 if n % 2 else 1)]:
-            start = time.perf_counter_ns()
-            actual = subprocess.check_output([path], timeout=60)
-            elapsed = time.perf_counter_ns() - start
-            if actual != expected.to_bytes(4, 'little'):
-                raise ValueError(f'{path.name}: {actual!r} != {expected:08x} (little endian)')
+        for pair in pairs[n % len(pairs):] + pairs[:n % len(pairs)]:
+            times = {}
+            jobs = list(zip(pair, (SHORT, LONG)))
+            for path, count in jobs[::-1] if n % 2 else jobs:
+                start = time.perf_counter_ns()
+                actual = subprocess.check_output([path], timeout=60)
+                times[count] = time.perf_counter_ns() - start
+                if actual != expected[count]:
+                    raise ValueError(f'{path}: {actual!r} != {expected[count]!r}')
             if n:
-                samples[path].append(elapsed / 1e6)
-    print(f'{ITERATIONS} calls, checksum {expected:08x}')
-    for path, values in samples.items():
-        print(f'{path.name} median {statistics.median(values):.3f} ms, n={len(values)}', flush=True)
+                samples[path.name].append((times[SHORT], times[LONG]))
+    for count, value in expected.items():
+        print(f"{count} calls, checksum {int.from_bytes(value, 'little'):08x}")
+    for name, values in samples.items():
+        short_ms, long_ms = (statistics.median(col) / 1e6 for col in zip(*values))
+        delta = statistics.median(b - a for a, b in values) / (LONG - SHORT)
+        print(f'{name} medians {short_ms:.3f} ms / {long_ms:.3f} ms, '
+              f'paired {delta:.3f} ns/call, n={len(values)}', flush=True)
 
 
-def build(work, body, check, export):
+def build(work, case, body, count, export):
+    work.mkdir()
     original, portable = work / 'original.asm', work / 'portable.asm'
     obj, image = work / 'original.o', work / 'portable.zx'
     reference, native = work / 'nasm', work / 'native'
-    original.write_text(program(body, True, check))
-    portable.write_text(program(body, False, check))
+    original.write_text(program(case, body, True, count))
+    portable.write_text(program(case, body, False, count))
     run('nasm', '-felf64', original, '-o', obj)
     run('clang', '-no-pie', '-Wl,-z,noexecstack', obj, '-o', reference)
     run('./ziran', 'build', portable, '--target', 'zx', '-o', image)
@@ -136,12 +171,12 @@ def build(work, body, check, export):
         assembly, rebuilt = work / 'output.s', work / 'output.o'
         executable = work / 'reassembled'
         executable.unlink(missing_ok=True)
-        run('./ziran', 'zx2asm', image, '-o', assembly)
+        run('./ziran', 'build', image, '--target', 'asm', '-o', assembly)
         run('clang', '-c', assembly, '-o', rebuilt)
         env.update(ASSEMBLIUM_OBJECT=str(rebuilt), ASSEMBLIUM_PROGRAM=str(executable))
         paths.append(executable)
     run('./ziran', 'build', image, '--target', 'native', '-o', native, env=env)
-    if not check:
+    if count == SHORT:
         text('app.o', sections.read_text())
         print(f'ZX image {image.stat().st_size} bytes')
         for path in [obj, *paths] + ([rebuilt] if export else []):
@@ -152,18 +187,24 @@ def build(work, body, check, export):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--baseline', action='store_true', help='only compare NASM and native')
+    parser.add_argument('--case', choices=CASES, action='append')
     args = parser.parse_args()
-    body = extract()
-    with tempfile.TemporaryDirectory(dir=HERE) as tmp:
-        work = Path(tmp)
-        digits = b'0123456789abcdef'
-        table = [digits.find(bytes([i]).lower()) for i in range(256)]
-        for path in build(work, body, check=True, export=not args.baseline):
-            actual = subprocess.check_output([path], timeout=60)
-            if actual != bytes(value & 255 for value in table):
-                raise ValueError(f'{path.name} failed exhaustive byte check')
-        print('All 256 inputs matched for every executable')
-        measure(build(work, body, check=False, export=not args.baseline), table)
+    for case in args.case or CASES:
+        path, label = CASES[case]
+        print(f'\n{case} ({label})', flush=True)
+        body = fetch(path, label).decode('ascii')
+        with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+            def compile_case(count):
+                return build(Path(tmp) / str(count), case, body, count, not args.baseline)
+
+            table = [reference(case, i) for i in range(2048 if case == 'png' else 256)]
+            expected = b''.join((v & 0xffffffff).to_bytes(4, 'little') for v in table)
+            for binary in compile_case(None):
+                actual = subprocess.check_output([binary], timeout=60)
+                if actual != expected:
+                    raise ValueError(f'{binary} failed exhaustive check')
+            print(f'All {len(table)} results matched for every executable')
+            measure(compile_case(SHORT), compile_case(LONG), table)
 
 
 if __name__ == '__main__':

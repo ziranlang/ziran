@@ -52,6 +52,16 @@ example `c99.zx` for C and assembly, `kotlin.zx` for `.kt` and `.kts`, or
 to use another local image directory. The SDK still supplies library records
 and shared JVM tables. Each compiler checks the SDK version before building.
 
+An SDK can supply `images.sha256` beside the local images. Generate it from
+trusted local builds with `python3 -B tools/compiler-catalog.py --base URL
+IMAGE...`. Use an HTTPS directory or an absolute `file:///` directory URI.
+The generator checks each image's SDK version and exact language set. It
+writes a local catalog and never uploads anything. Keep this catalog with
+the SDK, separate from the download location. For each listed compiler the
+launcher verifies local or cached bytes against the pinned digest. It uses
+`curl` only when a listed image is missing or its cached bytes have changed.
+A verified image works offline. An unlisted missing compiler is an error.
+
 When an import requires another language, the launcher retries once with
 `all.zx` and remembers a successful choice in the user cache. Editing the
 entry or replacing either image invalidates the hint. Syntax errors and SDK

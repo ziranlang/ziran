@@ -1,5 +1,5 @@
 #!/bin/sh
-# Launch locally prepared ZX compilers. Only the compiler discovers imports.
+# Launch SDK or digest-pinned ZX compilers. Only the compiler discovers imports.
 set -eu
 case ${1:-} in
     build|check|encode) ;;
@@ -14,6 +14,52 @@ images=${ZIRAN_COMPILER_IMAGES:-$BUILD_DIR/compilers}
 small=$images/$language.zx
 complete=$images/all.zx
 cache=${XDG_CACHE_HOME:-${HOME:-}/.cache}/ziran/compilers
+# The catalog belongs to the SDK. Never accept a digest supplied by the download.
+small_digest= complete_digest= small_url= complete_url=
+catalog=$images/images.sha256
+if [ -f "$catalog" ]; then
+    while read -r sdk name digest url; do
+        [ "$sdk" = "$version" ] || continue
+        case $name in "$language"|all) ;; *) continue ;; esac
+        case $digest in *[!0-9a-f]*) echo 'ziran: invalid compiler digest' >&2; exit 1 ;; esac
+        [ "${#digest}" = 64 ] || { echo 'ziran: invalid compiler digest' >&2; exit 1; }
+        if [ "$name" = all ]; then
+            complete_digest=$digest complete_url=$url
+            [ -f "$complete" ] || complete=$cache/images/$digest.zx
+        else
+            small_digest=$digest small_url=$url
+            [ -f "$small" ] || small=$cache/images/$digest.zx
+        fi
+    done < "$catalog"
+fi
+matches() {
+    [ -f "$1" ] || return 1
+    actual=$(sha256sum < "$1") || return 1
+    [ "${actual%% *}" = "$2" ]
+}
+fetch_image() (
+    umask 077
+    case ${XDG_CACHE_HOME:-${HOME:-}} in /*) ;; *) echo 'ziran: missing cache directory' >&2; exit 1 ;; esac
+    case $3 in https://*) protocol=https ;; file:///*) protocol=file ;;
+        *) echo 'ziran: invalid compiler URL' >&2; exit 1 ;; esac
+    mkdir -p "$cache/images" || exit 1
+    stage=$(mktemp "$cache/images/.download.XXXXXXXX") || exit 1
+    trap 'rm -f "$stage"' EXIT
+    printf 'ziran: downloading %s compiler for SDK %s\n' "$4" "$version" >&2
+    curl -q --globoff --fail --silent --show-error --location --proto "=$protocol" --proto-redir '=https' \
+        --connect-timeout 15 --max-time 180 --output "$stage" -- "$3" || exit 1
+    matches "$stage" "$2" || { echo 'ziran: compiler digest mismatch' >&2; exit 1; }
+    mv -f "$stage" "$1"
+)
+prepare_image() {
+    [ -n "$2" ] || return 0
+    matches "$1" "$2" && return 0
+    if [ "$1" != "$cache/images/$2.zx" ]; then
+        printf 'ziran: compiler digest mismatch for %s\n' "$1" >&2
+        return 1
+    fi
+    fetch_image "$@"
+}
 key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" | sha256sum)
 marker=$cache/${key%% *}
 # Only the SDK supplies executable code. A custom image directory cannot
@@ -50,9 +96,11 @@ run_compiler() {
 }
 # A changed entry or compiler should get another chance to use the small image.
 if [ -f "$complete" ] && [ "$marker" -nt "$source" ] && [ "$marker" -nt "$small" ] && [ "$marker" -nt "$complete" ]; then
+    prepare_image "$complete" "$complete_digest" "$complete_url" all
     run_compiler "$complete" "$@"
     exit 0
 fi
+prepare_image "$small" "$small_digest" "$small_url" "$language"
 errors=$(mktemp "${TMPDIR:-/tmp}/ziran-portable.XXXXXXXX")
 trap 'rm -f "$errors"' EXIT
 if run_compiler "$small" "$@" 2>"$errors"; then
@@ -65,6 +113,7 @@ if ! grep -Eq '^ziran: (.*: )?this compiler has no [A-Za-z ]+ support$' "$errors
     cat "$errors" >&2
     exit "$status"
 fi
+prepare_image "$complete" "$complete_digest" "$complete_url" all
 if [ ! -f "$complete" ]; then
     cat "$errors" >&2
 fi

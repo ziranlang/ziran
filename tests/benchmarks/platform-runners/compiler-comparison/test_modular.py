@@ -35,6 +35,12 @@ class Dependencies(unittest.TestCase):
         counts = frontend_links.references('codegen/lower.c', text, {'java_parse', 'python_module'})
         self.assertEqual(counts, {'symbol java_parse': 1})
 
+    def test_missing_tree_unit(self):
+        paths = ['src/compiler/frontends/typescript/parser.c', 'src/compiler/codegen/lower.c']
+        with patch.object(modular.bootstrap, 'sources', return_value=paths):
+            with self.assertRaisesRegex(RuntimeError, 'missing tree pipeline units'):
+                modular.selection(['typescript'])
+
     def test_unwanted_sources(self):
         for extra in ('frontends/java/parser.c', 'codegen/lower.c'):
             paths = ['src/compiler/frontends/c99/c99.c', 'src/compiler/' + extra]

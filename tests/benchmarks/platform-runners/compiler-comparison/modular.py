@@ -40,10 +40,15 @@ def selection(names):
     included = {Path(p).parts[3] for p in sources if p.startswith('src/compiler/frontends/')}
     if included != expected:
         raise RuntimeError(f'frontend sources {included} differ from expected {expected}')
-    if 'typescript' not in expected:
-        trees = tuple('src/compiler/' + path for path in bootstrap.TREES)
-        if any(p.startswith(trees) for p in sources):
-            raise RuntimeError('unexpected tree checker or lowering dependency')
+    # A direct tree producer can require checking without the TypeScript parser.
+    trees = tuple('src/compiler/' + path for path in bootstrap.TREES)
+    tree_units = [path for path in sources if path.startswith(trees)]
+    if expected - {'c99', 'lua'}:
+        missing = [prefix for prefix in trees if not any(p.startswith(prefix) for p in tree_units)]
+        if missing:
+            raise RuntimeError(f'missing tree pipeline units {missing}')
+    elif tree_units:
+        raise RuntimeError('unexpected tree checker or lowering dependency')
     return actual, sources
 
 

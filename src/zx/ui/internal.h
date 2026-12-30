@@ -146,6 +146,15 @@ int zx_ui_scroll_box(ScrollBox *, int down, int place);
 void zx_ui_place_glow(App *);
 /* Puts the bars of moving lists into the scene. */
 void zx_ui_place_bars(App *);
+
+/* Which bars show: none, Android's (1) or Chrome's on the desktop, DARK or not. */
+enum { ZX_UI_DESK_BARS = 2 };
+
+/* The pointer presses a desktop bar, drags its thumb and lets go. Each returns whether
+ * a bar took it. */
+int zx_ui_bar_press(int x, int y);
+int zx_ui_bar_drag(int x, int y);
+int zx_ui_bar_release(void);
 void zx_ui_place_fades(App *);
 /* Whether a finger on an element moves something along one axis. */
 int zx_ui_pan_dragging(void);

@@ -971,6 +971,83 @@ static void wheel_checks(void) {
   assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
 }
 
+static const AppScrollbar *bar_of(const Node *n) {
+  const App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->nbar; i++) {
+    const AppScrollbar *bar = &scene->bar[i];
+    if (bar->track.x >= n->x && bar->track.x < n->x + n->w && bar->track.y == n->y) {
+      return bar;
+    }
+  }
+  return NULL;
+}
+
+/* Chrome's bars on the desktop: a track of 15 pixels in the padding, which the contents
+ * make room for (a box of automatic height grows by it; a fixed element overflows no
+ * box), a thumb as long as the part that shows, thin ones and colored ones, none for
+ * scrollbar-width: none or overflow: hidden. A press on the track moves a page of 7/8
+ * of the box, and the thumb follows the pointer that holds it. */
+static void desk_bar_checks(void) {
+  zx_ui_scrollbars(ZX_UI_DESK_BARS, 0);
+  double time = zx_frame_clock();
+  zx_ui_redraw();
+  zx_ui_frame(time += 16);
+  zx_ui_redraw();
+  const Node *plain = node("plain"), *thin = node("thin");
+  assert(node("plain child")->w == plain->w - 15);
+  const AppScrollbar *bar = bar_of(plain), *other = bar_of(thin);
+  assert(bar && other && zx_ui.bundle->scene.nbar == 4);
+  /* A box with a sticky child does not slide, and its bar still comes after all of its
+   * contents, the raised sticky one too, not under the boxes around it. */
+  const Node *list = node("sticky");
+  const AppScrollbar *above = bar_of(list);
+  assert(above && !list->scroll->slides);
+  const App *scene = &zx_ui.bundle->scene;
+  int under = 0;
+  for (int i = 0; i < scene->npaint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    unsigned long color =
+        paint->kind == PaintRect ? scene->rect[paint->index].color : STYLE_TRANSPARENT;
+    if (color == 0xffff00 || color == 0x00ff00 || color == 0x00ffff) {
+      under += i < above->after;
+    }
+  }
+  assert(under == 3 && above->after <= scene->npaint && above->from < 0);
+  /* A row that scrolls across grows by its bar instead of scrolling down. */
+  const Node *row = node("row");
+  assert(row->h == 20 + 15 && row->scroll->max_x == 300 && !row->scroll->max_y);
+  /* A fixed element stands on the window, and its box has nothing to scroll. */
+  const ScrollBox *holds = node("holds fixed")->scroll;
+  assert(!holds->max_x && !holds->max_y);
+  ScrollBox *box = plain->scroll;
+  assert(box->max_y == 400 && bar->track.x == plain->x + plain->w - 15 &&
+         bar->track.w == 15 && bar->track.h == 100 && bar->track_color == 0xf1f1f1);
+  assert(bar->w == 9 && bar->h == 20 && bar->x == bar->track.x + 3 &&
+         bar->y == plain->y);
+  assert(other->track.w == 10 && other->w == 6 && other->color == 0xff0000 &&
+         other->track_color == 0x0000ff);
+
+  int x = bar->track.x + 7;
+  zx_ui_press(x, plain->y + 90, "mouse");
+  zx_ui_pointer_up(x, plain->y + 90, 0);
+  assert(box->y == 87);
+  zx_ui_redraw();
+  bar = bar_of(plain);
+  assert(bar->y == plain->y + 17);
+  zx_ui_press(x, plain->y + 22, "mouse");
+  zx_ui_pointer_move(x, plain->y + 32);
+  assert(box->y == 135);
+  zx_ui_pointer_up(x, plain->y + 32, 0);
+  zx_ui_pointer_move(x, plain->y + 60);
+  assert(box->y == 135);
+  zx_ui_press(x, plain->y + 32, "mouse");
+  zx_ui_pointer_move(x, plain->y + 500);
+  assert(box->y == box->max_y);
+  zx_ui_pointer_move(x, plain->y - 500);
+  assert(box->y == 0);
+  zx_ui_pointer_up(x, plain->y - 500, 1);
+}
+
 /* Whether onWheel of the told box has heard of COUNT steps. */
 static int wheels(int count) {
   char prefix[32];
@@ -1179,7 +1256,7 @@ int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
          !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel") ||
-         !strcmp(mode, "round"));
+         !strcmp(mode, "round") || !strcmp(mode, "bars"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -1215,6 +1292,15 @@ int main(int argc, char **argv) {
     free(bytes);
     puts("Native wheel: every step moves at once, told and drawn once a frame; "
          "notches glide as in Chromium");
+    return 0;
+  }
+  if (!strcmp(mode, "bars")) {
+    desk_bar_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native desktop bars: Chrome's sizes and colors, room in the padding, pages "
+         "and a held thumb");
     return 0;
   }
   if (!strcmp(mode, "round")) {

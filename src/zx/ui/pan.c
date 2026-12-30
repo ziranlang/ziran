@@ -313,6 +313,7 @@ static struct {
 
 void zx_ui_scrollbars(int shown, int dark) {
   bars.shown = shown;
+  ui_desk_bars = shown == ZX_UI_DESK_BARS;
   bars.dark = dark;
 }
 
@@ -324,7 +325,7 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   const Node *node = &zx_ui.bundle->node[box->index];
   int down = ui_scroll_axis(zx_ui.bundle, box->index);
   if (down < 0 || node->w <= 0 || node->h <= 0 ||
-      zx_ui.bundle->style[node->style_id].no_scrollbar) {
+      zx_ui.bundle->style[node->style_id].scrollbar_width == SCROLLBAR_NONE) {
     return;
   }
   if (!box->bar_known) {
@@ -365,6 +366,112 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   }
 }
 
+/* Chrome's bars on Windows (Fluent: ui/native_theme/native_theme_fluent.h and .cc,
+ * blink's scrollbar_theme_aura.cc): a track of 15 pixels in the padding (ui_bar_track),
+ * two thirds of that for scrollbar-width: thin, and a round thumb of 9 in its middle,
+ * at least 17 long, both as thin. They stay while the box can scroll, and take the
+ * pointer. */
+enum { DESK_THUMB = 9, DESK_LEAST = 17 };
+
+typedef struct {
+  AppClip track, thumb;
+  float travel; /* Thumb pixels a pixel of scroll. */
+} DeskBar;
+
+/* Whether BOX shows a bar along DOWN: always for overflow: scroll, for auto while it
+ * can move. */
+static int desk_scrolls(const ScrollBox *box, int down) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  int overflow = down ? style->overflow_y : style->overflow_x;
+  return style->scrollbar_width != SCROLLBAR_NONE && !node->scroll_locked &&
+         node->w > 0 && node->h > 0 &&
+         (overflow == OVERFLOW_SCROLL ||
+          (overflow == OVERFLOW_AUTO && (down ? box->max_y : box->max_x) > 0));
+}
+
+/* Where the bar of BOX along DOWN is. Returns 0 if it has none. */
+static int desk_bar(const ScrollBox *box, int down, DeskBar *bar) {
+  if (!desk_scrolls(box, down)) {
+    return 0;
+  }
+  const Node *node = &zx_ui.bundle->node[box->index];
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  int across = ui_bar_track(style),
+      border = (style->flags & STYLE_BORDER) ? style->border : 0;
+  float thin = across / 15.f;
+  /* Two bars leave the corner to neither. */
+  int corner = desk_scrolls(box, !down) ? across : 0;
+  int x = node->x + border, y = node->y + border;
+  int w = node->w - 2 * border, h = node->h - 2 * border;
+  int length = (down ? h : w) - corner, most = down ? box->max_y : box->max_x;
+  if (length <= 0 || (down ? w : h) < across) {
+    return 0;
+  }
+  int seen = length;
+  int thumb = most > 0 ? (int)fmaxf(DESK_LEAST * thin,
+                                    (float)length * seen / ((float)seen + most))
+                       : 0;
+  thumb = thumb < length ? thumb : 0;
+  bar->travel = most > 0 && thumb ? (float)(length - thumb) / most : 0;
+  int start = (int)lroundf(bar->travel * (down ? box->y : box->x));
+  int thick = (int)lroundf(DESK_THUMB * thin), inset = (across - thick) / 2;
+  bar->track = down ? (AppClip){x + w - across, y, across, length}
+                    : (AppClip){x, y + h - across, length, across};
+  bar->thumb = down ? (AppClip){bar->track.x + inset, y + start, thick, thumb}
+                    : (AppClip){x + start, bar->track.y + inset, thumb, thick};
+  return 1;
+}
+
+/* The bar that the pointer holds, and where on its thumb. */
+static struct {
+  ScrollBox *box;
+  int down, grip, pressed;
+} held;
+
+static void place_desk_bars(App *scene, ScrollBox *box) {
+  const Node *node = &zx_ui.bundle->node[box->index];
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  AppClip whole = {node->x, node->y, node->w, node->h};
+  for (int down = 1; down >= 0; down--) {
+    /* The room in the padding follows the bar with another layout, once. */
+    int room = desk_scrolls(box, down) ? ui_bar_track(style) : 0;
+    if (room != box->gutter[down] && !box->regutter) {
+      box->regutter = 1;
+      zx_ui.refresh_pending = 1;
+    }
+    DeskBar place;
+    AppClip clip = node->clipped ? app_clip_intersect(whole, node->clip) : whole;
+    if (clip.w <= 0 || clip.h <= 0 || scene->nbar == APP_SCROLLBARS ||
+        !desk_bar(box, down, &place)) {
+      continue;
+    }
+    /* ui/color/color_provider_utils.cc: a track of F1F1F1 and a black thumb at 20 %, or
+     * at 50 % while held. */
+    int colored = style->scrollbar_colored,
+        holds = held.box == box && held.down == down;
+    AppScrollbar *bar = &scene->bar[scene->nbar++];
+    /* After the contents, also those of a box that does not slide; only a sliding
+     * thumb follows the glide of its contents. */
+    bar->from = box->slides ? box->content.from.paint : -1;
+    bar->after = box->paints[1];
+    bar->travel[down] = place.travel;
+    bar->x = place.thumb.x;
+    bar->y = place.thumb.y;
+    bar->w = place.thumb.w;
+    bar->h = place.thumb.h;
+    bar->radius = (down ? place.thumb.w : place.thumb.h) / 2.f;
+    bar->clip = clip;
+    bar->color = colored ? style_background_color(style->scrollbar_color[0],
+                                                  style->scrollbar_alpha[0])
+                         : style_background_color(0, holds ? 0x80 : 0x33);
+    bar->track = place.track;
+    bar->track_color = colored ? style_background_color(style->scrollbar_color[1],
+                                                        style->scrollbar_alpha[1])
+                               : 0xf1f1f1;
+  }
+}
+
 void zx_ui_place_bars(App *scene) {
   memset(scene->bar, 0, sizeof scene->bar);
   scene->nbar = 0;
@@ -373,8 +480,78 @@ void zx_ui_place_bars(App *scene) {
   }
   double now = bar_clock();
   for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
-    place_bar(scene, box, now);
+    if (bars.shown == ZX_UI_DESK_BARS) {
+      place_desk_bars(scene, box);
+    } else {
+      place_bar(scene, box, now);
+    }
   }
+}
+
+static int inside(AppClip clip, int x, int y) {
+  return x >= clip.x && x < clip.x + clip.w && y >= clip.y && y < clip.y + clip.h;
+}
+
+int zx_ui_bar_press(int x, int y) {
+  if (bars.shown != ZX_UI_DESK_BARS || !zx_ui.bundle) {
+    return 0;
+  }
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    const Node *node = &zx_ui.bundle->node[box->index];
+    for (int down = 1; down >= 0; down--) {
+      DeskBar bar;
+      if (!desk_bar(box, down, &bar) || !inside(bar.track, x, y) ||
+          (node->clipped && !inside(node->clip, x, y))) {
+        continue;
+      }
+      int at = down ? y : x, start = down ? bar.thumb.y : bar.thumb.x;
+      int length = down ? bar.thumb.h : bar.thumb.w;
+      held.pressed = 1;
+      if (at >= start && at < start + length) {
+        held.box = box;
+        held.down = down;
+        held.grip = at - start;
+        zx_ui_redraw();
+        return 1;
+      }
+      /* Blink moves a page, 7/8 of the box, toward the press (ScrollableArea). */
+      int page = (int)((down ? bar.track.h : bar.track.w) * 7LL / 8);
+      if (bar.travel > 0) {
+        zx_ui_scroll_box(box, down,
+                         (down ? box->y : box->x) + (at < start ? -page : page));
+      }
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int zx_ui_bar_drag(int x, int y) {
+  if (!held.box) {
+    return held.pressed;
+  }
+  DeskBar bar;
+  if (!lives(held.box)) {
+    held.box = NULL;
+  } else if (desk_bar(held.box, held.down, &bar) && bar.travel > 0) {
+    int at = held.down ? y - bar.track.y : x - bar.track.x;
+    int limit = held.down ? held.box->max_y : held.box->max_x;
+    double position = ((double)at - held.grip) / bar.travel;
+    zx_ui_scroll_box(held.box, held.down, (int)lround(fmin(limit, fmax(0, position))));
+  }
+  return 1;
+}
+
+int zx_ui_bar_release(void) {
+  if (!held.pressed) {
+    return 0;
+  }
+  held.pressed = 0;
+  if (held.box) {
+    held.box = NULL;
+    zx_ui_redraw();
+  }
+  return 1;
 }
 
 /* Android fades both ends by the same length, and by the part of it that each end asks
@@ -584,6 +761,7 @@ void zx_ui_pan_reset(void) {
 }
 
 void zx_ui_pan_dispose(void) {
+  memset(&held, 0, sizeof held);
   zx_ui.press_finger = (AppFollow){0};
   zx_ui_pan_reset();
   while (moves) {

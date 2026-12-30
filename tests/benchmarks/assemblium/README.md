@@ -71,6 +71,27 @@ vary with system load and do not measure the whole browser.
 python3 tests/benchmarks/assemblium/browser.py
 ```
 
+For a direct run of only the original assembly, use the following command.
+It assembles the unmodified browser modules with NASM and links the C timing
+host with Clang. It skips ZX compilation, runtime linking and assembly export.
+It still checks all three output digests and reports 11-round medians.
+
+```sh
+python3 tests/benchmarks/assemblium/browser.py --nasm-only
+```
+
+The full comparison rotates `nasm direct` through the same rounds as the ZX
+executables. `native` runs the compiler's object. `reassembled` runs the
+exported `.s` assembled by `clang -c` and linked with the same host inputs.
+Each ZX executable runs twice per mode with different byte I/O bindings.
+
+- `console` uses the SDK stream functions and standard input pushback.
+- `memory` binds `__c_getchar_direct` and `__c_putchar_direct` to bounded
+  in-process byte I/O in the benchmark host. It requires both bindings,
+  checks input consumption and captures the same output bytes. The generated
+  assembly and all browser calculations stay unchanged. The reported I/O
+  speedup is the median of paired console-time/memory-time ratios.
+
 The Linux host builds the pinned browser’s HTML, CSS, PNG, inflate, memory,
 utility and syscall modules directly from verified streams using anonymous
 memory files. No source tree or installed browser is needed. The three builds
@@ -100,11 +121,11 @@ reference digest, compares bytes across all runs and requires consistent,
 nonzero calls to the relevant ZX block. Reported times are medians of the
 per-process averages.
 
-For each hybrid executable the harness also reports the median of the eleven
+For each hybrid executable and I/O mode the harness also reports the median of the eleven
 paired differences from NASM, divided by the number of ZX calls per operation.
 This includes changes in the code being timed, register saves, ZX entry and
-byte I/O. Small differences can change sign with system load. On Linux x86-64
-one run verified all 65,536 pixel bytes and measured 31,744 calls per PNG.
+byte I/O. Small differences can change sign with system load. In an earlier console-only Linux x86-64
+run the harness verified all 65,536 pixel bytes and measured 31,744 calls per PNG.
 The median decode took 549 µs with NASM, 13,263 µs with the ZX native block
 and 13,302 µs with the reassembled block. The paired differences were +399
 and +388 ns per call. Crossing once per byte dominated this test even though

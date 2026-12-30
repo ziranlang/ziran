@@ -1,4 +1,5 @@
 """Compare complete Assemblium workloads with selected scalar blocks in ZX."""
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -148,7 +149,7 @@ finished:
 '''
 
 
-def build(work):
+def build(work, nasm_only):
     abi = fetch('include/abi.inc').decode()
     syscall = fetch('include/syscall.inc').decode()
     files = {Path(f).name: fetch('src/' + f + '.asm').decode()
@@ -168,6 +169,9 @@ def build(work):
     objects = {k: assemble(k, v) for k, v in files.items()}
     reference, native, rebuilt = (work / n for n in ('nasm', 'native', 'reassembled'))
     run('clang', '-O2', '-no-pie', '-Wl,-z,noexecstack', HERE / 'browser.c', *objects.values(), '-o', reference)
+    if nasm_only:
+        text(reference.name, subprocess.check_output(['size', '-A', reference], text=True))
+        return [reference]
     source = split(files, abi)
     for name in ('html', 'css', 'png'):
         objects[name] = assemble(name + '-zx', 'extern browser_scalar\n' + files[name])
@@ -196,15 +200,15 @@ CALLS = {'html': 69, 'css': 12, 'png': 62 * 512, 'png-row': 62}
 
 def measure(paths, case):
     expected = None
-    reference = (paths[0], case)
-    jobs = [(path, case) for path in paths]
-    if case == 'png':
-        jobs.extend((path, 'png-row') for path in paths[1:])
+    reference = (paths[0], case, 'direct')
+    modes = [case, 'png-row'] if case == 'png' else [case]
+    jobs = [reference] + [(path, mode, io) for mode in modes
+                          for io in ('console', 'memory') for path in paths[1:]]
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
-        for path, mode in jobs[offset:] + jobs[:offset]:
-            proc = subprocess.run([path], cwd=ROOT, env=dict(os.environ, BROWSER_CASE=mode),
+        for path, mode, io in jobs[offset:] + jobs[:offset]:
+            proc = subprocess.run([path], cwd=ROOT, env=dict(os.environ, BROWSER_CASE=mode, BROWSER_IO=io),
                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
             if proc.returncode or not proc.stdout:
                 raise ValueError((mode, path.name, proc.returncode, proc.stderr[:500]))
@@ -220,8 +224,8 @@ def measure(paths, case):
             if proc.stdout != expected:
                 raise ValueError(f'{mode}: {path.name} output differs from NASM')
             if i:
-                samples[path, mode].append(elapsed / count / 1000)
-    for (path, mode), times in samples.items():
+                samples[path, mode, io].append(elapsed / count / 1000)
+    for (path, mode, io), times in samples.items():
         cost = ''
         if path != paths[0]:
             # Pair each run with its reference in the same round. This includes
@@ -229,16 +233,23 @@ def measure(paths, case):
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
             if mode == 'png-row':
-                ratios = [byte / row for byte, row in zip(samples[path, 'png'], times)]
+                ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
-        print(mode, path.name, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
+            if io == 'memory':
+                ratios = [a / b for a, b in zip(samples[path, mode, 'console'], times)]
+                cost += f', {statistics.median(ratios):.2f}x vs console'
+        print(mode, path.name, io, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--nasm-only', action='store_true',
+                        help='run the original Assemblium code directly without building ZX')
+    args = parser.parse_args()
     for name, digest in INPUTS.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise ValueError(name)
     with tempfile.TemporaryDirectory(dir=HERE) as tmp:
-        paths = build(Path(tmp))
+        paths = build(Path(tmp), args.nasm_only)
         for case in ('html', 'css', 'png'):
             measure(paths, case)

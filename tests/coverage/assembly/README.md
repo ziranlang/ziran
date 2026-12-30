@@ -4,7 +4,8 @@
 
 The execution denominator is every x86-64 instruction form in iced-x86 1.21.0.
 Run on Linux x86-64 from the SDK root with `cc`, GNU `as` and `uv`. Running
-all GNU references requires MMX, SSE2, SSE4.1/4.2, AVX2, AVX-512F/BW/DQ/VL.
+all GNU references requires MMX, SSE2, SSE4.1/4.2, AVX2, AVX-512F/BW/DQ/VL,
+BMI1/2, ADX, POPCNT, ABM and LAHF/SAHF in long mode.
 `--check-saved` assembles and decodes the examples without executing SIMD code.
 
 ```sh
@@ -43,12 +44,21 @@ The GNU `{load}` selector tests the opposite ModRM direction for register pairs.
 Immediate stores use an allocated stack slot, and `rex.W nop` selects the 64-bit
 no-op. The encoding suite's `--check-current` also compares GNU and Ziran
 object bytes for the register direction selectors and `rex.W nop`, including
-ADC and SBB. Carry and borrow tests set CF with CMP. Rotates use a width-sized ring,
-including an extra carry bit for RCL and RCR. Separate integer probes check
+ADC and SBB. Carry and borrow tests set CF with CMP. They check both values
+of the incoming carry at signed and unsigned boundaries and verify that CLC,
+STC and CMC preserve the other observed flags. Rotates use a width-sized ring
+with an extra carry bit for RCL and RCR. Separate integer probes check
 bit scans and updates, double shifts, byte swaps, exchange, the high product
 half, and a sum of quotient and remainder. Division uses small double-width
-dividends and a fixed nonzero divisor. Store, carry, rotate and extended integer
+dividends and a fixed nonzero divisor. Store, rotate and extended integer
 probes each build separately so a rejection only affects that form.
+
+The extended scalar tests compare the full register for sign extension,
+bit counting, extraction and deposit, variable shifts and carry chains. They
+include zero inputs for leading and trailing zero counts, counts beyond the
+operand width for BMI2 shifts, and distinct incoming CF and OF for ADCX and
+ADOX. MULX checks both halves of the product. The LAHF and SAHF tests observe
+flag transfer directly.
 
 `packed.py` computes each integer lane in Python, with signed conversion, wrap,
 saturation or rounding as required by the operation. The GNU program loads two

@@ -151,12 +151,22 @@ def control():
                  [('nop', 'nop')] * 128 + [mov('eax', 13), ('.Lend@:',) * 2], 71)
 
 
-def boundaries(widths):
+def observe_flags():
     # Snapshot all five flags before any observation arithmetic changes them.
     flags = [('c', 'al'), ('o', 'cl'), ('z', 'dl'), ('s', 'sil'), ('p', 'dil')]
     observe = [ins('set' + cc, '', reg) for cc, reg in flags]
     for bit, (_, reg) in enumerate(flags[1:], 1):
         observe += [ins('shl', 'b', reg, bit), ins('or', 'b', 'al', reg)]
+    return observe
+
+
+def flag_byte(result, sign, carry, overflow):
+    bits = [carry, overflow, result == 0, bool(result & sign), (result & 255).bit_count() % 2 == 0]
+    return sum(int(value) << bit for bit, value in enumerate(bits))
+
+
+def boundaries(widths):
+    observe = observe_flags()
     for width, suffix, acc, other in widths:
         sign = 1 << (width - 1)
         mask = 2 * sign - 1
@@ -173,10 +183,9 @@ def boundaries(widths):
                 result = left & right if op == 'test' else left ^ right
                 overflow = carry = False
             result &= mask
-            bits = [carry, overflow, result == 0, bool(result & sign), (result & 255).bit_count() % 2 == 0]
             setup = [ins('mov', suffix, acc, left), ins('mov', suffix, other, right)]
             yield Vector(setup, ins(op, suffix, acc, other), observe,
-                         sum(int(value) << bit for bit, value in enumerate(bits)))
+                         flag_byte(result, sign, carry, overflow))
         # Masking a CL count to zero preserves the incoming flags and operand.
         for op in ('shl', 'shr', 'sar'):
             setup = [mov('eax', 37), mov('ecx', 64 if width == 64 else 32), ins('cmp', 'l', 'eax', 38)]
@@ -216,7 +225,8 @@ def carry_vectors():
     # Use only baseline x86-64 operations. CMP makes the incoming carry explicit.
     for width, suffix, acc, other in [(8, 'b', 'al', 'dl'), (16, 'w', 'ax', 'dx'),
                                       (32, 'l', 'eax', 'edx'), (64, 'q', 'rax', 'rdx')]:
-        mask = (1 << width) - 1
+        sign = 1 << (width - 1)
+        mask = 2 * sign - 1
         for op, direction in [('adc', 1), ('sbb', -1)]:
             combinations = [(acc, other), (other, 23), (acc, 171 if width == 8 else 347)]
             if width > 8:
@@ -231,6 +241,25 @@ def carry_vectors():
                 yield Vector(setup, target, observe, expected)
                 if src == other:
                     yield Vector(setup, tuple('{load} ' + text for text in target), observe, expected)
+            # Use unbounded signed and unsigned arithmetic independently. In
+            # particular, right + CF can equal 2**width, including for ADCQ.
+            for left, right in [(0, -1), (-1, -1), (sign - 1, 0), (-sign, 0), (7, 7)]:
+                for incoming in (0, 1):
+                    setup = [ins('mov', suffix, acc, left), ins('mov', suffix, other, right),
+                             mov('ecx', 0), ins('cmp', 'l', 'ecx', incoming)]
+                    signed = left + direction * (right + incoming)
+                    unsigned = (left & mask) + direction * ((right & mask) + incoming)
+                    flags = flag_byte(signed & mask, sign, not 0 <= unsigned <= mask, not -sign <= signed < sign)
+                    yield Vector(setup, ins(op, suffix, acc, other), observe_flags(), flags)
+    for op, carry in [('clc', 0), ('stc', 1), ('cmc', 0), ('cmc', 1)]:
+        # Preserve ZF, PF, SF and OF while changing CF in either direction.
+        setup = [mov('eax', 1), ins('cmp', 'l', 'eax', 1 if carry else 2)]
+        yield Vector(setup, (op, op), observe_flags(), flag_byte(0 if carry else 255, 128, carry, False))
+
+
+def rotate_vectors():
+    for width, suffix, acc in [(8, 'b', 'al'), (16, 'w', 'ax'), (32, 'l', 'eax'), (64, 'q', 'rax')]:
+        mask = (1 << width) - 1
         for op in ('rol', 'ror', 'rcl', 'rcr'):
             through_carry = op in ('rcl', 'rcr')
             bits = width + int(through_carry)
@@ -252,9 +281,6 @@ def carry_vectors():
 
 
 def integer_vectors():
-    for op, carry in [('clc', 0), ('stc', 1), ('cmc', 0)]:
-        setup = [mov('eax', 1), ins('cmp', 'l', 'eax', 1 if op == 'stc' else 2)]
-        yield Vector(setup, (op, op), [ins('setc', '', 'al')], carry)
     for width, suffix, acc, other, count in [(8, 'b', 'al', 'dl', 'cl'), (16, 'w', 'ax', 'dx', 'cx'),
                                              (32, 'l', 'eax', 'edx', 'ecx'), (64, 'q', 'rax', 'rdx', 'rcx')]:
         # A one-operand product writes the high half to AH or the D register.
@@ -288,3 +314,62 @@ def integer_vectors():
                 yield Vector(setup, ins(op, suffix, acc, other, amount), observe, expected)
         if width >= 32:
             yield Vector([ins('mov', suffix, acc, 37 << (width - 8))], ins('bswap', suffix, acc), [], 37)
+
+
+def check_register(expected):
+    # Include the upper half of RAX, even when a 32-bit write should clear it.
+    return [ins('movabs', 'q', 'r8', expected & ((1 << 64) - 1)),
+            ins('cmp', 'q', 'rax', 'r8'), ins('sete', '', 'al')]
+
+
+def extended_vectors():
+    for att, intel, width in [('cbtw', 'cbw', 16), ('cwtl', 'cwde', 32), ('cltq', 'cdqe', 64)]:
+        value = (1 << (width // 2)) - 7
+        yield Vector([mov('eax', value)], (att, intel), check_register((1 << width) - 7), 1)
+    for att, intel, width in [('cwtd', 'cwd', 16), ('cltd', 'cdq', 32), ('cqto', 'cqo', 64)]:
+        yield Vector([ins('mov', 'q', 'rax', -7), mov('edx', 0)], (att, intel),
+                     [ins('mov', 'q', 'rax', 'rdx'), *check_register((1 << width) - 1)], 1)
+    # 1 - 2 sets SF, AF, PF and CF. LAHF also sets reserved bit 1.
+    yield Vector([mov('eax', 1), ins('cmp', 'l', 'eax', 2)], ('lahf',) * 2,
+                 [ins('mov', 'b', 'al', 'ah')], 0x97)
+    yield Vector([mov('eax', 0x4100), ins('cmp', 'l', 'eax', 1)], ('sahf',) * 2,
+                 [ins('setc', '', 'al'), ins('setz', '', 'dl'), ins('add', 'b', 'al', 'dl')], 2)
+    for width, suffix, acc, src, count in [(16, 'w', 'ax', 'dx', 'cx'), (32, 'l', 'eax', 'edx', 'ecx'),
+                                           (64, 'q', 'rax', 'rdx', 'rcx')]:
+        mask = (1 << width) - 1
+        value = (1 << (width - 3)) | 0xb4
+        for x in (value, 0):
+            for op, expected in [('popcnt', x.bit_count()), ('lzcnt', width - x.bit_length()),
+                                 ('tzcnt', (x & -x).bit_length() - 1 if x else width)]:
+                setup = [mov('eax', 0x55), ins('mov', suffix, src, x)]
+                yield Vector(setup, ins(op, suffix, acc, src), check_register(expected), 1)
+        if width == 16:
+            continue
+        setup = [ins('mov', 'q', 'rax', -1), ins('mov', suffix, src, value)]
+        for op, expected in [('blsi', 4), ('blsmsk', 7), ('blsr', value - 4)]:
+            yield Vector(setup, ins(op, suffix, acc, src), check_register(expected), 1)
+        # Deposit/extract use the set bits of a non-contiguous mask, low to high.
+        positions = [0, 2, 6, width - 3]
+        selected = sum(1 << bit for bit in positions)
+        deposit = sum(((value >> i) & 1) << bit for i, bit in enumerate(positions))
+        extract = sum(((value >> bit) & 1) << i for i, bit in enumerate(positions))
+        for op, control, expected in [('andn', selected, ~value & selected), ('pdep', selected, deposit),
+                                      ('pext', selected, extract), ('bzhi', 6, value & 63),
+                                      ('bextr', (4 << 8) | 3, (value >> 3) & 15),
+                                      ('shlx', width + 3, (value << 3) & mask),
+                                      ('shrx', width + 3, value >> 3)]:
+            yield Vector([*setup, ins('mov', suffix, count, control)], ins(op, suffix, acc, src, count),
+                         check_register(expected), 1)
+        yield Vector([*setup, ins('mov', suffix, src, -43), mov('ecx', width + 3)],
+                     ins('sarx', suffix, acc, src, count), check_register((-43 >> 3) & mask), 1)
+        yield Vector(setup, ins('rorx', suffix, acc, src, 3),
+                     check_register(((value >> 3) | (value << (width - 3))) & mask), 1)
+        # CF and OF start opposite so the two carry chains cannot be interchanged.
+        for op, initial in [('adcx', 0), ('adox', -2147483648)]:
+            yield Vector([mov('eax', 13), mov('edx', 7), mov('ecx', initial), ins('cmp', 'l', 'ecx', 1)],
+                         ins(op, suffix, acc, src), check_register(21), 1)
+        product = value * 19
+        observe = [ins('movabs', 'q', 'r8', product & mask), ins('xor', 'q', 'rax', 'r8'),
+                   ins('xor', 'q', 'rcx', product >> width), ins('or', 'q', 'rax', 'rcx'), ins('sete', '', 'al')]
+        yield Vector([*setup, mov('r9d', 19)], ins('mulx', suffix, count, acc, 'r9d' if width == 32 else 'r9'),
+                     observe, 1)

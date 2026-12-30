@@ -7,11 +7,12 @@ from scalar import Vector, ins, mov
 def require_host():
     # Never run an optional instruction on a host that cannot execute it.
     required = {'mmx', 'sse2', 'sse4_1', 'sse4_2', 'avx2', 'avx512f', 'avx512bw', 'avx512dq', 'avx512vl'}
+    required.update({'bmi1', 'bmi2', 'adx', 'abm', 'popcnt', 'lahf_lm'})
     flags = [set(line.split(':', 1)[1].split()) for line in Path('/proc/cpuinfo').read_text().splitlines()
              if line.startswith('flags')]
     missing = required - (set.intersection(*flags) if flags else set())
     if missing:
-        raise SystemExit('Packed GNU execution requires CPU features: ' + ', '.join(sorted(missing)))
+        raise SystemExit('GNU execution requires CPU features: ' + ', '.join(sorted(missing)))
 
 
 def operations(width, kind):

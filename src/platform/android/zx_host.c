@@ -1719,7 +1719,8 @@ Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
         snprintf(number, sizeof number, "%d", (int)scene->editor.selection_color);
       }
       if (j == 32) {
-        snprintf(number, sizeof number, "%u", scene->editor.selection_style);
+        const unsigned style = scene->editor.selection_style;
+        snprintf(number, sizeof number, "%u", (style & 2) | (style & 5 ? 1 : 0));
       }
       if (j >= 26 && j < 30) {
         snprintf(number, sizeof number, "%d", input_clip[j - 26]);

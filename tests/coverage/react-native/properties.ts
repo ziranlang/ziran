@@ -64,6 +64,9 @@ const needs: Record<string, string> = {
   onPressIn: "onPress: () => {}",
   onPressOut: "onPress: () => {}",
   delayPressIn: "onPressIn: () => {}",
+  progressViewOffset: "refreshing: true, onRefresh: () => {}",
+  stickyHeaderHiddenOnScroll:
+    "stickyHeaderIndices: [0], stickySectionHeadersEnabled: true",
   progress: "indeterminate: false, styleAttr: 'Horizontal'",
   indeterminate: "styleAttr: 'Horizontal'",
   onResponderGrant: "onStartShouldSetResponder: () => true",
@@ -82,7 +85,6 @@ const quiet = new Set([
   "disableVirtualization",
   "forwardedRef",
   "hardwareAccelerated",
-  "hasTVPreferredFocus",
   "initialNumToRender",
   "internal_analyticTag",
   "maxToRenderPerBatch",
@@ -175,6 +177,7 @@ const elsewhere: [string[], string[]][] = [
   ],
   // Android ripple drawing needs a native window.
   [["Pressable"], ["android_ripple"]],
+  [["TouchableNativeFeedback"], ["background"]],
   // Android field styling is checked by modules/react/tests/underline.py.
   [["TextInput"], ["underlineColorAndroid"]],
   // image-requests.ts verifies the selected path and headers at the HTTP server.

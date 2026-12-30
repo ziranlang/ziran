@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../../ui/css/color.h"
 #include "../../ui/css/font.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
@@ -772,6 +773,22 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   }
   bind_scroll_rules(node, zx_ui_evaluate(zx_ui_get(props, "scrollRules")));
   node->sticky_pushed = zx_ui_numeric(props, "stickyPushed", 0);
+  ZxValue chosen = zx_ui_evaluate(zx_ui_get(props, "selectionColor"));
+  if (chosen.type == ZX_STRING) {
+    char *text = zx_ui_text_value(chosen);
+    unsigned color, opacity;
+    const Style none = {0};
+    if (css_color(text, &none, &none, &color, &opacity)) {
+      node->selection_style = 4;
+      node->selection_bg = (unsigned)style_background_color(color, opacity);
+    }
+    free(text);
+  }
+  ZxValue detail = zx_ui_evaluate(zx_ui_get(props, "layoutDetail"));
+  node->layout_detail =
+      detail.type == ZX_STRING && detail.heap->length ? detail.heap->text[0] : 0;
+  ZxValue fit = zx_ui_evaluate(zx_ui_get(props, "textFit"));
+  node->text_fit = fit.type == ZX_NUMBER && fit.number > 0 ? (float)fit.number : 0;
   ZxValue slop = zx_ui_evaluate(zx_ui_get(props, "pressSlop"));
   for (size_t i = 0; slop.type == ZX_ARRAY && i < 4 && i < slop.heap->length; i++) {
     ZxValue side = slop.heap->items[i];

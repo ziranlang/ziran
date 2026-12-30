@@ -97,6 +97,8 @@ void layout_paint_row(Bundle *, TextLayout *, size_t row, int x, int y,
  * clips it to ROOM unless that is empty. */
 void layout_label(Bundle *, const Style *, const char *text, TextFont, AppClip room,
                   int inset, int y, unsigned long color);
+/* What a node writes with, by its own style and those around it. */
+TextFont layout_node_font(const Bundle *, const Node *);
 int layout_text_width(const Node *, const Style *, TextFont);
 int layout_breaks_line(Bundle *, int);
 int layout_lines_width(Bundle *, const Node *, int, TextFont, int);
@@ -121,6 +123,22 @@ typedef struct {
 
 void layout_text_runs(Bundle *b, int index, size_t start, size_t end,
                       void (*take)(void *, const LayoutTextRun *), void *context);
+
+/* A line of an element's text as it stands on the screen, from the corner of the
+ * element. ASCENT and DESCENT are those of its largest font, which has SIZE. */
+typedef struct {
+  int x, y, width, height, ascent, descent;
+  float size;
+  const char *text;
+  size_t length;
+} LayoutTextLine;
+
+/* All lines of a node that is laid out, also those that it does not show. */
+void layout_text_lines(Bundle *, int index,
+                       void (*take)(void *, const LayoutTextLine *), void *context);
+/* The room that VALUE takes in the field at INDEX, with the padding of the field. */
+void layout_field_contents(Bundle *, int index, const char *value, int *width,
+                           int *height);
 
 /* Where text in one font stands in a line of its own, counted from the line's top. */
 typedef struct {

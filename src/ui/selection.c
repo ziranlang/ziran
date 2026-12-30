@@ -200,6 +200,16 @@ static void bounds(size_t *low, size_t *high) {
   *high = text->cursor < text->anchor ? text->anchor : text->cursor;
 }
 
+/* That of the text around, when it has its own. */
+static unsigned long selection_color(const Bundle *b, int index) {
+  for (; index >= 0; index = b->node[index].parent) {
+    if (b->node[index].selection_style & 4) {
+      return b->node[index].selection_bg;
+    }
+  }
+  return SELECTION_COLOR;
+}
+
 void ui_selection_piece(Bundle *b, int owner, size_t part, TextLayout *layout,
                         const TextPiece *piece, size_t lead, int x, int y, int height,
                         int top) {
@@ -232,7 +242,8 @@ void ui_selection_piece(Bundle *b, int owner, size_t part, TextLayout *layout,
   if (low < high) {
     int width;
     const int left = text_layout_span(layout, piece, from + low, from + high, &width);
-    layout_add_rect(b, x + left - piece->x, y, width, height, SELECTION_COLOR, 0, 0, 0);
+    layout_add_rect(b, x + left - piece->x, y, width, height, selection_color(b, owner),
+                    0, 0, 0);
   }
   selection.pieces = grown(selection.pieces, selection.piece_count,
                            &selection.piece_room, sizeof *selection.pieces);

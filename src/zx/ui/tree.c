@@ -832,13 +832,15 @@ static void apply_style(int index) {
   }
   if (node->placeholder_style) {
     CssNode pseudo = *css;
-    Style paint;
-    pseudo.pseudo_element = "selection";
-    css_compute(&pseudo, &paint);
-    node->selection_style =
-        ((paint.flags & STYLE_BG) ? 1 : 0) | ((paint.flags & STYLE_COLOR) ? 2 : 0);
-    node->selection_bg = paint.bg;
-    node->selection_color = paint.color;
+    if (!(node->selection_style & 4)) {
+      Style paint;
+      pseudo.pseudo_element = "selection";
+      css_compute(&pseudo, &paint);
+      node->selection_style =
+          ((paint.flags & STYLE_BG) ? 1 : 0) | ((paint.flags & STYLE_COLOR) ? 2 : 0);
+      node->selection_bg = paint.bg;
+      node->selection_color = paint.color;
+    }
     pseudo.pseudo_element = "placeholder";
     css_compute(&pseudo, &zx_ui.bundle->style[node->placeholder_style - 1]);
   }

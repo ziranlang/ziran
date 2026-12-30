@@ -48,7 +48,8 @@ typedef struct {
   TextInput editor;
   TextRun *editor_runs;
   char *focused_input, *pending_focus, *paste_target, *editor_display, *editor_compose;
-  int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
+  int selecting, editor_scroll, editor_scroll_y, editor_told_x, editor_told_y,
+      editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
   double editor_refresh_at;
   size_t editor_lines;  /* Lines in the last painted editor. */

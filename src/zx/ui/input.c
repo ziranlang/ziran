@@ -341,9 +341,9 @@ enum { EDITOR_REFRESH_MS = 180 };
  * in typing. Returns 0 when the page must be built now, as on Android, where the
  * system lays the editor out. */
 static int input_defer(const Node *node) {
-  if (!zx_ui.editor_text_only || zx_ui.pending_focus || zx_ui.refresh_pending ||
-      node != zx_ui_input_node() || !zx_ui.editor_lines || !*zx_ui.editor.value ||
-      !*zx_ui_node_string(node, SEM_VALUE)) {
+  if (!zx_ui.editor_text_only || node->layout_detail || zx_ui.pending_focus ||
+      zx_ui.refresh_pending || node != zx_ui_input_node() || !zx_ui.editor_lines ||
+      !*zx_ui.editor.value || !*zx_ui_node_string(node, SEM_VALUE)) {
     return 0;
   }
   size_t lines = zx_ui.editor_lines;
@@ -755,9 +755,11 @@ void zx_ui_input_paint(void) {
       zx_ui.bundle->scene.editor.color = b->foreground;
       zx_ui.bundle->scene.editor.selection_style = focused->selection_style;
       zx_ui.bundle->scene.editor.selection_bg =
-          (focused->selection_style & 1) ? focused->selection_bg : 0x315fa3;
+          (focused->selection_style & 5) ? focused->selection_bg : 0x315fa3;
       zx_ui.bundle->scene.editor.selection_color =
-          (focused->selection_style & 2) ? focused->selection_color : 0xffffff;
+          (focused->selection_style & 2)   ? focused->selection_color
+          : (focused->selection_style & 4) ? b->foreground
+                                           : 0xffffff;
       input_display(focused);
       input_display_compose();
 #ifdef __ANDROID__

@@ -23,6 +23,7 @@ typedef struct ScrollBox {
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;
+  int hidden, hidden_from; /* How much of a sticky header a scroll hid, and to where. */
   int ready_from, ready_to; /* Vertical offsets covered by the mounted rows. */
   int reported_x, reported_y, reported_w, reported_h, observing;
   AppClip viewport;

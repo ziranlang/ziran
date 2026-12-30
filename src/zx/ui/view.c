@@ -1426,9 +1426,10 @@ static uint64_t wheel_places(void) {
  * further from where it is and starts the new curve at its speed, which is held to at
  * most 2.5 times the mean speed of the rest
  * (cc/animation/scroll_offset_animation_curve.cc). Places count from where the glide
- * began; SENT is how far the contents have been moved. */
+ * began; SENT is how far the contents have been moved. The glide keeps to what was
+ * under the pointer at the notch, at X and Y, or to the focused dialog. */
 static struct WheelGlide {
-  int across, sent, stuck;
+  int across, sent, stuck, pointer, x, y;
   double since, length, from, to, slope;
 } glide;
 
@@ -1460,7 +1461,8 @@ void zx_ui_wheel_glide(double time) {
   double speed;
   int done = time >= glide.since + glide.length;
   int place = (int)lround(done ? glide.to : glide_place(time, &speed));
-  int step = place - glide.sent, across = glide.across;
+  int step = place - glide.sent, across = glide.across, pointer = glide.pointer;
+  int x = glide.x, y = glide.y;
   if (done) {
     glide = (struct WheelGlide){0};
   } else {
@@ -1468,7 +1470,15 @@ void zx_ui_wheel_glide(double time) {
   }
   if (step) {
     uint64_t places = wheel_places();
-    wheel_move(across, step, 0, 1);
+    int hit = pointer ? ui_pointer_hit(zx_ui.bundle, x, y)
+                      : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+    wheel.turning = 1;
+    if (select_scroll(&zx_ui.dropdown, across ? 0 : step)) {
+      zx_ui_update();
+    } else {
+      zx_ui_scroll_target(hit, across ? step : 0, across ? 0 : step, x, y, 0);
+    }
+    wheel.turning = 0;
     glide.stuck = !done && places == wheel_places();
   }
 }
@@ -1504,6 +1514,9 @@ void zx_ui_wheel_turn(int x, int y, int glides, double time) {
     length = fmin(length, bound);
   }
   glide.across = across;
+  glide.pointer = zx_ui.pointer.valid;
+  glide.x = zx_ui.pointer.x;
+  glide.y = zx_ui.pointer.y;
   glide.stuck = 0;
   glide.since = time;
   glide.length = length;

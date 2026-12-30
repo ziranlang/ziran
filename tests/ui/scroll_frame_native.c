@@ -983,9 +983,10 @@ static int wheels(int count) {
   return 0;
 }
 
-/* A notch glides as in Chromium: onWheel hears of all of it at once, and the box
- * follows an ease-in-out of 200 ms. A notch during the glide aims it further without
- * slowing it, and one away from the end that stopped it moves at once. */
+/* A notch glides as in Chromium: onWheel hears of all of it at once, and the box under
+ * the pointer follows an ease-in-out of 200 ms. A notch during the glide aims it
+ * further without slowing it, and one away from the end that stopped it moves at once.
+ */
 static void notch_checks(void) {
   ScrollBox *box = node("told")->scroll;
   zx_ui.pointer.y = node("told")->y + 10;
@@ -994,12 +995,15 @@ static void notch_checks(void) {
   assert(box->y == 500);
   zx_ui_wheel_turn(0, -100, 1, start);
   assert(box->y == 500 && zx_ui_wheel_glides() && !zx_ui_frame_delay(100));
+  /* The pointer may leave the window; the glide stays with the box. */
+  zx_ui.pointer.valid = 0;
   while (zx_ui_wheel_glides()) {
     zx_ui_frame(time += 16);
     double want = 500 - 100 * css_easing_value(&ease, fmin(1, (time - start) / 200), 0);
     assert(fabs(box->y - want) <= 1);
   }
   assert(box->y == 400 && time - start <= 216);
+  zx_ui.pointer.valid = 1;
   zx_ui_frame(time += 16);
   assert(wheels(15));
 

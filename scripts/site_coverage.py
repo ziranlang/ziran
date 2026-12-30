@@ -657,7 +657,7 @@ def compiler_sources(name):
         raise ValueError("Missing compiler dependencies")
     paths.add("src/compiler/tools/sources.list")
     paths.update(directory_inputs(ROOT, "src/compiler/frontends/c99/include"))
-    if name in {"java", "python"} or name in PY_LIB_SUITES:
+    if name == "java" or name in PY_LIB_SUITES:
         paths.add("src/compiler/shared/jvm/tables.bin")
     if name == "java":
         paths.update({"src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/numeric.c",
@@ -803,8 +803,10 @@ def capture(name):
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/runner/register.c", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.
-        directories.append("tools/web")
-        paths.update({"tests/zx-image/web_browser.mjs", "tests/coverage/web-engine.ts"})
+        directories.extend(["tools/web", "modules/pcre2/ziran", "modules/pcre2/src"])
+        paths.update({"tests/zx-image/web_browser.mjs", "tests/coverage/web-engine.ts",
+                      "src/platform/window.h", "src/platform/image.h", "src/platform/image_file.h",
+                      "src/pcre2.c"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
         paths.update("modules/http/" + source for source in (

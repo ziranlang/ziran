@@ -11,3 +11,4 @@ syntax SyntaxError
 6 6
 5
 undefined 23
+TypeError undefined

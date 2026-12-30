@@ -1085,17 +1085,45 @@ static ZxValue active_element(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return current.type == ZX_NULL ? root_element(r, 1) : current;
 }
 
+static void hide_member(ZxRuntime *r, ZxValue object, ZxValue name, ZxValue value,
+                        int fixed) {
+  ZxValue keys[] = {zx_utf8(r, "value"), zx_utf8(r, "writable"),
+                    zx_utf8(r, "configurable")};
+  ZxValue flags[] = {value, zx_boolean(!fixed), zx_boolean(!fixed)};
+  ZxValue define[] = {object, name, zx_object(r, keys, flags, 3)};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), define, 3);
+}
+
+/* Gives the window the values of the language that the program names in its texts.
+ * ARGS[0] is the function that has them and lists their names. */
+static ZxValue name_globals(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  if (!count || args[0].type != ZX_FUNCTION) {
+    return zx_void();
+  }
+  ZxValue live[] = {args[0], zx_call(r, args[0], NULL, 0), zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  for (size_t i = 0; live[1].type == ZX_ARRAY && i < live[1].heap->length; i++) {
+    ZxValue name = live[1].heap->items[i];
+    if (!zx_has(r, fn.heap->items[0], name)) {
+      live[2] = zx_call(r, live[0], &name, 1);
+      hide_member(r, fn.heap->items[0], name, live[2], 0);
+    }
+  }
+  r->roots = roots.parent;
+  return zx_void();
+}
+
 static ZxValue host_document(ZxRuntime *r, ZxValue window) {
   /* Page globals and the timer builtins use the same defaultView, even in
    * an image that needs the C executor and has no browser DOM. */
   zx_set(r, window, zx_utf8(r, "window"), window);
   zx_set(r, window, zx_utf8(r, "self"), window);
-  ZxValue properties[] = {zx_utf8(r, "value"), zx_utf8(r, "writable"),
-                          zx_utf8(r, "configurable")};
-  ZxValue flags[] = {window, zx_boolean(1), zx_boolean(1)};
-  ZxValue define[] = {window, zx_utf8(r, "globalThis"),
-                      zx_object(r, properties, flags, 3)};
-  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), define, 3);
+  hide_member(r, window, zx_utf8(r, "globalThis"), window, 0);
+  hide_member(r, window, zx_utf8(r, "NaN"), zx_number(NAN), 1);
+  hide_member(r, window, zx_utf8(r, "Infinity"), zx_number(INFINITY), 1);
+  hide_member(r, window, zx_utf8(r, "undefined"), zx_void(), 1);
   ZxValue create = zx_native_closure(r, doc_create, NULL, 0);
   ZxValue keys[] = {zx_utf8(r, "querySelector"),   zx_utf8(r, "getElementById"),
                     zx_utf8(r, "defaultView"),     zx_utf8(r, "createElement"),
@@ -1111,6 +1139,11 @@ static ZxValue host_document(ZxRuntime *r, ZxValue window) {
           key = zx_utf8(r, "get");
   ZxValue active[] = {doc, zx_utf8(r, "activeElement"), zx_object(r, &key, &getter, 1)};
   zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), active, 3);
+  ZxValue setter = zx_native_closure(r, name_globals, &window, 1);
+  ZxValue language[] = {doc, zx_utf8(r, "[[language]]"), zx_void()};
+  key = zx_utf8(r, "set");
+  language[2] = zx_object(r, &key, &setter, 1);
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), language, 3);
   return doc;
 }
 

@@ -2,6 +2,7 @@
 """A launch reuses the machine code of an earlier one: the output, errors and source lines
 stay the same, and damaged code is not run."""
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -118,6 +119,7 @@ def main():
         def files():
             return {p: (p.stat().st_ino, p.stat().st_size) for p in store.glob('*')}
 
+        base['ZIRAN_APPS_ROOT'] = str(folder / 'apps')
         script(folder, dict(base, XDG_CACHE_HOME=str(folder / 'cache2')))
         plain, failed, good = run(keep='0'), run('0', keep='0'), run('2', keep='0')
         assert plain[0] == 3 and plain[1].count(b'\n') == 2 and not plain[2], plain
@@ -134,6 +136,14 @@ def main():
         assert files() == settled, 'a run that needed nothing new wrote the code again'
         path, = settled
         whole = path.read_bytes()
+        with (ROOT / 'build/ziran-run').open('rb') as stream:
+            runner = hashlib.file_digest(stream, 'sha256').hexdigest().encode()
+        with image.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest().encode()
+        assert whole[:192] == runner.ljust(128, b'\0') + digest
+        key = hashlib.sha256(b'ziran-kept-code-1\0' + digest + whole[:128]).hexdigest()
+        assert path.name == key + '.code'
+
         # Simulate a PID reassigned after a crash. exec preserves the stage owner's PID.
         path.unlink()
         launch = """import os, sys

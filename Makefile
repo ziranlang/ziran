@@ -234,7 +234,10 @@ $(BUILD_DIR)/zx-html.so: $(BUILD_DIR)/web-library.inc modules/ip/ip.h $(ZX_HTML_
 	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -I$(BUILD_DIR) $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
 	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread
 
-$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUILD_DIR)/zx-html.so
+# A checkout runner ships the DOM provider beside it. Isolated coverage
+# runners build and stage their own explicit set of providers instead.
+CLI_RUNNER_PROVIDERS ?= $(BUILD_DIR)/zx-html.so
+$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(CLI_RUNNER_PROVIDERS)
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \

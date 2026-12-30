@@ -96,10 +96,10 @@ def compiler_sources(name):
         if not separator or target != "ziran-compile":
             raise ValueError(f"Invalid compiler dependency: {rule}")
         paths.update(os.path.normpath(file) for file in shlex.split(sources))
-    # The portable Go compiler links the SDK HTML parser. Follow the actual
+    # Headless drivers link the SDK HTML parser. Follow the actual
     # includes, including the shared text implementation, without pulling in
     # the separate DOM provider, host Go compiler or unrelated test programs.
-    if name in {'go', 'go-stdlib'}:
+    if name in {'go', 'go-stdlib', 'java'} or name in PY_LIB_SUITES:
         paths = {p for p in paths if p.startswith(('src/', 'modules/'))}
     else:
         paths = {p for p in paths if p.startswith("src/compiler/")}
@@ -122,6 +122,9 @@ def python_library_sources(compiler):
     modules = ROOT / "modules"
     named = set()
     for path in compiler:
+        # Compiler implementation imports, not dependencies of its linked host.
+        if not path.startswith("src/compiler/"):
+            continue
         file = ROOT / path
         if file.suffix in {".c", ".h"}:
             text = file.read_text()
@@ -450,7 +453,7 @@ def capture(name):
         # The web engine always links the JSON host (tools/web/natives.ts).
         if "modules/json" not in directories:
             directories.append("modules/json")
-    if name in {'go', 'go-stdlib'}:
+    if name in {'go', 'go-stdlib', 'java'} or name in PY_LIB_SUITES:
         directories.remove('src/ui/html')  # compiler_sources includes the linked parser
     for directory in directories:
         if compiler is None or directory != "src/compiler":

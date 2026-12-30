@@ -349,7 +349,7 @@ def capture(name):
         for module in ("process", "host", "time"):
             paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
                          if p.suffix in {".c", ".h"} or p.name == "native.json")
-    if name == "html":
+    if name in {"html", "react"}:
         paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts", "modules/ip/ip.h",
                       "tools/runner/register.c", "tools/runner/sources.py"})
         # Temporal uses the shared native module provider beside the HTML host.
@@ -409,6 +409,13 @@ def capture(name):
         if name == "mui":
             directories.append("modules/mui")
             paths.add("node_modules/@mui/material/index.mjs")
+        if name == "react":
+            paths.update({"tools/web-library.py", "zx-runtime/portable.mk", "zx-runner/desktop.mk"})
+            paths.update(package_sources(["javascript"]))
+            directories += ["src/platform/posix", "src/ui/css"]
+            for package in ("react", "react-dom", "scheduler"):
+                paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "node_modules" / package).rglob("*")
+                             if p.is_file() and p.suffix in {".js", ".json"})
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")

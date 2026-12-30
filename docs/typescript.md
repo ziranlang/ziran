@@ -185,6 +185,8 @@ async tasks progress. The browser TypeScript executor supports these
 tasks. The browser C executor used for Lua bindings still rejects async code.
 
 Standalone programs can use `eval` and `Function` with literal source strings.
+The source of `Function` or an indirect `eval` can also join strings, variables with a
+string as their first value, and parameters that callers of the function give a string.
 The compiler parses those strings when it builds the program. It cannot compile
 source assembled at runtime. In sloppy JavaScript a direct `eval` declares its
 variables and functions in the function that calls it, and a function declared in

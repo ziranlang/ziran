@@ -167,5 +167,11 @@ print(out.join());
 out = [];
 (function () { with ({ s: 1 }) { switch (s) { case 1: out.push("one"); } try { throw s; } catch (s) { out.push(s); } } })();
 print(out.join());
+out = [];
+(function () { function sub(t) { try { return new Function("return class My" + t + " extends " + t + " {}")(); } catch (e) {} } var a = sub("Uint8Array"), b = sub("Map"); out.push(a.name, new a(3).length, b.name, new b().size, sub("Nope")); })();
+print("text", out.join());
+out = [];
+(function () { function run(s) { return (0, eval)(s); } out.push(run("1+1"), run("typeof x + 2")); var t = "3+4"; out.push((0, eval)(t)); })();
+print("text", out.join());
 `
 )(console.log);

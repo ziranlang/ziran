@@ -11,7 +11,7 @@
 - Compile C files to Linux programs with `ziran cc`, without another compiler, assembler or linker. Ziran builds its own compiler with it: `make SELF=1`.
 - Tapping a web app on Android no longer tints its whole page blue.
 - CSS `text-shadow` draws, and `align-content` moves the lines of a block.
-- Native C and Go programs run up to 50 times faster when they call library code or pass small structs around. The typed Go compiler avoids extra copies for map lookups and allocates fewer temporary formatting arguments.
+- Native C and Go programs run up to 50 times faster when they call library code or pass small structs around. The typed Go compiler avoids copies for map lookups and read-only byte arguments and allocates fewer temporary formatting arguments.
 - Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
 - Programs connect to MariaDB and MySQL servers with Ziran's own client, so apps need no database library.
 - Native programs no longer stop with "stack overflow" in a function that begins with a loop.

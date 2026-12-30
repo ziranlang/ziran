@@ -619,7 +619,15 @@ export function buildNatives(
           .readFileSync(rules, "utf8")
           .replaceAll("<register.c>", () => register);
       } else {
-        dependencies = run(...noting, ...compiling, ...sources, "-r", "-o", objects);
+        // With -r, wasm-ld keeps an EM_JS function as an import only if the file that
+        // defines it comes before the files that call it.
+        const scripted = (file: string) =>
+          /\bEM_(ASYNC_)?JS\s*\(/.test(fs.readFileSync(file, "utf8"));
+        const ordered = [
+          ...sources.filter(scripted),
+          ...sources.filter((file) => !scripted(file))
+        ];
+        dependencies = run(...noting, ...compiling, ...ordered, "-r", "-o", objects);
         if (engine) {
           fs.writeFileSync(rules, dependencies.replaceAll(register, "<register.c>"));
           engine.save(["engine.o", "engine.d"], dependencies, sources);

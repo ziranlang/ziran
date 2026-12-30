@@ -174,10 +174,16 @@ number of compiled/reused C units and compilation/link times.
 
 ### Use the GPU
 
-`--gpu` lets the stages of a ZX or native build that support it run on a Vulkan 1.3 GPU.
+`--gpu` lets supported stages of ZX, native, AOT and package builds run on a Vulkan 1.3 GPU.
 It is experimental, off by default and for Linux only. A ZX image is the same with and
 without it. Afterwards the compiler names the stages that ran on the GPU and their times.
 
+- `ziran package` and `ziran build app.zx --target aot` can compile every function on
+  an x86-64 Linux host with `--gpu`. The CPU compiles the runtime adapter and links the
+  library. To use the GPU by default for these two commands, create an empty file at
+  `~/.config/ziran/gpu-aot` (or `$XDG_CONFIG_HOME/ziran/gpu-aot` when configured).
+  Remove the file to undo the preference. Use `--no-gpu` for a single CPU build,
+  including builds with `ZIRAN_ZX01_PROFILE`, which requires LLVM.
 - With `--target native`, the GPU writes the x86-64 code of the program's functions, and
   Clang does not compile them. That is much faster for large programs. The finished program
   is slower than Clang's, because the code is simple. The build says how many functions

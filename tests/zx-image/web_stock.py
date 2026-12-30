@@ -42,8 +42,15 @@ def compare(work, packs, source, expected, preview=False):
     actual, wanted = artifacts(stock), artifacts(reference)
     assert actual == wanted, [key for key in actual.keys() | wanted.keys()
                               if actual.get(key) != wanted.get(key)]
+    edit = []
+    if preview:
+        updated = 'changed view' if expected == 'preview view' else '73'
+        source.write_text(source.read_text().replace(expected, updated))
+        changed = output / 'changed.zx'
+        subprocess.run([COMPILER, 'build', source, '-o', changed], env=offline, check=True)
+        edit = [changed, updated]
     browser = ENV.get('CHROMIUM') or shutil.which('chromium')
-    subprocess.run(['node', BROWSER, stock, expected],
+    subprocess.run(['node', BROWSER, stock, expected, *edit],
                    env=dict(ENV, CHROMIUM=browser), check=True)
     print(f'PASS {source.name}: {len(actual)} identical files, no child tools or connections, Chromium', flush=True)
 

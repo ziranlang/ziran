@@ -502,6 +502,19 @@ export default (
           <div style="height:80px" />
         </div>
       </div>
+      <div
+        id="grid-edges"
+        style="display:grid;grid-template-columns:1fr 1fr;gap:13px;width:100px;flex-shrink:0"
+      >
+        <div id="grid-edge-a" style="height:4px" />
+        <div id="grid-edge-b" style="height:4px" />
+      </div>
+      <div id="grid-spill" style="width:99px;overflow-x:auto;flex-shrink:0">
+        <div style="display:grid;grid-template-columns:1fr 1fr">
+          <div style="height:4px" />
+          <div style="height:4px" />
+        </div>
+      </div>
     </div>
   </window>
 );

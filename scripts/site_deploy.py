@@ -27,6 +27,7 @@ last verified numbers there instead of blocking the other pages.
 """
 import argparse
 from functools import cache
+from hashlib import sha256
 import json
 import re
 import subprocess
@@ -43,8 +44,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
-BUILD_RECORD = 'https://ziran.run/build.json'
-COVERAGE = 'https://ziran.run/coverage'
+ORIGIN = 'https://ziran.run'
+BUILD_RECORD = ORIGIN + '/build.json'
+COVERAGE = ORIGIN + '/coverage'
 WRANGLER = 'wrangler@4.152.0'
 # Written by scripts/site_assets.py and ignored by Git.
 GENERATED = ['mui.html', 'cui.html', 'mui', 'cui', 'examples',
@@ -145,7 +147,47 @@ def coverage_scores(html):
     return cards
 
 
-def verify_publication(head, expected):
+def android_report(html):
+    _, marker, data = html.partition('<script type="application/json" id="snapshot-data">')
+    payload, end, _ = data.partition('</script>')
+    if not marker or not end:
+        raise ValueError('Missing Android coverage snapshot')
+    snapshot = json.loads(payload)
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get('android_report'), str):
+        raise ValueError('Missing Android report URL')
+    return snapshot['android_report']
+
+
+def android_assets():
+    """Capture the exact report and evidence linked by the rendered page before upload."""
+    path = '/assets/android-coverage.json'
+    data = (SITE / path[1:]).read_bytes()
+    report = f'{path}?v={sha256(data).hexdigest()[:12]}'
+    if android_report((SITE / 'coverage/android.html').read_text()) != report:
+        raise ValueError('Stale Android report URL in coverage/android.html')
+    captures = json.loads(data)['shards']['captures']
+    if not isinstance(captures, list) or not captures:
+        raise ValueError('Missing Android captures')
+    files = {report: data}
+    for index, url in enumerate(captures):
+        path = f'/assets/coverage/android/captures-{index}.json'
+        data = (SITE / path[1:]).read_bytes()
+        if url != f'{path}?v={sha256(data).hexdigest()[:16]}':
+            raise ValueError(f'Stale Android capture URL for {path}')
+        files[url] = data
+    return report, files
+
+
+def verify_android(report, files):
+    # The scores can stay unchanged even when the captured output changes.
+    if android_report(public_file(COVERAGE + '/android').decode()) != report:
+        raise ValueError('Stale public Android report URL')
+    for url, data in files.items():
+        if public_file(ORIGIN + url) != data:
+            raise ValueError(f'Different public Android evidence at {url}')
+
+
+def verify_publication(head, expected, android):
     """Allow the public routes to converge. Only repeat reads, never uploads."""
     for delay in (0, 3, 6, 12, 24, 45):
         if delay:
@@ -157,7 +199,8 @@ def verify_publication(head, expected):
                 continue
             actual = coverage_scores(public_file(COVERAGE).decode())
             if actual == expected:
-                print(f'Verified {head} and all {len(actual)} public coverage scores')
+                verify_android(*android)
+                print(f'Verified {head}, all {len(actual)} public coverage scores and Android evidence')
                 return
             changed = sorted(key for key in actual.keys() | expected.keys()
                              if actual.get(key) != expected.get(key))
@@ -197,6 +240,7 @@ def main():
     if found:
         sys.exit('Not deploying:\n- ' + '\n- '.join(found))
     expected = coverage_scores((SITE / 'coverage.html').read_text())
+    android = android_assets()
     print('site/ is complete')
     if args.check:
         return
@@ -206,7 +250,7 @@ def main():
     (SITE / 'build.json').write_text(json.dumps({'commit': head}) + '\n')
     subprocess.run(['npx', '--yes', WRANGLER, 'pages', 'deploy', str(SITE), '--project-name=ziran',
                     '--branch=master', f'--commit-hash={head}'], cwd=ROOT, check=True)
-    verify_publication(head, expected)
+    verify_publication(head, expected, android)
 
 
 if __name__ == '__main__':

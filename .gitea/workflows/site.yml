@@ -43,7 +43,9 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/master'
     runs-on: build-native
-    timeout-minutes: 60
+    # A cold build of all 40 web previews can exceed an hour on the shared runner.
+    # Leave time for cleanup before the runner's two-hour limit.
+    timeout-minutes: 110
     steps:
       - name: Find SDK objects already fetched by the package workflow
         id: sdk-cache

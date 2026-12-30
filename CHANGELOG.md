@@ -37,7 +37,7 @@
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads, memory mapping, file identity and free space checks. It adds child signals and output, environment changes, working directory, symlink and kernel version queries. Linux C and Go support `wait4` resource usage.
-- Go supports nonblocking pipes, `sendfile`, `splice`, Unix stream and datagram sockets, abstract listeners, descriptor passing, batched messages and network interface queries. Goroutines support readiness, deadlines, raw descriptor callbacks and close.
+- Go supports nonblocking pipes, `sendfile`, `splice`, Unix stream and datagram sockets, abstract listeners, conversion between Unix sockets and files, descriptor passing, batched messages and network interface queries. Goroutines support readiness, deadlines, raw descriptor callbacks and close.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts. Rounded corners stay with grid items as they scroll.
 - Views with more than 65,536 elements keep running and show omitted content when space becomes available.

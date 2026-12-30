@@ -479,10 +479,13 @@ def ancestor_capture(baseline, current):
             subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
 
 
+STANDALONE = {'cui', 'libgdx', 'love', 'mui'}
+
+
 def same_standalone_inputs(suite, baseline, current):
     # Compare the pre-run capture with the fresh capture made by update().
     # Only HEAD can move. Keep every path, digest, tracking flag and module pin.
-    return (suite['name'] == baseline['suite'] in {'cui', 'libgdx', 'love', 'mui'}
+    return (suite['name'] == baseline['suite'] in STANDALONE
             and dict(baseline, commit=current['commit']) == current
             and ancestor_capture(baseline, current))
 
@@ -491,7 +494,9 @@ def same_frozen_inputs(suite, baseline, current):
     # A concurrent commit can change HEAD and clean/dirty flags without
     # changing any byte used by the runner. Keep the original provenance.
     from site_coverage import validated_capture
-    if (suite.get('measurement', {}).get('imports_stable') is not True
+    # Standalone reports require exact tracking flags and source links even
+    # when the runner also recorded stable imports.
+    if (suite['name'] in STANDALONE or suite.get('measurement', {}).get('imports_stable') is not True
             or validated_capture(suite) != baseline or baseline['suite'] != current['suite']):
         return False
     def hashes(snapshot):

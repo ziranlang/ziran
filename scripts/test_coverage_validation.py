@@ -72,7 +72,31 @@ class CoverageEvidenceTest(unittest.TestCase):
         evidence.expand_inventory(suite)
         self.assertFalse(suite['summary']['inventory_complete'])
 
+    def saved_inventory(self, snapshot, name):
+        measured = snapshot['measurements'][name]
+        path = f'tests/coverage/{name}/inventory.json'
+        row, = [item for item in measured['inputs'] if item['path'] == path]
+        self.assertTrue(row['tracked'])
+        self.assertFalse(row['modified'])
+        data = subprocess.check_output(['git', 'cat-file', 'blob', measured['commit'] + ':' + path], cwd=site.ROOT)
+        self.assertEqual(hashlib.sha256(data).hexdigest(), row['sha256'])
+        return json.loads(data)
+
+    def use_saved_ui_inventory(self):
+        # Exercise the saved observations against their actual definitions.
+        # A retired report must still fail validation for a live publication.
+        name = 'react-native'
+        snapshot = site.read_snapshot(name)
+        inventory = self.saved_inventory(snapshot, name)
+        current = evidence.score_inventory
+        if inventory['features'] != current(name)['features']:
+            with self.assertRaisesRegex(ValueError, 'inventory mismatch'):
+                evidence.validate_scores(snapshot[name])
+        self.enterContext(patch.object(evidence, 'score_inventory',
+                                       lambda key: inventory if key == name else current(key)))
+
     def test_ui_measurements_check_scores_and_executions(self):
+        self.use_saved_ui_inventory()
         for name in sorted(evidence.UI_SUITES):
             snapshot = site.read_snapshot(name)
             suite = snapshot[name]
@@ -109,6 +133,7 @@ class CoverageEvidenceTest(unittest.TestCase):
                             evidence.validate_scores(broken)
 
     def test_ui_publication_rejects_inflated_pass_count(self):
+        self.use_saved_ui_inventory()
         from unittest.mock import patch
         suites = [site.read_snapshot(name)[name] for name in sorted(evidence.UI_REPORTS)]
         report = dict(commit=site.git('rev-parse', 'HEAD'), suites=suites)
@@ -134,6 +159,7 @@ class CoverageEvidenceTest(unittest.TestCase):
             evidence.validate_ui_result('react', dict(row, status='fail', backends=targets))
 
     def test_component_pass_requires_matching_observations(self):
+        self.use_saved_ui_inventory()
         for name in ('mui', 'react-native', 'x-charts'):
             suite = site.read_snapshot(name)[name]
             row, *rest = suite['results']
@@ -225,9 +251,12 @@ class CoverageEvidenceTest(unittest.TestCase):
             coverage_shards.restore(dict(manifest), files.__getitem__)
 
     def test_coverage_publish_sizes(self):
-        for path in site.SITE.rglob('*'):
-            if path.is_file():
-                self.assertLess(path.stat().st_size, 5_000_000, path)
+        # Include unpublished coverage shards, but keep unrelated ignored gallery
+        # builds out of the size budget for checked-in site content.
+        paths = site.git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'site')
+        for relative in paths.rstrip('\0').split('\0'):
+            path = site.ROOT / relative
+            self.assertLess(path.stat().st_size, 5_000_000, path)
         for page in (site.SITE / 'coverage').glob('*.html'):
             html = page.read_text()
             if 'class="feature-explorer"' not in html:
@@ -347,10 +376,30 @@ class CoverageEvidenceTest(unittest.TestCase):
         for path in sorted((site.ROOT / 'tests/coverage').glob('*/inventory.json')):
             name = path.parent.name
             with self.subTest(name=name):
+                inventory = json.loads(path.read_text())
+                if name == 'databases':
+                    self.assertEqual(inventory.keys(), site.site_databases.inventory.SOURCES.keys())
+                    calls = set()
+                    for key, client in inventory.items():
+                        suite = site.read_snapshot(key)[key]
+                        site.site_assembly.validate(suite)
+                        ids = [fn for fn, _ in client['functions']]
+                        self.assertCountEqual([f['id'] for f in suite['features']], ids)
+                        self.assertEqual(suite['source_sha256'], client['sha256'])
+                        calls.update(f'{key}/{fn}' for fn in ids)
+                    suite = site.read_snapshot('database-calls')['database-calls']
+                    site.site_assembly.validate(suite)
+                    self.assertEqual({f['id'] for f in suite['features']}, calls)
+                    continue
                 data = site.read_snapshot(name)
                 suite = data[name]
-                evidence.expand_inventory(suite)
-                inventory = json.loads(path.read_text())
+                try:
+                    evidence.expand_inventory(suite)
+                except evidence.RetiredInventoryEntries:
+                    if name != 'react-native':
+                        raise
+                    inventory = self.saved_inventory(data, name)
+                    evidence.validate_inventory(suite, inventory)
                 self.assertEqual({f['id'] for f in suite['features']},
                                  {f['id'] for f in inventory['features']})
                 self.assertEqual(sum(site.catalog_counts(name, suite)), len(inventory['features']))

@@ -1,6 +1,7 @@
 # Changelog
 ## [Unreleased]
-- Typed Go programs can call methods and build callbacks with `reflect`. Deferred calls now recover the correct panic.
+- Typed Go supports reflection calls and callbacks, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
+- Typed Go preserves deferred receivers and overlapping append arguments, and clears maps with NaN keys.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.

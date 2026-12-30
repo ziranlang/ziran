@@ -11,7 +11,7 @@ HOST = ROOT / 'build/ziran-compile'
 def check(work):
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_COMPILER_IMAGES=str(work),
                XDG_CACHE_HOME=str(work / 'cache'))
-    for name in ('typescript', 'all'):
+    for name in ('typescript', 'lua', 'all'):
         selection = ['--languages', name] if name != 'all' else []
         subprocess.run(['python3', '-B', ROOT / 'src/compiler/tools/bootstrap.py', *selection,
                         '-o', work / (name + '.zx')], check=True, cwd=ROOT, env=env)
@@ -45,6 +45,15 @@ def check(work):
     (work / 'typescript.zx').rename(work / 'disabled.zx')
     build('remembered')
     (work / 'disabled.zx').rename(work / 'typescript.zx')
+    previous = source
+    source = work / 'main.lua'
+    source.write_text('local lib = require("./sum.c")\nprint(lib.sum(3,4))\n')
+    build('lua-c')
+    assert len(list(markers.glob('*'))) == 2
+    assert subprocess.check_output([HOST, 'run', work / 'lua-c.zx'], env=env, cwd=work) == b'7\n'
+    (work / 'lua.zx').unlink()
+    build('lua-c-remembered')
+    source = previous
     source.write_text('console.log(7)\n')
     (work / 'all.zx').write_bytes(b'invalid image')
     build('edited')

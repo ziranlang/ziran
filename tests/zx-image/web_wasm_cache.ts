@@ -51,10 +51,22 @@ int run(const char *a, unsigned n, char *b, unsigned size) {
     if (!changed.length) {
       assert.equal(calls, "");
     }
-    const { exports } = new WebAssembly.Instance(
-      new WebAssembly.Module(fs.readFileSync(wasm))
-    );
-    assert.equal((exports.zx_c_call as CallableFunction)(0), expected);
+    const module = new WebAssembly.Module(fs.readFileSync(wasm));
+    assert.deepEqual(WebAssembly.Module.imports(module), []);
+    const { exports } = new WebAssembly.Instance(module);
+    assert(exports.memory instanceof WebAssembly.Memory);
+    const capacity = (exports.zx_c_capacity as CallableFunction)();
+    const request = (exports.zx_c_request as CallableFunction)();
+    const reply = (exports.zx_c_reply as CallableFunction)();
+    assert.equal(capacity, 1024 * 1024);
+    for (const offset of [request, reply]) {
+      assert(offset >= 0 && offset + capacity <= exports.memory.buffer.byteLength);
+    }
+    assert(Math.abs(request - reply) >= capacity);
+    const call = exports.zx_c_call as CallableFunction;
+    assert.equal(call(0), expected);
+    assert.equal(call(capacity), expected + capacity);
+    assert.equal(call(capacity + 1), -1);
   }
   check(11, [main, other, path.resolve("modules/host/c_service_wasm.c")]);
   check(11, []);
@@ -65,6 +77,16 @@ int run(const char *a, unsigned n, char *b, unsigned size) {
   fs.writeFileSync(header, "#define VALUE 14\n");
   check(13, []);
   console.log("PASS Wasm service reuse, source and transitive dependency invalidation");
+
+  const wrong = path.join(work, "wrong.c");
+  const invalid = path.join(work, "invalid.wasm");
+  fs.writeFileSync(wrong, "int run(void){return 42;}\n");
+  assert.throws(
+    () => buildCService({ entry: "run", sources: [wrong] }, invalid),
+    /function signature mismatch: run/
+  );
+  assert(!fs.existsSync(invalid));
+  console.log("PASS C service memory, bounds and incompatible entry rejection");
 
   process.env.REAL_CC = emscriptenCompiler().command;
   process.env.EMCC = driver;

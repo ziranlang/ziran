@@ -481,3 +481,11 @@
 [submodule "website"]
 	path = website
 	url = https://git.waozi.xyz/ziran/website.git
+[submodule "src/ui"]
+	path = src/ui
+	url = https://git.waozi.xyz/ziran/ziran-ui.git
+	branch = master
+[submodule "src/platform"]
+	path = src/platform
+	url = https://git.waozi.xyz/ziran/ziran-platform.git
+	branch = master

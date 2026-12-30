@@ -16,6 +16,8 @@ also contains other repositories pinned at specific commits.
 | `src/compiler/frontends/pascalscript` | [ziran/ziran-compiler-pascalscript](https://git.waozi.xyz/ziran/ziran-compiler-pascalscript) | Pascal Script compiler frontend and tests |
 | `src/compiler/frontends/python` | [ziran/ziran-compiler-python](https://git.waozi.xyz/ziran/ziran-compiler-python) | Python compiler frontend and tests |
 | `src/compiler/frontends/typescript` | [ziran/ziran-compiler-typescript](https://git.waozi.xyz/ziran/ziran-compiler-typescript) | TypeScript and JavaScript compiler frontend and tests |
+| `src/ui` | [ziran/ziran-ui](https://git.waozi.xyz/ziran/ziran-ui) | Portable controls, layout, HTML and CSS |
+| `src/platform` | [ziran/ziran-platform](https://git.waozi.xyz/ziran/ziran-platform) | Native and web host implementations and GPU providers |
 | `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
 | `website` | [ziran/website](https://git.waozi.xyz/ziran/website) | Build and publish ziran.run from pinned SDK inputs |
 | `zx-runner` | [ziran/zx-runner](https://git.waozi.xyz/ziran/zx-runner) | Provide installable ZX hosts and runner profiles for Linux, Windows, Android, macOS, iOS and web |

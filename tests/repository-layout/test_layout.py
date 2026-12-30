@@ -54,16 +54,16 @@ class Layout(unittest.TestCase):
         git(self.root, 'commit', '-qm', 'bad tree')
         with self.assertRaisesRegex(ValueError, message):
             audit(self.root, 'HEAD')
-        self.assertEqual(audit(self.root, 'HEAD^'), (7, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD^'), (9, 1, 3))
 
     def test_checkout_changes_do_not_change_pin(self):
-        self.assertEqual(audit(self.root, 'HEAD'), (7, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))
         mount = self.root / 'modules/sample'
         git(mount, 'rm', 'file')
         git(mount, 'commit', '-qm', 'changed checkout')
         self.catalog.write_text('{}')
         git(self.root, 'add', 'modules/catalog.json', 'modules/sample')
-        self.assertEqual(audit(self.root, 'HEAD'), (7, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))
 
     def test_nested_frontend_pins(self):
         compiler = self.root / 'src/compiler'
@@ -90,12 +90,31 @@ class Layout(unittest.TestCase):
         git(self.root, 'commit', '-qm', 'pin split compiler')
         git(compiler, 'update-index', '--cacheinfo', '160000,' + '1' * 40 + ',frontends/go')
         git(compiler, 'commit', '-qm', 'missing object')
-        self.assertEqual(audit(self.root, 'HEAD^'), (7, 1, 1))
-        self.assertEqual(audit(self.root, 'HEAD'), (15, 1, 1))
+        self.assertEqual(audit(self.root, 'HEAD^'), (9, 1, 3))
+        self.assertEqual(audit(self.root, 'HEAD'), (17, 1, 3))
         git(self.root, 'add', 'src/compiler')
         git(self.root, 'commit', '-qm', 'broken pin')
         with self.assertRaisesRegex(ValueError, 'frontends/go.*missing object'):
             audit(self.root, 'HEAD')
+
+    def test_missing_ui_pin(self):
+        git(self.root, 'update-index', '--force-remove', 'src/ui')
+        self.reject('src/ui.*missing gitlink')
+
+    def test_platform_link_crosses_into_the_pinned_runner(self):
+        mount = self.root / 'src/platform'
+        link = mount / 'alias'
+        link.unlink()
+        link.symlink_to('../../zx-runner/file')
+        git(mount, 'commit', '-qm', 'runner link', '--', 'alias')
+        git(self.root, 'add', 'src/platform')
+        git(self.root, 'commit', '-qm', 'platform')
+        self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))
+        link.unlink()
+        link.symlink_to('../../zx-runner/missing')
+        git(mount, 'commit', '-qm', 'broken runner link', '--', 'alias')
+        git(self.root, 'add', 'src/platform')
+        self.reject('src/platform/alias.*dangling')
 
     def test_missing_website_pin(self):
         git(self.root, 'update-index', '--force-remove', 'website')

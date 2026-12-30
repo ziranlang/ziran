@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 INFRA = {'src/compiler': 'ziran-compiler', 'spec/zx-spec': 'zx-spec',
          'zx-runtime': 'zx-runtime', 'zx-runner': 'zx-runner',
+         'src/ui': 'ziran-ui', 'src/platform': 'ziran-platform',
          'tools/vscode': 'ziran-vscode', 'website': 'website'}
 FRONTENDS = ('c99', 'go', 'java', 'kotlin', 'lua', 'pascalscript', 'python', 'typescript')
 BASE = 'https://git.waozi.xyz/ziran/'
@@ -83,6 +84,9 @@ def audit(root, revision):
     expected = {**INFRA, **modules}
     if 'site/index.html' in sdk:
         del expected['website']
+    for mount in ('src/ui', 'src/platform'):
+        if sdk.get(mount, ('',))[0] == '040000':
+            del expected[mount]
     # Before extraction the SDK owned the runner profiles directly.
     if 'tools/runner/providers.tsx' in sdk:
         del expected['zx-runner']
@@ -130,7 +134,12 @@ def audit(root, revision):
     unique((owner, path) for path, owner in expected.items())
 
     links = 0
-    for source, (mode, _) in sdk.items():
+    sources = dict(sdk)
+    for mount in ('src/ui', 'src/platform'):
+        if mount in pins:
+            trees[mount] = tree(root / mount, pins[mount])
+            sources.update((mount + '/' + name, entry) for name, entry in trees[mount].items())
+    for source, (mode, _) in sources.items():
         if mode != '120000':
             continue
         pending = source.split('/')

@@ -1,1 +1,0 @@
-../../zx-runner/src/platform/window.h

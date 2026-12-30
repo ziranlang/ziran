@@ -68,7 +68,7 @@ jobs:
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git submodule update --init --recursive --depth 1 --jobs 4 -- \
-            spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode website
+            spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules tools/vscode website
       - uses: actions/setup-node@v4
         with:
           node-version: 22

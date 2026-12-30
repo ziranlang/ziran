@@ -59,34 +59,8 @@ export const schema: [string, number, number][] = [
   ["TYPED_MEMORY", 105, 5]
 ];
 
-export const GUARD = {
-  ADD: 0,
-  SUB: 1,
-  MUL: 2,
-  DIV: 3,
-  FLOOR_DIV: 4,
-  FLOOR_MOD: 5,
-  EQ: 6,
-  NE: 7,
-  LT: 8,
-  LE: 9,
-  GT: 10,
-  GE: 11,
-  TRUTH: 12,
-  INDEX: 13,
-  STORE: 15,
-  APPEND: 16,
-  ITER_VALUE: 17,
-  SUM: 19,
-  MIN: 20,
-  MAX: 21,
-  MAP_GET: 24,
-  BIT_AND: 30,
-  BIT_OR: 31,
-  BIT_XOR: 32,
-  LEFT_SHIFT: 33,
-  RIGHT_SHIFT: 34
-} as const;
+// Internal trace steps are not portable guard selectors.
+export const GUARD = { ITER_VALUE: 17 } as const;
 
 export const VALUE_BUILTIN = {
   SAME_VALUE: 206,

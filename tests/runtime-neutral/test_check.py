@@ -173,7 +173,7 @@ class PolicyGateTests(unittest.TestCase):
         self.assertEqual(self.scan(), Counter())
 
     def test_retired_guards_are_observable(self):
-        for name in ("INT", "FLOAT", "ABS", "MEMBER", "POSITIONAL", "LENGTH", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
+        for name in ("APPEND", "STORE", "SUM", "MIN", "MAX", "INT", "FLOAT", "ABS", "MEMBER", "POSITIONAL", "LENGTH", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
             with self.subTest(name=name):
                 self.source("src/zx/guard.h", f"case ZX_GUARD_{name}: break;\n")
                 self.source("src/platform/web/runtime.ts", f"case GUARD.{name}: break;\n")

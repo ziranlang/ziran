@@ -228,6 +228,8 @@ static void close_view(X11GpuView *view) {
   view->warm = NULL;
   take_discards(view, &discard, &discards);
   pthread_mutex_unlock(&view->lock);
+  /* The next frame's alarm would draw the scene and renderer freed here. */
+  zx_executor_alarm(view->executor, 0, NULL, NULL);
   if (view->renderer && view->render_close) {
     view->render_close();
   }

@@ -81,6 +81,11 @@ def services():
 
 
 def bases():
+    yield G+'Gdx', '<init>()', 'return new Gdx()!=new Gdx();'
+    for method, args in [('onKeyboardHeightChanged(int)', '13'), ('onKeyboardShow(int)', '41'), ('onKeyboardHide()', '')]:
+        yield INPUT+'$KeyboardHeightObserver', method, 'var g=new DeviceTrace(); g.keyboard().'+method.split('(')[0]+'('+args+'); return g.log;'
+    yield G+'graphics.GL32$DebugProc', 'onMessage(int,int,int,int,java.lang.String)', 'var g=new DeviceTrace(); g.debugProc().onMessage(1,2,3,4,"warning"); return g.log;'
+
     make = 'var g=new DeviceTrace(); var i=g.keys(); '
     show = 'return ""+i.isKeyPressed({0})+i.isKeyJustPressed({0});'
     for key in ('29', '255', '256', '-1', '-2', '0'):
@@ -122,13 +127,14 @@ def files():
 
 
 def sounds():
+    yield MUSIC+'$OnCompletionListener', f'onCompletion({MUSIC})', BEGIN+'g.sounds(); g.write("a.ogg","x"); g.complete("a.ogg"); '+END
     for kind, owner, load in (('Sound', SOUND, 'newSound'), ('Music', MUSIC, 'newMusic')):
         body = BEGIN+f'g.sounds(); g.write("a.ogg","x"); g.play{kind}("a.ogg"); '+END
         for member, who in ((f'{load}({FILE})', AUDIO), ('dispose()', owner)):
             yield who, member, body
 
 
-TYPES = (GRAPHICS, INPUT, AUDIO, KEYS, SHOWN, MODE, MONITOR, INPUT+'$TextInputListener', INPUT+'$InputStringValidator', INPUT+'$KeyboardHeightObserver', G+'LifecycleListener',
+TYPES = (SOUND, MUSIC, MUSIC+'$OnCompletionListener', G+'audio.AudioDevice', G+'audio.AudioRecorder', GRAPHICS, INPUT, AUDIO, KEYS, SHOWN, MODE, MONITOR, INPUT+'$TextInputListener', INPUT+'$InputStringValidator', INPUT+'$KeyboardHeightObserver', G+'LifecycleListener',
          G+'input.NativeInputConfiguration$NativeInputCloseCallback', G+'input.TextInputWrapper', G+'utils.compression.ICodeProgress')
 
 
@@ -179,6 +185,12 @@ public class DeviceTrace extends SkinTrace {
     public abstract static class Keyboard extends AbstractInput { void press(int key, boolean down) { pressedKeyCount += down ? 1 : -1; pressedKeys[key] = down; justPressedKeys[key] = down; keyJustPressed = down; } int count() { return pressedKeys.length + justPressedKeys.length + pressedKeyCount; } }
     static class Mode extends Graphics.DisplayMode { Mode(int w, int h, int rate, int bits) { super(w, h, rate, bits); } }
     static class Display extends Graphics.Monitor { Display(int x, int y, String name) { super(x, y, name); } }
+    public Input.KeyboardHeightObserver keyboard() { return new Input.KeyboardHeightObserver() {
+        public void onKeyboardHeightChanged(int n) { log += "height" + n; }
+        public void onKeyboardShow(int n) { log += "show" + n; }
+        public void onKeyboardHide() { log += "hide"; }
+    }; }
+    public GL32.DebugProc debugProc() { return (s,t,i,v,m) -> log += m + s + t + i + v; }
     public Input keys() { return %INPUT%; }
     public void press(Input i, int key, boolean down) { ((Keyboard)i).press(key, down); }
     public int count(Input i) { return ((Keyboard)i).count(); }
@@ -205,6 +217,11 @@ public class DeviceTrace extends SkinTrace {
         try { Cubemap.invalidateAllCubemaps(Gdx.app); log += m.getQueuedAssets(); m.finishLoading(); log += (m.get("a.zktx", Cubemap.class) == c) + "" + m.getReferenceCount("a.zktx") + c.getTextureObjectHandle() + Cubemap.getManagedStatus(); } finally { Cubemap.setAssetManager(null); }
     }
     public void playSound(String name) { AssetManager m = store(); m.load(name, Sound.class); m.finishLoading(); log += m.get(name, Sound.class) != null; m.unload(name); }
+    public void complete(String name) {
+        Music music = Gdx.audio.newMusic(file(name,null));
+        Music.OnCompletionListener listener = current -> log += current == music;
+        listener.onCompletion(music); music.dispose();
+    }
     public void playMusic(String name) { AssetManager m = store(); m.load(name, Music.class); m.finishLoading(); log += m.get(name, Music.class) != null; m.unload(name); }
     public Cursor.SystemCursor hand() { return Cursor.SystemCursor.Hand; }
     public Input.OnscreenKeyboardType typing() { return Input.OnscreenKeyboardType.Email; }
@@ -220,6 +237,12 @@ public class DeviceTrace extends SkinTrace {
 
 TS = r'''
 export class DeviceTrace extends SkinTrace {
+    keyboard():KeyboardHeightObserver { return {
+        onKeyboardHeightChanged:(n:number)=>{this.log+="height"+n;},
+        onKeyboardShow:(n:number)=>{this.log+="show"+n;},
+        onKeyboardHide:()=>{this.log+="hide";}
+    }; }
+    debugProc():DebugProc { return {onMessage:(s:number,t:number,i:number,v:number,m:string)=>{this.log+=m+s+t+i+v;}}; }
     keys():any { return new AbstractInput(); }
     press(i:any,key:number,down:boolean):void { i.pressedKeyCount+=down ? 1 : -1; i.pressedKeys[key]=down; i.justPressedKeys[key]=down; i.keyJustPressed=down; }
     count(i:any):number { return i.pressedKeys.length+i.justPressedKeys.length+i.pressedKeyCount; }
@@ -244,6 +267,11 @@ export class DeviceTrace extends SkinTrace {
         try { Cubemap.invalidateAllCubemaps(Gdx.app); this.log+=m.getQueuedAssets(); m.finishLoading(); this.log+=(m.get("a.zktx",Cubemap)===c)+""+m.getReferenceCount("a.zktx")+c.getTextureObjectHandle()+Cubemap.getManagedStatus(); } finally { Cubemap.setAssetManager(null); }
     }
     playSound(name:string):void { const m=this.store(); m.load(name,Sound); m.finishLoading(); this.log+=m.get(name,Sound)!==null; m.unload(name); }
+    complete(name:string):void {
+        const music=Gdx.audio.newMusic(this.file(name,null));
+        const listener:OnCompletionListener={onCompletion:(current:Music)=>{this.log+=current===music;}};
+        listener.onCompletion(music); music.dispose();
+    }
     playMusic(name:string):void { const m=this.store(); m.load(name,Music); m.finishLoading(); this.log+=m.get(name,Music)!==null; m.unload(name); }
     hand():any { return SystemCursor.Hand; }
     typing():any { return OnscreenKeyboardType.Email; }
@@ -258,7 +286,7 @@ export class DeviceTrace extends SkinTrace {
 '''
 
 NAMES = {
-    'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
+    'gl': 'DebugProc', 'devices': 'AbstractInput AbstractGraphics DisplayMode Monitor Input Audio TextInputListener KeyboardHeightObserver AudioDevice AudioRecorder OnCompletionListener', 'audio': 'Sound Music',
     'game': 'Graphics LifecycleListener', 'records': 'InputStringValidator NativeInputCloseCallback TextInputWrapper CubemapParameter', 'compression': 'ICodeProgress', 'vector3': 'Camera', 'math': 'Interpolation',
     'assets': 'AssetManager', 'contracts': 'TextureFilter Format SystemCursor OnscreenKeyboardType VibrationType Peripheral', 'pixmaps': 'Pixmap PixmapIO', 'textures': 'Cubemap',
 }

@@ -1624,7 +1624,11 @@ class CoverageEvidenceTest(unittest.TestCase):
 
     def test_c_capture_includes_frozen_runner_inputs(self):
         paths = {item['path'] for item in site.capture('c')['inputs']}
+        self.assertNotIn('src/compiler/frontends/pascalscript/tests/check.py', paths)
+        self.assertNotIn('src/compiler/frontends/pascalscript/package.py', paths)
         self.assertTrue({'tests/coverage/freeze.ts', 'tests/coverage/native.ts',
+                         'src/compiler/tools/sources.list', 'src/compiler/frontends/go/parser.c',
+                         'tests/coverage/python/providers.c', 'modules/process/command-host.c',
                          'tests/coverage/portable.ts', 'tests/coverage/c/run.ts',
                          'src/compiler/frontends/c99/include/ziran_value.h'} <= paths)
 

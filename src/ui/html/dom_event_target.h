@@ -550,8 +550,10 @@ static ZxValue event_path(ZxRuntime *r, ZxValue target, ZxValue state,
   return path;
 }
 
-/* Sends EVENT to TARGET and the objects around it. Whether nothing prevented it. */
-static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue event) {
+/* Sends EVENT to TARGET and the objects around it, or to those that PARENTS lists.
+ * Whether nothing prevented it. */
+static int dispatch_along(ZxRuntime *r, ZxValue target, ZxValue event,
+                          ZxValue parents) {
   ZxValue state = event_state(r, event), *values = state.heap->items;
   EventPart part;
   int owner, other = event_slot((int)values[EVENT_CLASS].number, "relatedTarget", &part,
@@ -563,6 +565,10 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue event) {
   }
   values[EVENT_RUNNING] = zx_boolean(1);
   ZxValue path = event_path(r, target, state, related), lost = zx_void();
+  for (size_t i = 0; parents.type == ZX_ARRAY && i < parents.heap->length; i++) {
+    push(r, path, parents.heap->items[i]);
+    push(r, path, zx_void());
+  }
   values[EVENT_PATH] = path;
   ZxValue live[] = {path, event, state, target, related, lost};
   ZxRoots roots = {r->roots, live, 6};
@@ -606,6 +612,10 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue event) {
     zx_throw(r, live[5]);
   }
   return !zx_truth(values[EVENT_PREVENTED]);
+}
+
+static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue event) {
+  return dispatch_along(r, target, event, zx_void());
 }
 
 /* Runs as a task: sends the event of FN to its target. */

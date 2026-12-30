@@ -277,14 +277,3 @@ static ZxValue multipart_form(ZxRuntime *r, BlobData *body, const char *boundary
   }
   return form;
 }
-
-/* What scripts of the page libraries ask from here. The first argument says what. */
-static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  (void)fn;
-  (void)count;
-  char *action = zx_to_utf8(r, args[0]);
-  int start = !strcmp(action, "compressor");
-  free(action);
-  return start ? new_compressor(r, args + 1) : run_compressor(r, args + 1);
-}

@@ -34,3 +34,4 @@ if __name__ == '__main__':
     check('web_gl')
     check('web_streams')
     check('web_bodies')
+    check('web_indexed_db')

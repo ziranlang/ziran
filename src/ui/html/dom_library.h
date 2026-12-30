@@ -4,6 +4,27 @@
  * is for this engine only. */
 #include "web-library.inc"
 
+/* What the scripts ask from the engine. The first argument says what. */
+static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  char action[32];
+  member_name(args[0], action);
+  if (!strcmp(action, "task")) {
+    return queue_task(r, args[1], zx_array(r, NULL, 0), 0, 0, 0);
+  }
+  if (!strcmp(action, "opaque")) { /* Whether the page may not keep data. */
+    return zx_boolean(active_page(r)->opaque_origin);
+  }
+  if (!strcmp(action, "dispatch")) {
+    event_state(r, args[2]).heap->items[EVENT_TRUSTED] = zx_boolean(1);
+    return zx_boolean(dispatch_along(r, args[1], args[2], args[3]));
+  }
+  return !strcmp(action, "compressor") ? new_compressor(r, args + 1)
+                                       : run_compressor(r, args + 1);
+}
+
 /* The names that scripts gave to the engine for DOC, or void. */
 static ZxValue library_values(ZxRuntime *r, Node *doc) {
   return field(r, doc->self, "[[libraries]]");

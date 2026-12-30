@@ -40,6 +40,8 @@ def fixtures():
     yield OWNER, 'getAutoComplete()', NEW + 'var options = new String[]{"a","b"}; cfg.setAutoComplete(options); options[0] = "edit"; var values = cfg.getAutoComplete(); return values == null ? "missing" : values[0];'
     yield OWNER, 'getTextInputWrapper()', NEW + 'cfg.setTextInputWrapper(new InputBuffer()); var text = cfg.getTextInputWrapper(); if (text == null) return -1; text.writeResults("score",1,4); return text.getText();'
     yield OWNER, 'getValidator()', NEW + 'cfg.setValidator(new InputCheck()); var check = cfg.getValidator(); if (check == null) return -1; return check.validate("abcd") ? 1 : 0;'
+    for text in ('abcd', ''):
+        yield 'com.badlogic.gdx.Input$InputStringValidator', 'validate(java.lang.String)', NEW + f'cfg.setValidator(new InputCheck()); var check = cfg.getValidator(); if (check == null) return -1; return check.validate("{text}") ? 1 : 0;'
     complete = 'cfg.setAutoComplete(new String[]{"x"}); '
     for prefix in ('','cfg.setTextInputWrapper(new InputBuffer()); '):
         for edit in ('','cfg.setType(null); ', 'cfg.setShowUnmaskButton(true); ',

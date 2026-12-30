@@ -142,6 +142,10 @@ def fixtures():
     for only in ('true','false'):
         yield OWNER,'setOnlyFontChars(boolean)',START+f'field.setOnlyFontChars({only}); field.setText("A?B\\n9"); return field.getText();'
     yield OWNER,'copy()',START+'field.selectAll(); field.copy(); return clip.getContents();'
+    board='com.badlogic.gdx.utils.Clipboard'
+    yield 'com.badlogic.gdx.Application','getClipboard()',START+'field.selectAll(); field.copy(); return clip.getContents();'
+    for text in ('"x"','""'):
+        yield board,f'setContents({STRING})',START+f'field.setText({text}); field.selectAll(); field.copy(); return clip.getContents();'
     for password in ('true','false'):
         for method in ('copy','cut'):
             for expr in ('clip.getContents()','field.getText()','field.getSelection()','field.getCursorPosition()'):

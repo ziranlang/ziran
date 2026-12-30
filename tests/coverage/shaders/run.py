@@ -121,8 +121,9 @@ else:
     case('continuing', 'loop{break;continuing{}}')
 for fn in ('abs acos asin atan ceil cos cosh degrees exp exp2 floor fract log log2 radians round sign '
            'sin sinh sqrt tan tanh trunc').split():
-    case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '(0.5);', positive=True)
+    case('builtin.' + fn, ('float v=' if GL else 'let result=') + fn + '(0.5);', positive=True)
     case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '();')
+wgsl_void = {'atomicStore', 'textureStore', 'storageBarrier', 'textureBarrier', 'workgroupBarrier'}
 calls = arguments(GL)
 covered = {row['feature'] for row in results}
 for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['features']:
@@ -133,6 +134,9 @@ for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['feat
     args, prefix, stage = calls.get(name, ('0.5', '', 'compute'))
     callee = {'bitcast': 'bitcast<u32>', 'bufferView': 'bufferView<u32>',
               'bufferArrayView': 'bufferArrayView<array<u32>>'}.get(name, name)
-    assignment = 'let result=' if name in {'bitcast', 'bufferArrayView', 'bufferView', 'bufferLength'} else ''
-    case(feature, f'{assignment}{callee}({args});', stage, prefix, positive=True)
+    assignment = '' if GL or name in wgsl_void else 'let result='
+    body = f'{assignment}{callee}({args});'
+    case(feature, body, stage, prefix, positive=True)
+    if not GL and name == 'textureSampleBaseClampToEdge':
+        case(feature, body, stage, calls['textureSample'][1], positive=True)
 print(json.dumps(results))

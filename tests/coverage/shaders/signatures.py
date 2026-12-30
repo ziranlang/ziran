@@ -10,7 +10,7 @@ def arguments(gl):
     vec = 'vec3(0.5)' if gl else 'vec3f(0.5)'
     pair = vec + ',' + vec
     group('all any', 'bvec2(true)' if gl else 'vec2<bool>(true)')
-    group('clamp fma mix smoothstep', '0.1,0.5,0.9')
+    group('clamp fma mix smoothstep', '0.1,0.5,0.9' if gl else '0.1f,0.5f,0.9f')
     group('max min pow step', '0.2,0.5')
     group('cross distance dot reflect outerProduct', pair)
     group('refract', pair + ',0.5')

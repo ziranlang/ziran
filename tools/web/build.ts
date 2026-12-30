@@ -151,8 +151,8 @@ export async function buildWeb(
     }
   }
   const listed = path.join(output, "compiled");
-  // LLVM keeps values where a call that waits would lose them, so the engine translates
-  // the functions of such a program itself.
+  // Whole-program AOT still requires a fixed stack. Selective units can
+  // suspend via Asyncify when the engine is built with them.
   const waits =
     natives.features?.includes("async") &&
     !noWaits &&
@@ -184,7 +184,7 @@ export async function buildWeb(
       stdio: ["pipe", "inherit", "inherit"]
     });
     units = [file];
-  } else if (cExecutor && !runner && !preview && !waits) {
+  } else if (cExecutor && !runner && !preview) {
     units = compiledUnits(listed);
   }
   if (hasNatives) {

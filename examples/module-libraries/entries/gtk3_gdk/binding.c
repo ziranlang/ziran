@@ -178,6 +178,61 @@ static void zx_module_init(void) {
   Value v_gdk_events_pending = zx_import("ziran/gtk3/gdk", "gdk_events_pending");
   zx_set(api, "gdk_events_pending", v_gdk_events_pending);
   zxv_export("gdk_events_pending", v_gdk_events_pending);
+  Value v_gdk_frame_clock_begin_updating =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_clock_begin_updating");
+  zx_set(api, "gdk_frame_clock_begin_updating", v_gdk_frame_clock_begin_updating);
+  zxv_export("gdk_frame_clock_begin_updating", v_gdk_frame_clock_begin_updating);
+  Value v_gdk_frame_clock_end_updating =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_clock_end_updating");
+  zx_set(api, "gdk_frame_clock_end_updating", v_gdk_frame_clock_end_updating);
+  zxv_export("gdk_frame_clock_end_updating", v_gdk_frame_clock_end_updating);
+  Value v_gdk_frame_clock_get_current_timings =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_current_timings");
+  zx_set(api, "gdk_frame_clock_get_current_timings",
+         v_gdk_frame_clock_get_current_timings);
+  zxv_export("gdk_frame_clock_get_current_timings",
+             v_gdk_frame_clock_get_current_timings);
+  Value v_gdk_frame_clock_get_frame_counter =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_frame_counter");
+  zx_set(api, "gdk_frame_clock_get_frame_counter", v_gdk_frame_clock_get_frame_counter);
+  zxv_export("gdk_frame_clock_get_frame_counter", v_gdk_frame_clock_get_frame_counter);
+  Value v_gdk_frame_clock_get_history_start =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_history_start");
+  zx_set(api, "gdk_frame_clock_get_history_start", v_gdk_frame_clock_get_history_start);
+  zxv_export("gdk_frame_clock_get_history_start", v_gdk_frame_clock_get_history_start);
+  Value v_gdk_frame_timings_get_complete =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_complete");
+  zx_set(api, "gdk_frame_timings_get_complete", v_gdk_frame_timings_get_complete);
+  zxv_export("gdk_frame_timings_get_complete", v_gdk_frame_timings_get_complete);
+  Value v_gdk_frame_timings_get_frame_counter =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_frame_counter");
+  zx_set(api, "gdk_frame_timings_get_frame_counter",
+         v_gdk_frame_timings_get_frame_counter);
+  zxv_export("gdk_frame_timings_get_frame_counter",
+             v_gdk_frame_timings_get_frame_counter);
+  Value v_gdk_frame_timings_get_frame_time =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_frame_time");
+  zx_set(api, "gdk_frame_timings_get_frame_time", v_gdk_frame_timings_get_frame_time);
+  zxv_export("gdk_frame_timings_get_frame_time", v_gdk_frame_timings_get_frame_time);
+  Value v_gdk_frame_timings_get_presentation_time =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_presentation_time");
+  zx_set(api, "gdk_frame_timings_get_presentation_time",
+         v_gdk_frame_timings_get_presentation_time);
+  zxv_export("gdk_frame_timings_get_presentation_time",
+             v_gdk_frame_timings_get_presentation_time);
+  Value v_gdk_frame_timings_get_refresh_interval =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_refresh_interval");
+  zx_set(api, "gdk_frame_timings_get_refresh_interval",
+         v_gdk_frame_timings_get_refresh_interval);
+  zxv_export("gdk_frame_timings_get_refresh_interval",
+             v_gdk_frame_timings_get_refresh_interval);
+  Value v_gdk_frame_timings_ref = zx_import("ziran/gtk3/gdk", "gdk_frame_timings_ref");
+  zx_set(api, "gdk_frame_timings_ref", v_gdk_frame_timings_ref);
+  zxv_export("gdk_frame_timings_ref", v_gdk_frame_timings_ref);
+  Value v_gdk_frame_timings_unref =
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_unref");
+  zx_set(api, "gdk_frame_timings_unref", v_gdk_frame_timings_unref);
+  zxv_export("gdk_frame_timings_unref", v_gdk_frame_timings_unref);
   Value v_gdk_get_program_class = zx_import("ziran/gtk3/gdk", "gdk_get_program_class");
   zx_set(api, "gdk_get_program_class", v_gdk_get_program_class);
   zxv_export("gdk_get_program_class", v_gdk_get_program_class);
@@ -249,6 +304,10 @@ static void zx_module_init(void) {
   Value v_gdk_window_destroy = zx_import("ziran/gtk3/gdk", "gdk_window_destroy");
   zx_set(api, "gdk_window_destroy", v_gdk_window_destroy);
   zxv_export("gdk_window_destroy", v_gdk_window_destroy);
+  Value v_gdk_window_get_frame_clock =
+      zx_import("ziran/gtk3/gdk", "gdk_window_get_frame_clock");
+  zx_set(api, "gdk_window_get_frame_clock", v_gdk_window_get_frame_clock);
+  zxv_export("gdk_window_get_frame_clock", v_gdk_window_get_frame_clock);
   Value v_gdk_window_get_height = zx_import("ziran/gtk3/gdk", "gdk_window_get_height");
   zx_set(api, "gdk_window_get_height", v_gdk_window_get_height);
   zxv_export("gdk_window_get_height", v_gdk_window_get_height);
@@ -274,5 +333,11 @@ static void zx_module_init(void) {
   Value v_gdk_window_show = zx_import("ziran/gtk3/gdk", "gdk_window_show");
   zx_set(api, "gdk_window_show", v_gdk_window_show);
   zxv_export("gdk_window_show", v_gdk_window_show);
+  Value v_gtk3_frame_feedback = zx_import("ziran/gtk3/gdk", "gtk3_frame_feedback");
+  zx_set(api, "gtk3_frame_feedback", v_gtk3_frame_feedback);
+  zxv_export("gtk3_frame_feedback", v_gtk3_frame_feedback);
+  Value v_gtk3_frame_tick = zx_import("ziran/gtk3/gdk", "gtk3_frame_tick");
+  zx_set(api, "gtk3_frame_tick", v_gtk3_frame_tick);
+  zxv_export("gtk3_frame_tick", v_gtk3_frame_tick);
   zxv_export("Library", api);
 }

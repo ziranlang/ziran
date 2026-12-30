@@ -201,6 +201,36 @@ export function main() {
   if (!(m.gdk_window_is_visible(win) == true)) {
     throw new Error("m.gdk_window_is_visible(win)");
   }
+  const clock: any = m.gdk_window_get_frame_clock(win);
+  if (!(m.gdk_frame_clock_get_frame_counter(clock) == -1)) {
+    throw new Error("m.gdk_frame_clock_get_frame_counter(clock)");
+  }
+  m.gdk_frame_clock_begin_updating(clock);
+  m.gtk3_frame_tick(clock, 1000);
+  const timings: any = m.gdk_frame_timings_ref(
+    m.gdk_frame_clock_get_current_timings(clock)
+  );
+  m.gdk_frame_clock_end_updating(clock);
+  if (!(m.gdk_frame_timings_get_frame_counter(timings) == 0)) {
+    throw new Error("m.gdk_frame_timings_get_frame_counter(timings)");
+  }
+  if (!(m.gdk_frame_clock_get_history_start(clock) == 0)) {
+    throw new Error("m.gdk_frame_clock_get_history_start(clock)");
+  }
+  if (!(m.gdk_frame_timings_get_frame_time(timings) == 1000000)) {
+    throw new Error("m.gdk_frame_timings_get_frame_time(timings)");
+  }
+  m.gtk3_frame_feedback(timings, 1020000, 20000, 1019000);
+  if (!(m.gdk_frame_timings_get_complete(timings) == true)) {
+    throw new Error("m.gdk_frame_timings_get_complete(timings)");
+  }
+  if (!(m.gdk_frame_timings_get_presentation_time(timings) == 1020000)) {
+    throw new Error("m.gdk_frame_timings_get_presentation_time(timings)");
+  }
+  if (!(m.gdk_frame_timings_get_refresh_interval(timings) == 20000)) {
+    throw new Error("m.gdk_frame_timings_get_refresh_interval(timings)");
+  }
+  m.gdk_frame_timings_unref(timings);
   m.gdk_window_hide(win);
   if (!(m.gdk_window_is_visible(win) == false)) {
     throw new Error("m.gdk_window_is_visible(win)");

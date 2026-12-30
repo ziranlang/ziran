@@ -232,6 +232,45 @@ public class Main {
         if (!(Values.equal(Library.gdk_window_is_visible(win), true))) {
             throw new RuntimeException("m.gdk_window_is_visible(win)");
         };
+        var clock = Library.gdk_window_get_frame_clock(win);
+        if (!(Values.equal(Library.gdk_frame_clock_get_frame_counter(clock), -1))) {
+            throw new RuntimeException(("m.gdk_frame_clock_get_frame_co"
+                + "unter(clock)"));
+        };
+        Library.gdk_frame_clock_begin_updating(clock);
+        Library.gtk3_frame_tick(clock, 1000);
+        var timings = Library.gdk_frame_timings_ref(
+            Library.gdk_frame_clock_get_current_timings(clock));
+        Library.gdk_frame_clock_end_updating(clock);
+        if (!(Values.equal(Library.gdk_frame_timings_get_frame_counter(timings), 0))) {
+            throw new RuntimeException(("m.gdk_frame_timings_get_frame_"
+                + "counter(timings)"));
+        };
+        if (!(Values.equal(Library.gdk_frame_clock_get_history_start(clock), 0))) {
+            throw new RuntimeException(("m.gdk_frame_clock_get_history_"
+                + "start(clock)"));
+        };
+        if (!(Values.equal(
+                Library.gdk_frame_timings_get_frame_time(timings), 1000000))) {
+            throw new RuntimeException(("m.gdk_frame_timings_get_frame_"
+                + "time(timings)"));
+        };
+        Library.gtk3_frame_feedback(timings, 1020000, 20000, 1019000);
+        if (!(Values.equal(Library.gdk_frame_timings_get_complete(timings), true))) {
+            throw new RuntimeException(("m.gdk_frame_timings_get_comple"
+                + "te(timings)"));
+        };
+        if (!(Values.equal(
+                Library.gdk_frame_timings_get_presentation_time(timings), 1020000))) {
+            throw new RuntimeException(("m.gdk_frame_timings_get_presen"
+                + "tation_time(timings)"));
+        };
+        if (!(Values.equal(
+                Library.gdk_frame_timings_get_refresh_interval(timings), 20000))) {
+            throw new RuntimeException(("m.gdk_frame_timings_get_refres"
+                + "h_interval(timings)"));
+        };
+        Library.gdk_frame_timings_unref(timings);
         Library.gdk_window_hide(win);
         if (!(Values.equal(Library.gdk_window_is_visible(win), false))) {
             throw new RuntimeException("m.gdk_window_is_visible(win)");

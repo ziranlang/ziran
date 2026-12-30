@@ -43,6 +43,7 @@ if __name__ == '__main__':
     check('web_platform')
     check('web_audio_live')
     check('web_codecs')
+    check('web_rtc')
     check('web_page_facts')
     check('web_assembly')
     check('web_xslt')

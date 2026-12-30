@@ -1,0 +1,27 @@
+answer InvalidStateError
+candidate InvalidStateError
+text OperationError
+type TypeError
+server SyntaxError
+both TypeError
+early InvalidStateError
+asked 0 have-local-offer,stable
+1 1 json true null
+false 0 7
+grüße true from a blob
+250000 true
+0 0
+back
+closing
+closed here,closed there,closing
+twice InvalidAccessError
+video,audio
+true true
+1 recvonly recvonly,2 recvonly recvonly
+64 48 true receiver,sender
+number false
+candidate-pair,certificate,codec,data-channel,local-candidate,media-source,outbound-rtp,peer-connection,remote-candidate,remote-inbound-rtp,transport
+true 0 64
+inactive 1
+closed closed closed
+closed InvalidStateError

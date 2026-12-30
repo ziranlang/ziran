@@ -255,6 +255,7 @@ def capture(name):
         # Programs that need the C executor on the web run as a built page.
         directories.extend(["tools/web", "modules/pcre2/ziran", "modules/pcre2/src"])
         paths.update({"tests/zx-image/web_browser.mjs", "tests/coverage/web-engine.ts",
+                      "tools/apps/service/apps/web.ts",
                       "src/platform/window.h", "src/platform/image.h", "src/platform/image_file.h",
                       "src/pcre2.c"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})

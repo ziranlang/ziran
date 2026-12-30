@@ -148,6 +148,25 @@ def main():
         commit(frontend, 'parser.c')
         commit(compiler, 'frontends/go')
         commit(sdk, 'src/compiler')
+        # Move the same files behind a pin. An unstaged manifest edit must
+        # never hide a missing source in a committed UI tree.
+        ui = sdk / 'src/ui'
+        git(sdk, 'rm', '-rq', '--cached', 'src/ui')
+        git(ui, 'init', '-q', '-b', 'master')
+        (ui / 'graphical.mk').write_text('UI := src/ui/pan.c src/ui/glide.c\n')
+        commit(ui, 'pan.c', 'glide.c', 'graphical.mk')
+        (sdk / 'Makefile').write_text('include src/ui/graphical.mk\n'
+                                      'HOST := $(filter-out src/ui/pan.c,$(UI))\n'
+                                      'view:\n\tcc src/ui/pan.c\n')
+        base = commit(sdk, 'src/ui', 'Makefile')
+        (ui / 'graphical.mk').write_text('UI := src/ui/pan.c\n')
+        commit(ui, 'graphical.mk')
+        commit(sdk, 'src/ui')
+        (ui / 'graphical.mk').write_text('UI := src/ui/pan.c src/ui/glide.c\n')
+        check(1, 'Makefile: src/ui/glide.c is missing')
+        commit(ui, 'graphical.mk')
+        commit(sdk, 'src/ui')
+        check(0, 'PASS')
         assert not git(sdk, 'status', '--porcelain'), 'the check left something behind'
     print('PASS staged and committed sources: open header, missing link, moved pin, source lists, older errors')
 

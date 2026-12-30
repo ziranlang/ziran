@@ -1519,6 +1519,9 @@ export class Runtime extends PageHost<ZxProgram> {
               return owner instanceof Runtime ? owner.libraryParents : undefined;
             }
           }
+          if (args[0] === "SloppyFunctions" && args.length === 1) {
+            return sloppyFunctions;
+          }
           if (args[0] === "PropertyKey" && (args.length === 2 || args.length === 3)) {
             if (args.length === 3 && args[2] == null) {
               throw new TypeError("cannot convert null or undefined to object");
@@ -3478,7 +3481,7 @@ const delegateStates = new WeakMap<object, unknown>();
 // never reach a method, such as IsArray, also see the revocation.
 const delegateRevokers = new WeakMap<object, () => void>();
 
-// STATE_SET and STATE_GET: a module's own state in an ordinary object. The key
+// STATE_SET and STATE_GET: a module's own state in an object or function. The key
 // is compared by identity; `Object.prototype.toString` reports the name.
 type StateRuntime = { builtin(id: number): (...args: any[]) => unknown };
 const objectStates = new WeakMap<
@@ -3492,6 +3495,9 @@ const objectStates = new WeakMap<
   }
 >();
 
+// The key of the state that marks a sloppy function.
+const sloppyFunctions = {};
+
 function setObjectState(args: unknown[], runtime: StateRuntime) {
   const [target, key, name, value, parent] = args;
   const plain = (item: unknown) =>
@@ -3502,7 +3508,12 @@ function setObjectState(args: unknown[], runtime: StateRuntime) {
     objectStates.get(made)!.made = true;
     return made;
   }
-  if (args.length !== 4 || !plain(target) || !plain(key) || typeof name !== "string") {
+  if (
+    args.length !== 4 ||
+    (!plain(target) && typeof target !== "function") ||
+    !plain(key) ||
+    typeof name !== "string"
+  ) {
     throw Error("a hidden state requires an ordinary object, a key object and a name");
   }
   const state = objectStates.get(target as object);
@@ -3801,6 +3812,15 @@ function getProperty(obj, key) {
   // Array methods are shared data properties. The call supplies the receiver.
   if (Array.isArray(obj)) {
     return obj[key];
+  }
+  // The browser's own accessors would treat a sloppy function as a strict one.
+  if (
+    typeof obj === "function" &&
+    (key === "caller" || key === "arguments") &&
+    objectStates.get(obj)?.key === sloppyFunctions &&
+    !Object.hasOwn(obj, key)
+  ) {
+    return null;
   }
   // Ordinary data reads and ZX functions need no browser receiver adapter.
   // Read the member once, including when it comes from an accessor or proxy.

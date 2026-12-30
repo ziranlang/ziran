@@ -201,12 +201,14 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const moduleSource = item.moduleSourceIntrinsic
     ? "AbstractModuleSource: Object.getPrototypeOf(WebAssembly.Module),"
     : "";
+  // Making realms retains the whole library, so a program that makes none has no way to.
+  const realms = /createRealm|\\u/.test(text);
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
     ${agent}${collector}${moduleSource}${item.htmlDDA ? "IsHTMLDDA: document.all," : ""}
     evalScript: eval,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
-    createRealm() {return {global: createRealm()};},
+    ${realms ? "createRealm() {return {global: createRealm()};}," : ""}
     detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); }
   };`
     : "";
@@ -247,7 +249,7 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   // Even a reference passed as an unused argument retains the realm library.
   // Keep the same host decision as the code emitted above, including escapes.
   const bindings = ["print"];
-  if (host) {
+  if (host && realms) {
     bindings.push("createRealm");
   }
   if (item.collector) {

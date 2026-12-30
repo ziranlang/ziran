@@ -51,6 +51,14 @@ def check(work, name, selected=None):
     subprocess.run(['python3', tool, '--languages', name,
                     '-o', image], cwd=ROOT, env=ENV, check=True, stdout=subprocess.DEVNULL)
     compiler = [HOST, 'run', image, '--']
+    version = (ROOT / 'VERSION').read_text().strip()
+    identity = subprocess.check_output([*compiler, '--version'], env=ENV, text=True)
+    assert identity == f'Ziran {version} {",".join(sorted(included))}\n', identity
+    refused = work / f'{name}-wrong-version.zx'
+    mismatch = subprocess.run([*compiler, 'build', work / PROGRAMS[name][0], '-o', refused,
+                               '--sdk-version', 'different'], env=ENV, capture_output=True, text=True)
+    assert mismatch.returncode and 'does not match different' in mismatch.stderr, mismatch.stderr
+    assert not refused.exists()
     for language, (file, _, title) in PROGRAMS.items():
         if selected and language != selected:
             continue

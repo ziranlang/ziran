@@ -99,3 +99,13 @@ contents, or the complete 128 × 128 pixel buffer. The harness checks the
 reference digest, compares bytes across all runs and requires consistent,
 nonzero calls to the relevant ZX block. Reported times are medians of the
 per-process averages.
+
+For each hybrid executable the harness also reports the median of the eleven
+paired differences from NASM, divided by the number of ZX calls per operation.
+This includes changes in the code being timed, register saves, ZX entry and
+byte I/O. Small differences can change sign with system load. On Linux x86-64
+one run verified all 65,536 pixel bytes and measured 31,744 calls per PNG.
+The median decode took 549 µs with NASM, 13,263 µs with the ZX native block
+and 13,302 µs with the reassembled block. The paired differences were +399
+and +388 ns per call. Crossing once per byte dominated this test even though
+individual scalar loops ran competitively when kept inside ZX.

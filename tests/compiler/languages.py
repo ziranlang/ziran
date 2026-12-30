@@ -21,13 +21,14 @@ PROGRAMS = {
     'java': ('Main.java', 'class Main {\n  public static void main(String[] a) {\n'
              '    int[] n = {1, 2};\n    System.out.println("hi " + n.length);\n  }\n}\n', 'Java'),
     'kotlin': ('main.kt', 'fun main() {\n  println("hi ${listOf(1, 2).size}")\n}\n', 'Kotlin'),
+    'python': ('main.py', 'print("hi", len([1, 2]))\n', 'Python'),
     'lua': ('main.lua', 'local n = {1, 2}\nprint("hi " .. #n)\n', 'Lua'),
     'pascalscript': ('main.ps', "program Main;\nbegin\n  Writeln('hi 2');\nend.\n", 'Pascal Script'),
 }
 # Each compiler also has the languages that its own one needs.
 NEEDS = {'c99': set(), 'typescript': set(), 'lua': {'c99'}, 'go': {'typescript', 'c99'},
          'java': {'typescript', 'c99'}, 'kotlin': {'typescript', 'c99'},
-         'pascalscript': {'typescript', 'c99'}}
+         'pascalscript': {'typescript', 'c99'}, 'python': {'typescript', 'c99'}}
 # Programs that only print one text take a shorter way through the compiler.
 PRINTS = {'c99': ('print.c', '#include <stdio.h>\nint main(void) {\n  puts("hi 2");\n}\n'),
           'lua': ('print.lua', 'print("hi 2")\n')}

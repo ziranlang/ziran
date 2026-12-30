@@ -21,7 +21,7 @@ import bootstrap
 import canonical
 import languages
 
-PROGRAMS = dict(languages.PROGRAMS, python=('main.py', 'print("hi", 1 + 1)\n', 'Python'))
+PROGRAMS = languages.PROGRAMS
 
 
 def revision(repo):

@@ -7,7 +7,13 @@ self.oninstall = (event) => {
 };
 self.onactivate = (event) => event.waitUntil(clients.claim());
 self.onmessage = (event) =>
-  event.ports[0].postMessage(event.data + " " + event.source.type);
+  event.ports[0].postMessage(
+    event.data +
+      " " +
+      event.source.type +
+      " " +
+      (self.serviceWorker.scriptURL === self.location.href)
+  );
 self.onfetch = (event) => {
   const request = event.request;
   switch (new URL(request.url).pathname) {

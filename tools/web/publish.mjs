@@ -69,10 +69,12 @@ function nativeDigest(sources) {
 }
 
 // Keep the optimized host with the SDK, independent of XDG_CACHE_HOME. Its
-// key includes the provider graph, compiler and Node executable. The codec
-// archives are build intermediates. Their build scripts remain inputs.
-function packHost(host, staging, inputs, started) {
-  const sources = [...inputs].filter((file) => !inputs.generated.has(file));
+// key identifies the provider graph and settings. Compiler executables and
+// intermediate archives are needed only when producing a new pack.
+function packHost(host, staging, inputs, started, packKey) {
+  const sources = [...inputs].filter(
+    (file) => !inputs.generated.has(file) && !inputs.tools.has(file)
+  );
   const rows = stamps(sources, started, inputs.generated);
   if (!rows) {
     return false;
@@ -98,9 +100,14 @@ function packHost(host, staging, inputs, started) {
       return false;
     }
   }
-  const metadata = JSON.stringify({ sources, artifacts, native });
+  const metadata = JSON.stringify({
+    sources,
+    artifacts,
+    native,
+    toolKey: path.basename(host)
+  });
   const bytes = Buffer.concat([Buffer.from(`${rows}end\n${metadata}\n`), ...chunks]);
-  const key = Buffer.from(path.basename(host));
+  const key = Buffer.from(packKey);
   const digest = Buffer.from(
     createHash("sha256").update(key).update(bytes).digest("hex")
   );
@@ -114,12 +121,12 @@ function packHost(host, staging, inputs, started) {
   return true;
 }
 
-function restoreHost(host, staging, reuse) {
+function restoreHost(host, staging, reuse, packKey) {
   if (!fs.existsSync(sdkHost)) {
     return null;
   }
   const archive = fs.readFileSync(sdkHost);
-  const key = Buffer.from(path.basename(host));
+  const key = Buffer.from(packKey);
   if (!archive.subarray(0, key.length).equals(key)) {
     return null;
   }
@@ -136,7 +143,7 @@ function restoreHost(host, staging, reuse) {
     throw Error("Invalid preview SDK index");
   }
   const rows = bytes.toString("utf8", 0, rowEnd + 1);
-  const { sources, artifacts, native } = JSON.parse(
+  const { sources, artifacts, native, toolKey } = JSON.parse(
     bytes.toString("utf8", rowEnd + 5, metaEnd)
   );
   const payload = bytes.subarray(metaEnd + 1);
@@ -153,7 +160,11 @@ function restoreHost(host, staging, reuse) {
     return [name, mode, payload.subarray(offset, offset + size)];
   });
   if (stamps(sources) !== rows) {
-    if (native && nativeDigest(native.sources) === native.digest) {
+    if (
+      native &&
+      toolKey === path.basename(host) &&
+      nativeDigest(native.sources) === native.digest
+    ) {
       reuse.prepared = { ...native, files };
     }
     return null;
@@ -167,7 +178,7 @@ function restoreHost(host, staging, reuse) {
   return cacheHost(host, staging, rows, true);
 }
 
-function saveHost(host, staging, inputs, started) {
+function saveHost(host, staging, inputs, started, packKey) {
   for (const file of [
     "publish.mjs",
     "build.ts",
@@ -178,15 +189,18 @@ function saveHost(host, staging, inputs, started) {
   ]) {
     inputs.add(path.join(root, "tools/web", file));
   }
+  inputs.tools.add(process.execPath);
   inputs.add(process.execPath);
   inputs.add(path.join(root, "package-lock.json"));
-  inputs.add(path.join(root, "node_modules/esbuild/package.json"));
+  const bundler = path.join(root, "node_modules/esbuild/package.json");
+  inputs.tools.add(bundler);
+  inputs.add(bundler);
   const rows = stamps(inputs, started, inputs.generated);
   if (rows === null) {
     return null;
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
-  if (prepare && !packHost(host, staging, inputs, started)) {
+  if (prepare && !packHost(host, staging, inputs, started, packKey)) {
     return null;
   }
   return cacheHost(host, staging, rows, prepare);
@@ -218,7 +232,8 @@ function cacheHost(host, staging, rows, optimized) {
 }
 
 async function publish() {
-  const [, , mode, staging, output, directories, natives, record, host] = process.argv;
+  const [, , mode, staging, output, directories, natives, record, host, packKey] =
+    process.argv;
   if (mode !== "--stage" || !staging || !output || !directories || !natives) {
     throw Error(
       "usage: publish.mjs --stage STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD"
@@ -229,7 +244,7 @@ async function publish() {
   const reuse = {};
   let rows = null;
   if (host && !prepare) {
-    rows = restoreHost(host, staging, reuse);
+    rows = restoreHost(host, staging, reuse, packKey);
   }
   if (rows === null) {
     const { compileWeb } = await import("./build.ts");
@@ -245,7 +260,7 @@ async function publish() {
       return;
     }
     if (inputs) {
-      rows = saveHost(host, staging, inputs, started);
+      rows = saveHost(host, staging, inputs, started, packKey);
     }
   }
   if (prepare) {

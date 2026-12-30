@@ -28,9 +28,14 @@ def main():
             traced = not prepare and shutil.which('strace')
             if traced:
                 args = ['strace', '-f', '-e', 'execve', '-o', trace, *args]
-            subprocess.run(args, check=True, cwd=ROOT, env=dict(
-                env, XDG_CACHE_HOME=str(work / ('cache-' + cache)),
-                ZIRAN_WEB_PREVIEW='prepare' if prepare else '1'))
+            environment = dict(env, XDG_CACHE_HOME=str(work / ('cache-' + cache)),
+                               ZIRAN_WEB_PREVIEW='prepare' if prepare else '1')
+            if cache == 'cold':
+                # An SDK consumer needs neither Node on PATH nor a home emsdk.
+                environment.update(PATH=str(work / 'empty'), HOME=str(work / 'empty'))
+                if traced:
+                    args[0] = traced
+            subprocess.run(args, check=True, cwd=ROOT, env=environment)
             if prepare:
                 return
             if traced:

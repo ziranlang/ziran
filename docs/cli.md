@@ -11,10 +11,50 @@ select the project's `[package] entry`, `[app] source` or a named `[entries]`
 source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
 
 Without a declared entry, `run` looks for `main`, `app`, then `index` in the
-project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
+project root and `src/` for each name. It recognizes Lua, C, assembly, TypeScript, TSX,
 JavaScript, Python, Java and HTML. If two extensions match, specify the source explicitly.
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
+
+## Compile assembly to a portable ZX image
+
+Save this x86-64 program as `main.s`. It prints `ZX` and exits with status zero.
+
+```asm
+.text
+.globl main
+main:
+    push %rbp
+    mov %rsp, %rbp
+    mov $6, %edi
+    imul $15, %edi
+    call putchar
+    mov $88, %edi
+    call putchar
+    mov $10, %edi
+    call putchar
+    xor %eax, %eax
+    leave
+    ret
+```
+
+Build once in a project with `ziran.toml` or a Git root. The `direct`
+distribution selects the standard Android edition. Each command after the
+build reads the saved image and works after removing `main.s`.
+
+```sh
+ZIRAN_DISTRIBUTION=direct ./ziran build main.s -o build/app.zx
+./ziran run build/app.zx
+./ziran zx2native build/app.zx -o build/local
+./ziran zx2wasm build/app.zx -o build/browser.wasm
+./ziran zx2apk build/app.zx -o build/mobile.apk
+```
+
+Use `.s` for AT&T syntax and `.asm` or `.intel_syntax noprefix` for Intel
+syntax. The [portable subset](../modules/asm/README.md#portable-zx-programs)
+supports scalar integer operations, local control flow, a checked stack and
+console I/O. Unsupported instructions fail at compile time. See
+[packaging](packaging.md) for target requirements and companion files.
 
 ## Assemble a Linux x86-64 object
 

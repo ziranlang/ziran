@@ -4,6 +4,10 @@ output.
 
     python3 tests/zx-image/web_files.py [-n EVERY] [-o REPORT] [PATH...]
 
+By default two files run at once. ZIRAN_TEST_JOBS selects the number of files
+up to four or the available CPUs, whichever is smaller. Web builds split that
+CPU budget between files. Lower EMCC_CORES and BINARYEN_CORES limits are kept.
+
 PATH selects files by the start of their name; without one, FOLDERS. -n 10 takes every
 tenth file. A file named exactly must qualify or the command fails. A file takes part if it prints something natively, always the same, and ends
 without an error. Its web build, whose engine is cut to what the program needs, must
@@ -60,8 +64,25 @@ class Browser:
         self.process.wait()
 
 
-def execute(*command, seconds=60):
-    return subprocess.run([str(part) for part in command], cwd=ROOT, env=ENVIRONMENT,
+def web_workers(files, cpus, environment):
+    """Budget parallelism across files and within each web tool invocation."""
+    def limit(name, default):
+        value = environment.get(name, str(default))
+        if not value.isdecimal() or int(value) < 1:
+            raise SystemExit(f"{name} must be a positive integer")
+        return int(value)
+
+    budget = min(4, cpus)
+    workers = min(max(1, files), budget, limit("ZIRAN_TEST_JOBS", 2))
+    share = budget // workers
+    web = environment.copy()
+    for name in ("EMCC_CORES", "BINARYEN_CORES"):
+        web[name] = str(min(share, limit(name, share)))
+    return workers, web
+
+
+def execute(*command, seconds=60, env=ENVIRONMENT):
+    return subprocess.run([str(part) for part in command], cwd=ROOT, env=env,
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=seconds)
 
 
@@ -84,7 +105,7 @@ def steady(source, image):
     return outputs[0].decode(errors="replace").rstrip(), None
 
 
-def compare(work, browser, number, source, explicit):
+def compare(work, browser, number, source, explicit, web_env):
     """What is wrong with the page of this file, None for nothing, or False if it does
     not take part."""
     folder = work / str(number)
@@ -101,7 +122,7 @@ def compare(work, browser, number, source, explicit):
             return False
         try:
             built = execute(tool("ziran-compile"), "build", source, "--target", "web", "-o",
-                            folder / "index", seconds=600)
+                            folder / "index", seconds=600, env=web_env)
         except subprocess.TimeoutExpired as error:
             return f"web build timed out after {error.timeout} seconds"
         if built.returncode:
@@ -129,14 +150,16 @@ def main():
     files = files[::options.n]
     known = dict(line.split("\t", 1) for line in KNOWN.read_text().splitlines()
                  if line and not line.startswith("#"))
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    workers, web_env = web_workers(len(files), cpus, ENVIRONMENT)
     with tempfile.TemporaryDirectory(prefix="web-files-") as folder:
         work = Path(folder).resolve()
         browser = Browser(work)
         try:
-            with ThreadPoolExecutor(int(os.environ.get("ZIRAN_TEST_JOBS", "4"))) as pool:
+            with ThreadPoolExecutor(workers) as pool:
                 def check(item):
                     number, source = item
-                    return compare(work, browser, number, source, source in chosen)
+                    return compare(work, browser, number, source, source in chosen, web_env)
 
                 results = dict(zip(files, pool.map(check, enumerate(files))))
         finally:

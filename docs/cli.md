@@ -295,7 +295,11 @@ It also prepares `build/compilers/c99.zx` and the matching native providers
 in `build/ziran-compiler.pack`. Run `make compiler-host` to refresh just
 these files. On a first `ziran portable build main.c --target zx -o main.zx`,
 the driver verifies the archive and restores the providers into the user
-cache without invoking Python or a C compiler.
+cache without invoking Python or a C compiler. On Linux x86-64, the same
+build prepares `build/compilers/c99.code` and `c99.sha256`. The launcher
+checks the code against that digest before adding it to an empty cache.
+The runner checks that the code matches both the compiler image and the
+runner executable. Set `ZIRAN_KEEP_CODE=0` to disable reuse.
 
 For LÖVE development, run `make install-cli native-host` with the native
 libraries installed. This builds `build/ziran-native.pack` alongside the SDK.

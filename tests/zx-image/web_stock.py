@@ -62,7 +62,9 @@ def reject_damaged(work, packs):
     reject('cannot read')
     target.write_bytes(original[:-1])
     reject('checksum mismatch')
+    offset = body.index(b'src/zx/runtime.h') + len(b'src/zx/runtime.h')
     for changed, reason in [
+        (body[:offset] + b'0' * 64 + body[offset + 64:], 'stale web SDK input'),
         (body.replace(b'zx-web-v1/', b'zx-web-v2/', 1), 'variant or ABI'),
         (body.replace(b'src/zx/runtime.h', b'src/zx/missing.h', 1), 'missing web SDK input'),
     ]:
@@ -73,7 +75,31 @@ def reject_damaged(work, packs):
     for changed, reason in [(body + b'x', 'invalid web SDK payload'), (body[:-1], 'truncated web engine')]:
         target.write_bytes(hashlib.sha256(changed).hexdigest().encode() + changed)
         reject(reason)
-    print('PASS rejected missing, damaged, mismatched, stale, extra and truncated pack data', flush=True)
+    # Replace the JS provider with an empty chunk, preserving the Wasm chunk.
+    at = 0
+
+    def chunk():
+        nonlocal at
+        length = shift = 0
+        while True:
+            byte = body[at]
+            at += 1
+            length |= (byte & 127) << shift
+            if byte < 128:
+                break
+            shift += 7
+        at += length
+        return length
+
+    chunk()
+    while chunk():
+        at += 64
+    start = at
+    assert chunk() > 0
+    changed = body[:start] + b'\0' + body[at:]
+    target.write_bytes(hashlib.sha256(changed).hexdigest().encode() + changed)
+    reject('invalid web SDK payload')
+    print('PASS rejected missing provider, stale inputs, wrong ABI and malformed packs', flush=True)
 
 
 def variants(work, packs):

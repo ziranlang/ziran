@@ -155,11 +155,7 @@
     "ending .tsx": 1
   },
   "driver/main.c": {
-    "ending .c": 2,
-    "ending .py": 3,
-    "include python/parser.h": 1,
-    "symbol python_read_script": 1,
-    "symbol python_write_script": 1
+    "ending .c": 2
   },
   "driver/packages/packages.c": {
     "ending .ts": 1
@@ -222,7 +218,6 @@
     "ending .ts": 8,
     "ending .tsx": 7,
     "include c99/c99.h": 1,
-    "include python/parser.h": 1,
     "include typescript/namespace.h": 1,
     "include typescript/parser.h": 1,
     "symbol c99_free_headers": 2,
@@ -239,7 +234,6 @@
     "symbol lex_next": 11,
     "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 2,
-    "symbol python_script_inputs": 1,
     "symbol source_parse": 1,
     "symbol source_reexports": 1,
     "symbol token_is": 11,

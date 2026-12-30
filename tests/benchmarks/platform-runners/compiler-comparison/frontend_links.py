@@ -17,7 +17,8 @@ FIELD = re.compile(r'(?:c99|go|java|javascript|kotlin|lua|pascal(?:script)?|pyth
 
 
 def symbols():
-    exports = {'python_module'}
+    # Keep retired entry points visible even after they leave package exports.
+    exports = {'python_module', 'python_read_script', 'python_script_inputs', 'python_write_script'}
     for path in (COMPILER / 'frontends').glob('*/package.py'):
         package = frontend_package.load_package(path.parent.name)
         exports.update(package.EXPORTS)

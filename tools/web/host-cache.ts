@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -5,7 +6,7 @@ import path from "node:path";
 
 /** Cache final browser hosts independently of the app's changing ZX image. */
 export function hostCache(
-  root: string,
+  root: string | undefined,
   output: string,
   identity: unknown,
   sources: string[],
@@ -13,6 +14,122 @@ export function hostCache(
   assets?: string,
   inputs?: Set<string>,
   compiled: string[] = []
+) {
+  const files = new Set(sources);
+  const headers = new Set<string>();
+  function collect(directory: string, resources = false, recursive = true) {
+    inputs?.add(directory);
+    for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (!resources && [".git", "node_modules", "build"].includes(item.name)) {
+        continue;
+      }
+      const file = path.join(directory, item.name);
+      if (item.isDirectory()) {
+        if (recursive) {
+          collect(file, resources);
+        }
+      } else if (
+        (resources || /\.(h|inc|def)$/.test(item.name)) &&
+        (item.isFile() || (item.isSymbolicLink() && fs.statSync(file).isFile()))
+      ) {
+        (resources ? files : headers).add(file);
+      }
+    }
+  }
+  if (root) {
+    collect(path.join(root, "src"));
+  }
+  for (const directory of new Set(includes)) {
+    collect(directory);
+  }
+  // A new sibling can override a previously resolved quoted include.
+  for (const directory of new Set(
+    sources.filter((file) => file.endsWith(".c")).map((file) => path.dirname(file))
+  )) {
+    collect(directory, false, false);
+  }
+  if (assets) {
+    collect(assets, true);
+  }
+  // New headers can shadow an existing include. Keep every candidate name,
+  // but only compare contents for the ones Clang actually read.
+  const candidates = createHash("sha256")
+    .update(JSON.stringify([...headers].sort()))
+    .digest("hex");
+  const before = new Map<string, string>();
+  const snapshot = { headers, candidates, before };
+  const host = entry(snapshot, output, identity, files, compiled, inputs);
+  return { ...host, compileObjects };
+
+  // Clang writes basename.o and basename.d in its working directory. Batch
+  // misses in one driver invocation per collision group, preserving link order.
+  function compileObjects(
+    scratch: string,
+    compiler: string,
+    tool: unknown,
+    flags: string[],
+    units: string[],
+    dependencyMode: "-MD" | "-MMD",
+    systemHeaders: string[] = []
+  ) {
+    const batches: Set<string>[] = [];
+    const jobs = units.map((source) => {
+      source = path.resolve(source);
+      const stem = path.parse(source).name;
+      let batch = batches.findIndex((names) => !names.has(stem));
+      if (batch === -1) {
+        batch = batches.push(new Set()) - 1;
+      }
+      batches[batch].add(stem);
+      const cwd = path.join(scratch, `units-${batch}`);
+      fs.mkdirSync(cwd, { recursive: true });
+      const object = `${stem}.o`,
+        rule = `${stem}.d`;
+      const cache = entry(
+        snapshot,
+        cwd,
+        { stage: "wasm-object-v1", tool, flags, dependencyMode, source },
+        new Set([source, ...systemHeaders]),
+        []
+      );
+      return { source, cwd, object, rule, cache, hit: cache.restore() };
+    });
+    for (const cwd of new Set(jobs.map((job) => job.cwd))) {
+      const missing = jobs
+        .filter((job) => job.cwd === cwd && !job.hit)
+        .map((job) => job.source);
+      if (missing.length) {
+        execFileSync(
+          compiler.includes("/") ? path.resolve(compiler) : compiler,
+          [...flags, "-c", dependencyMode, "-MT", "zx", ...missing],
+          { cwd, stdio: "inherit" }
+        );
+      }
+    }
+    const dependencies = jobs
+      .map(({ source, cwd, object, rule, cache, hit }) => {
+        const text = fs.readFileSync(path.join(cwd, rule), "utf8");
+        if (!hit) {
+          cache.save([object, rule], text, [source]);
+        }
+        return text.trim();
+      })
+      .join("\n");
+    return { objects: jobs.map((job) => path.join(job.cwd, job.object)), dependencies };
+  }
+}
+
+function entry(
+  {
+    headers,
+    candidates,
+    before
+  }: { headers: Set<string>; candidates: string; before: Map<string, string> },
+  output: string,
+  identity: unknown,
+  files: Set<string>,
+  compiled: string[],
+  inputs?: Set<string>
 ) {
   const slot = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
   const directory = path.join(
@@ -22,35 +139,7 @@ export function hostCache(
   );
   const hash = createHash("sha256");
   hash.update(JSON.stringify(identity));
-  const files = new Set(sources);
-  const headers = new Set<string>();
-  function collect(directory: string, resources = false) {
-    inputs?.add(directory);
-    for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (!resources && [".git", "node_modules", "build"].includes(item.name)) {
-        continue;
-      }
-      const file = path.join(directory, item.name);
-      if (item.isDirectory()) {
-        collect(file, resources);
-      } else if (
-        (resources || /\.(h|inc|def)$/.test(item.name)) &&
-        (item.isFile() || (item.isSymbolicLink() && fs.statSync(file).isFile()))
-      ) {
-        (resources ? files : headers).add(file);
-      }
-    }
-  }
-  collect(path.join(root, "src"));
-  for (const directory of new Set(includes)) {
-    collect(directory);
-  }
-  if (assets) {
-    collect(assets, true);
-  }
-  // New headers can shadow an existing include. Keep every candidate name,
-  // but only compare contents for the ones Clang actually read.
-  hash.update(JSON.stringify([...headers].sort()));
+  hash.update(candidates);
   for (const file of [...files].sort()) {
     inputs?.add(file);
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
@@ -61,7 +150,7 @@ export function hostCache(
     hash.update(path.basename(file)).update("\0").update(fs.readFileSync(file));
   }
   const digest = hash.digest("hex");
-  const before = new Map<string, string>();
+
   function trackHeaders(dependencies: Record<string, string>) {
     if (inputs) {
       for (const file of Object.keys(dependencies)) {
@@ -93,7 +182,7 @@ export function hostCache(
         saved.digest === digest &&
         saved.dependencies &&
         Object.entries(saved.dependencies).every(
-          ([file, hash]) => contentHash(file) === hash
+          ([file, hash]) => (before.get(file) ?? contentHash(file)) === hash
         );
       return current ? saved : undefined;
     });
@@ -111,8 +200,10 @@ export function hostCache(
       if (!saved || !copied || savedHost()?.id !== saved.id) {
         // On a miss the next compile may read a different set. Snapshot now
         // so a concurrent edit cannot label old output with new input hashes.
-        for (const file of headers) {
-          before.set(file, contentHash(file));
+        if (!before.size) {
+          for (const file of headers) {
+            before.set(file, contentHash(file));
+          }
         }
         return false;
       }

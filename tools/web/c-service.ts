@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hostCache } from "./host-cache.ts";
 
 const host = fileURLToPath(new URL("../../modules/host/", import.meta.url));
 
@@ -40,27 +41,66 @@ export function readCService(value: unknown, directory: string): CService {
 
 export function buildCService(service: CService, output: string) {
   const exports = ["zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"];
-  execFileSync(
-    process.env.ZIRAN_WASM_CC || "clang",
-    [
-      "--target=wasm32-unknown-unknown",
-      "-fuse-ld=lld",
-      "-std=c11",
-      "-O2",
-      "-ffreestanding",
-      "-nostdlib",
-      "-Wall",
-      "-Wextra",
-      `-DZX_C_ENTRY=${service.entry}`,
-      "-I",
-      host,
-      ...service.sources,
-      path.join(host, "c_service_wasm.c"),
-      "-Wl,--no-entry,--export-memory",
-      ...exports.map((symbol) => `-Wl,--export=${symbol}`),
-      "-o",
-      output
-    ],
-    { stdio: "inherit" }
-  );
+  const compiler = process.env.ZIRAN_WASM_CC || "clang";
+  const executable = compiler.includes("/")
+    ? path.resolve(compiler)
+    : (process.env.PATH ?? "")
+        .split(path.delimiter)
+        .map((dir) => path.resolve(dir, compiler))
+        .find((file) => fs.existsSync(file));
+  if (!executable) {
+    throw Error(`Cannot locate compiler: ${compiler}`);
+  }
+  const tool = {
+    executable,
+    modified: fs.statSync(executable, { bigint: true }).ctimeNs.toString(),
+    cpath: process.env.CPATH,
+    includes: process.env.C_INCLUDE_PATH
+  };
+  const flags = [
+    "--target=wasm32-unknown-unknown",
+    "-std=c11",
+    "-O2",
+    "-ffreestanding",
+    "-nostdlib",
+    "-Wall",
+    "-Wextra",
+    `-DZX_C_ENTRY=${service.entry}`,
+    "-I",
+    host
+  ];
+  const sources = [...service.sources, path.join(host, "c_service_wasm.c")];
+  const link = [
+    "--target=wasm32-unknown-unknown",
+    "-fuse-ld=lld",
+    "-nostdlib",
+    "-Wl,--no-entry,--export-memory",
+    ...exports.map((symbol) => `-Wl,--export=${symbol}`)
+  ];
+  const scratch = fs.mkdtempSync(path.join(path.dirname(output), "service-build-"));
+  try {
+    const cache = hostCache(
+      undefined,
+      scratch,
+      { tool, flags, link, sources },
+      sources,
+      [host]
+    );
+    const wasm = path.join(scratch, "service.wasm");
+    if (!cache.restore()) {
+      const { objects, dependencies } = cache.compileObjects(
+        scratch,
+        executable,
+        tool,
+        flags,
+        sources,
+        "-MD"
+      );
+      execFileSync(executable, [...link, ...objects, "-o", wasm], { stdio: "inherit" });
+      cache.save(["service.wasm"], dependencies, sources);
+    }
+    fs.copyFileSync(wasm, output);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 }

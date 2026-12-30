@@ -355,6 +355,18 @@ static void check_nested_baselines(void) {
   bundle_layout_all(b);
 }
 
+/* Grid items start and end on the rounded edges of their tracks, so the last one stops
+ * at the content box: two columns of 43.5 pixels and a gap of 13 give 0..44 and
+ * 57..100, and two of 49.5 leave a box 99 wide nothing to scroll. */
+static void check_grid_edges(void) {
+  const Node *grid = find("grid-edges"), *a = find("grid-edge-a");
+  const Node *b = find("grid-edge-b");
+  assert(grid->w == 100 && a->x == grid->x && a->w == 44);
+  assert(b->x == a->x + 44 + 13 && b->x + b->w == grid->x + grid->w);
+  const ScrollBox *spill = find("grid-spill")->scroll;
+  assert(spill && !spill->max_x);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -379,6 +391,7 @@ int main(int argc, char **argv) {
   check_field_baselines();
   check_choice_faces();
   check_nested_baselines();
+  check_grid_edges();
 
   /* A button painted entirely by its child needs no extra line of text. */
   Node *icon_button = find("icon-button");

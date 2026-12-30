@@ -71,6 +71,42 @@ class Retention(unittest.TestCase):
         if proc.stdout:
             proc.stdout.close()
 
+    def test_interrupted_machine_code(self):
+        name = "a" * 64 + ".code"
+        stage = "native/." + name + "."
+        native = self.root / "native"
+        native.mkdir()
+        write = """import os, sys, time
+with open(sys.argv[1] + str(os.getpid()), 'xb') as output:
+    output.write(b'partial')
+    output.flush()
+    print('ready', flush=True)
+    time.sleep(60)
+"""
+        with subprocess.Popen([sys.executable, "-c", write, self.root / stage],
+                              stdout=subprocess.PIPE) as writer:
+            try:
+                self.assertEqual(writer.stdout.readline(), b"ready\n")
+                partial = self.root / (stage + str(writer.pid))
+            finally:
+                writer.kill()
+        protected = [self.data(stage + str(os.getpid())), self.data(stage + "notes"),
+                     self.data("native/" + name, old=False)]
+        link = self.root / ("native/." + "b" * 64 + ".code." + str(writer.pid))
+        link.symlink_to(protected[-1])
+        other = self.data("objects/." + name + "." + str(writer.pid))
+        directory = os.open(native, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(directory, fcntl.LOCK_SH)
+            subprocess.run([self.wrapper], env=self.env, check=True, capture_output=True)
+            self.assertTrue(partial.exists())
+        finally:
+            os.close(directory)
+        subprocess.run([self.wrapper], env=self.env, check=True, capture_output=True)
+        self.assertTrue(link.is_symlink() and other.exists())
+        self.assertFalse(partial.exists())
+        self.assertTrue(all(path.exists() for path in protected))
+
     def test_bound_and_protected_data(self):
         old = self.populate()
         recent = self.data("native/" + "f" * 64 + ".so", old=False)

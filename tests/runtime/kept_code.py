@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """A launch reuses the machine code of an earlier one: the output, errors and source lines
 stay the same, and damaged code is not run."""
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import platform
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,6 +134,24 @@ def main():
         assert files() == settled, 'a run that needed nothing new wrote the code again'
         path, = settled
         whole = path.read_bytes()
+        # Simulate a PID reassigned after a crash. exec preserves the stage owner's PID.
+        path.unlink()
+        launch = """import os, sys
+with open('.' + sys.argv[1] + '.' + str(os.getpid()), 'wb') as stage:
+    stage.write(b'partial')
+os.execv(sys.argv[2], sys.argv[2:])
+"""
+        done = subprocess.run([sys.executable, '-c', launch, path.name, ROOT / 'build/ziran-run', image],
+                              cwd=store, env=dict(base, ZIRAN_KEEP_CODE='1'), capture_output=True,
+                              timeout=60)
+        assert (done.returncode, done.stdout, done.stderr) == plain
+        assert set(files()) == {path} and path.stat().st_size > 0
+        path.unlink()
+        with ThreadPoolExecutor(4) as pool:
+            launches = [pool.submit(run) for _ in range(4)]
+            assert all(job.result() == plain for job in launches)
+        published = files()
+        assert set(published) == {path} and run() == plain and files() == published
         # Each damaged file still has its name. The run must notice and go on without it.
         step = max(1, len(whole) // 97)
         for at in range(0, len(whole), step):

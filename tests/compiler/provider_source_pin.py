@@ -1,4 +1,5 @@
 """A source-only change must invalidate a cached native provider, including on rollback."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -49,12 +50,32 @@ void zx_probe_register(ZxRuntime *r, void *host) {
             git('add', '--', 'probe.c', 'native.json', 'probe.ts', 'zx-package.json')
             git('commit', '-qm', f'Return {answer}')
             revisions.append((git('rev-parse', 'HEAD'), answer))
+        native = work / 'cache/ziran/native'
         for revision, answer in [*revisions, revisions[0]]:
             (project / 'ziran.toml').write_text(
                 f'[dependencies]\n"test/probe" = "{revision}"\n[sources]\n"test/probe" = "../probe"\n')
             run(COMPILER, 'update')
+            before = set(native.glob('*.so'))
             actual = run(COMPILER, 'run', 'main.ts')
             assert actual == str(answer), (revision, actual, answer)
+            if answer == 29:
+                older, = before
+                current, = set(native.glob('*.so')) - before
+                saved = older.stat()
+                current.write_bytes(b'')
+                with ThreadPoolExecutor(2) as pool:
+                    launches = [pool.submit(run, COMPILER, 'run', 'main.ts') for _ in range(2)]
+                    assert [job.result() for job in launches] == ['29', '29']
+                repaired = current.stat()
+                assert repaired.st_size and run(COMPILER, 'run', 'main.ts') == '29'
+                assert current.stat().st_ino == repaired.st_ino
+                assert older.stat().st_ino == saved.st_ino
+                current.unlink()
+                current.symlink_to(older)
+                rejected = subprocess.run([COMPILER, 'run', 'main.ts'], cwd=project, env=env,
+                                          capture_output=True, timeout=90)
+                assert rejected.returncode and b'invalid native cache entry' in rejected.stderr
+                assert current.is_symlink() and not rejected.stdout
         assert len(list((work / 'cache/ziran/native').glob('*.so'))) == 2
     print('PASS source-only provider update and rollback reused the correct native libraries')
 

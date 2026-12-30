@@ -73,6 +73,7 @@ def sizes(path, env):
 
 
 def build(work, label, sources, enabled, env):
+    bootstrap.prepare_libraries(enabled)
     path = work / f'{label}.zx'
     timed([HOST, 'build', *sources, *bootstrap.portable_options(enabled),
            '--target', 'zx', '-o', path], env)

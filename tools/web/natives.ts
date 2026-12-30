@@ -642,12 +642,15 @@ export function buildNatives(
           .replaceAll("<register.c>", () => register);
       } else {
         // With -r, wasm-ld keeps an EM_JS function as an import only if the file that
-        // defines it comes before the files that call it.
+        // defines it comes before the files that call it. The first file begins the
+        // function table: see src/zx/wasm/table.c.
         const scripted = (file: string) =>
           /\bEM_(ASYNC_)?JS\s*\(/.test(fs.readFileSync(file, "utf8"));
+        const [first, ...rest] = sources;
         const ordered = [
-          ...sources.filter(scripted),
-          ...sources.filter((file) => !scripted(file))
+          first,
+          ...rest.filter(scripted),
+          ...rest.filter((file) => !scripted(file))
         ];
         dependencies = buildObjects(ordered, "-r", "-o", objects);
         if (engine) {

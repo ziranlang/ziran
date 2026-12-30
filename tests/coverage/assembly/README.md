@@ -47,11 +47,19 @@ object bytes for the register direction selectors and `rex.W nop`, including
 ADC and SBB. Carry and borrow tests set CF with CMP. They check both values
 of the incoming carry at signed and unsigned boundaries and verify that CLC,
 STC and CMC preserve the other observed flags. Rotates use a width-sized ring
-with an extra carry bit for RCL and RCR. Separate integer probes check
+with an extra carry bit for RCL and RCR. They check masked counts, full turns
+and single-step overflow. Bit tests include indices beyond the operand width.
+Zero-input bit scans check ZF without reading the undefined result. Other probes check
 bit scans and updates, double shifts, byte swaps, exchange, the high product
 half, and a sum of quotient and remainder. Division uses small double-width
-dividends and a fixed nonzero divisor. Store, rotate and extended integer
-probes each build separately so a rejection only affects that form.
+dividends and a fixed nonzero divisor. Probes for unsupported groups build
+separately so a rejection only affects that form.
+
+For a separate count sweep run `python3 -B tests/coverage/assembly/rotate_counts.py`.
+For each rotate and width the test fixes one input pattern, varies CL from 0
+through 255 with both carry inputs and compares all eight bytes of RAX and CF
+against an independent ring model, GNU, saved ZX and native export. This adds
+no forms to the site denominator. An SDK rebuild error aborts measurement.
 
 The extended scalar tests compare the full register for sign extension,
 bit counting, extraction and deposit, variable shifts and carry chains. They

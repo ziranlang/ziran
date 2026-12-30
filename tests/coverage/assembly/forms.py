@@ -17,7 +17,7 @@ import execution
 from execution import ROOT, assembly, site
 import run as encoding
 from packed import load_vectors, packed_vectors, require_host
-from scalar import (carry_vectors, direction_vectors, extended_vectors, integer_vectors,
+from scalar import (bit_vectors, carry_vectors, direction_vectors, extended_vectors, integer_vectors,
                     rotate_vectors, store_vectors, vectors)
 
 DIALECTS = ('AT&T', 'Intel')
@@ -84,12 +84,12 @@ def decode(source, count):
 
 
 def programs():
-    items = [*vectors(), *direction_vectors(), *carry_vectors()]
+    items = [*vectors(), *direction_vectors(), *carry_vectors(), *rotate_vectors(), *bit_vectors()]
     for start in range(0, len(items), 12):
         yield start, items[start:start + 12]
     # Isolate probes for instruction groups still under development.
     # A rejected statement should never suppress another form's result.
-    isolated = chain(store_vectors(), rotate_vectors(), integer_vectors(), packed_vectors(), load_vectors(),
+    isolated = chain(store_vectors(), integer_vectors(), packed_vectors(), load_vectors(),
                      extended_vectors())
     for start, vector in enumerate(isolated, len(items)):
         yield start, [vector]

@@ -279,6 +279,49 @@ def rotate_vectors():
                     result >>= width - 8
                 yield Vector(setup, ins(op, suffix, acc, count), observe, result & 255)
 
+            # A masked-zero count preserves all flags. Only a single step
+            # defines overflow. Observe CF alone on a full ring turn.
+            for amount in dict.fromkeys((1, 64 if width == 64 else 32, bits)):
+                setup = [ins('mov', suffix, acc, value), mov('ecx', amount),
+                         ins('cmp', 'l', 'ecx', amount + 1)]
+                target = ins(op, suffix, acc, 'cl')
+                if (amount & (63 if width == 64 else 31)) == 1:
+                    left = op in ('rol', 'rcl')
+                    carry = value >> (width - 1) if left else value & 1
+                    high = (value >> (width - 2)) & 1 if left else 1
+                    overflow = high ^ (carry if left else value >> (width - 1))
+                    yield Vector(setup, target, observe_flags(), flag_byte(255, 128, carry, overflow))
+                elif amount & (63 if width == 64 else 31):
+                    carry = 1 if through_carry or op == 'rol' else value >> (width - 1)
+                    yield Vector(setup, target, [ins('setc', '', 'al')], carry)
+                else:
+                    yield Vector(setup, target, observe_flags(), flag_byte(255, 128, 1, False))
+
+
+def bit_vectors():
+    for width, suffix, acc, other in [(16, 'w', 'ax', 'dx'), (32, 'l', 'eax', 'edx'),
+                                      (64, 'q', 'rax', 'rdx')]:
+        for op, expected in [('bsf', 2), ('bsr', 6)]:
+            yield Vector([mov('eax', 0), mov('edx', 68)], ins(op, suffix, acc, other), [], expected)
+        for op, initial, expected in [('bt', 36, 1), ('bts', 4, 36), ('btr', 36, 4), ('btc', 36, 4)]:
+            for index in (5, other):
+                yield Vector([mov('eax', initial), mov('edx', 5)], ins(op, suffix, acc, index),
+                             [ins('setc', '', 'al')] if op == 'bt' else [], expected)
+        for op in ('bsf', 'bsr'):
+            yield Vector([mov('edx', 0)], ins(op, suffix, acc, other), [ins('setz', '', 'al')], 1)
+        for op in ('bt', 'bts', 'btr', 'btc'):
+            for index in (width + 5, other):
+                yield Vector([mov('eax', 32), mov('edx', width + 5)], ins(op, suffix, acc, index),
+                             [ins('setc', '', 'al')], 1)
+        value = (1 << (width - 3)) | 0xb4
+        for x in (value, 0):
+            for op, expected in [('popcnt', x.bit_count()), ('lzcnt', width - x.bit_length()),
+                                 ('tzcnt', (x & -x).bit_length() - 1 if x else width)]:
+                setup = [mov('eax', 0x55), ins('mov', suffix, other, x)]
+                yield Vector(setup, ins(op, suffix, acc, other), check_register(expected), 1)
+        if width >= 32:
+            yield Vector([ins('mov', suffix, acc, 37 << (width - 8))], ins('bswap', suffix, acc), [], 37)
+
 
 def integer_vectors():
     for width, suffix, acc, other, count in [(8, 'b', 'al', 'dl', 'cl'), (16, 'w', 'ax', 'dx', 'cx'),
@@ -300,20 +343,12 @@ def integer_vectors():
                          54 if initial == 13 else 26)
         if width == 8:
             continue
-        for op, expected in [('bsf', 2), ('bsr', 6)]:
-            yield Vector([mov('eax', 0), mov('edx', 68)], ins(op, suffix, acc, other), [], expected)
-        for op, initial, expected in [('bt', 36, 1), ('bts', 4, 36), ('btr', 36, 4), ('btc', 36, 4)]:
-            for index in (5, other):
-                yield Vector([mov('eax', initial), mov('edx', 5)], ins(op, suffix, acc, index),
-                             [ins('setc', '', 'al')] if op == 'bt' else [], expected)
         for op in ('shld', 'shrd'):
             for amount in (3, 'cl'):
                 setup = [mov('eax', 43), ins('mov', suffix, other, -3), mov('ecx', 3)]
                 observe = [] if op == 'shld' else [ins('shr', suffix, acc, width - 8)]
                 expected = (43 << 3 | 7) & 255 if op == 'shld' else (5 << 5)
                 yield Vector(setup, ins(op, suffix, acc, other, amount), observe, expected)
-        if width >= 32:
-            yield Vector([ins('mov', suffix, acc, 37 << (width - 8))], ins('bswap', suffix, acc), [], 37)
 
 
 def check_register(expected):
@@ -338,11 +373,6 @@ def extended_vectors():
                                            (64, 'q', 'rax', 'rdx', 'rcx')]:
         mask = (1 << width) - 1
         value = (1 << (width - 3)) | 0xb4
-        for x in (value, 0):
-            for op, expected in [('popcnt', x.bit_count()), ('lzcnt', width - x.bit_length()),
-                                 ('tzcnt', (x & -x).bit_length() - 1 if x else width)]:
-                setup = [mov('eax', 0x55), ins('mov', suffix, src, x)]
-                yield Vector(setup, ins(op, suffix, acc, src), check_register(expected), 1)
         if width == 16:
             continue
         setup = [ins('mov', 'q', 'rax', -1), ins('mov', suffix, src, value)]

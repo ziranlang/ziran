@@ -48,6 +48,10 @@ def probe(source, expected, console):
                 if stage == 'zx':
                     continue
                 break
+            # The checkout CLI may rebuild its own tools at any stage. An
+            # interrupted SDK build says nothing about the instruction.
+            if command[0] == './ziran' and result.returncode and b'make: ***' in result.stderr:
+                raise RuntimeError(f'SDK rebuild failed during {stage}: {result.stderr[:500]!r}')
             evidence[stage] = result.returncode
             if stage in ('build', 'export') and result.returncode:
                 # Retain the assembler's source diagnostic without temporary paths.

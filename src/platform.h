@@ -86,6 +86,12 @@ double platform_event_time(void);
 int platform_wake(int descriptor, int on);
 int platform_apply(const App *a);
 void platform_redraw(const App *a);
+#ifdef _WIN32
+/* Set by the UI loop. While the person drags the window's frame, Windows' size loop
+   holds the UI loop; the window calls this from there with each new size in layout
+   units, to lay out and draw it (platform_redraw) before Windows shows that size. */
+extern void (*platform_live_resize)(int width, int height);
+#endif
 #ifndef __EMSCRIPTEN__
 /* The window moves the views of App.ahead on when the next scene is late. Stop those
  * with OWNER, a bit of AppMotion.owners, until that scene comes, and return the moment

@@ -1081,6 +1081,18 @@ static double display_tick(void) {
   return zx_ui.frame_interval > 0 ? zx_ui.frame_interval : 1000.0 / 60;
 }
 
+#ifdef _WIN32
+/* Each size of a frame drag, laid out and drawn inside Windows' size loop. A size that
+ * keeps the layout units still has new pixels to draw. */
+static void live_resize(int width, int height) {
+  if (width != zx_ui.viewport_w || height != zx_ui.viewport_h) {
+    zx_ui_resize(width, height);
+  } else {
+    zx_ui_redraw();
+  }
+}
+#endif
+
 int zx_ui_run(ZxRuntime *r) {
   if (!zx_apps_listen(r)) {
     zx_error("could not activate the current installed application (already active or "
@@ -1090,6 +1102,9 @@ int zx_ui_run(ZxRuntime *r) {
   zx_ui.frame_timing = timing && !strcmp(timing, "1");
   zx_ui_open(r);
   platform_poll_with(zx_apps_listener(r));
+#ifdef _WIN32
+  platform_live_resize = live_resize;
+#endif
 
   enum { KEY_BATCH_LIMIT = 8, KEY_BATCH_MS = 3 };
 

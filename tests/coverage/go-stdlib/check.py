@@ -26,8 +26,8 @@ with tempfile.TemporaryDirectory() as tmp:
     if args.typed:
         typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
                  'commands', 'crypto_api', 'ed25519_verify', 'faults', 'files', 'flags',
-                 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api', 'mapping',
-                 'panics', 'pinning', 'pixels', 'precision', 'process', 'radix', 'random',
+                 'http_files', 'http_handlers', 'http_messages', 'integers', 'interfaces', 'json_api',
+                 'mapping', 'panics', 'pinning', 'pixels', 'precision', 'process', 'radix', 'random',
                  'regexp', 'sockets', 'standard_packages', 'structured', 'synchronization', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # stderr. Match the frontend suite's combined output comparison.
         combined = file.parent == native
         ref_dir = run_dir = root
-        if name in ('native_files', 'mapping'):
+        if name in ('native_files', 'mapping', 'http_files'):
             ref_dir, run_dir = (Path(tmp) / (name + suffix) for suffix in ('-go', '-zx'))
             ref_dir.mkdir()
             run_dir.mkdir()

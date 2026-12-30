@@ -16,8 +16,8 @@ binary and text encodings, regular expressions,
 URLs, images, gzip, concurrency, maps, flags, time, structured logging, buffered
 I/O, file operations, subprocess pipes, process control, signals, memory mapping,
 network interfaces, IP addresses, network errors, local sockets, HTTP message
-parsing and serialization, cookies, form data, routing, origin checks, range
-requests and arbitrary-precision numbers. Runtime checks include pinning, panic
+parsing and serialization, cookies, form data, multipart uploads, routing,
+origin checks, local file serving, range requests and arbitrary-precision numbers. Runtime checks include pinning, panic
 recovery and type assertion diagnostics. The HTTP examples run locally without
 opening a listener or contacting a remote server. The `crypto/subtle` checks
 compare results only. ZX has no hardware data-independent timing mode.

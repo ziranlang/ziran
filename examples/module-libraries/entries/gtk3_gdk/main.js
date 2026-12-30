@@ -57,6 +57,65 @@ export function main() {
   if (!(m.gdk_keyval_is_upper(97) == false)) {
     throw new Error("m.gdk_keyval_is_upper(97)");
   }
+  const event = m.gdk_event_new(4);
+  m.gdk_event_set_device(event, { seat: 17, uses: [1, 2] });
+  if (!(m.gdk_event_get_device(event).seat == 17)) {
+    throw new Error("m.gdk_event_get_device(event).seat");
+  }
+  if (!(m.gdk_event_get_seat(event) == 17)) {
+    throw new Error("m.gdk_event_get_seat(event)");
+  }
+  m.gdk_event_set_source_device(event, 5);
+  if (!(m.gdk_event_get_source_device(event) == 5)) {
+    throw new Error("m.gdk_event_get_source_device(event)");
+  }
+  m.gdk_event_set_device_tool(event, 6);
+  if (!(m.gdk_event_get_device_tool(event) == 6)) {
+    throw new Error("m.gdk_event_get_device_tool(event)");
+  }
+  m.gdk_event_set_screen(event, { display: 9 });
+  if (!(m.gdk_event_get_screen(event).display == 9)) {
+    throw new Error("m.gdk_event_get_screen(event).display");
+  }
+  if (!(m.gdk_event_get_axis({ type: 4, x: 3 }, 1) == 3)) {
+    throw new Error('m.gdk_event_get_axis({"type":4,"x":3}, 1)');
+  }
+  if (!(m.gdk_event_get_pointer_emulated(press) == false)) {
+    throw new Error("m.gdk_event_get_pointer_emulated(press)");
+  }
+  if (!(m.gdk_event_get_scancode(key) == 0)) {
+    throw new Error("m.gdk_event_get_scancode(key)");
+  }
+  if (!(m.gdk_event_triggers_context_menu({ type: 4, button: 3, state: 0 }) == true)) {
+    throw new Error(
+      'm.gdk_event_triggers_context_menu({"type":4,"button":3,"state":0})'
+    );
+  }
+  const copy = m.gdk_event_copy(event);
+  m.gdk_event_put(copy);
+  m.gdk_event_free(copy);
+  if (!(m.gdk_events_pending() == true)) {
+    throw new Error("m.gdk_events_pending()");
+  }
+  if (!(m.gdk_event_peek().type == 4)) {
+    throw new Error("m.gdk_event_peek().type");
+  }
+  if (!(m.gdk_event_get().type == 4)) {
+    throw new Error("m.gdk_event_get().type");
+  }
+  m.gdk_display_put_event(9, event);
+  if (!(m.gdk_display_has_pending(9) == true)) {
+    throw new Error("m.gdk_display_has_pending(9)");
+  }
+  if (!(m.gdk_display_peek_event(9).type == 4)) {
+    throw new Error("m.gdk_display_peek_event(9).type");
+  }
+  if (!(m.gdk_display_get_event(9).type == 4)) {
+    throw new Error("m.gdk_display_get_event(9).type");
+  }
+  if (!(m.gdk_events_pending() == false)) {
+    throw new Error("m.gdk_events_pending()");
+  }
   if (!(m.gdk_event_get_event_type(press) == 5)) {
     throw new Error("m.gdk_event_get_event_type(press)");
   }

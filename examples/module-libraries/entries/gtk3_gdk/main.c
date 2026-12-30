@@ -80,6 +80,109 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));
     return 1;
   };
+  Value event = zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_new"), 4);
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_set_device"), event,
+          zx_props("seat", 17, "uses", zx_list(1, 2)));
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_device"), event),
+                 "seat"),
+          17)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_seat"), event),
+                17)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_set_source_device"), event, 5);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_source_device"), event),
+          5)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_set_device_tool"), event, 6);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_device_tool"), event),
+          6)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_set_screen"), event,
+          zx_props("display", 9));
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_screen"), event),
+                 "display"),
+          9)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_axis"),
+                        zx_props("type", 4, "x", 3), 1),
+                3)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_pointer_emulated"), press),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_scancode"), key),
+                0)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_triggers_context_menu"),
+                        zx_props("type", 4, "button", 3, "state", 0)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  Value copy = zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_copy"), event);
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_put"), copy);
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_free"), copy);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_events_pending")),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_peek")), "type"),
+                4)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get")), "type"),
+                4)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_display_put_event"), 9, event);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_display_has_pending"), 9),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_display_peek_event"), 9),
+                 "type"),
+          4)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/gdk", "gdk_display_get_event"), 9),
+                       "type"),
+                4)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_events_pending")),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_event_get_event_type"), press),
                 5)) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));

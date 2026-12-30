@@ -78,6 +78,20 @@ m.gdk_window_resize(win, 250, 150)
 assert m.gdk_window_get_height(win) == 150, "m.gdk_window_get_height(win)"
 m.gdk_window_show(win)
 assert m.gdk_window_is_visible(win) == True, "m.gdk_window_is_visible(win)"
+clock = m.gdk_window_get_frame_clock(win)
+assert m.gdk_frame_clock_get_frame_counter(clock) == -1, "m.gdk_frame_clock_get_frame_counter(clock)"
+m.gdk_frame_clock_begin_updating(clock)
+m.gtk3_frame_tick(clock, 1000)
+timings = m.gdk_frame_timings_ref(m.gdk_frame_clock_get_current_timings(clock))
+m.gdk_frame_clock_end_updating(clock)
+assert m.gdk_frame_timings_get_frame_counter(timings) == 0, "m.gdk_frame_timings_get_frame_counter(timings)"
+assert m.gdk_frame_clock_get_history_start(clock) == 0, "m.gdk_frame_clock_get_history_start(clock)"
+assert m.gdk_frame_timings_get_frame_time(timings) == 1000000, "m.gdk_frame_timings_get_frame_time(timings)"
+m.gtk3_frame_feedback(timings, 1020000, 20000, 1019000)
+assert m.gdk_frame_timings_get_complete(timings) == True, "m.gdk_frame_timings_get_complete(timings)"
+assert m.gdk_frame_timings_get_presentation_time(timings) == 1020000, "m.gdk_frame_timings_get_presentation_time(timings)"
+assert m.gdk_frame_timings_get_refresh_interval(timings) == 20000, "m.gdk_frame_timings_get_refresh_interval(timings)"
+m.gdk_frame_timings_unref(timings)
 m.gdk_window_hide(win)
 assert m.gdk_window_is_visible(win) == False, "m.gdk_window_is_visible(win)"
 atom = m.gdk_atom_intern_static_string("UTF8_STRING")

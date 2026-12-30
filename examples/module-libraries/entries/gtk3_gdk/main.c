@@ -339,6 +339,64 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/gdk: assertion"));
     return 1;
   };
+  Value clock = zx_call(zx_import("ziran/gtk3/gdk", "gdk_window_get_frame_clock"), win);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_frame_counter"),
+                  clock),
+          -1)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_clock_begin_updating"), clock);
+  zx_call(zx_import("ziran/gtk3/gdk", "gtk3_frame_tick"), clock, 1000);
+  Value timings = zx_call(
+      zx_import("ziran/gtk3/gdk", "gdk_frame_timings_ref"),
+      zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_current_timings"),
+              clock));
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_clock_end_updating"), clock);
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_frame_counter"),
+                  timings),
+          0)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_clock_get_history_start"),
+                  clock),
+          0)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_frame_time"),
+                        timings),
+                1000000)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gtk3_frame_feedback"), timings, 1020000, 20000,
+          1019000);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_complete"),
+                        timings),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk",
+                                  "gdk_frame_timings_get_presentation_time"),
+                        timings),
+                1020000)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_timings_get_refresh_interval"),
+                  timings),
+          20000)) {
+    zxv_print(zx("FAIL gtk3/gdk: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/gdk", "gdk_frame_timings_unref"), timings);
   zx_call(zx_import("ziran/gtk3/gdk", "gdk_window_hide"), win);
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/gdk", "gdk_window_is_visible"), win),
                 zx_bool(0))) {

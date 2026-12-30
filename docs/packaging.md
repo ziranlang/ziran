@@ -527,8 +527,9 @@ Set `ZIRAN_WEB_ASSETS` to an explicit staging directory when building a web
 application with native providers. Its contents are packaged at `/app`, the
 LÖVE source directory, and loaded before the program starts. Only files placed
 in that directory are included; build a public asset set there rather than
-pointing at a development checkout. Publish the generated `.data` file alongside
-the HTML, JavaScript, Wasm and ZX outputs. Native provider resources remain in
+pointing at a development checkout. Keep the generated `.data` file or the
+[prepared engine](distribution.md#application-files-in-fixed-builds) build’s
+`NAME-assets.bin` alongside the HTML, JavaScript, Wasm and ZX outputs. Native provider resources remain in
 `/ziran` and cannot be replaced by this application package.
 
 ```sh

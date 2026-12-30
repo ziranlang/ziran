@@ -46,14 +46,15 @@ def head(folder):
 
 def stage(package, registry):
     folder = SDK / "modules" / package
+    # Stage outside the package. Otherwise an untracked build/packages directory
+    # makes the package and its consumers dirty during the registry build.
+    commit, build = head(folder), head(SDK)
+    staged = registry / OWNER / package / f"{commit}+{build}"
     result = subprocess.run(
-        [sys.executable, str(SDK / "tools/packages/zxpm.py"), "build", "--root", str(folder),
+        [sys.executable, str(SDK / "tools/packages/zxpm.py"), "build", "--root", str(folder), "--out", str(staged),
          "--ziran", str(SDK / "ziran")], cwd=SDK, capture_output=True, text=True)
     if result.returncode:
         sys.exit(f"cannot build ziran/{package}: {(result.stdout + result.stderr)[-1500:]}")
-    commit, build = head(folder), head(SDK)
-    staged = folder / "build/packages" / f"{commit}+{build}"
-    shutil.copytree(staged, registry / OWNER / package / staged.name)
     digest = hashlib.sha256((staged / "manifest.json").read_bytes()).hexdigest()
     return {"commit": commit, "build": build, "manifest_sha256": digest}
 

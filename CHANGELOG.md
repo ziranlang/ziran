@@ -3,7 +3,7 @@
 - Python `hasattr` and `getattr` ignore inherited JavaScript object methods on built-ins. Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`. Explicit asyncio loops schedule tasks with custom factories, contexts and cancellation.
 - Service workers can exchange messages and serve cached requests. Dedicated workers can transfer `MediaSourceHandle` to a video element. Web APIs preserve `Date` values. Waiting tasks can release their stacks even when an app lists functions to compile.
 - Pages preserve Storage and DOM method identity, expose stored keys as own properties and report uncaught errors by kind. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`. Text selections collapse spaces across inline elements and preserve preformatted spacing.
-- Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
+- Linux audio accepts mix callbacks while connecting to the sound server. Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
 - Compile scalar x86-64 assembly to ZX. Inspect optimized assembly with `zx2asm`. Select assembly, native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.
 - GTK 3 adds portable windows, box layout, interactive controls, sortable stores, model-backed icon and tree views, selection filters, tree expansion, list and flow boxes, drag selection, keyboard navigation, in-place text editing and GDK window sizing.

@@ -349,7 +349,36 @@ def native(cache, plan):
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
 
 
-def native_units(cache, plan):
+def assembly_listing(command, objects, names, output, env):
+    """Emit the native ThinLTO link as a single reassemblable ELF source."""
+    with tempfile.TemporaryDirectory(dir=Path(output).parent) as directory:
+        listing = Path(directory) / 'app.s'
+        # LLD writes beside the input objects. Isolate concurrent exports
+        # and keep generated assembly out of the shared bitcode cache.
+        inputs = []
+        for obj in objects:
+            link = listing.parent / Path(obj).name
+            link.symlink_to(Path(obj).resolve())
+            inputs.append(str(link))
+        run([*command, *inputs, '-Wl,--lto-emit-asm', '-o', str(listing)],
+            check=True, env=env)
+        # LLD emits one assembly file per ThinLTO input. Local labels have
+        # file scope, so give them distinct names without altering literals.
+        labels = re.compile(rb'"(?:[^"\\]|\\.)*"|(?<![\w.$])\.L')
+        with listing.open('xb') as out:
+            for index, (obj, name) in enumerate(zip(objects, names)):
+                unit = listing.with_name(f'app.s.lto.{Path(obj).stem}.s')
+                prefix = f'.Lunit{index}_'.encode()
+                out.write(f'\n# ZX unit {name}\n'.encode())
+                with unit.open('rb') as source:
+                    for line in source:
+                        if b'.L' in line:
+                            line = labels.sub(lambda m: prefix if m[0] == b'.L' else m[0], line)
+                        out.write(line)
+        os.replace(listing, output)
+
+
+def native_units(cache, plan, assembly=False):
     """Cache immutable module bitcode, then optimize the complete app with ThinLTO.
 
     The relocatable result preserves the existing native host/provider linker
@@ -429,14 +458,19 @@ def native_units(cache, plan):
         def link_command(jobs):
             return [*linking, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
                     '-Wl,--threads=' + str(jobs), '-Wl,--thinlto-jobs=' + str(jobs),
-                    '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-                    '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
-                    *objects]
+                    *cache_flags]
 
+        # Assembly and binary links must never reuse one another's outputs.
+        cache_flags = []
+        if assembly:
+            assembly_listing(link_command(workers), objects, files, output, env)
+            return
+        cache_flags = ['-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+                       '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h']
         # Thread limits schedule the same link. Reuse the existing single-job key
         # even when available memory or CPU quotas change between invocations.
         # Keep link order, all other flags and the actual bitcode digests.
-        key = hashlib.sha256(json.dumps(['relocatable-1', link_command(1), linker_digest,
+        key = hashlib.sha256(json.dumps(['relocatable-1', [*link_command(1), *objects], linker_digest,
                                          [digest for _, _, _, digest in compiled]]).encode())
         combined = cache / 'links' / (key.hexdigest() + '.o')
         stamp = combined.with_suffix('.sha256')
@@ -446,7 +480,7 @@ def native_units(cache, plan):
                    stamp.read_bytes() == checksum(combined).encode())
             if not hit:
                 staged = tmp / 'linked.o'
-                run([*link_command(workers), '-o', str(staged)], check=True, env=env)
+                run([*link_command(workers), *objects, '-o', str(staged)], check=True, env=env)
                 receipt = tmp / 'linked.sha256'
                 receipt.write_text(checksum(staged))
                 os.replace(staged, combined)
@@ -639,8 +673,9 @@ def main():
         providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     elif sys.argv[1] == "--native":
         native(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
-    elif sys.argv[1] == "--llvm-units":
-        native_units(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+    elif sys.argv[1] in ("--llvm-units", "--llvm-assembly"):
+        native_units(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()),
+                     assembly=sys.argv[1] == "--llvm-assembly")
     else:
         split = sys.argv.index("--")
         sources = sys.argv[split + 1:]

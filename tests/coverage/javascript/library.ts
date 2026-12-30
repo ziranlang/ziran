@@ -33,19 +33,45 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   return probes;
 }
 
-// These cases need hardware for both the reference and portable image. Keep
-// ordinary browser probes on their normal Chromium configuration. Playwright
-// otherwise opts into SwiftShader in headless mode, even on hosts with Vulkan.
+// Keep device probes isolated from ordinary browser jobs.
 function hardware(p: Program) {
   return "hardwareGPU" in p && p.hardwareGPU === true;
 }
 
-function hardwareBrowser(directory: string, env: NodeJS.ProcessEnv) {
-  const launcher = path.join(directory, "chromium-vulkan");
+function gpuMode(env: NodeJS.ProcessEnv) {
+  const mode = env.ZIRAN_COVERAGE_GPU;
+  if (mode === "cpu" || mode === "hardware") return mode;
+  if (mode !== undefined) throw Error("ZIRAN_COVERAGE_GPU must be cpu or hardware");
+  // Respect Vulkan driver selection, including hosts restricted to lavapipe.
+  const info = spawnSync("vulkaninfo", ["--summary"], {
+    env,
+    encoding: "utf8",
+    timeout: 10000
+  });
+  if ((info.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") {
+    return fs.existsSync("/dev/dri") &&
+      fs.readdirSync("/dev/dri").some((name) => /^renderD/.test(name))
+      ? "hardware"
+      : "cpu";
+  }
+  return /deviceType\s*=\s*PHYSICAL_DEVICE_TYPE_(INTEGRATED|DISCRETE|VIRTUAL)_GPU/.test(
+    info.stdout ?? ""
+  )
+    ? "hardware"
+    : "cpu";
+}
+
+export function gpuBrowser(directory: string, env: NodeJS.ProcessEnv) {
+  const cpu = gpuMode(env) === "cpu";
+  const launcher = path.join(directory, cpu ? "chromium-software" : "chromium-vulkan");
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(
     launcher,
-    `#!/bin/bash
+    cpu
+      ? `#!/bin/bash
+exec "$ZIRAN_GPU_CHROMIUM" "$@" --enable-features=Vulkan --use-angle=swiftshader --use-vulkan=swiftshader --enable-unsafe-webgpu --enable-unsafe-swiftshader
+`
+      : `#!/bin/bash
 args=()
 for arg in "$@"; do
   if [[ $arg != --enable-unsafe-swiftshader ]]; then args+=("$arg"); fi
@@ -54,7 +80,17 @@ exec "$ZIRAN_GPU_CHROMIUM" "\${args[@]}" --enable-features=Vulkan --use-angle=vu
 `,
     { flag: "wx", mode: 0o700 }
   );
+  // SwiftShader handles WebGPU. Mesa lavapipe also exposes normalized
+  // 16-bit textures to ANGLE, which bundled SwiftShader alone may lack.
+  const icd = "/usr/share/vulkan/icd.d";
+  const mesa =
+    cpu &&
+    fs.existsSync(icd) &&
+    fs.readdirSync(icd).find((name) => /^lvp_icd(?:\.[\w-]+)?\.json$/.test(name));
   return {
+    ...(mesa && !env.VK_DRIVER_FILES && !env.VK_ICD_FILENAMES
+      ? { VK_DRIVER_FILES: path.join(icd, mesa) }
+      : {}),
     CHROMIUM: launcher,
     ZIRAN_GPU_CHROMIUM: env.CHROMIUM ?? "/usr/bin/chromium"
   };
@@ -79,12 +115,26 @@ export function prepareLibrary(
   const gpuDirectory = path.join(directory, "hardware");
   const expected: Record<string, string> = {};
   const gpu = probes.programs.some(hardware)
-    ? hardwareBrowser(gpuDirectory, env)
+    ? gpuBrowser(gpuDirectory, env)
     : undefined;
   for (const useGPU of [false, true]) {
     const programs = probes.programs.filter((p) => hardware(p) === useGPU);
     if (!programs.length) {
       continue;
+    }
+    // This independent control runs only in Chromium. Never compile the
+    // reference adapter policy into Ziran or count it as API coverage.
+    if (useGPU && gpu && programs.some((p) => p.feature.startsWith("library/GPU"))) {
+      const cpu = path.basename(gpu.CHROMIUM) === "chromium-software";
+      programs.unshift({
+        id: "reference-adapter",
+        feature: "reference-adapter",
+        browser: true,
+        secureContext: true,
+        source: `export async function main(){const adapter=await navigator.gpu.requestAdapter();
+if(!adapter)throw Error('WebGPU adapter required');print(adapter.info.isFallbackAdapter);}`,
+        expected: String(cpu)
+      });
     }
     const batch = Object.assign(new Probes(), probes, { programs });
     Object.assign(
@@ -125,6 +175,7 @@ export function prepareLibrary(
       )
     );
   }
+  delete expected["reference-adapter"];
   const sources = path.join(directory, "oracle");
   const gpuSources = path.join(gpuDirectory, "oracle");
   // Hash both the independently generated modules and their actual observations.
@@ -136,7 +187,7 @@ export function prepareLibrary(
           id,
           feature,
           hardware(p)
-            ? "chromium-vulkan"
+            ? path.basename(gpu!.CHROMIUM)
             : secureContext
               ? "chromium-secure"
               : browser
@@ -165,9 +216,26 @@ export async function runLibrary(
   for (const mode of ["node", "browser", "hardware"]) {
     const browser = mode !== "node";
     const useGPU = mode === "hardware";
-    const programs = probes.programs.filter(
-      (p) => Boolean(p.browser) === browser && hardware(p) === useGPU
-    );
+    const programs = probes.programs.filter((p) => {
+      if (Boolean(p.browser) !== browser || hardware(p) !== useGPU) return false;
+      // Missing reference support must never earn a pass or prevent WebGPU
+      // comparisons in the same batch.
+      if (
+        useGPU &&
+        p.feature.startsWith("library/EXT_texture_norm16.") &&
+        library.expected[p.id] === "EXT_texture_norm16 unavailable"
+      ) {
+        results.set(p.id, {
+          id: p.id,
+          feature: p.feature,
+          status: "fail",
+          backends: { reference: "fail" },
+          detail: library.expected[p.id]
+        });
+        return false;
+      }
+      return true;
+    });
     if (!programs.length) {
       continue;
     }

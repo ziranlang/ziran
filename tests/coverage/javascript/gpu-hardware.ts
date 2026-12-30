@@ -2,9 +2,9 @@ import type { secureBrowser } from "./secure-browser.ts";
 
 // Observe the actual WebIDL conversion twice. A throwing getter must interrupt
 // the operation with the same exception. A fresh descriptor must then succeed
-// without a GPU validation error. Only accept a hardware adapter.
+// without a GPU validation error. Adapter type is checked by the reference only.
 const adapter = `const adapter=await window.navigator.gpu.requestAdapter();
-if(!adapter||adapter.info.isFallbackAdapter)throw Error('Hardware WebGPU adapter required');`;
+if(!adapter)throw Error('WebGPU adapter required');`;
 const device = `const device=await adapter.requestDevice();try{device.pushErrorScope('validation');`;
 const done = `const error=await device.popErrorScope();if(error)throw Error(error.message);print(reads,interrupted,error===null);}finally{device.destroy();}`;
 const texture = `const texture=device.createTexture({size:[8,8,2],mipLevelCount:2,format:'rgba8unorm',usage:Reflect.get(window,"GPUTextureUsage").RENDER_ATTACHMENT|Reflect.get(window,"GPUTextureUsage").COPY_DST|Reflect.get(window,"GPUTextureUsage").COPY_SRC|Reflect.get(window,"GPUTextureUsage").TEXTURE_BINDING});`;
@@ -452,7 +452,7 @@ await invoke();${after}`;
   state("GPUMultisampleState", "alphaToCoverageEnabled count mask", multisample);
 }
 
-// Vulkan exposes EXT_texture_norm16 on the hardware WebGL2 context. Upload
+// Require EXT_texture_norm16 on the selected WebGL2 context. Upload
 // exactly two pixels, then verify the same dimensions reject a short buffer.
 export function normalizedTextures({ run }: ReturnType<typeof secureBrowser>) {
   for (const channels of ["R", "RG", "RGB", "RGBA"]) {
@@ -462,9 +462,9 @@ export function normalizedTextures({ run }: ReturnType<typeof secureBrowser>) {
       const program = run(
         "EXT_texture_norm16." + key,
         `
-const gl=window.document.createElement('canvas').getContext('webgl2')!;
-const ext=gl.getExtension('EXT_texture_norm16');
-if(!ext)throw Error('EXT_texture_norm16 required');
+const gl=window.document.createElement('canvas').getContext('webgl2');
+const ext=gl&&gl.getExtension('EXT_texture_norm16');
+if(!gl||!ext){print('EXT_texture_norm16 unavailable');return;}
 const value=ext.${key};
 const pixels=new ${signed ? "Int16Array" : "Uint16Array"}(${channels.length * 2});
 pixels.fill(${signed ? "-32768" : "65535"});

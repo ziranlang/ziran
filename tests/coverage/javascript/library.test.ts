@@ -8,7 +8,10 @@ import {
   requireDocument
 } from "../../../src/platform/web/execution.ts";
 import { Memory } from "../../../src/platform/web/typed.ts";
-import { libraryProbes } from "./library.ts";
+import { execFileSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+import { gpuBrowser, libraryProbes } from "./library.ts";
 
 test("only runtime fixtures with a JavaScript inventory entry are selected", () => {
   const probes = libraryProbes(Number.MAX_SAFE_INTEGER);
@@ -2627,7 +2630,29 @@ test("platform listener overloads exercise inherited operations with typed event
   }
 });
 
-test("hardware WebGPU probes require a device and observe each descriptor field", () => {
+test("GPU launchers isolate CPU and hardware flags", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gpu-launch-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  function flags(mode: string) {
+    const env = gpuBrowser(dir, { CHROMIUM: "/bin/echo", ZIRAN_COVERAGE_GPU: mode });
+    return execFileSync(env.CHROMIUM, ["--headless", "--enable-unsafe-swiftshader"], {
+      env,
+      encoding: "utf8"
+    });
+  }
+  const cpu = flags("cpu");
+  assert.match(cpu, /--headless.*--use-angle=swiftshader.*--use-vulkan=swiftshader/);
+  assert.doesNotMatch(cpu, /disable-software-rasterizer/);
+  const hardware = flags("hardware");
+  assert.match(
+    hardware,
+    /--headless.*--use-angle=vulkan.*--disable-software-rasterizer/
+  );
+  assert.doesNotMatch(hardware, /swiftshader/);
+  assert.throws(() => flags("invalid"), /ZIRAN_COVERAGE_GPU/);
+});
+
+test("WebGPU probes require a device and observe each descriptor field", () => {
   const probes = libraryProbes(Infinity).programs.filter(
     (p) => p.feature.startsWith("library/GPU") && "hardwareGPU" in p && p.hardwareGPU
   );
@@ -2638,9 +2663,10 @@ test("hardware WebGPU probes require a device and observe each descriptor field"
     const [owner, key] = p.feature.slice("library/".length).split(".");
     assert.ok(p.source.includes(`function observe(value:${owner})`));
     assert.ok(p.source.includes(`Object.defineProperty(value,'${key}'`));
+    assert.doesNotMatch(p.source, /isFallbackAdapter/);
     assert.match(
       p.source,
-      /requestAdapter\(\).*isFallbackAdapter.*throw marker.*if\(e!==marker\)throw e.*await invoke\(\)/s
+      /requestAdapter\(\).*if\(!adapter\)throw.*throw marker.*if\(e!==marker\)throw e.*await invoke\(\)/s
     );
     if (owner !== "GPUDeviceDescriptor") {
       assert.match(p.source, /pushErrorScope.*popErrorScope.*finally.*device.destroy/s);
@@ -2665,7 +2691,7 @@ test("GPU pipelines and copy probes submit commands to the device", () => {
   }
 });
 
-test("hardware WebGL2 uploads all signed and unsigned normalized 16-bit formats", () => {
+test("WebGL2 uploads all signed and unsigned normalized 16-bit formats", () => {
   const programs = checkBrowserSelection(
     ["R", "RG", "RGB", "RGBA"].flatMap((c) =>
       ["", "_SNORM"].map((sign) => `EXT_texture_norm16.${c}16${sign}_EXT`)

@@ -121,7 +121,7 @@ def arguments(gl):
         group('textureGather', '0,t,s,vec2f(0.)', sample, 'fragment')
         group('textureSampleCompare textureSampleCompareLevel textureGatherCompare', 't,s,vec2f(0.),0.', depth, 'fragment')
         group('textureSampleBaseClampToEdge', 't,s,vec2f(0.)', sample.replace('texture_2d<f32>', 'texture_external'), 'fragment')
-        raw = '@group(0) @binding(0) var<storage,read> a:buffer;'
+        raw = 'requires buffer_view;@group(0) @binding(0) var<storage,read> a:buffer;'
         group('bufferLength', '&a', raw)
         group('bufferView', '&a,0u', raw)
         group('bufferArrayView', '&a,0u,4u', raw)

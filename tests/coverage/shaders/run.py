@@ -17,31 +17,30 @@ if GL:
     tool = Path(os.environ.get('GLSLANG', Path.home() / '.cache/ziran/glslang' / rev / 'glslang'))
     if hashlib.sha256(tool.read_bytes()).hexdigest() != 'baff3320c852646d8a79735e021821bc38fab1e9cbb8912b4960eb3e4313ebf0':
         raise ValueError('Unexpected glslang executable')
-else:
-    import wgpu
-    adapter = wgpu.gpu.request_adapter_sync()
-    device = adapter.request_device_sync(required_features=sorted({'subgroup', 'subgroups'} & adapter.features))
 
 
-def reference(stage, source):
-    if GL:
-        suffix = {'vertex': 'vert', 'fragment': 'frag', 'compute': 'comp', 'geometry': 'geom',
-                  'tess_control': 'tesc', 'tess_evaluation': 'tese'}[stage]
-        file = Path(SCRATCH) / ('probe.' + suffix)
-        file.write_text(source)
-        options = ['-V', '-o', Path(SCRATCH) / 'probe.spv'] if 'subpassLoad(' in source else ['-l']
-        result = subprocess.run([tool, *options, file], capture_output=True, text=True, timeout=10)
-        if result.returncode and (result.returncode not in (2, 3) or 'ERROR:' not in result.stdout):
-            raise RuntimeError(result.stderr + result.stdout)
-        return result.returncode == 0
-    try:
-        device.create_shader_module(code=source)
-        return True
-    except wgpu.GPUValidationError:
-        return False
+def glslang(stage, source):
+    suffix = {'vertex': 'vert', 'fragment': 'frag', 'compute': 'comp', 'geometry': 'geom',
+              'tess_control': 'tesc', 'tess_evaluation': 'tese'}[stage]
+    file = Path(SCRATCH) / ('probe.' + suffix)
+    file.write_text(source)
+    options = ['-V', '-o', Path(SCRATCH) / 'probe.spv'] if 'subpassLoad(' in source else ['-l']
+    result = subprocess.run([tool, *options, file], capture_output=True, text=True, timeout=10)
+    if result.returncode and (result.returncode not in (2, 3) or 'ERROR:' not in result.stdout):
+        raise RuntimeError(result.stderr + result.stdout)
+    return result.returncode == 0
 
 
-results = []
+def tint(sources):
+    command = ['npm', 'exec', '--yes', '--package=webgpu@0.6.2', '--', 'node', HERE / 'tint.mjs']
+    output = subprocess.check_output(command, input=json.dumps(sources), text=True, timeout=120)
+    verdicts = json.loads(output)
+    if len(verdicts) != len(sources) or not all(isinstance(v, bool) for v in verdicts):
+        raise ValueError('Incomplete Tint results')
+    return verdicts
+
+
+cases = []
 
 
 def case(feature, src, stage='compute', prefix='', complete=False, positive=False):
@@ -54,14 +53,7 @@ def case(feature, src, stage='compute', prefix='', complete=False, positive=Fals
         src = prefix + head + '{' + src + '}'
     if GL:
         src = ('#version 460 compatibility\n' if feature.startswith(('builtin.texture1D', 'builtin.texture2D', 'builtin.texture3D', 'builtin.textureCube', 'builtin.shadow', 'builtin.ftransform')) else '#version 460\n') + src
-    expected = 'accept' if reference(stage, src) else 'reject'
-    actual = subprocess.check_output([PROBE, LANG, stage, src], text=True, timeout=5).strip()
-    status = 'pass' if expected == actual else 'fail'
-    if positive and expected == 'reject':
-        status = 'unresolved'
-    results.append(dict(id=f'{feature}/{len(results)+1}', feature=feature, status=status,
-                        expected=expected, actual=actual, backends={'c99/native': status},
-                        detail=f'Reference {expected}, Ziran {actual}. {src}'))
+    cases.append((feature, src, stage, positive))
 
 
 case('arithmetic', 'float x=1.+2.*3.;' if GL else 'let x=1.+2.*3.;')
@@ -125,13 +117,15 @@ for fn in ('abs acos asin atan ceil cos cosh degrees exp exp2 floor fract log lo
     case('builtin.' + fn, ('float v=' if GL else 'let v=') + fn + '();')
 wgsl_void = {'atomicStore', 'textureStore', 'storageBarrier', 'textureBarrier', 'workgroupBarrier'}
 calls = arguments(GL)
-covered = {row['feature'] for row in results}
+covered = {row[0] for row in cases}
 for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['features']:
     feature = row['id']
     if not feature.startswith('builtin.') or feature in covered:
         continue
     name = row['name']
     args, prefix, stage = calls.get(name, ('0.5', '', 'compute'))
+    if not GL and name.startswith(('subgroup', 'quad')):
+        prefix = 'enable subgroups;' + prefix
     callee = {'bitcast': 'bitcast<u32>', 'bufferView': 'bufferView<u32>',
               'bufferArrayView': 'bufferArrayView<array<u32>>'}.get(name, name)
     assignment = '' if GL or name in wgsl_void else 'let result='
@@ -139,4 +133,25 @@ for row in json.loads((HERE.parent / LANG / 'inventory.json').read_text())['feat
     case(feature, body, stage, prefix, positive=True)
     if not GL and name == 'textureSampleBaseClampToEdge':
         case(feature, body, stage, calls['textureSample'][1], positive=True)
+if not GL:
+    raw = calls['bufferLength'][1]
+    case('builtin.bufferLength', 'let result=bufferLength(a);', prefix=raw)
+    case('builtin.bufferView', 'let result=bufferView<bool>(&a,0u);', prefix=raw)
+    case('builtin.bufferArrayView', 'let result=bufferArrayView<u32>(&a,0u,4u);', prefix=raw)
+    case('builtin.subgroupElect', 'let result=subgroupElect(1u);', prefix='enable subgroups;')
+    case('builtin.textureSampleBaseClampToEdge', 'let result=textureSampleBaseClampToEdge(t,s);',
+         'fragment', calls['textureSampleBaseClampToEdge'][1])
+
+verdicts = ([glslang(stage, src) for _, src, stage, _ in cases] if GL else
+            tint([src for _, src, _, _ in cases]))
+results = []
+for (feature, src, stage, positive), accepted in zip(cases, verdicts):
+    expected = 'accept' if accepted else 'reject'
+    actual = subprocess.check_output([PROBE, LANG, stage, src], text=True, timeout=5).strip()
+    status = 'pass' if expected == actual else 'fail'
+    if positive and expected == 'reject':
+        status = 'unresolved'
+    results.append(dict(id=f'{feature}/{len(results)+1}', feature=feature, status=status,
+                        expected=expected, actual=actual, backends={'c99/native': status},
+                        detail=f'Reference {expected}, Ziran {actual}. {src}'))
 print(json.dumps(results))

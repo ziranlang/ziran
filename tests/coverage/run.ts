@@ -317,18 +317,7 @@ function requireCommand(
 function shaders(language: string): Result[] {
   const script = path.join(here, "shaders/run.py");
   const args = [script, language, scratch];
-  return JSON.parse(
-    language === "glsl"
-      ? requireCommand("python3", args, root, 180000)
-      : requireCommand("uv", [
-          "run",
-          "--no-project",
-          "--with",
-          "wgpu==0.28.1",
-          "python",
-          ...args
-        ])
-  );
+  return JSON.parse(requireCommand("python3", args, root, 180000));
 }
 
 // The libGDX inventory comes from the same checksum-pinned JAR as its cases.

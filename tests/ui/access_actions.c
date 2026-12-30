@@ -40,6 +40,10 @@ int main(int argc, char **argv) {
   assert(!(find_view("week")->flags & (pressed | A11Y_SELECTED)));
   assert(!strcmp(find_view("timer")->value, "30"));
   assert(!strcmp(find_view("mix")->value, "0.35"));
+  /* A card is one stop with all its words, and a button on it another. */
+  assert(!strcmp(find_view("card")->name, "A card with words"));
+  assert(!strcmp(find_view("inside")->name, "Open"));
+  assert(!strcmp(find_view("own")->name, "Own words"));
   const A11yNode *ordinary = find_view("ordinary");
   assert(!(ordinary->flags & A11Y_PASSWORD));
   assert(ordinary->value && !strcmp(ordinary->value, "Visible"));

@@ -534,11 +534,19 @@ static void resolve_names(Bundle *b) {
   }
 }
 
+/* Whether a screen reader stops at an element that lies in one which stands for its
+ * contents, as at a button on a card that is a button, too. */
+static int stands_alone(const Node *n) {
+  int kind = bundle_tag_valid(n->tag) ? ui_elements[n->tag].kind : ELEM_NONE;
+  return sem_bool(n, SEM_ACCESSIBLE, 0) || sem_exists(n, SEM_TABINDEX) ||
+         n->event != 0xFFFF || kind == ELEM_BUTTON || kind == ELEM_INPUT;
+}
+
 /* The names of everything inside, for an element that stands for its contents. */
 static void collect_contents(Bundle *b, const Node *src, char *out, size_t *used) {
   for (int i = 0; i < src->nkids; i++) {
     const Node *kid = &b->node[src->kids[i]];
-    if (kid->portal_body || !visible(b, kid)) {
+    if (kid->portal_body || !visible(b, kid) || stands_alone(kid)) {
       continue;
     }
     const char *name = sem_str(kid, SEM_ARIA_LABEL);
@@ -552,6 +560,20 @@ static void collect_contents(Bundle *b, const Node *src, char *out, size_t *used
       append_name(out, sizeof native_labelpool[0], used, name);
     } else {
       collect_contents(b, kid, out, used);
+    }
+  }
+}
+
+static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, int ah);
+
+/* Only the elements inside that a screen reader stops at by themselves. */
+static void build_alone(Bundle *b, const Node *src, int parent, AppClip box) {
+  for (int i = 0; i < src->nkids; i++) {
+    const Node *kid = &b->node[src->kids[i]];
+    if (stands_alone(kid)) {
+      build_node(b, src->kids[i], parent, box.x, box.y, box.w, box.h);
+    } else if (visible(b, kid) && !kid->portal_body) {
+      build_alone(b, kid, parent, box);
     }
   }
 }
@@ -603,6 +625,7 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
       collect_contents(b, src, native_labelpool[id], &used);
       tree[id].name = native_labelpool[id];
     }
+    build_alone(b, src, id, (AppClip){x, y, w, h});
     return;
   }
   for (int i = 0; i < src->nkids; i++) {

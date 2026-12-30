@@ -13,6 +13,7 @@ run."""
 import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import random
@@ -67,7 +68,10 @@ def engine(work, page=False, turns=2, parts=False, waits=False):
     names = ["wasm/table"] * parts + [name for name in SOURCES if name not in without]
     sources = [ROOT / f"src/zx/{name}.c" for name in names]
     sources += [ROOT / "src/pcre2.c", ROOT / "modules/json/host.c",
-                ROOT / "tests/zx-image/live_host.c"]
+                ROOT / "modules/time/clock-host.c", ROOT / "tests/zx-image/live_host.c"]
+    compiler = ROOT / "src/compiler"
+    lua = json.loads((compiler / "frontends/lua/runtime-package.json").read_text())
+    sources.extend(compiler / name for name in lua["sources"])
     own = {"compiled", "translate", "no_bodies", "live_host", "table"}
 
     def build(source):
@@ -105,7 +109,7 @@ def engine(work, page=False, turns=2, parts=False, waits=False):
                      "files.readFileSync = (name, ...more) =>\n"
                      "  read(engine && /engine\\.wasm$/.test(name) ? engine : name, ...more);\n"
                      "globalThis.zxLiveStatistics = { functions: 0, modules: 0, bytes: 0 };\n"
-                     "process.on('exit', () => process.stderr.write('\\ntranslated ' +\n"
+                     "process.on('exit', () => files.writeSync(2, '\\ntranslated ' +\n"
                      "  globalThis.zxLiveStatistics.functions));\n"
                      "require('./engine.cjs');\n")
     return start
@@ -158,7 +162,7 @@ def compare(start, work, name, source):
     built = run([ROOT / "build/ziran-compile", "build", source, "--target", "zx", "-o", image],
                 cwd=ROOT)
     if built.returncode:
-        return name, None, "not built: " + built.stderr.decode()[-300:], 0
+        return name, None, f"build exited {built.returncode}: " + built.stderr.decode()[-300:], 0
     native = outcome([ROOT / "build/ziran-run", image])
     folder, own = cut(work, image)
     results = {f"cut, {mode}": outcome(["node", folder / "run.cjs", f"{mode}@{own}", image])

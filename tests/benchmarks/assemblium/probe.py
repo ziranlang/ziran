@@ -1,5 +1,4 @@
 """Check whether portable ZX accepts additional original NASM routines."""
-import re
 import subprocess
 import sys
 import tempfile
@@ -22,7 +21,6 @@ def probe(work, module, label):
     source = work / f'{label}.asm'
     source.write_text('section .text\nglobal main\n' + entry + body)
     run('nasm', '-felf64', source, '-o', source.with_suffix('.o'))
-    source.write_text('.text\n.globl main\n' + entry + re.sub(r';.*', '', body))
     image = source.with_suffix('.zx')
     result = subprocess.run(['./ziran', 'build', source, '--target', 'zx', '-o', image],
                             cwd=ROOT, capture_output=True, text=True, timeout=180)

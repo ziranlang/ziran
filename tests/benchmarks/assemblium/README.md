@@ -51,11 +51,10 @@ The full PNG test below separately measures scanline reconstruction.
 
 The script streams [pinned Assemblium sources](https://github.com/abedelez/assemblium/tree/67c98aa08a0b9a313a447895b96bc55201c1e301/src)
 and checks each complete file against `sources.py` before using a routine.
-NASM gets the original body. Portable Intel input uses numeric character
-expressions and GNU section and symbol directives. It omits NASM comments
-and qualifies local labels by routine to preserve their scope. Both paths
-use the same caller and keep the original `adc edx, 0` in `_png_bitrev`. The portable
-source is deleted before native builds.
+NASM and Ziran read the same `.asm` file, including the original routine,
+character literals, semicolon comments and local labels. The script deletes
+the source before building native code and exporting the assembly listing
+from the saved `.zx` image.
 
 Untimed programs check all 32 result bits against Python for each listed input.
 The timed callers fold all returns into a 32-bit checksum. A sentinel above

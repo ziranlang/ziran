@@ -96,7 +96,8 @@ number of compiled/reused C units and compilation/link times.
 `--gpu` lets the stages of a ZX or native build that support it run on a Vulkan 1.3 GPU.
 It is experimental, off by default and for Linux only. The result is the same with and
 without it. Afterwards the compiler names the stages that ran on the GPU and their times.
-No stage does so yet, so a build only takes longer with it.
+So far it splits C files of 1 MB and more into tokens. That saves less time than opening
+the GPU takes, so a ZX build only takes longer with it.
 
 ```sh
 ./ziran build examples/python-libs/main.c --gpu

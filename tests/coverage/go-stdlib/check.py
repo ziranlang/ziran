@@ -22,8 +22,9 @@ failed = set()
 with tempfile.TemporaryDirectory() as tmp:
     files = sorted((here / 'programs').glob('*.go'))
     if args.typed:
-        typed = ('atomic', 'binary', 'calendar', 'codecs', 'ed25519_verify', 'flags',
-                 'json_api', 'pixels', 'radix', 'regexp', 'structured', 'synchronization', 'url')
+        typed = ('atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
+                 'ed25519_verify', 'flags', 'json_api', 'pixels', 'radix', 'regexp',
+                 'structured', 'synchronization', 'url')
         files.extend(frontend / 'native/tests' / (name + '.go') for name in typed)
     sources = {file.stem: file for file in files}
     if len(sources) != len(files):

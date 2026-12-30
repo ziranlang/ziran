@@ -13,7 +13,8 @@ compare the shared standard library examples through the typed compiler and
 C99 frontend on ZX. This also runs typed examples for JSON, Ed25519, atomics,
 binary encoding, base32, base64, regular expressions, URLs, pixel formats, PNG,
 JPEG, gzip, synchronization, maps, command-line flags, calendar arithmetic,
-time serialization and structured logging. Append example names such as
+time serialization, structured logging, buffered I/O, pipes and hexadecimal
+streams. Append example names such as
 `files json_stream` for a focused check. The totals count distinct calls in
 the pinned standard library inventory. A failing example takes precedence
 when several programs exercise the same API. The script uses the same reference

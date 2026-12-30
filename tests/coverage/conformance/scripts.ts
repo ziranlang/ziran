@@ -182,15 +182,21 @@ const directive =
   /^(?:\s|\/\/.*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use strict["']/;
 
 // A script's own variables and functions belong to the global object. Indirect evals,
-// functions of the Function constructor and the global this can see them there.
+// functions of the Function constructor and the global this can see them there, and so
+// can the helpers in these files or those that use a host function of the test.
 // A directive of sloppy source needs its place at the start of a function.
-function needsScript({ source, strict, module, throws }: ScriptCase) {
+const globalHelpers = ["fnGlobalObject.js", "sm/non262-strict-shell.js"];
+
+function needsScript({ source, strict, module, throws, includes }: ScriptCase) {
   const code = source.replace(/\/\*[^]*?\*\/|\/\/.*/g, "");
   return (
     !module &&
     !throws &&
     (strict !== false || !directive.test(source)) &&
-    /\b(?:eval|evalScript|Function|this|globalThis)\b/.test(code)
+    (includes?.some((name) => globalHelpers.includes(name)) ||
+      /^(?:var \$262|function \$DONE)\b|\b(?:eval|evalScript|Function|this|globalThis)\b/m.test(
+        code
+      ))
   );
 }
 

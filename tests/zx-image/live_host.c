@@ -1,4 +1,4 @@
-/* Runs an image in the Wasm engine under Node, which has no window, natives or
+/* Runs an image in the Wasm engine under Node, which has no window or
    page. globalThis.zxLiveCode chooses how, see src/zx/wasm/live.h. */
 #include "live_changes.h"
 #include "zx/image.h"
@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+void zx_time_register(ZxRuntime *, void *);
+void ziran_lua_compiler_register(ZxRuntime *, void *);
 void zx_live_bind(ZxRuntime *);
 void zx_live_release(void);
 
@@ -81,6 +83,8 @@ int main(int argc, char **argv) {
   }
   ZxRuntime *r = &program;
   zx_load(r, bytes, (size_t)size);
+  zx_time_register(r, NULL);
+  ziran_lua_compiler_register(r, NULL);
   r->random_bytes = random_bytes;
   uint32_t seed = (uint32_t)changes();
   if (seed) {

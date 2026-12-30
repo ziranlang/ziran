@@ -40,8 +40,14 @@ export class ModuleNamespaces {
     const { modules, strings } = runtime.program;
     modules.forEach((module, index) => this.modules.set(strings[module.id], index));
   }
+  // The ID of the entry has no extension.
+  private find(name: string) {
+    return (
+      this.modules.get(name) ?? this.modules.get(name.replace(/\.(js|mjs|jsx)$/, ""))
+    );
+  }
   get(name: string) {
-    const module = this.modules.get(name);
+    const module = this.find(name);
     if (module === undefined) {
       throw new TypeError(`Unknown ZX module ${name}`);
     }
@@ -96,7 +102,7 @@ export class ModuleNamespaces {
       name = parts.join("/");
     }
     await undefined;
-    const index = this.modules.get(name);
+    const index = this.find(name);
     if (index !== undefined) {
       const evaluator = modules[index].exports.find(
         (item) => strings[item.name] === "[[evaluate]]"

@@ -700,6 +700,23 @@ def archived_makefile(baseline, current, build_rules):
             and blob(current['commit'], script) in (blob(after, script), blob(locale, script)))
 
 
+def sdk_source(revision, path):
+    """Read either a pinned provider file or its historical SDK blob."""
+    root = ROOT
+    for mount in ('src/ui', 'src/platform'):
+        if path.startswith(mount + '/'):
+            entry = subprocess.check_output(['git', 'ls-tree', revision, '--', mount], cwd=root)
+            if entry.startswith(b'160000 commit '):
+                root = root / mount
+                revision = entry.split()[2].decode()
+                path = path.removeprefix(mount + '/')
+            break
+    entry = subprocess.check_output(['git', 'ls-tree', revision, '--', path], cwd=root)
+    data = subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=root,
+                                   stderr=subprocess.PIPE)
+    return entry, data
+
+
 def native_source_matches(revision, item):
     """Verify native sources and linked ZX files against the SDK's exact Git pins."""
     path = item['path']
@@ -709,8 +726,7 @@ def native_source_matches(revision, item):
     def git(*args, cwd=ROOT):
         return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
     try:
-        entry = git('ls-tree', revision, '--', path)
-        data = git('cat-file', 'blob', revision + ':' + path)
+        entry, data = sdk_source(revision, path)
         if path.startswith('src/zx/'):
             if not entry.startswith(b'120000 blob '):
                 return False
@@ -744,10 +760,9 @@ def javascript_sdk_blob(revision, item):
             or not re.fullmatch(r'[\w./-]+', path) or '..' in Path(path).parts or Path(path).is_absolute()):
         return None
     try:
-        entry = subprocess.check_output(['git', 'ls-tree', revision, '--', path], cwd=ROOT)
+        entry, data = sdk_source(revision, path)
         if not entry.startswith(b'100644 blob '):
             return None
-        data = subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=ROOT)
         return data if sha256(data).hexdigest() == item['sha256'] else None
     except subprocess.CalledProcessError:
         return None
@@ -800,8 +815,8 @@ def javascript_source_matches(revision, item):
         if not linked:
             if item.get('tracked') is not True or item.get('modified') is not False:
                 return False
-            mode = git('ls-tree', revision, '--', path).split(b' ')[0]
-            data = git('cat-file', 'blob', revision + ':' + path)
+            entry, data = sdk_source(revision, path)
+            mode = entry.split(b' ')[0]
             if mode in {b'100644', b'100755'}:
                 return matches(data)
             if mode != b'120000':

@@ -469,31 +469,48 @@ def capture(name):
 
 def capture_inputs(name, paths):
     commit = git("rev-parse", "HEAD")
-    compiler = {}
+    sources = {}
     origins = {}
-    if any(path.startswith("src/compiler/") for path in paths):
-        compiler = pinned_files("src/compiler", git("rev-parse", commit + ":src/compiler"))
+    mounts = []
+    for repo in ('src/compiler', 'src/ui', 'src/platform'):
+        if any(path.startswith(repo + '/') for path in paths):
+            entry = git('ls-tree', commit, '--', repo)
+            if entry.startswith('160000 commit '):
+                mounts.append(repo + '/')
+                sources.update(pinned_files(repo, entry.split()[2]))
     modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
     modules = {}
     for p in sorted(paths):
-        if p.startswith("src/compiler/"):
+        if p.startswith(tuple(mounts)):
             file = ROOT / p
             data = file.read_bytes()
-            item = dict(path=p, sha256=hashlib.sha256(data).hexdigest(), modified=True, tracked=p in compiler)
-            if p in compiler:
-                repo, pin, relative, mode, oid = compiler[p]
+            item = dict(path=p, sha256=hashlib.sha256(data).hexdigest(), modified=True, tracked=p in sources)
+            if p in sources:
+                repo, pin, relative, mode, oid = sources[p]
                 # Compare the same bytes we captured, even if a checkout moved past its pin.
                 blob = hashlib.sha1(f"blob {len(data)}\0".encode(), usedforsecurity=False)
                 blob.update(data)
                 live_mode = "100755" if file.stat().st_mode & 0o100 else "100644"
-                if not file.is_symlink() and mode == live_mode and blob.hexdigest() == oid:
+                clean = not file.is_symlink() and mode == live_mode and blob.hexdigest() == oid
+                if repo == 'src/platform' and mode == '120000' and file.is_symlink():
+                    link = os.readlink(file)
+                    for target in ('zx-runner', 'zx-runtime'):
+                        if link != os.path.relpath(Path(target) / p, Path(p).parent):
+                            continue
+                        if git('-C', repo, 'cat-file', 'blob', oid) != link:
+                            break
+                        pin = git('rev-parse', commit + ':' + target)
+                        clean = git('-C', target, 'ls-tree', pin, '--', p) == f'{live_mode} blob {blob.hexdigest()}\t{p}'
+                        repo, relative = target, p
+                        break
+                if clean:
                     if repo not in origins:
                         origins[repo] = git("-C", repo, "remote", "get-url", "origin").removesuffix(".git")
                     origin = origins[repo]
                     if not origin.startswith("https://git.waozi.xyz/"):
-                        raise ValueError(f"Unexpected compiler origin: {origin}")
+                        raise ValueError(f"Unexpected source origin: {origin}")
                     item.update(modified=False, source_url=f"{origin}/src/commit/{pin}/{relative}")
             inputs.append(item)
             continue

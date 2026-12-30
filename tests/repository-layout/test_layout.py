@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import runpy
+import sys
 import tempfile
 import unittest
 from test_sources import GraphicalSources
@@ -11,6 +12,27 @@ ROOT = Path(__file__).resolve().parents[2]
 layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')
 git = layout['git']
 audit = layout['audit']
+
+
+class CoveragePins(unittest.TestCase):
+    def test_provider_sources(self):
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        try:
+            from site_coverage import capture_inputs
+            from coverage_validation import javascript_source_matches, native_source_matches
+        finally:
+            sys.path.pop(0)
+        sources = {'src/ui/graphical.mk': 'ziran-ui', 'src/platform/x11/gpu.c': 'ziran-platform',
+                   'src/platform/posix/host.c': 'zx-runner', 'src/platform/posix/image.h': 'zx-runtime'}
+        snapshot = capture_inputs('providers', sources)
+        for item in snapshot['inputs']:
+            with self.subTest(path=item['path']):
+                self.assertTrue(item['tracked'])
+                self.assertFalse(item['modified'])
+                self.assertIn('/' + sources[item['path']] + '/src/commit/', item['source_url'])
+                check = native_source_matches if '/x11/' in item['path'] else javascript_source_matches
+                self.assertTrue(check(snapshot['commit'], item))
+                self.assertFalse(check(snapshot['commit'], dict(item, sha256='0' * 64)))
 
 
 def initialize(path):

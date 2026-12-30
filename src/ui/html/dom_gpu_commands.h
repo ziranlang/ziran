@@ -69,13 +69,8 @@ static void gc_texture(ZxRuntime *r, ZxValue d, GpuEndpoint *p) {
   p->bpp = (unsigned)field(r, p->resource, "bytesPerTexel").number;
 }
 
-static int gc_region(ZxRuntime *r, GpuEndpoint *p, unsigned extent[3], ZxValue device,
-                     unsigned usage) {
+static int gc_location(ZxRuntime *r, GpuEndpoint *p, unsigned extent[3]) {
   ZxValue s = p->resource;
-  if (!gc_usage(r, s, device, usage) || p->mip >= field(r, s, "mipLevelCount").number ||
-      field(r, s, "sampleCount").number != 1 || !p->bpp) {
-    return 0;
-  }
   unsigned dims[] = {(unsigned)field(r, s, "width").number,
                      (unsigned)field(r, s, "height").number,
                      (unsigned)field(r, s, "depthOrArrayLayers").number};
@@ -96,8 +91,21 @@ static int gc_region(ZxRuntime *r, GpuEndpoint *p, unsigned extent[3], ZxValue d
   p->row = dims[0] * p->bpp;
   p->layer = p->row * dims[1];
   p->offset += p->xyz[2] * p->layer + p->xyz[1] * p->row + p->xyz[0] * p->bpp;
+  return 1;
+}
+
+static int gc_region(ZxRuntime *r, GpuEndpoint *p, unsigned extent[3], ZxValue device,
+                     unsigned usage) {
+  ZxValue s = p->resource;
+  if (!gc_usage(r, s, device, usage) || p->mip >= field(r, s, "mipLevelCount").number ||
+      field(r, s, "sampleCount").number != 1 || !p->bpp) {
+    return 0;
+  }
+  if (!gc_location(r, p, extent)) {
+    return 0;
+  }
   if (strstr(p->format, "depth") || strstr(p->format, "stencil")) {
-    if (extent[0] != dims[0] || extent[1] != dims[1]) {
+    if (extent[0] * p->bpp != p->row || extent[1] * p->row != p->layer) {
       return 0;
     }
     if (!strcmp(p->aspect, "depth-only")) {
@@ -180,6 +188,10 @@ static void gc_record(ZxRuntime *r, ZxValue s, GpuEndpoint a, GpuEndpoint b,
     gpu_validation(r, field(r, s, "deviceState"), "Command encoder already finished");
     return;
   }
+  if (zx_truth(field(r, s, "locked"))) {
+    put(r, s, "invalid", zx_boolean(1));
+    return;
+  }
   ZxValue fields[] = {a.resource,       b.resource,         zx_number(a.offset),
                       zx_number(a.row), zx_number(a.layer), zx_number(b.offset),
                       zx_number(b.row), zx_number(b.layer), zx_number(bytes),
@@ -187,8 +199,14 @@ static void gc_record(ZxRuntime *r, ZxValue s, GpuEndpoint a, GpuEndpoint b,
   zx_array_push(r, field(r, s, "commands"), zx_array(r, fields, 11));
 }
 
+static void gpu_render_execute(ZxRuntime *r, ZxValue *v);
+
 static void gc_execute(ZxRuntime *r, ZxValue cmd) {
   ZxValue *v = cmd.heap->items;
+  if (cmd.heap->length == 8) {
+    gpu_render_execute(r, v);
+    return;
+  }
   GpuEndpoint a = {.resource = v[0],
                    .offset = v[2].number,
                    .row = v[3].number,
@@ -410,7 +428,8 @@ static ZxValue gpu_command_call(ZxRuntime *r, ZxValue state, const char *method,
     put(r, s, "label", label);
     put(r, s, "deviceState", device);
     if (finish) {
-      int invalid = gr_dead(r, state) || zx_truth(field(r, state, "finished")) ||
+      int invalid = gr_dead(r, state) || zx_truth(field(r, state, "locked")) ||
+                    zx_truth(field(r, state, "finished")) ||
                     zx_truth(field(r, state, "groups"));
       put(r, s, "commands", field(r, state, "commands"));
       put(r, state, "commands", zx_void());
@@ -448,6 +467,8 @@ static ZxValue gpu_command_call(ZxRuntime *r, ZxValue state, const char *method,
     }
   } else if (zx_truth(field(r, state, "finished"))) {
     gpu_validation(r, device, "Command encoder already finished");
+  } else if (zx_truth(field(r, state, "locked"))) {
+    put(r, state, "invalid", zx_boolean(1));
   } else if (!strcmp(method, "pushDebugGroup") ||
              !strcmp(method, "insertDebugMarker") || !strcmp(method, "popDebugGroup")) {
     int pop = !strcmp(method, "popDebugGroup");
@@ -487,5 +508,7 @@ static ZxValue gpu_command_call(ZxRuntime *r, ZxValue state, const char *method,
   }
   return zx_void();
 }
+
+#include "dom_gpu_render.h"
 
 #endif

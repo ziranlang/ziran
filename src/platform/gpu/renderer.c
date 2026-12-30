@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include "renderer.h"
+#include "effect.h"
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #if TARGET_OS_OSX
@@ -118,7 +119,9 @@ struct GpuRenderer {
 #endif
   unsigned last_target;
   int output_w, output_h, limit, texture_limit, three_limit;
-  Program general, simple, fill, effect, rows;
+  Program general, simple, fill, effect, rows, filter;
+  GLint filter_data;
+  Target below; /* what a layer with a blend mode comes on */
   char *effect_source;
   GLint effect_params;
   GLint fill_pixel;
@@ -964,10 +967,12 @@ void gpu_renderer_destroy(GpuRenderer *r) {
     target_free(&r->layers[i]);
   }
   target_free(&r->warm);
+  target_free(&r->below);
   glDeleteBuffers(VERTEX_BUFFERS, r->buffer);
   glDeleteVertexArrays(VERTEX_BUFFERS, r->vao);
   glDeleteProgram(r->general.program);
   glDeleteProgram(r->rows.program);
+  glDeleteProgram(r->filter.program);
   glDeleteProgram(r->simple.program);
   glDeleteProgram(r->fill.program);
   glDeleteProgram(r->effect.program);
@@ -2002,6 +2007,57 @@ static const char *resolve_rows =
     "vec4 b=texture(image,vec2(uv.x,(min(row+1.,h-1.)+.5)/h));"
     "return mix(a,b,y-row);}";
 
+/* Keeps what TARGET shows for a layer that blends with it. */
+static int keep_below(GpuRenderer *r, GLuint from, int w, int h) {
+  if (target(r, &r->below, w, h, 0) < 0) {
+    return -1;
+  }
+  glDisable(GL_SCISSOR_TEST);
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r->below.framebuffer);
+  glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+  return 1;
+}
+
+/* Prepares the program that gives the layer of B its effect. */
+static int filter_program(GpuRenderer *r, const GpuScene *s, const GpuBatch *b,
+                          float scale, const Clipping *settled, const float *span) {
+  if (!r->filter.program) {
+    if (build_effect(r, &r->filter, gpu_effect_shader) < 0) {
+      return -1;
+    }
+    r->filter_data = glGetUniformLocation(r->filter.program, "data[0]");
+    use(r, &r->filter);
+    glUniform1i(glGetUniformLocation(r->filter.program, "under"), 1);
+  }
+  const AppEffect *effect = b->effect;
+  const float *box = s->vertices[b->first].box, *value = effect->value;
+  int matrix = effect->kind == EFFECT_COLORS, blend = effect->kind == EFFECT_BLEND;
+  float data[9][4] = {{(float)effect->kind, blend ? value[0] : 0,
+                       fmaxf(0, log2f(fmaxf(1e-3f, b->sigma * scale * .5f)))},
+                      {box[0] / span[0], 1 - (box[1] + box[3]) / span[1],
+                       (box[0] + box[2]) / span[0], 1 - box[1] / span[1]},
+                      {b->sigma / span[0], b->sigma / span[1], b->shift[0] / span[0],
+                       -b->shift[1] / span[1]}};
+  if (effect->kind == EFFECT_SHADOW) {
+    memcpy(data[3], value + 3, sizeof data[3]);
+  }
+  for (int row = 0; matrix && row < 4; row++) {
+    memcpy(data[4 + row], value + (size_t)row * 5, sizeof data[0]);
+    data[8][row] = value[row * 5 + 4];
+  }
+  if (blend) {
+    glActiveTexture(GL_TEXTURE1);
+    glBindSampler(1, 0);
+    glBindTexture(GL_TEXTURE_2D, r->below.texture);
+    glActiveTexture(GL_TEXTURE0);
+  }
+  set_clips(r, b, settled, &r->filter);
+  glUniform2f(r->filter.size, span[0], span[1]);
+  glUniform4fv(r->filter_data, 9, data[0]);
+  return 1;
+}
+
 static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
                        const float *span, float sx, float sy, int partial) {
   /* Include pixels added by outward rounding and the antialias margin. */
@@ -2033,7 +2089,10 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       }
       current = r->layers[depth++].framebuffer;
       state(r, s, current, w, h);
-      float area[4] = {b->bounds[0], b->bounds[1], b->bounds[2], b->bounds[3]};
+      /* A mipmap mixes in what is around the layer's own area. */
+      float edge = b->sigma;
+      float area[4] = {b->bounds[0] - edge, b->bounds[1] - edge, b->bounds[2] + edge,
+                       b->bounds[3] + edge};
       if (partial) {
         area[0] = fmaxf(area[0], repair[0]);
         area[1] = fmaxf(area[1], repair[1]);
@@ -2061,6 +2120,10 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       }
       tex = r->layers[--depth].texture;
       current = depth ? r->layers[depth - 1].framebuffer : fbo;
+      if (b->effect && b->effect->kind == EFFECT_BLEND &&
+          keep_below(r, current, w, h) < 0) {
+        return -1;
+      }
       state(r, s, current, w, h);
     } else if (b->kind == GPU_THREE) {
       if (!r->host.three) {
@@ -2133,7 +2196,20 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       continue;
     }
     const GpuImage *image = texture ? s->textures[b->texture].image : NULL;
-    if (samples == 2) {
+    if (b->kind == GPU_GROUP_END && b->effect) {
+      if (filter_program(r, s, b, sx, &settled, span) < 0) {
+        return -1;
+      }
+      if (b->sigma > 0) {
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+      }
+      draw_tile(r, tex, NULL, range.first, range.count);
+      if (b->sigma > 0) {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      }
+    } else if (samples == 2) {
       if (!r->rows.program && build_effect(r, &r->rows, resolve_rows) < 0) {
         return -1;
       }

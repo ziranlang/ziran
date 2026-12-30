@@ -1,3 +1,4 @@
+#include "../effect.h"
 #include "internal.h"
 #include "../css/outline.h"
 #include "../css/border.h"
@@ -1043,6 +1044,29 @@ static void flex_text_items(Bundle *b, Node *parent, const Style *style,
 
 static int containing_height = -1;
 
+/* Opens what the finished picture of N goes through: its opacity and its way to blend,
+ * and inside them each function of its filter, the last one outermost. */
+static int open_groups(Bundle *b, const Node *n, const Style *style) {
+  static AppEffect blends[BLEND_PLUS_LIGHTER + 1];
+  int groups = 0, faded = style->opacity_set && (style->opacity < 1 || n->ahead);
+  if (faded || style->blend || style->isolated) {
+    layout_paint(b, PaintOpacityBegin,
+                 style->opacity_set ? (int)(style->opacity * 65535 + 0.5f) : 65535);
+    if (style->blend) {
+      AppEffect *blend = &blends[style->blend];
+      *blend = (AppEffect){.kind = EFFECT_BLEND, .value = {style->blend}};
+      b->scene.paint[b->scene.npaint - 1].effect = blend;
+    }
+    groups++;
+  }
+  for (int i = style->filter ? style->filter->count : 0; i > 0; i--) {
+    layout_paint(b, PaintOpacityBegin, 65535);
+    b->scene.paint[b->scene.npaint - 1].effect = &style->filter->step[i - 1];
+    groups++;
+  }
+  return groups;
+}
+
 static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                                 unsigned long color, float size, int font, int weight,
                                 int italic) {
@@ -1111,11 +1135,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     transform_paint = b->scene.npaint;
     layout_paint(b, PaintTransformBegin, 0);
   }
-  int group = style->opacity_set && (style->opacity < 1 || n->ahead) &&
-              layout_node_visible(b, idx);
-  if (group) {
-    layout_paint(b, PaintOpacityBegin, (int)(style->opacity * 65535 + 0.5f));
-  }
+  const int groups = layout_node_visible(b, idx) ? open_groups(b, n, style) : 0;
   const int first_paint = b->scene.npaint;
   int hit = -1;
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
@@ -1318,11 +1338,11 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   if (layout_node_visible(b, idx)) {
     ui_layout_clip_path(b, idx, first_paint, b->scene.npaint, all_from);
   }
-  if (group) {
-    if (b->scene.npaint > first_paint) {
+  if (b->scene.npaint == first_paint) {
+    b->scene.npaint -= groups;
+  } else {
+    for (int i = 0; i < groups; i++) {
       layout_paint(b, PaintOpacityEnd, 0);
-    } else {
-      b->scene.npaint--;
     }
   }
   if (transform_paint >= 0 && b->scene.npaint == transform_paint + 1) {

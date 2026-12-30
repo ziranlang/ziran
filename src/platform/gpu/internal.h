@@ -1,6 +1,7 @@
 #ifndef ZIRAN_GPU_INTERNAL_H
 #define ZIRAN_GPU_INTERNAL_H
 #include "scene.h"
+#include "../../ui/effect.h"
 #include <stdlib.h>
 #define GPU_MAX_CLIPS 16
 #define GPU_MAX_GROUPS 32
@@ -26,6 +27,10 @@ typedef struct {
   GpuClip *clips; /* its own slice of the scene clips */
   float bounds[4], extent[4];
   int stretched; /* a group's end that shows it in strips at fixed places */
+  /* What a group does with its layer, and in layout units of the window its standard
+   * deviation and the way of its shadow. */
+  const AppEffect *effect;
+  float sigma, shift[2];
   void *three;
   float three_dpr;
   int three_single_sample;

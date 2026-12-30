@@ -55,10 +55,10 @@ HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_
 HDRS += src/platform/dpi.h src/platform/x11/scale.h src/platform/x11/icon.h src/platform/x11/icon_pixels.h
 HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/ui/layout/margins.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
-CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/corner.c src/ui/css/background.c src/ui/css/font.c src/ui/css/outline.c src/ui/css/shadow_values.c src/ui/css/text_decoration.c
+CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/effect.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/corner.c src/ui/css/background.c src/ui/css/font.c src/ui/css/outline.c src/ui/css/shadow_values.c src/ui/css/text_decoration.c
 HDRS += src/ui/css/numeric.h src/ui/css/syntax.h src/ui/css/logical.h src/ui/css/color.h
 HDRS += modules/color/names.h
-HDRS += src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h src/ui/css/border.h src/ui/css/corner.h src/ui/css/background.h src/ui/css/font.h src/ui/css/outline.h src/ui/css/shadow_values.h src/ui/css/text_decoration.h src/ui/css/decoration_types.h src/ui/css/background_types.h src/ui/css/border_types.h
+HDRS += src/ui/effect.h src/ui/css/effect.h src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h src/ui/css/border.h src/ui/css/corner.h src/ui/css/background.h src/ui/css/font.h src/ui/css/outline.h src/ui/css/shadow_values.h src/ui/css/text_decoration.h src/ui/css/decoration_types.h src/ui/css/background_types.h src/ui/css/border_types.h
 HDRS += src/ui/css/gradient.h
 HDRS += src/ui/css/motion.h
 

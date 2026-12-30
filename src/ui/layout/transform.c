@@ -255,7 +255,8 @@ int ui_layout_repaint_group(Bundle *b, int index, int was_faded) {
   }
   AppPaint *inner = &b->scene.paint[at + 1];
   int faded = style->opacity_set && (style->opacity < 1 || n->ahead);
-  if (was_faded != faded || (faded && inner->kind != PaintOpacityBegin)) {
+  if (was_faded != faded || (faded && inner->kind != PaintOpacityBegin) ||
+      (!faded && (style->blend || style->isolated))) {
     return 0;
   }
   if (faded) {

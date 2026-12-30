@@ -142,6 +142,8 @@ typedef struct {
   short line;
   AppShape shape;
   float transform[6];
+  /* What an opacity group does with its finished picture, or NULL. */
+  const struct AppEffect *effect;
 } AppPaint;
 
 static inline int app_transform_group(const AppPaint *p) {

@@ -8,7 +8,14 @@ Third-party packages remain in the [package evidence](https://ziran.run/coverage
 
 ## Measuring the typed compiler separately
 
-The default SDK and typed compiler have separate test programs. To list the
+Run `python3 tests/coverage/go-stdlib/check.py --typed` from the SDK root to
+compare the same standard library examples through the typed compiler and
+C99 frontend on ZX. Append example names such as `files json_stream` for a
+focused check. The script uses the same Go reference output, input fixtures,
+exit statuses and debugger checks in both modes. Without `--typed` it checks
+the default SDK frontend and the C99 modules its adapters link.
+
+The default SDK and typed compiler also have separate test programs. To list the
 API calls made by one or more independent typed examples, pass their paths
 after `--` from the SDK root.
 

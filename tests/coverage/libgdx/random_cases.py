@@ -15,6 +15,12 @@ def fixtures():
             yield R, method + ('(int)' if method == 'nextInt' else '(long)'), (
                 f'var rng = new RandomXS128(42); try {{ rng.{method}({bound}); return 0; }} '
                 'catch (IllegalArgumentException e) { return rng.nextInt(); }')
+    for first, second in ((7, -2), (-1, 19), (0, 0), (1234567, 456)):
+        pair = f'var rng = new RandomXS128({first},{second}); '
+        for index in (0, 1, -1):
+            yield R, 'getState(int)', pair + f'return rng.getState({index});'
+        yield R, 'nextLong()', pair + 'return rng.nextLong();'
+        yield R, 'getState(int)', pair + 'rng.nextLong(); return rng.getState(1);'
     for seed in (0, 1, -17, 42, 2147483647):
         init = f'var rng = new RandomXS128({seed}); '
         yield R, '<init>(long)', init + 'return rng.nextInt();'
@@ -33,6 +39,11 @@ def fixtures():
         reset = f'MathUtils.random.setSeed({seed}); '
         yield M, 'random', reset + 'return MathUtils.random.nextInt();'
         yield M, 'random()', reset + 'return MathUtils.random();'
+        for types, args in [('int', '17'), ('int,int', '-4,13'), ('int,int', '8,8'),
+                            ('float', '2.75f'), ('float,float', '-3.25f,7.5f'),
+                            ('long', '4294967311L'), ('long,long', '-34359738377L,999L'),
+                            ('long,long', '9007199254740991L,-4000000000L')]:
+            yield M, f'random({types})', reset + f'return MathUtils.random({args});'
         for dim in (2, 3, 4):
             initial = reset + f'var v = new Vector{dim}(); var result = v.setToRandomDirection(); '
             for expr in ('result == v', *('v.' + c for c in 'xyzw'[:dim]), 'v.len()',

@@ -848,7 +848,7 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
     language = suite['name'] in {'typescript', 'javascript', 'python'}
-    ui = suite['name'] in {'x-charts', 'html'}
+    ui = suite['name'] in {'cui', 'html', 'love', 'mui', 'x-charts'}
     if ((not language and not ui and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
             or validated_capture(suite) != baseline
             or suite['measurement'].get('imports_stable') is not True

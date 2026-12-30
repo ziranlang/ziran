@@ -1886,7 +1886,8 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "JLS sections and JDK declarations"
     gpu_note = ''
     if name == 'javascript':
-        gpu_note = ('<p>WebGPU covers GPU*, NavigatorGPU and WGSLLanguageFeatures. WebGL covers WebGL* entries. '
+        gpu_note = ('<p>WebGPU covers GPU*, NavigatorGPU and WGSLLanguageFeatures. WebGL includes core interfaces and '
+                    'the ANGLE, EXT, KHR, OES, OVR and WEBGL extensions. '
                     'Both count JavaScript library entries, including untested ones. Receiver-only checks verify '
                     'that calls reject an invalid receiver. They do not demonstrate rendering, compute or CPU execution. '
                     'Use Case result to filter by backend.</p>')

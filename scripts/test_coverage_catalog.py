@@ -208,7 +208,7 @@ class CoverageCatalog(unittest.TestCase):
         explorer = site.explorer('javascript', suite, data['measurements']['javascript'])
         self.assertIn('Receiver-only', explorer)
         for key, pattern in [('webgpu', r'library/(GPU\w*|NavigatorGPU|WGSLLanguageFeatures)(?:\.|$)'),
-                             ('webgl', r'library/WebGL')]:
+                             ('webgl', r'library/(WebGL|(?:WEBGL|ANGLE|EXT|KHR|OES|OVR)_)')]:
             indices = [i for i, row in enumerate(suite['features']) if re.match(pattern, row['id'])]
             self.assertTrue(indices)
             self.assertEqual(groups[key]['indices'], indices)

@@ -99,7 +99,7 @@ def gpu_groups(features):
         interface = member.partition('.')[0]
         if interface.startswith('GPU') or interface in ('NavigatorGPU', 'WGSLLanguageFeatures'):
             groups['webgpu']['indices'].append(index)
-        elif interface.startswith('WebGL'):
+        elif interface.startswith(('WebGL', 'WEBGL_', 'ANGLE_', 'EXT_', 'KHR_', 'OES_', 'OVR_')):
             groups['webgl']['indices'].append(index)
     return {key: group for key, group in groups.items() if group['indices']}
 

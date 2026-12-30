@@ -73,7 +73,11 @@ the server gains a library.
 Each source digest covers the selected Go files in filename order, including
 filenames and byte lengths.
 
-The quick check first verifies shared C99 module reuse through compiled image module IDs; src/compiler/frontends/go/tests/reuse_check.py also runs standalone.
+The quick check and Go frontend suite both run
+`src/compiler/frontends/go/tests/sdk/go_modules.py`. It inspects compiled
+images to verify that each required C99 module is linked exactly once.
+The `encoding/hex` adapter uses the shared `ziran/bytes` codec. Go owns the
+slice updates, partially decoded result and first invalid byte error.
 
 The [examples](../go-stdlib/programs) run directly with Go. The quick check
 builds and runs saved ZX images. The full suite also compares portable and
@@ -81,7 +85,7 @@ native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` type-checks the programs, collects their direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
 must pass for a function or method to earn credit. A method call through an
-interface earns none. The current 667 checks cover 598 distinct entries. The combined score includes the standard library entries.
+interface earns none. The 714 checks exercise 639 distinct standard library entries.
 The logging example checks caller depth, file names, line numbers and prefix
 placement for both package functions and individual loggers.
 Binary and hexadecimal float checks include signed zero, exponent carry,

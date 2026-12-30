@@ -712,6 +712,7 @@ def capture(name):
     compiler = (compiler_sources(name) if name in {"c", "java", "python", "typescript"}
                 or name in PY_LIB_SUITES else None)
     if name == "go-stdlib":
+        paths.update({"modules/bytes/bytes.c", "modules/bytes/bytes.c.d.ts", "modules/bytes/ziran_bytes.h"})
         paths.update(f"modules/process/{file}" for file in ("streams.c", "system.c", "inspection.c", "facts.h", "arguments.h",
             "file-host.h", "path-host.h", "command-host.c", "service.json", "descriptor-ops.h",
             "child-host.h", "child-ops.h", "node-descriptors.c"))

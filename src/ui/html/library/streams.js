@@ -1,74 +1,4 @@
-// The Streams standard for pages that Ziran's own engine shows. dom_library.h runs this
-// file when a page first asks for one of the classes that it returns.
-const states = new WeakMap();
-const ILLEGAL = "Illegal invocation";
-
-/** The hidden state of OBJECT, which has to be of one of KINDS. */
-function own(object, ...kinds) {
-  const state = states.get(object);
-  if (!state || !kinds.includes(state.kind)) {
-    throw new TypeError(ILLEGAL);
-  }
-  return state;
-}
-
-function make(Class, state) {
-  const object = Object.create(Class.prototype);
-  state.self = object;
-  states.set(object, state);
-  return object;
-}
-
-function attempt(action) {
-  try {
-    return Promise.resolve(action());
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}
-
-function deferred() {
-  const result = {};
-  result.promise = new Promise((resolve, reject) => {
-    result.resolve = resolve;
-    result.reject = reject;
-  });
-  return result;
-}
-
-const settled = (value) => ({
-  promise: Promise.resolve(value),
-  resolve() {},
-  reject() {}
-});
-const failed = (error) => {
-  const promise = Promise.reject(error);
-  promise.catch(() => {});
-  return { promise, resolve() {}, reject() {} };
-};
-const quiet = (promise) => (promise.catch(() => {}), promise);
-
-function callback(object, name, owner) {
-  const value = object?.[name];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (typeof value !== "function") {
-    throw new TypeError(`The ${name} property is not a function.`);
-  }
-  return (...args) => value.apply(owner ?? object, args);
-}
-
-function dictionary(value, what) {
-  if (value === undefined || value === null) {
-    return {};
-  }
-  if (typeof value !== "object" && typeof value !== "function") {
-    throw new TypeError(`The ${what} is not an object.`);
-  }
-  return value;
-}
-
+// The Streams standard and the Compression Streams standard.
 function strategyOf(value, mark) {
   const strategy = dictionary(value, "queuing strategy");
   const limit = strategy.highWaterMark;
@@ -2054,30 +1984,6 @@ class TextDecoderStream {
   }
 }
 
-/** Members of a web class can be listed, unlike those of a class of a program. */
-function web(classes) {
-  for (const [name, Class] of Object.entries(classes)) {
-    if (name.startsWith("_")) {
-      continue;
-    }
-    Object.defineProperty(Class, "name", { value: name, configurable: true });
-    for (const holder of [Class.prototype, Class]) {
-      for (const [key, member] of Object.entries(
-        Object.getOwnPropertyDescriptors(holder)
-      )) {
-        if (!["constructor", "prototype", "name", "length"].includes(key)) {
-          Object.defineProperty(holder, key, { ...member, enumerable: true });
-        }
-      }
-    }
-    Object.defineProperty(Class.prototype, Symbol.toStringTag, {
-      value: name,
-      configurable: true
-    });
-  }
-  return classes;
-}
-
 Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, {
   value: ReadableStream.prototype.values,
   writable: true,
@@ -2085,7 +1991,6 @@ Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, {
 });
 
 const compressors = new WeakMap();
-let host;
 
 /** The writable and readable ends that run DATA through zlib. */
 function compress(object, format, expand) {
@@ -2196,7 +2101,6 @@ const bodies = {
 };
 
 return web({
-  _host: (value) => (host = value),
   _body: (action, value) => bodies[action](value),
   CompressionStream,
   DecompressionStream,

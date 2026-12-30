@@ -58,7 +58,11 @@ class Project:
             self.environment[tool] = str(path)
         for name in ('a', 'b'):
             (work / name).mkdir()
-            (work / name / 'main.lua').write_text(f'print("program {name}")\n')
+            self.write(name, f'program {name}')
+
+    def write(self, name, text):
+        """A program that prints TEXT. A build of an unchanged program links nothing."""
+        (self.work / name / 'main.lua').write_text(f'print("{text}")\n')
 
     def start(self, name, target='native', output=None, slow=None, seconds=60):
         environment = dict(self.environment)
@@ -81,15 +85,17 @@ class Project:
         return list(self.cache.glob('ziran/projects/*/build/build-*'))
 
     def stop(self, slow, how):
-        """Stop a build of program a in the middle of a build step."""
+        """Stop a build of program a, changed since the last one, in a build step."""
         mark = self.work / 'a.mark'
         mark.unlink(missing_ok=True)
+        self.write('a', f'stopped at {slow} by {how.name}')
         build = self.start('a', slow=slow)
         wait_until(mark.exists, 120, f'the build never reached {slow}')
         build.send_signal(how)
         # Not communicate(): a surviving tool would hold the pipe open.
         build.wait(timeout=30)
         build.stdout.close()
+        self.write('a', 'program a')
 
 
 def native(project):
@@ -113,6 +119,7 @@ def native(project):
 def living_build_keeps_its_folder(project):
     mark = project.work / 'a.mark'
     mark.unlink(missing_ok=True)
+    project.write('a', 'program a, changed')
     slow = project.start('a', slow='-lm', seconds=15)
     wait_until(mark.exists, 120, 'the slow build never reached its link')
     folder = project.scratch()
@@ -120,7 +127,8 @@ def living_build_keeps_its_folder(project):
     assert project.run(project.work / 'b/app') == 'program b'
     assert slow.poll() is None and project.scratch() == folder
     project.finish(slow)
-    assert project.run(project.work / 'a/app') == 'program a'
+    assert project.run(project.work / 'a/app') == 'program a, changed'
+    project.write('a', 'program a')
 
 
 def images_stay_whole(project):

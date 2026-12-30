@@ -2,9 +2,19 @@
 src/compiler/frontends/typescript/tests/sdk/page_places/asks.mjs	The program prints whether it runs in a page.
 src/compiler/frontends/typescript/tests/sdk/page_places/both.mjs	The program prints whether it runs in a page.
 tests/compiler/program_end/document.ts	Chromium reports the promises of an aborted navigation that the program leaves alone.
+tests/coverage/python/programs/os_affinity_update.py	A page cannot change CPU affinity.
+tests/coverage/python/programs/os_load_average.py	A page cannot read the system load average.
+tests/coverage/python/programs/os_priority_changes.py	A page cannot read or change process priority.
+tests/coverage/python/programs/os_process_credentials.py	A page has no POSIX user or group IDs.
+tests/coverage/python/programs/os_process_ids.py	A page cannot query process, process group or session IDs.
+tests/coverage/python/programs/os_process_scheduler.py	A page cannot inspect the host scheduler or CPU affinity.
+tests/coverage/python/programs/os_process_times.py	A page cannot read POSIX process and child CPU times.
+tests/coverage/python/programs/os_scheduler_params.py	A page cannot set POSIX scheduling policy or priority.
+tests/coverage/python/programs/os_system_name.py	A page cannot query the host with uname.
 tests/coverage/python/programs/os_terminal_dimensions.py	A page has no terminal.
 tests/coverage/python/programs/posix_clocks.py	A page has no POSIX clocks.
 tests/coverage/python/programs/resource_limits.py	A page has no resource limits.
+tests/coverage/python/programs/resource_usage.py	A page has no POSIX page size or process resource accounting.
 tests/coverage/python/programs/termios_errors.py	A page has no terminal.
 tests/coverage/python/programs/tk_base.py	A page has no Tk.
 tests/coverage/python/programs/tk_classic.py	A page has no Tk.

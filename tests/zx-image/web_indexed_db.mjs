@@ -100,3 +100,26 @@ print(later.version, (await indexedDB.databases()).length);
 later.close();
 await done(indexedDB.deleteDatabase(title));
 print((await indexedDB.databases()).length);
+
+// The promise jobs of a listener run before the next listener.
+{
+  const open = indexedDB.open("order");
+  const db = await new Promise((resolve) => {
+    open.onupgradeneeded = () => open.result.createObjectStore("s");
+    open.onsuccess = () => resolve(open.result);
+  });
+  const order = [];
+  const tx = db.transaction("s", "readwrite");
+  tx.addEventListener("complete", () =>
+    Promise.resolve().then(() => order.push("job"))
+  );
+  await new Promise((resolve) => {
+    tx.oncomplete = () => {
+      order.push("handler");
+      setTimeout(resolve);
+    };
+    tx.objectStore("s").put(1, 1);
+  });
+  console.log(order.join());
+  db.close();
+}

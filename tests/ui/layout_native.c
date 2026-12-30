@@ -7,6 +7,7 @@
 #include "../../src/platform/x11/images.h"
 #include "../../src/zx/runtime.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -256,6 +257,52 @@ static void check_field_baselines(void) {
   assert(large->y + large->h == row->y + row->h);
 }
 
+/* Whether a rectangle of COLOR, with a border of EDGE when it has one, is the face of
+ * the checkbox N: 13px square, 4px from its left and 3px from its top. */
+static int face_of(const Node *n, unsigned long color, int border, unsigned long edge) {
+  const App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->nrect; i++) {
+    const AppRect *r = &scene->rect[i];
+    if (r->x == n->x + 4 && r->y == n->y + 3 && r->w == 13 && r->h == 13 &&
+        r->radius == 2 && r->color == color && r->border == border &&
+        (!border || r->border_color == edge)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Checkboxes the page leaves unstyled have the face of Chrome: a gray edge, then the
+ * accent color, Chrome's blue unless accent-color names one, under a white mark of
+ * two turned strokes. One with a border of the page's own keeps it. */
+static void check_choice_faces(void) {
+  const App *scene = &zx_ui.bundle->scene;
+  assert(face_of(find("base-off"), 0xffffff, 1, 0x767676));
+  assert(face_of(find("base-on"), 0x0075ff, 0, 0));
+  assert(face_of(find("base-accent"), 0x228833, 0, 0));
+  const int on = (int)(find("base-on") - zx_ui.bundle->node) + 1;
+  int strokes = 0;
+  for (int i = 0; i < scene->npaint; i++) {
+    const AppPaint *p = &scene->paint[i];
+    if (p->kind == PaintTransformBegin && p->index == on) {
+      const AppPaint *inner = &scene->paint[i + 1];
+      assert(inner->kind == PaintRect && scene->rect[inner->index].color == 0xffffff);
+      assert(scene->paint[i + 2].kind == PaintTransformEnd);
+      assert(fabsf(p->transform[0]) > .7f && fabsf(p->transform[0]) < .71f);
+      strokes++;
+    }
+  }
+  assert(strokes == 2);
+  const Node *framed = find("field-check");
+  assert(!face_of(framed, 0xffffff, 1, 0x767676));
+  int kept = 0;
+  for (int i = 0; i < scene->nrect; i++) {
+    const AppRect *r = &scene->rect[i];
+    kept |= r->x == framed->x && r->y == framed->y && r->w == 20 && r->border == 1;
+  }
+  assert(kept);
+}
+
 static int bottom_of(const char *id) {
   const Node *node = find(id);
   return node->y + node->h;
@@ -326,6 +373,7 @@ int main(int argc, char **argv) {
   check_retained_measurements(zx_ui.bundle);
   check_field_insets();
   check_field_baselines();
+  check_choice_faces();
   check_nested_baselines();
 
   /* A button painted entirely by its child needs no extra line of text. */
@@ -552,6 +600,12 @@ int main(int argc, char **argv) {
   zx_ui_pointer_down(x, y, "mouse");
   zx_ui_pointer_tap(x, y);
   assert(flags("agree") & A11Y_CHECKED);
+  /* A click on its label focuses the checkbox, as the mouse does: without a ring. */
+  zx_ui_update();
+  const int agree = (int)(find("agree") - zx_ui.bundle->node);
+  assert(focused("agree") && !zx_ui.dialogs.keyboard);
+  assert((zx_ui.pointer.state[agree] & CSS_FOCUS) &&
+         !(zx_ui.pointer.state[agree] & CSS_FOCUS_VISIBLE));
 
   Node *name = find("name");
   for (int i = 0; i < 12 && zx_ui_input_node() != name; i++) {

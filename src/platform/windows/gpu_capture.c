@@ -93,13 +93,21 @@ static int capture_button(void *user, GpuBuilder *builder, const AppButton *butt
   return windows_capture_text(user, builder, &label);
 }
 
+/* The field's own rectangle drew its border and any outline. The editor covers the
+ * text the scene drew with the field's background, inside that border, and adds no
+ * frame of its own. */
 static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *editor) {
   if (editor->w <= 0 || editor->h <= 0) {
     return 1;
   }
-  if (!gpu_builder_rect(builder, (float)editor->x, (float)editor->y, (float)editor->w,
-                        (float)editor->h, 0, 0, editor->bg, 0) ||
-      !border(builder, editor->x, editor->y, editor->w, editor->h, 1, 0xff8a8a8a)) {
+  const int *edge = editor->border;
+  const float w = (float)(editor->w - edge[1] - edge[3]);
+  const float h = (float)(editor->h - edge[0] - edge[2]);
+  const int widest = edge[0] > edge[3] ? edge[0] : edge[3];
+  const float radius = editor->radius > widest ? (float)(editor->radius - widest) : 0;
+  if (w > 0 && h > 0 &&
+      !gpu_builder_rect(builder, (float)(editor->x + edge[3]),
+                        (float)(editor->y + edge[0]), w, h, radius, 0, editor->bg, 0)) {
     return 0;
   }
   if (!editor->visible || !editor->text) {

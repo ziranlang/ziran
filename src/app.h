@@ -241,6 +241,9 @@ typedef struct {
   int line_height;
   float letter_spacing;
   int padding_top, padding_right, padding_bottom, padding_left;
+  /* The field's border, top, right, bottom and left, and the radius of its corners. A
+   * host that fills the field paints within the border, as its rectangle does. */
+  int border[4], radius;
   int align;     /* TEXT_ALIGN_* */
   int direction; /* BIDI_LTR, BIDI_RTL or BIDI_AUTO */
   const char *text;

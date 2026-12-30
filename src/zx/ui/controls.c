@@ -369,7 +369,8 @@ int zx_ui_form_submit(int index) {
   return 1;
 }
 
-int zx_ui_activate(int index) {
+/* KEYBOARD is whether the focus that moves shows its ring, as after a key. */
+static int activate(int index, int keyboard) {
   if (index < 0 || index >= zx_ui.bundle->nnode ||
       !ui_dialog_allows(zx_ui.bundle, index)) {
     return 0;
@@ -384,7 +385,7 @@ int zx_ui_activate(int index) {
       zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
     return 0;
   }
-  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, 1);
+  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, keyboard);
   zx_ui_input_focus(editor ? index : -1);
   free(zx_ui.dropdown.id);
   zx_ui.dropdown.id = NULL;
@@ -395,6 +396,14 @@ int zx_ui_activate(int index) {
   zx_ui.reveal_focus = 1;
   zx_ui_update();
   return 1;
+}
+
+int zx_ui_activate(int index) {
+  return activate(index, 1);
+}
+
+int zx_ui_activate_pointer(int index) {
+  return activate(index, 0);
 }
 
 static int key_handlers(unsigned long key, const char *text) {

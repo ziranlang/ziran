@@ -253,7 +253,8 @@ uint64_t zx_ir_typed_call(ZxMemory *memory, uint32_t id, uint32_t caller, uint32
 
 /* The same errors as the executor's typed operations, reported at the
    failing source line of the function that raised them. */
-void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t id) {
+static void typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t id,
+                       int direct) {
   static const char *const messages[] = {"i32 division by zero", "i64 division by zero",
                                          "out of range i32 conversion",
                                          "out of range integer conversion"};
@@ -261,9 +262,9 @@ void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t i
   /* A native caller enters the body without a frame, so give it one here. */
   ZxFrame frame = {.parent = r->frame};
   if (id < r->program.function_count &&
-      !(r->frame && r->frame->closure.type == ZX_FUNCTION &&
-        r->frame->closure.heap->builtin == ZX_HEAP_CLOSURE &&
-        r->frame->closure.heap->function == id)) {
+      (direct || !(r->frame && r->frame->closure.type == ZX_FUNCTION &&
+                   r->frame->closure.heap->builtin == ZX_HEAP_CLOSURE &&
+                   r->frame->closure.heap->function == id))) {
     frame.closure = zx_direct_closure(r, id);
     r->frame = &frame;
   }
@@ -275,6 +276,36 @@ void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t i
     zx_depth_error(r);
   }
   zx_error("%s", messages[code - 1]);
+}
+
+void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line, uint32_t id) {
+  typed_trap(memory, code, line, id, 0);
+}
+
+/* Layout shared with typed_site in the LLVM emitter. Only the error path
+   needs closures for the native scalar callers. */
+typedef struct TypedSite {
+  const struct TypedSite *parent;
+  uint32_t id, line;
+} TypedSite;
+
+void zx_ir_typed_failure(ZxMemory *memory, const TypedSite *site, uint32_t code,
+                         uint32_t line, uint32_t id) {
+  ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
+  ZxFrame callers[ZX_TRACE_FRAMES] = {0};
+  ZxFrame **next = &r->frame, *parent = r->frame;
+  int direct = site != NULL;
+  for (unsigned i = 0; site && i < ZX_TRACE_FRAMES; i++, site = site->parent) {
+    if (site->id >= r->program.function_count) {
+      break;
+    }
+    callers[i].closure = zx_direct_closure(r, site->id);
+    callers[i].line = site->line;
+    callers[i].parent = parent;
+    *next = &callers[i];
+    next = &callers[i].parent;
+  }
+  typed_trap(memory, code, line, id, direct);
 }
 
 /* The frame uses the graph's original slots, so the runtime's checked loop
@@ -853,6 +884,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_typed_i32),
                                           SYMBOL(zx_ir_typed_i64),
                                           SYMBOL(zx_ir_typed_trap),
+                                          SYMBOL(zx_ir_typed_failure),
                                           SYMBOL(zx_ir_typed_call),
                                           SYMBOL(zx_ir_backedge),
                                           SYMBOL(zx_ir_missing_return),

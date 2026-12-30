@@ -97,6 +97,11 @@ def audit(root, revision):
         if nested or '.gitmodules' in entries:
             urls = configuration(git(root / compiler, 'config', '--null', '--blob',
                                      pin + ':.gitmodules', '--list'))
+            # The JVM module is a sibling of the compiler on the same Git host.
+            if 'shared/jvm' in nested:
+                expected[f'{compiler}/shared/jvm'] = 'ziran-compiler-jvm'
+                if urls.get('shared/jvm') == '../ziran-compiler-jvm.git':
+                    urls['shared/jvm'] = BASE + 'ziran-compiler-jvm.git'
             pins.update({f'{compiler}/{p}': oid for p, oid in nested.items()})
             config.update({f'{compiler}/{p}': url for p, url in urls.items()})
             expected.update({f'{compiler}/frontends/{name}': f'ziran-compiler-{name}'
@@ -104,6 +109,9 @@ def audit(root, revision):
     rows = git(root, 'show', revision + ':modules/repositories.md')
     docs = unique((path, (label, url)) for path, label, url in re.findall(
         r'^\| `([^`]+)` \| \[([^]]+)\]\(([^)]+)\)', rows, re.M))
+    # SDK revisions can document the split before advancing their compiler pin.
+    if 'shared/jvm/jvm.c' in trees.get(compiler, {}):
+        docs.pop(f'{compiler}/shared/jvm', None)
     for path in sorted(pins.keys() | expected.keys() | config.keys() | docs.keys()):
         owner = expected.get(path)
         context = f'{path} owner={owner} pin={pins.get(path)}'

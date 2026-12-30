@@ -260,7 +260,8 @@ def check_evidence(report):
 def check_imports(measurement):
     imports = [item for item in measurement['capture']['inputs']
                if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))
-               or item['path'] in ('src/compiler/frontends/java/calendar.c', 'src/compiler/frontends/java/numeric.c')]
+               or item['path'] in ('src/compiler/frontends/java/calendar.c', 'src/compiler/frontends/java/numeric.c',
+                                   'src/compiler/shared/jvm/calendar.c', 'src/compiler/shared/jvm/tables.bin')]
     if not imports or sha256(coverage_shards.encode(imports)).hexdigest() != measurement.get('frozen_imports_sha256'):
         raise ValueError('Android SDK import digest mismatch')
 

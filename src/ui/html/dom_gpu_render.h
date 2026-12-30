@@ -183,8 +183,8 @@ static int gp_op(ZxRuntime *r, ZxValue d, const char *key, const char *first,
   dom_exception(r, "TypeError", "Invalid render attachment operation");
 }
 
-static int gp_depth(ZxRuntime *r, ZxValue d, const char *fmt, unsigned char *pixel,
-                    unsigned *mask) {
+static int gp_depth(ZxRuntime *r, ZxValue state, ZxValue d, const char *fmt,
+                    unsigned char *pixel, unsigned *mask) {
   int depth = !strncmp(fmt, "depth", 5), stencil = strstr(fmt, "stencil") != NULL;
   if (!depth && !stencil) {
     return 0;
@@ -198,6 +198,8 @@ static int gp_depth(ZxRuntime *r, ZxValue d, const char *fmt, unsigned char *pix
   int sl = gp_op(r, d, "stencilLoadOp", "clear", "load"),
       sr = zx_truth(field(r, d, "stencilReadOnly")),
       ss = gp_op(r, d, "stencilStoreOp", "discard", "store");
+  put(r, state, "depthReadOnly", zx_boolean(dr));
+  put(r, state, "stencilReadOnly", zx_boolean(sr));
   if ((depth && !dr) != (dl >= 0) || (depth && !dr) != (ds >= 0) ||
       (stencil && !sr) != (sl >= 0) || (stencil && !sr) != (ss >= 0) ||
       (dl == 1 && (value.type == ZX_VOID || z < 0 || z > 1))) {
@@ -234,10 +236,12 @@ static int gp_attachment(ZxRuntime *r, GpuRender *p, ZxValue d, int depth) {
   unsigned char pixel[16] = {0};
   int discard = 0;
   if (depth) {
-    if (!gp_depth(r, d, a.format, pixel, &mask)) {
+    put(r, p->state, "depthStencilFormat", field(r, view, "format"));
+    if (!gp_depth(r, p->state, d, a.format, pixel, &mask)) {
       return 0;
     }
   } else {
+    zx_array_push(r, field(r, p->state, "formats"), field(r, view, "format"));
     double c[4] = {0};
     ZxValue clear = field(r, d, "clearValue");
     if (clear.type != ZX_VOID) {
@@ -299,6 +303,7 @@ static ZxValue gp_begin(ZxRuntime *r, ZxValue encoder, ZxValue d) {
   if (colors.type != ZX_ARRAY) {
     dom_exception(r, "TypeError", "Expected color attachments");
   }
+  put(r, p.state, "formats", zx_array(r, NULL, 0));
   put(r, p.state, "colors", colors);
   size_t count = colors.heap->length;
   int valid = count <= 8;
@@ -306,6 +311,8 @@ static ZxValue gp_begin(ZxRuntime *r, ZxValue encoder, ZxValue d) {
     ZxValue color = zx_get(r, colors, zx_number(i));
     if (color.type != ZX_NULL && color.type != ZX_VOID) {
       valid &= gp_attachment(r, &p, color, 0);
+    } else {
+      zx_array_push(r, field(r, p.state, "formats"), zx_null());
     }
   }
   ZxValue depth = field(r, d, "depthStencilAttachment");
@@ -324,10 +331,9 @@ static ZxValue gp_begin(ZxRuntime *r, ZxValue encoder, ZxValue d) {
     GpuEndpoint ref = {.resource = query};
     gc_record(r, p.state, ref, ref, 0, 0, 0);
   }
-  if (field(r, d, "timestampWrites").type != ZX_VOID) {
-    dom_exception(r, "NotSupportedError", "Render timestamps unsupported");
-  }
+  valid &= gpu_pass_timing(r, p.state, d);
   put(r, p.state, "colors", zx_void());
+  put(r, p.state, "sampleCount", zx_number(p.samples));
   put(r, p.state, "width", zx_number(p.width));
   put(r, p.state, "height", zx_number(p.height));
   if (zx_truth(field(r, encoder, "finished")) ||
@@ -364,13 +370,7 @@ static ZxValue gpu_render_call(ZxRuntime *r, ZxValue state, const char *method,
             !zx_truth(field(r, state, "active"));
     put(r, state, "finished", zx_boolean(1));
     put(r, encoder, "locked", zx_boolean(0));
-    ZxValue commands = field(r, state, "commands"),
-            list = field(r, encoder, "commands");
-    for (size_t i = 0; i < commands.heap->length; i++) {
-      zx_array_push(r, list, commands.heap->items[i]);
-    }
-    put(r, state, "commands", zx_void());
-    put(r, state, "encoder", zx_void());
+    gpu_append_pass(r, encoder, state);
   } else if (token_in("pushDebugGroup popDebugGroup insertDebugMarker", method)) {
     return gpu_command_call(r, state, method, args, count);
   } else if (!strcmp(method, "setViewport") || !strcmp(method, "setScissorRect")) {

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://kryonlabs.com/sitemap.xml

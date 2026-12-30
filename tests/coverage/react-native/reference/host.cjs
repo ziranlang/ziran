@@ -105,6 +105,11 @@ const services = {
       )
   },
   IntentAndroid: { getInitialURL: () => Promise.resolve(null) },
+  SoundManager: {
+    playTouchSound() {
+      globalThis.touchSounds = (globalThis.touchSounds ?? 0) + 1;
+    }
+  },
   Appearance: {
     getColorScheme: () => scheme,
     setColorScheme(value) {

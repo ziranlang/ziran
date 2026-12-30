@@ -12,7 +12,8 @@ export const hold: HoldHost = async (element) => {
     this._useNativeDriver = false;
     return start.apply(this, args);
   };
-  const rootTag = await show(element);
+  const rootTag = await show(element),
+    before = (globalThis as any).touchSounds ?? 0;
   const find = (id: string) =>
     nodes(rootTag).find((node) => node.props.nativeID === id)!.props;
   const send = (phase: string) =>
@@ -20,6 +21,28 @@ export const hold: HoldHost = async (element) => {
       shift: 0
     });
   return {
+    finger: (phase, id, down) => {
+      const { family } = nodes(rootTag).find((node) => node.props.nativeID === "own")!;
+      const point = (identifier: number) => ({
+        target: family.tag,
+        identifier,
+        pageX: 6 + 9 * identifier,
+        pageY: 9,
+        locationX: 2 + 9 * identifier,
+        locationY: 3,
+        timestamp: performance.now()
+      });
+      const names = {
+        start: "topTouchStart",
+        move: "topTouchMove",
+        end: "topTouchEnd"
+      };
+      (globalThis as any).fabricSend(family, names[phase], {
+        ...point(id),
+        changedTouches: [point(id)],
+        touches: down.map(point)
+      });
+    },
     press: () => send("Start"),
     release: () => send("End"),
     look: () => {
@@ -30,6 +53,7 @@ export const hold: HoldHost = async (element) => {
         own: Number((opacity ?? 1).toFixed(2))
       };
     },
+    sounds: () => ((globalThis as any).touchSounds ?? 0) - before,
     close: () => {
       Timing.prototype.start = start;
     }

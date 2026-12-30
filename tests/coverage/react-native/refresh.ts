@@ -9,7 +9,7 @@ import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
 import { aliases } from "./aliases.ts";
 import { unused } from "./platforms.ts";
-import { childless } from "./idle.ts";
+import { childless, dormant } from "./idle.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
@@ -65,11 +65,18 @@ const inventory = {
 
 const kotlin = path.join(
   path.dirname(require.resolve("react-native/package.json")),
-  "ReactAndroid/src/main/java/com/facebook/react/views"
+  "ReactAndroid/src/main/java/com/facebook/react"
 );
 for (const file of new Set(Object.values(childless))) {
-  if (/ViewGroupManager/.test(fs.readFileSync(path.join(kotlin, file), "utf8"))) {
+  if (
+    /ViewGroupManager/.test(fs.readFileSync(path.join(kotlin, "views", file), "utf8"))
+  ) {
     throw Error(`${file} takes children after all`);
+  }
+}
+for (const [property, file, says] of dormant) {
+  if (!says.test(fs.readFileSync(path.join(kotlin, file), "utf8"))) {
+    throw Error(`${property} does something on Android after all`);
   }
 }
 

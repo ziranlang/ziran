@@ -4,7 +4,13 @@ import type { listHost, Node } from "./lists-host.ts";
 /** Presses a control with the events that the renderer of ZX sends to its element. */
 export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
   return async (element) => {
-    const page = await mount(() => element);
+    const page = await mount(() => element),
+      manager = R.NativeModules.SoundManager,
+      play = manager.playTouchSound;
+    let count = 0;
+    manager.playTouchSound = () => {
+      count++;
+    };
     const find = (id: string) =>
       page.nodes().find((node: Node) => node.props.id === id)!.props;
     const css = (props: any) => {
@@ -53,9 +59,34 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
         own.onPointerDown?.(told);
       } else if (phase === "end") {
         own.onPointerUp?.(told);
+        if (!own.onPointerDown) {
+          // A control that doesn't follow the pointer gets the click.
+          own.onClick?.({ ...told, currentTarget: { id: "own" }, detail: 1 });
+        }
       }
     };
+    const point = (identifier: number) => ({
+      identifier,
+      pageX: 6 + 9 * identifier,
+      pageY: 9,
+      locationX: 2 + 9 * identifier,
+      locationY: 3
+    });
     return {
+      finger: (phase, id, down) => {
+        for (const capture of [true, false]) {
+          find("own").onResponder?.({
+            pointerType: "touch",
+            target: { id: "own" },
+            currentTarget: { id: "own" },
+            touches: down.map(point),
+            changedTouches: [point(id)],
+            capture,
+            rank: 0,
+            phase
+          });
+        }
+      },
       press: () => send("start"),
       release: () => {
         send("end");
@@ -69,7 +100,11 @@ export function holdHost(R: any, mount: ReturnType<typeof listHost>): HoldHost {
           own: Number(Number(style(find("own"), "opacity") ?? 1).toFixed(2))
         };
       },
-      close: page.close
+      sounds: () => count,
+      close: () => {
+        manager.playTouchSound = play;
+        page.close();
+      }
     };
   };
 }

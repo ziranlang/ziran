@@ -1,4 +1,5 @@
-import { gone, idleProperties, reports, unasked, unsent } from "../idle.ts";
+import { gone, idleProperties, reports, unasked, undrawn, unsent } from "../idle.ts";
+import { wait } from "../case.ts";
 import { nodes, show } from "./lists.ts";
 
 declare const require: (name: string) => any;
@@ -134,16 +135,57 @@ export async function proveIdle() {
   console.warn = warn;
   console.error = report;
   // Only a text field sends the host a command to take or leave the focus.
-  const { nativeFabricUIManager: manager } = globalThis as any;
-  const send = manager.dispatchCommand;
-  for (const name of ["View", "Text", "Image", "Pressable", "Switch", "ScrollView"]) {
+  const heard = globalThis as any;
+  for (const name of [
+    "View",
+    "Text",
+    "Image",
+    "Pressable",
+    "Switch",
+    "ScrollView",
+    "TextInput"
+  ]) {
     const ref: any = { current: null };
     await show(createElement(native[name], { ref }));
-    manager.dispatchCommand = (_: any, command: string) =>
-      wrong.push(`${name}.${command}()`);
+    const sent: string[] = [];
+    heard.commandSent = (command: string) => sent.push(command);
     ref.current.focus();
     ref.current.blur();
-    manager.dispatchCommand = send;
+    heard.commandSent = undefined;
+    if (sent.join() !== (name === "TextInput" ? "focus,blur" : "")) {
+      wrong.push(`${name} sends ${sent.join() || "no command"}`);
+    }
+  }
+  // The ripple of TouchableNativeFeedback shows that this sees the command.
+  const ripple = { type: "RippleAndroid", color: -1, borderless: false };
+  for (const name of [
+    "View",
+    "Image",
+    "Pressable",
+    "Switch",
+    "ScrollView",
+    "TextInput",
+    "TouchableNativeFeedback"
+  ]) {
+    const props = Object.fromEntries(undrawn.map((property) => [property, ripple]));
+    const own = name === "TouchableNativeFeedback";
+    const page = nodes(
+      await show(
+        createElement(native[name], {
+          ...(own ? { background: ripple, children: child() } : base[name]?.()),
+          ...(own ? {} : props),
+          onPress() {}
+        })
+      )
+    );
+    const sent: string[] = [];
+    heard.commandSent = (command: string) => sent.push(command);
+    touch(page, contact, name);
+    await wait(20);
+    heard.commandSent = undefined;
+    if (sent.includes("setPressed") !== own) {
+      wrong.push(`${name} with a ripple of its own`);
+    }
   }
   for (const [name, properties] of unasked) {
     const asked: string[] = [];

@@ -1,10 +1,12 @@
 import ts from "typescript";
 import {
   childless,
+  dormant,
   gone,
   idleProperties,
   reports,
   unasked,
+  undrawn,
   unsent,
   unsentEvents
 } from "./idle.ts";
@@ -94,6 +96,14 @@ export function unused(types: string, ids: string[]): Map<string, string> {
     }
     if (member === "children" && childless[owner.replace(/Props$/, "")]) {
       found.set(id, "Its view on Android takes no children");
+      continue;
+    }
+    if (undrawn.includes(member)) {
+      found.set(id, "Only a private command of React Native's own controls shows it");
+      continue;
+    }
+    if (dormant.some(([property]) => property === member)) {
+      found.set(id, "It has no effect in React Native on Android");
       continue;
     }
     if (never.has(id)) {

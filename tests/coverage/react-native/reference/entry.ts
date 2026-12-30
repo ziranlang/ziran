@@ -68,7 +68,7 @@ import { values } from "../values.ts";
 
 declare const require: (name: string) => any;
 const native = require("react-native");
-const { act, createElement } = require("react");
+const { act, createElement, useEffect, useState } = require("react");
 const { create } = require("react-test-renderer");
 const {
   renderElement
@@ -321,7 +321,7 @@ measure(
           )
       };
     }),
-    ...listCases(native, createElement, mountList),
+    ...listCases(native, createElement, mountList, { useState, useEffect }),
     ...controlCases(native, createElement, mountControl),
     ...modalCases(native, createElement, mountDialog),
     ...replacedCases(native, createElement, shapeOf),

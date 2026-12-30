@@ -5,8 +5,12 @@ import { wait, type Case } from "./case.ts";
 export type Held = {
   press: () => void;
   release: () => void;
+  /** One finger starts, moves or ends, and those of DOWN are on the glass. */
+  finger: (phase: "start" | "move" | "end", id: number, down: number[]) => void;
   /** The ground as 0xAARRGGBB, or null, and the opacity of the inner view and its own. */
   look: () => { ground: number | null; inner: number; own: number };
+  /** How often a press made a sound since the control was mounted. */
+  sounds: () => number;
   close: () => void;
 };
 export type HoldHost = (element: any) => Promise<Held>;
@@ -47,7 +51,72 @@ export function feedbackCases(R: any, create: any, mount: HoldHost): Case[] {
       page.close();
     }
   };
+  const sounds = async (name: string, props: any) => {
+    const page = await mount(
+      name === "Button"
+        ? create(R.Button, { testID: "own", title: "go", ...props })
+        : create(R[name], { nativeID: "own", ...props }, inner())
+    );
+    page.press();
+    await wait(40);
+    page.release();
+    await wait(200);
+    page.close();
+    return page.sounds();
+  };
   return [
+    ...[
+      ["Pressable", "android_disableSound"],
+      ["TouchableOpacity", "touchSoundDisabled"],
+      ["TouchableHighlight", "touchSoundDisabled"],
+      ["TouchableWithoutFeedback", "touchSoundDisabled"],
+      ["TouchableNativeFeedback", "touchSoundDisabled"],
+      ["Button", "touchSoundDisabled"]
+    ].map(([name, property]) => ({
+      id: `${name} makes a sound`,
+      covers: [`${name}Props.${property}`],
+      run: async () => {
+        const onPress = () => {};
+        return [
+          await sounds(name, { onPress }),
+          await sounds(name, { onPress, [property]: true }),
+          await sounds(name, { onPress, [property]: false }),
+          await sounds(name, { onPress, disabled: true })
+        ];
+      }
+    })),
+    ...["ScrollView", "FlatList", "SectionList", "VirtualizedList"].map((name) => ({
+      id: `${name} tells of a second finger`,
+      covers: [`${name}Props.onResponderStart`],
+      run: async () => {
+        const log: any[] = [],
+          props: any = {
+            nativeID: "own",
+            onMoveShouldSetResponder: () => true,
+            renderItem: () => inner(),
+            ...(name === "SectionList" ? { sections: [{ data: [1] }] } : { data: [1] }),
+            ...(name === "VirtualizedList"
+              ? {
+                  getItem: (data: any, i: number) => data[i],
+                  getItemCount: () => 1
+                }
+              : {})
+          };
+        for (const key of ["Grant", "Start", "Move", "End", "Release"]) {
+          props[`onResponder${key}`] = (event: any) =>
+            log.push([key, event.nativeEvent.touches.length]);
+        }
+        const page = await mount(create(R[name], props));
+        page.finger("start", 0, [0]);
+        page.finger("move", 0, [0]);
+        page.finger("start", 1, [0, 1]);
+        page.finger("move", 1, [0, 1]);
+        page.finger("end", 1, [0]);
+        page.finger("end", 0, []);
+        page.close();
+        return log;
+      }
+    })),
     {
       id: "TextInput tells of a press",
       covers: ["onPress", "onPressIn", "onPressOut"].map(

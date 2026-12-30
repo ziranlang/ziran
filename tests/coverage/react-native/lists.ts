@@ -29,7 +29,12 @@ const opaque = {
   getItemCount: (data: any) => data.length
 };
 
-export function listCases(R: any, create: any, mount: Mount): Case[] {
+export function listCases(
+  R: any,
+  create: any,
+  mount: Mount,
+  { useState, useEffect }: any
+): Case[] {
   const named = (id: string, children?: any) =>
     create(R.View, { nativeID: id }, children);
   const item = ({ item }: any) => named(`row-${item}`);
@@ -227,6 +232,72 @@ export function listCases(R: any, create: any, mount: Mount): Case[] {
           }
         }
         return result;
+      }
+    })),
+    ...["ScrollView", ...lists].map((name) => ({
+      id: `${name} own sticky header`,
+      covers: ["StickyHeaderComponent"].map((key) => `ScrollViewProps.${key}`),
+      run: async () => {
+        const seen: any[] = [];
+        for (const more of [
+          {},
+          { invertStickyHeaders: false, stickyHeaderHiddenOnScroll: true }
+        ]) {
+          const told: any[] = [],
+            headers: Record<string, any> = {};
+          const Header = (props: any) => {
+            const place = Object.keys(headers).length;
+            const [name] = useState(() => `head-${place}`);
+            headers[name] = props;
+            useEffect(() => {
+              props.ref({ setNextHeaderY: (y: number) => told.push([name, y]) });
+              return () => props.ref(null);
+            }, []);
+            return named(name, props.children);
+          };
+          const props =
+            name === "ScrollView"
+              ? { children: ["a", "b", "c", "d"].map((x) => named(x)) }
+              : {
+                  ...base(name),
+                  initialNumToRender: 9,
+                  stickySectionHeadersEnabled: true,
+                  renderSectionHeader: ({ section }: any) => named(section.title)
+                };
+          const page = await mount((turn) =>
+            create(R[name], {
+              ...props,
+              ...more,
+              stickyHeaderIndices: [0, 2],
+              StickyHeaderComponent: Header,
+              extraData: turn
+            })
+          );
+          page.ids();
+          await wait(30);
+          const place = (header: string, y: number) =>
+            headers[header].onLayout({
+              nativeEvent: { layout: { x: 0, y, width: 90, height: 20 } }
+            });
+          place("head-1", 40);
+          place("head-0", 0);
+          page.turn();
+          await wait(50);
+          const ids = page.ids();
+          seen.push([
+            ids.filter((id) => !/^(list|own)/.test(id)),
+            told,
+            Object.values(headers).map((one) => [
+              one.nextHeaderLayoutY,
+              one.inverted,
+              one.hiddenOnScroll,
+              one.scrollViewHeight,
+              typeof one.scrollAnimatedValue.interpolate
+            ])
+          ]);
+          page.close();
+        }
+        return seen;
       }
     })),
     ...lists.map((name) => ({

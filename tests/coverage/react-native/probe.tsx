@@ -290,7 +290,8 @@ const Main = component(() => {
       ...listCases(
         native,
         createElement,
-        listHost(native, createElement, renderApplication, useState)
+        listHost(native, createElement, renderApplication, useState),
+        { useState, useEffect }
       ),
       ...controlCases(
         native,

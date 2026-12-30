@@ -18,6 +18,12 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
       const node = nodes.find(({ tag }) => tag === "input" || tag === "textarea")!,
         { props } = node;
       const caret = style(node, "caret-color");
+      // The text for the key comes last and can have any character.
+      const [, options, , label] = /^(.*?)(label=(.*))?$/.exec(
+        props.editorOptions ?? ""
+      )!;
+      const option = (name: string) =>
+        new RegExp(`${name}=([^;]*);`).exec(options)?.[1];
       return {
         text: props.value ?? props.defaultValue ?? "",
         placeholder: props.placeholder ?? "",
@@ -36,6 +42,12 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         keyboard: props.inputMode ?? "text",
         secret: props.type === "password",
         selects: / 1$/.test(props.textSelection ?? ""),
+        menu: option("menu") !== "off",
+        whole: option("fullscreen") !== "off",
+        fills: option("autofill") ?? "auto",
+        drops: option("drops")?.split(",").filter(Boolean),
+        label,
+        handle: option("handle") && Number(option("handle")) >>> 0,
         align: style(node, "text-align"),
         place: style(node, "align-content")
       };
@@ -120,7 +132,9 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         throttle: rules.eventThrottle,
         fill: color(style(node.children[1], "background-color")),
         bar: style(node, "scrollbar-width") !== "none",
-        opacity: Number(style(nodes[at + 1], "opacity") ?? 1)
+        opacity: Number(style(nodes[at + 1], "opacity") ?? 1),
+        barStays: !!rules.barStays,
+        follows: !rules.focusRests
       };
     },
     Image: (nodes) => picture(nodes),

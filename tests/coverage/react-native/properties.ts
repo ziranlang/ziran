@@ -1,3 +1,4 @@
+import { dormant, undrawn } from "./idle.ts";
 import { directions, navigators } from "./navigation.ts";
 import { references, replaced } from "./replaced.ts";
 import fs from "node:fs";
@@ -69,6 +70,7 @@ const needs: Record<string, string> = {
   progressViewOffset: "refreshing: true, onRefresh: () => {}",
   stickyHeaderHiddenOnScroll:
     "stickyHeaderIndices: [0], stickySectionHeadersEnabled: true",
+  StickyHeaderComponent: "stickyHeaderIndices: [0], stickySectionHeadersEnabled: true",
   progress: "indeterminate: false, styleAttr: 'Horizontal'",
   indeterminate: "styleAttr: 'Horizontal'",
   onResponderGrant: "onStartShouldSetResponder: () => true",
@@ -81,6 +83,9 @@ const needs: Record<string, string> = {
 /* Nothing happens in React Native on Android either, or only something about speed or
  * for its own tests. */
 const quiet = new Set([
+  // idle.ts names these and says why.
+  ...undrawn,
+  ...dormant.map(([property]) => property),
   "collapsable",
   "collapsableChildren",
   "debug",
@@ -165,6 +170,19 @@ const elsewhere: [string[], string[]][] = [
   [navigators, directions.map((direction) => `nextFocus${direction}`)],
   // presses.ts samples the press both before and after the configured delay.
   [["Pressable"], ["unstable_pressDelay"]],
+  // feedback.ts counts the sounds, and lays a second finger on a scroll view.
+  [["Pressable"], ["android_disableSound"]],
+  [
+    [
+      "Button",
+      "TouchableHighlight",
+      "TouchableNativeFeedback",
+      "TouchableOpacity",
+      "TouchableWithoutFeedback"
+    ],
+    ["touchSoundDisabled"]
+  ],
+  [["ScrollView", ...lists], ["onResponderStart"]],
   // feedback.ts reads the state that a function gets.
   [["Pressable"], ["testOnly_pressed"]],
   // retention.ts moves a finger out of the control and back.
@@ -394,15 +412,15 @@ function without(found: Record<string, string>): Record<string, string[]> {
 /** The header with one shared type for what a plain view ignores. */
 function written(ignored: Record<string, string[]>) {
   const union = (names: string[]) => names.map((name) => `"${name}"`).join(" | ");
-  const view = ignored.View;
+  const view = ignored.View ?? [];
   const parts = Object.entries(ignored).map(([component, names]) => {
-    const shared = view.every((name) => names.includes(name));
+    const shared = view.length > 0 && view.every((name) => names.includes(name));
     const own = shared ? names.filter((name) => !view.includes(name)) : names;
     const all = [shared ? "IgnoredView" : "", union(own)].filter(Boolean).join(" | ");
     return `${component}: ${all};`;
   });
   const types =
-    `type IgnoredView = ${union(view)};\n` +
+    (view.length ? `type IgnoredView = ${union(view)};\n` : "") +
     `export interface JSXIgnored { ${parts.join(" ")} }\n`;
   const words = types
     .replaceAll('"', '\\"')

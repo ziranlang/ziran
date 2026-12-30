@@ -1350,12 +1350,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ActivityIndicatorProps.experimental_accessibilityOrder",
-      "name": "ActivityIndicatorProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ActivityIndicatorProps.focusable",
       "name": "ActivityIndicatorProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -1382,18 +1376,6 @@
     {
       "id": "ActivityIndicatorProps.importantForAccessibility",
       "name": "ActivityIndicatorProps.importantForAccessibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ActivityIndicatorProps.nativeBackgroundAndroid",
-      "name": "ActivityIndicatorProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ActivityIndicatorProps.nativeForegroundAndroid",
-      "name": "ActivityIndicatorProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -2976,12 +2958,6 @@
       "category": "Declarations"
     },
     {
-      "id": "DrawerLayoutAndroidProps.experimental_accessibilityOrder",
-      "name": "DrawerLayoutAndroidProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "DrawerLayoutAndroidProps.focusable",
       "name": "DrawerLayoutAndroidProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -3014,18 +2990,6 @@
     {
       "id": "DrawerLayoutAndroidProps.keyboardDismissMode",
       "name": "DrawerLayoutAndroidProps.keyboardDismissMode",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "DrawerLayoutAndroidProps.nativeBackgroundAndroid",
-      "name": "DrawerLayoutAndroidProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "DrawerLayoutAndroidProps.nativeForegroundAndroid",
-      "name": "DrawerLayoutAndroidProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -3392,12 +3356,6 @@
     {
       "id": "DrawerLayoutAndroidProps.screenReaderFocusable",
       "name": "DrawerLayoutAndroidProps.screenReaderFocusable",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "DrawerLayoutAndroidProps.statusBarBackgroundColor",
-      "name": "DrawerLayoutAndroidProps.statusBarBackgroundColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -4914,12 +4872,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageBackgroundProps.experimental_accessibilityOrder",
-      "name": "ImageBackgroundProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageBackgroundProps.fadeDuration",
       "name": "ImageBackgroundProps.fadeDuration",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -4982,18 +4934,6 @@
     {
       "id": "ImageBackgroundProps.loadingIndicatorSource",
       "name": "ImageBackgroundProps.loadingIndicatorSource",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageBackgroundProps.nativeBackgroundAndroid",
-      "name": "ImageBackgroundProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageBackgroundProps.nativeForegroundAndroid",
-      "name": "ImageBackgroundProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -6072,12 +6012,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImageProps.experimental_accessibilityOrder",
-      "name": "ImageProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImageProps.fadeDuration",
       "name": "ImageProps.fadeDuration",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -6128,18 +6062,6 @@
     {
       "id": "ImageProps.loadingIndicatorSource",
       "name": "ImageProps.loadingIndicatorSource",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageProps.nativeBackgroundAndroid",
-      "name": "ImageProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImageProps.nativeForegroundAndroid",
-      "name": "ImageProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -6762,12 +6684,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ImagePropsBase.experimental_accessibilityOrder",
-      "name": "ImagePropsBase.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ImagePropsBase.focusable",
       "name": "ImagePropsBase.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -6806,18 +6722,6 @@
     {
       "id": "ImagePropsBase.internal_analyticTag",
       "name": "ImagePropsBase.internal_analyticTag",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.nativeBackgroundAndroid",
-      "name": "ImagePropsBase.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ImagePropsBase.nativeForegroundAndroid",
-      "name": "ImagePropsBase.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -8388,12 +8292,6 @@
       "category": "Declarations"
     },
     {
-      "id": "KeyboardAvoidingViewProps.experimental_accessibilityOrder",
-      "name": "KeyboardAvoidingViewProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "KeyboardAvoidingViewProps.focusable",
       "name": "KeyboardAvoidingViewProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -8426,18 +8324,6 @@
     {
       "id": "KeyboardAvoidingViewProps.keyboardVerticalOffset",
       "name": "KeyboardAvoidingViewProps.keyboardVerticalOffset",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewProps.nativeBackgroundAndroid",
-      "name": "KeyboardAvoidingViewProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "KeyboardAvoidingViewProps.nativeForegroundAndroid",
-      "name": "KeyboardAvoidingViewProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -9840,12 +9726,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ModalProps.experimental_accessibilityOrder",
-      "name": "ModalProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ModalProps.focusable",
       "name": "ModalProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -9884,18 +9764,6 @@
     {
       "id": "ModalProps.modalRef",
       "name": "ModalProps.modalRef",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ModalProps.nativeBackgroundAndroid",
-      "name": "ModalProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ModalProps.nativeForegroundAndroid",
-      "name": "ModalProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -12048,12 +11916,6 @@
       "category": "Declarations"
     },
     {
-      "id": "PressableProps.experimental_accessibilityOrder",
-      "name": "PressableProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "PressableProps.focusable",
       "name": "PressableProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -12080,18 +11942,6 @@
     {
       "id": "PressableProps.importantForAccessibility",
       "name": "PressableProps.importantForAccessibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PressableProps.nativeBackgroundAndroid",
-      "name": "PressableProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "PressableProps.nativeForegroundAndroid",
-      "name": "PressableProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -12846,12 +12696,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ProgressBarAndroidProps.experimental_accessibilityOrder",
-      "name": "ProgressBarAndroidProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ProgressBarAndroidProps.focusable",
       "name": "ProgressBarAndroidProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -12884,18 +12728,6 @@
     {
       "id": "ProgressBarAndroidProps.indeterminate",
       "name": "ProgressBarAndroidProps.indeterminate",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ProgressBarAndroidProps.nativeBackgroundAndroid",
-      "name": "ProgressBarAndroidProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ProgressBarAndroidProps.nativeForegroundAndroid",
-      "name": "ProgressBarAndroidProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -13566,12 +13398,6 @@
       "category": "Declarations"
     },
     {
-      "id": "RefreshControlProps.experimental_accessibilityOrder",
-      "name": "RefreshControlProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "RefreshControlProps.focusable",
       "name": "RefreshControlProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -13598,18 +13424,6 @@
     {
       "id": "RefreshControlProps.importantForAccessibility",
       "name": "RefreshControlProps.importantForAccessibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "RefreshControlProps.nativeBackgroundAndroid",
-      "name": "RefreshControlProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "RefreshControlProps.nativeForegroundAndroid",
-      "name": "RefreshControlProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -15288,18 +15102,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ScrollViewProps.nativeBackgroundAndroid",
-      "name": "ScrollViewProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ScrollViewProps.nativeForegroundAndroid",
-      "name": "ScrollViewProps.nativeForegroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ScrollViewProps.nativeID",
       "name": "ScrollViewProps.nativeID",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -16734,12 +16536,6 @@
       "category": "Declarations"
     },
     {
-      "id": "SwitchProps.experimental_accessibilityOrder",
-      "name": "SwitchProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "SwitchProps.focusable",
       "name": "SwitchProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -16766,18 +16562,6 @@
     {
       "id": "SwitchProps.importantForAccessibility",
       "name": "SwitchProps.importantForAccessibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SwitchProps.nativeBackgroundAndroid",
-      "name": "SwitchProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "SwitchProps.nativeForegroundAndroid",
-      "name": "SwitchProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -18506,18 +18290,6 @@
     {
       "id": "TextInputProps.multiline",
       "name": "TextInputProps.multiline",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TextInputProps.nativeBackgroundAndroid",
-      "name": "TextInputProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "TextInputProps.nativeForegroundAndroid",
-      "name": "TextInputProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -23268,12 +23040,6 @@
       "category": "Declarations"
     },
     {
-      "id": "ViewProps.experimental_accessibilityOrder",
-      "name": "ViewProps.experimental_accessibilityOrder",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "ViewProps.focusable",
       "name": "ViewProps.focusable",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -23300,18 +23066,6 @@
     {
       "id": "ViewProps.importantForAccessibility",
       "name": "ViewProps.importantForAccessibility",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ViewProps.nativeBackgroundAndroid",
-      "name": "ViewProps.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ViewProps.nativeForegroundAndroid",
-      "name": "ViewProps.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -23684,18 +23438,6 @@
     {
       "id": "ViewPropsAndroid.hasTVPreferredFocus",
       "name": "ViewPropsAndroid.hasTVPreferredFocus",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ViewPropsAndroid.nativeBackgroundAndroid",
-      "name": "ViewPropsAndroid.nativeBackgroundAndroid",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "ViewPropsAndroid.nativeForegroundAndroid",
-      "name": "ViewPropsAndroid.nativeForegroundAndroid",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -25305,11 +25047,32 @@
       "reason": "Its view on Android takes no children"
     },
     {
+      "id": "ActivityIndicatorProps.experimental_accessibilityOrder",
+      "name": "ActivityIndicatorProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "ActivityIndicatorProps.hidesWhenStopped",
       "name": "ActivityIndicatorProps.hidesWhenStopped",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ActivityIndicatorProps.nativeBackgroundAndroid",
+      "name": "ActivityIndicatorProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ActivityIndicatorProps.nativeForegroundAndroid",
+      "name": "ActivityIndicatorProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ActivityIndicatorProps.onAccessibilityEscape",
@@ -25634,6 +25397,27 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "DrawerLayoutAndroidProps.experimental_accessibilityOrder",
+      "name": "DrawerLayoutAndroidProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "DrawerLayoutAndroidProps.nativeBackgroundAndroid",
+      "name": "DrawerLayoutAndroidProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "DrawerLayoutAndroidProps.nativeForegroundAndroid",
+      "name": "DrawerLayoutAndroidProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "DrawerLayoutAndroidProps.onAccessibilityEscape",
       "name": "DrawerLayoutAndroidProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -25730,6 +25514,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "DrawerLayoutAndroidProps.statusBarBackgroundColor",
+      "name": "DrawerLayoutAndroidProps.statusBarBackgroundColor",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
     },
     {
       "id": "DynamicColorIOSTuple",
@@ -26024,6 +25815,27 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ImageBackgroundProps.experimental_accessibilityOrder",
+      "name": "ImageBackgroundProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImageBackgroundProps.nativeBackgroundAndroid",
+      "name": "ImageBackgroundProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ImageBackgroundProps.nativeForegroundAndroid",
+      "name": "ImageBackgroundProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ImageBackgroundProps.onAccessibilityEscape",
@@ -26369,6 +26181,27 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "ImageProps.experimental_accessibilityOrder",
+      "name": "ImageProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImageProps.nativeBackgroundAndroid",
+      "name": "ImageProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ImageProps.nativeForegroundAndroid",
+      "name": "ImageProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "ImageProps.onAccessibilityEscape",
       "name": "ImageProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -26577,6 +26410,27 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ImagePropsBase.experimental_accessibilityOrder",
+      "name": "ImagePropsBase.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ImagePropsBase.nativeBackgroundAndroid",
+      "name": "ImagePropsBase.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ImagePropsBase.nativeForegroundAndroid",
+      "name": "ImagePropsBase.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ImagePropsBase.onAccessibilityEscape",
@@ -27209,6 +27063,27 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "KeyboardAvoidingViewProps.experimental_accessibilityOrder",
+      "name": "KeyboardAvoidingViewProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "KeyboardAvoidingViewProps.nativeBackgroundAndroid",
+      "name": "KeyboardAvoidingViewProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "KeyboardAvoidingViewProps.nativeForegroundAndroid",
+      "name": "KeyboardAvoidingViewProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "KeyboardAvoidingViewProps.onAccessibilityEscape",
       "name": "KeyboardAvoidingViewProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -27403,6 +27278,27 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ModalProps.experimental_accessibilityOrder",
+      "name": "ModalProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ModalProps.nativeBackgroundAndroid",
+      "name": "ModalProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ModalProps.nativeForegroundAndroid",
+      "name": "ModalProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ModalProps.onAccessibilityEscape",
@@ -27965,6 +27861,27 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "PressableProps.experimental_accessibilityOrder",
+      "name": "PressableProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "PressableProps.nativeBackgroundAndroid",
+      "name": "PressableProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "PressableProps.nativeForegroundAndroid",
+      "name": "PressableProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "PressableProps.onAccessibilityEscape",
       "name": "PressableProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -28271,6 +28188,27 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its view on Android takes no children"
+    },
+    {
+      "id": "ProgressBarAndroidProps.experimental_accessibilityOrder",
+      "name": "ProgressBarAndroidProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ProgressBarAndroidProps.nativeBackgroundAndroid",
+      "name": "ProgressBarAndroidProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ProgressBarAndroidProps.nativeForegroundAndroid",
+      "name": "ProgressBarAndroidProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ProgressBarAndroidProps.onAccessibilityEscape",
@@ -28784,6 +28722,27 @@
       "reason": "It has no effect in React Native on Android"
     },
     {
+      "id": "RefreshControlProps.experimental_accessibilityOrder",
+      "name": "RefreshControlProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "RefreshControlProps.nativeBackgroundAndroid",
+      "name": "RefreshControlProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "RefreshControlProps.nativeForegroundAndroid",
+      "name": "RefreshControlProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "RefreshControlProps.onAccessibilityEscape",
       "name": "RefreshControlProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -29209,6 +29168,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "ScrollViewProps.nativeBackgroundAndroid",
+      "name": "ScrollViewProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ScrollViewProps.nativeForegroundAndroid",
+      "name": "ScrollViewProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ScrollViewProps.onAccessibilityEscape",
@@ -29932,11 +29905,32 @@
       "reason": "Its view on Android takes no children"
     },
     {
+      "id": "SwitchProps.experimental_accessibilityOrder",
+      "name": "SwitchProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
       "id": "SwitchProps.ios_backgroundColor",
       "name": "SwitchProps.ios_backgroundColor",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "SwitchProps.nativeBackgroundAndroid",
+      "name": "SwitchProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "SwitchProps.nativeForegroundAndroid",
+      "name": "SwitchProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "SwitchProps.onAccessibilityEscape",
@@ -30434,6 +30428,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "TextInputProps.nativeBackgroundAndroid",
+      "name": "TextInputProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "TextInputProps.nativeForegroundAndroid",
+      "name": "TextInputProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "TextInputProps.onAccessibilityEscape",
@@ -31465,6 +31473,27 @@
       "reason": "React Native's types mark it for iOS alone"
     },
     {
+      "id": "ViewProps.experimental_accessibilityOrder",
+      "name": "ViewProps.experimental_accessibilityOrder",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "It has no effect in React Native on Android"
+    },
+    {
+      "id": "ViewProps.nativeBackgroundAndroid",
+      "name": "ViewProps.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ViewProps.nativeForegroundAndroid",
+      "name": "ViewProps.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
       "id": "ViewProps.onAccessibilityEscape",
       "name": "ViewProps.onAccessibilityEscape",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -31561,6 +31590,20 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "ViewPropsAndroid.nativeBackgroundAndroid",
+      "name": "ViewPropsAndroid.nativeBackgroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
+    },
+    {
+      "id": "ViewPropsAndroid.nativeForegroundAndroid",
+      "name": "ViewPropsAndroid.nativeForegroundAndroid",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Only a private command of React Native's own controls shows it"
     },
     {
       "id": "ViewPropsIOS",

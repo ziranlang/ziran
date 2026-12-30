@@ -265,7 +265,8 @@ export async function reactNative(
       () => null,
       () => {
         throw Error("No host");
-      }
+      },
+      {}
     ),
     ...controlCases(
       {},

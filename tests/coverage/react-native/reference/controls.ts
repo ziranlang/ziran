@@ -89,6 +89,12 @@ const readers: Record<string, (page: Node[]) => Facts> = {
           : (keyboards[props.keyboardType] ?? "text"),
       secret: props.secureTextEntry === true,
       selects: props.selectTextOnFocus === true,
+      menu: props.contextMenuHidden !== true,
+      whole: props.disableFullscreenUI !== true,
+      fills: props.importantForAutofill ?? "auto",
+      drops: props.acceptDragAndDropTypes,
+      label: props.returnKeyLabel,
+      handle: color(props.selectionHandleColor),
       align: props.textAlign,
       place: places[props.textAlignVertical]
     };
@@ -164,7 +170,9 @@ const readers: Record<string, (page: Node[]) => Facts> = {
         (across
           ? props.showsHorizontalScrollIndicator
           : props.showsVerticalScrollIndicator) !== false,
-      opacity: node.children[0].props.opacity ?? 1
+      opacity: node.children[0].props.opacity ?? 1,
+      barStays: props.persistentScrollbar === true,
+      follows: props.scrollsChildToFocus !== false
     };
   },
   Image: picture,

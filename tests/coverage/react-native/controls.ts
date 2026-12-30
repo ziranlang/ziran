@@ -82,6 +82,20 @@ const rows: Record<string, Row[]> = {
     ["showSoftInputOnFocus", flag, ["keyboard"]],
     ["secureTextEntry", flag, ["secret"]],
     ["selectTextOnFocus", flag, ["selects"]],
+    ["contextMenuHidden", [...flag, undefined], ["menu"]],
+    ["disableFullscreenUI", [...flag, undefined], ["whole"]],
+    [
+      "importantForAutofill",
+      ["auto", "no", "noExcludeDescendants", "yes", "yesExcludeDescendants", undefined],
+      ["fills"]
+    ],
+    [
+      "experimental_acceptDragAndDropTypes",
+      [["text/plain", "image/*"], [], undefined],
+      ["drops"]
+    ],
+    ["returnKeyLabel", ["Go; on=1", undefined], ["label"]],
+    ["selectionHandleColor", ["red", "rgba(0, 128, 255, 0.5)", undefined], ["handle"]],
     ["textAlign", ["left", "right", "center"], ["align"]],
     ["textAlignVertical", ["top", "center", "bottom"], ["place"]]
   ],
@@ -177,7 +191,9 @@ const rows: Record<string, Row[]> = {
       ["bar"],
       { horizontal: true }
     ],
-    ["contentContainerStyle", [{ opacity: 0.5 }, undefined], ["opacity"]]
+    ["contentContainerStyle", [{ opacity: 0.5 }, undefined], ["opacity"]],
+    ["persistentScrollbar", [...flag, undefined], ["barStays"]],
+    ["scrollsChildToFocus", [...flag, undefined], ["follows"]]
   ],
   Image: [
     ["tintColor", colors, ["tint"], { style: { tintColor: "lime" } }],

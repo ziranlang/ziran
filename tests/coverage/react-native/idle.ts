@@ -77,6 +77,24 @@ export const childless: Record<string, string> = {
   Switch: "switchview/ReactSwitchManager.kt"
 };
 
+/* A ripple shows once a view gets the command `setPressed`, which only Pressable with
+ * `android_ripple` and TouchableNativeFeedback send, each for its own ripple. */
+export const undrawn = ["nativeBackgroundAndroid", "nativeForegroundAndroid"];
+
+/* Kotlin sources of React Native, and what each says about a property without an effect. */
+export const dormant: [property: string, file: string, says: RegExp][] = [
+  [
+    "experimental_accessibilityOrder",
+    "internal/featureflags/ReactNativeFeatureFlagsDefaults.kt",
+    /fun enableAccessibilityOrder\(\): Boolean = false/
+  ],
+  [
+    "statusBarBackgroundColor",
+    "views/drawer/ReactDrawerLayoutManager.kt",
+    /fun setStatusBarBackgroundColor\([^)]*\): Unit = Unit/
+  ]
+];
+
 /* These only report that they do nothing, which reference/idle.ts proves, too. */
 export const reports = [
   "AppRegistry.unmountApplicationComponentAtRootTag",

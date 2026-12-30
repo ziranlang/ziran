@@ -27,7 +27,7 @@ PROGRAMS = {
     'pascalscript': ('main.ps', "program Main;\nbegin\n  Writeln('hi 2');\nend.\n", 'Pascal Script'),
 }
 # Each compiler also has the languages that its own one needs.
-NEEDS = {'c99': set(), 'typescript': set(), 'lua': {'c99'}, 'go': {'typescript', 'c99'},
+NEEDS = {'c99': set(), 'typescript': set(), 'lua': set(), 'go': {'typescript', 'c99'},
          'java': {'typescript', 'c99'}, 'kotlin': {'typescript', 'c99'},
          'pascalscript': {'typescript', 'c99'}, 'python': {'typescript', 'c99'}}
 # Programs that only print one text take a shorter way through the compiler.

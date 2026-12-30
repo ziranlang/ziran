@@ -199,6 +199,7 @@ GROUPS = {
     'databases': ('Databases', tuple(site_databases.TAGS)),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', tuple(json.loads((ROOT / 'tests/coverage/ui.json').read_text()))),
+    'gpu': ('GPU', tuple(evidence_ui.GPU_APIS)),
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'go-stdlib', 'kotlin', 'lua', 'pascalscript')),
     'assembly': ('Assembly', tuple(site_assembly.MODES)),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
@@ -233,6 +234,7 @@ REFERENCE_TAGS = {
 }
 
 
+REFERENCE_TAGS.update(dict.fromkeys(evidence_ui.GPU_APIS, 'DOM'))
 REFERENCE_TAGS.update(site_databases.TAGS)
 REFERENCE_TAGS.update(dict.fromkeys(site_assembly.MODES, 'iced-x86 1.21.0'))
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
@@ -364,6 +366,8 @@ def saved_catalog(names=GROUPS['languages'][1]):
     for name in names:
         snapshot = read_snapshot(name)
         suite = snapshot[name]
+        if name == 'javascript':
+            catalog.update(gpu_cards(suite))
         if name == 'compression':
             catalog.update(compression_cards(suite))
             continue
@@ -389,8 +393,15 @@ def format_catalog(catalog, names):
     subprocess.run([ROOT / 'node_modules/.bin/prettier', '--write', SITE / 'coverage.html', *pages], check=True)
 
 
+def catalog_groups(catalog):
+    # A partial refresh preserves the JavaScript report and its drilldowns together.
+    if catalog.keys().isdisjoint(evidence_ui.GPU_APIS):
+        return {key: group for key, group in GROUPS.items() if key != 'gpu'}
+    return GROUPS
+
+
 def write_catalog(catalog):
-    order = [key for _, names in GROUPS.values() for key in names]
+    order = [key for _, names in catalog_groups(catalog).values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
     write_page('', 'Compatibility coverage',
@@ -408,6 +419,8 @@ def expand_for_render(suite, measured, previous, catalog):
             raise
         name = suite['name']
         keys = COMPRESSION if name == 'compression' else (name,)
+        if name == 'javascript':
+            keys = (name, *previous.keys().intersection(evidence_ui.GPU_APIS))
         catalog.update({key: previous[key] for key in keys})
         site_evidence.note(SITE / 'coverage' / f'{name}.html', measured['generated_at'][:10],
                            'The API inventory changed after this measurement.')
@@ -482,6 +495,8 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         saved_count = len(suite['features'])
         if not inventories_only and not expand_for_render(suite, measured, previous, catalog):
             continue
+        if name == 'javascript':
+            catalog.update(gpu_cards(suite))
         if name == 'compression':
             catalog.update(compression_cards(suite))
         else:
@@ -1609,6 +1624,25 @@ def catalog_card(name, title, counts, *, tag_anchor, category, scope='', url=Non
             f'  <div class="card-actions">{actions}</div>{popover}</article>')
 
 
+def gpu_cards(suite):
+    features = suite['features']
+    groups = evidence_ui.gpu_groups(features)
+    cards = {}
+    for key, label in evidence_ui.GPU_APIS.items():
+        members = [features[i] for i in groups[key]['indices']]
+        statuses = Counter(row['status'] for row in members)
+        counts = tuple(statuses[state] for state in ('pass', 'fail', 'untested'))
+        if sum(counts) != len(members):
+            raise ValueError(f'Unclassified {label} result')
+        cards[key] = catalog_card(
+            key, label, counts, category='GPU', scope=f'{len(members):,} JavaScript API entries',
+            tag_anchor=reference_tag_anchor(key, members[0]['url'], 'TypeScript lib.dom.d.ts'),
+            url=f'/coverage/javascript?depth={key}#javascript-features',
+            link=lambda state, text, group=key: evidence_ui.link('javascript', text, depth=group, state=state),
+            blob=' '.join(('GPU', label, 'JavaScript DOM', *(row['name'] for row in members))))
+    return cards
+
+
 def compression_cards(suite):
     sources = {source['name']: source['url'] for source in suite['sources']}
     features = suite['features']
@@ -1743,11 +1777,12 @@ def catalog_export_card(name, label, report, suite=None):
 
 
 def catalog_page(catalog):
+    categories = catalog_groups(catalog)
     entries = len(catalog)
     references = sorted({REFERENCE_TAGS[key] for key in catalog})
     reference_options = ''.join(f'<option>{escape(tag)}</option>' for tag in references)
     category_chips = ['<button type="button" class="chip active" data-category="">All</button>']
-    for label, _ in GROUPS.values():
+    for label, _ in categories.values():
         category_chips.append(f'<button type="button" class="chip" '
                               f'data-category="{escape(label)}">{escape(label)}</button>')
     legacy_anchors = {
@@ -1759,7 +1794,7 @@ def catalog_page(catalog):
         'storage': ('core',),
     }
     groups = []
-    for key, (label, names) in GROUPS.items():
+    for key, (label, names) in categories.items():
         cards = ''.join(catalog[name] for name in names)
         anchors = ''.join(
             f'<span id="{alias}" class="catalog-anchor" aria-hidden="true"></span>'
@@ -1777,7 +1812,7 @@ def catalog_page(catalog):
             f'remains unverified. <a href="/coverage/method">How to read results</a></p>\n  </div>\n'
             f'  <div class="catalog-panel">\n    <div class="catalog-stats">\n'
             f'      <div><strong>{entries}</strong><span>entries</span></div>\n'
-            f'      <div><strong>{len(GROUPS)}</strong><span>categories</span></div>\n'
+            f'      <div><strong>{len(categories)}</strong><span>categories</span></div>\n'
             f'      <div><strong>{len(references)}</strong><span>references</span></div>\n'
             f'    </div>\n  </div>\n</header>\n'
             f'<section class="catalog-bar" aria-label="Filter capabilities">\n'
@@ -1809,7 +1844,7 @@ def catalog_page(catalog):
 
 def explorer(name, suite, measured, *, label=None, units=None):
     groups = evidence_ui.groups(name, suite, measured)
-    depth_options = ''.join(f'<option value="{key}">{escape(group["title"].capitalize())} ({len(group["indices"]):,})</option>'
+    depth_options = ''.join(f'<option value="{key}">{escape(group["title"][:1].upper() + group["title"][1:])} ({len(group["indices"]):,})</option>'
                             for key, group in groups.items())
     depth = (f'<label>Case coverage<select id="{name}-depth"><option value="all">All cases</option>'
              f'{depth_options}</select></label>') if depth_options else ''
@@ -1840,9 +1875,16 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "inventory entries"
     if name == "java":
         units = "JLS sections and JDK declarations"
+    gpu_note = ''
+    if name == 'javascript':
+        gpu_note = ('<p>WebGPU covers GPU*, NavigatorGPU and WGSLLanguageFeatures. WebGL covers WebGL* entries. '
+                    'Both count JavaScript library entries, including untested ones. Receiver-only checks verify '
+                    'that calls reject an invalid receiver. They do not demonstrate rendering, compute or CPU execution. '
+                    'Use Case result to filter by backend.</p>')
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
+      {gpu_note}
       <div class="toolbar">
         <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
         <label>Category<select id="{name}-category"><option value="all">All categories</option>{options}</select></label>

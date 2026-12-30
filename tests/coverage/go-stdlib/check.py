@@ -25,9 +25,9 @@ with tempfile.TemporaryDirectory() as tmp:
     sources = {file.stem: file for file in sorted(shared.glob('*.go'))}
     if args.typed:
         typed = ('addresses', 'atomic', 'binary', 'buffered', 'buffers', 'calendar', 'codecs',
-                 'commands', 'ed25519_verify', 'faults', 'files', 'flags', 'interfaces', 'json_api',
-                 'mapping', 'pixels', 'process', 'radix', 'random', 'regexp', 'sockets',
-                 'standard_packages', 'structured', 'synchronization', 'url')
+                 'commands', 'ed25519_verify', 'faults', 'files', 'flags', 'integers', 'interfaces',
+                 'json_api', 'mapping', 'pixels', 'precision', 'process', 'radix', 'random',
+                 'regexp', 'sockets', 'standard_packages', 'structured', 'synchronization', 'url')
         for name in typed:
             key = 'native_' + name if name in ('files', 'process') else name
             if key in sources:
@@ -88,8 +88,11 @@ with tempfile.TemporaryDirectory() as tmp:
             assert ref.returncode > 0 and not ref.stderr, file
             expected, status = ref.stdout, ref.returncode
         else:
-            expected = subprocess.check_output(['go', 'run', file], input=stdin, cwd=ref_dir,
-                                               stderr=subprocess.STDOUT if combined else None, timeout=60)
+            ref = subprocess.run(['go', 'run', file], input=stdin, cwd=ref_dir, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT if combined else None, timeout=60)
+            if ref.returncode:
+                parser.error(f'{name} failed in Go ({ref.returncode}): {ref.stdout[-800:]!r}')
+            expected = ref.stdout
             if combined and not expected:
                 parser.error(f'{name} produced no reference output')
         image = Path(tmp) / (name + '.zx')

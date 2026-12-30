@@ -16,6 +16,31 @@ JavaScript, Python, Java and HTML. If two extensions match, specify the source e
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
+## Compile with a portable compiler
+
+`ziran portable build`, `check` and `encode` use local ZX compiler images.
+Prepare the languages you need from the SDK root. This example builds a
+TypeScript compiler and the complete compiler for mixed programs.
+
+```sh
+make -s build/ziran-compile build/ziran-run
+mkdir -p build/compilers
+python3 -B src/compiler/tools/bootstrap.py --languages typescript -o build/compilers/typescript.zx
+python3 -B src/compiler/tools/bootstrap.py -o build/compilers/all.zx
+./ziran portable build examples/hello-world/main.ts --target zx -o build/hello.zx
+```
+
+Use the package name for both `--languages` and the image filename, for
+example `c99.zx` for C and assembly, `kotlin.zx` for `.kt` and `.kts`, or
+`typescript.zx` for JavaScript and TypeScript. Set `ZIRAN_COMPILER_IMAGES`
+to use another local image directory. The SDK still supplies library records
+and shared JVM tables. Each compiler checks the SDK version before building.
+
+When an import requires another language, the launcher retries once with
+`all.zx` and remembers a successful choice in the user cache. Editing the
+entry or replacing either image invalidates the hint. Syntax errors and SDK
+version errors stop immediately. Use a new output path for each build.
+
 ## Compile assembly to a portable ZX image
 
 Save this x86-64 program as `main.s`. It prints `ZX` and exits with status zero.

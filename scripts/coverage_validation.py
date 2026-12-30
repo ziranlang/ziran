@@ -480,7 +480,7 @@ def ancestor_capture(baseline, current):
 def same_standalone_inputs(suite, baseline, current):
     # Compare the pre-run capture with the fresh capture made by update().
     # Only HEAD can move. Keep every path, digest, tracking flag and module pin.
-    return (suite['name'] == baseline['suite'] in {'libgdx', 'love'}
+    return (suite['name'] == baseline['suite'] in {'cui', 'libgdx', 'love', 'mui'}
             and dict(baseline, commit=current['commit']) == current
             and ancestor_capture(baseline, current))
 

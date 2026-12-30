@@ -561,12 +561,22 @@ static uint32_t live_memory(uint32_t op, uint32_t a, uint32_t b, uint32_t c) {
   return zx_ir_memory(&live.runtime->memory, op, a, b, c);
 }
 
-EM_JS(int, live_typed_id, (void), {
+EM_JS(int, live_typed_id, (unsigned index), {
   const typed = Module['zxTyped'];
-  return typed ? typed.id : -1;
+  if (!typed) {
+    return -1;
+  }
+  if (!Array.isArray(typed.id)) {
+    return index ? -1 : typed.id;
+  }
+  return index < typed.id.length ? typed.id[index] : -1;
 });
-EM_JS(void, live_typed_link, (unsigned slot, const unsigned *helpers), {
+EM_JS(void, live_typed_link, (unsigned slot, unsigned index, const unsigned *helpers), {
   const typed = Module['zxTyped'];
+  if (index) {
+    wasmTable.set(slot, typed.entries['run' + index]);
+    return;
+  }
   const names = [
     'zx_ir_typed_trap', 'zx_ir_missing_return', 'zx_wasm_word', 'zx_wasm_remainder',
     'zx_wasm_power', 'zx_wasm_fmodf', 'zx_wasm_fmod', 'zx_memory_base',
@@ -577,11 +587,12 @@ EM_JS(void, live_typed_link, (unsigned slot, const unsigned *helpers), {
     imports[names[i]] = wasmTable.get(HEAPU32[(helpers >> 2) + i]);
   }
   const instance = new WebAssembly.Instance(typed.module, {'zx.typed.v1' : imports});
+  typed.entries = instance.exports;
   wasmTable.set(slot, instance.exports.run);
   typed.bound = true;
 });
 
-static void live_typed(ZxRuntime *r, uint32_t id) {
+static void live_typed(ZxRuntime *r, uint32_t id, uint32_t index) {
   const unsigned helpers[] = {
       (uintptr_t)live_trap,        (uintptr_t)zx_ir_missing_return,
       (uintptr_t)zx_wasm_word,     (uintptr_t)zx_wasm_remainder,
@@ -594,7 +605,7 @@ static void live_typed(ZxRuntime *r, uint32_t id) {
   if (!zx_wasm_adapter(r, id, slot, slot + 1, &adapter)) {
     zx_error("cannot bind compiled ZX function");
   }
-  live_typed_link(slot, helpers);
+  live_typed_link(slot, index, helpers);
   live_link(adapter.bytes, adapter.size, adapter.imports, adapter.import_count, 1, NULL,
             0);
   zx_wasm_module_free(&adapter);
@@ -624,7 +635,7 @@ static void live_everything(ZxRuntime *r) {
 
 void zx_live_bind(ZxRuntime *r) {
   int mode = live_mode();
-  int typed = live_typed_id();
+  int typed = live_typed_id(0);
   if (!mode && typed < 0) {
     return;
   }
@@ -642,8 +653,8 @@ void zx_live_bind(ZxRuntime *r) {
   live_asyncify();
   live.continuation = live_continuation(r);
 #endif
-  if (typed >= 0) {
-    live_typed(r, (uint32_t)typed);
+  for (uint32_t i = 0; typed >= 0; typed = live_typed_id(++i)) {
+    live_typed(r, (uint32_t)typed, i);
   }
   if (live.at_once && mode == 1) {
     live_everything(r);

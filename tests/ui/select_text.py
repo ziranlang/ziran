@@ -1,4 +1,5 @@
-"""The mouse selects text that user-select allows, and Ctrl+C copies it as written."""
+"""The mouse selects text that user-select allows, and Ctrl+C copies it as written. On an
+HTML page it selects everywhere."""
 import ctypes
 import json
 import os
@@ -10,6 +11,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAM = [ROOT / 'build/ziran-compile', 'run', 'tests/ui/select_text.tsx']
+PAGE = [ROOT / 'build/ziran-compile', 'run', 'tests/ui/select_page.html']
 HIGHLIGHT, FIELD = 0xb4d5fe, 420
 CONTROL, SHIFT, ESCAPE = 0xffe3, 0xffe1, 0xff1b
 FAMILY = '\U0001f469\U0001f3fd‍\U0001f680'
@@ -137,6 +139,8 @@ def inside():
     expect('several paragraphs', copied(), everything)
     drag(118, 270, 2, 100)
     expect('backwards', copied(), everything)
+    drag(10, 140, 590, 100)
+    expect('a press on a button', marked(100), None)
     click(10, 100)
     key(ord('a'), CONTROL)
     expect('a click selects nothing', marked(100), None)
@@ -165,6 +169,21 @@ def inside():
     app.terminate()
     app.wait(20)
 
+    # An HTML page can be selected everywhere, as in browsers, and Ctrl+A takes all of it.
+    page = subprocess.Popen(PAGE, cwd=ROOT)
+    end = time.monotonic() + 400
+    while row(5)[300] != 0xffffff or min(row(12)) > 0x808080:
+        assert time.monotonic() < end and page.poll() is None, 'no page'
+        time.sleep(0.2)
+    drag(2, 20, 100, 20)
+    assert marked(20), 'a page without user-select'
+    drag(10, 60, 390, 20)
+    assert not marked(20) and not marked(60), 'a press on a button of a page'
+    key(ord('a'), CONTROL)
+    assert marked(20) and marked(100) and not marked(60), 'Ctrl+A on a page'
+    page.terminate()
+    page.wait(20)
+
 
 if '--inside' in sys.argv:
     inside()
@@ -174,4 +193,4 @@ env = {key: value for key, value in os.environ.items()
 env.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT), XMODIFIERS='@im=none')
 subprocess.run([ROOT / 'tools/private-display', sys.executable, __file__, '--inside'],
                cwd=ROOT, env=env, check=True, timeout=600)
-print('PASS select text: drag, words, paragraphs, all, copying as written')
+print('PASS select text: drag, words, paragraphs, all, copying as written, pages')

@@ -10,82 +10,6 @@ const sdkHost = path.resolve(
   "ziran-preview.pack"
 );
 
-// The editor always requests the index stem. Resolve its references once
-// while preparing the SDK, using the same rules as a regular web build.
-function webFiles(files, entry) {
-  const names = new Map();
-  for (const file of files) {
-    const suffix =
-      file === "index.html"
-        ? ".html"
-        : file === "main.js"
-          ? ".js"
-          : file === "native-module.wasm"
-            ? ".wasm"
-            : file === "app.zx"
-              ? "-web.zx"
-              : `-${file}`;
-    names.set(file, entry + suffix);
-  }
-  const escaped = files.map((file) => file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const references = new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`, "g");
-  function rewrite(file, data) {
-    if (!/\.(?:js|mjs|html)$/.test(file)) {
-      return false;
-    }
-    return Buffer.from(
-      data()
-        .toString("utf8")
-        .replace(references, (value) => names.get(value))
-    );
-  }
-  function writeText(file, source, destination) {
-    const text = rewrite(file, () => fs.readFileSync(source));
-    if (!text) {
-      return false;
-    }
-    fs.writeFileSync(destination, text);
-    return true;
-  }
-  return { names, rewrite, writeText };
-}
-
-/* Compile in the project cache, then publish only final entry-owned files. */
-function publishWeb(staging, output, host) {
-  const directory = path.dirname(output);
-  const files = host ? ["app.zx", ...fs.readdirSync(host)] : fs.readdirSync(staging);
-  const { names, writeText } = webFiles(files, path.basename(output));
-  const cache = path.join(path.dirname(path.dirname(staging)), "web-artifacts");
-  const key = createHash("sha256").update(path.resolve(output)).digest("hex");
-  const manifest = path.join(cache, `${key}.json`);
-  const previous = fs.existsSync(manifest)
-    ? JSON.parse(fs.readFileSync(manifest, "utf8"))
-    : [];
-  fs.mkdirSync(directory, { recursive: true });
-  for (const [file, name] of names) {
-    const source = path.join(host && file !== "app.zx" ? host : staging, file);
-    if (!fs.statSync(source).isFile()) {
-      throw Error(`web artifact must be a file: ${file}`);
-    }
-    const destination = path.join(directory, name);
-    if (!writeText(file, source, destination)) {
-      fs.copyFileSync(source, destination);
-    }
-  }
-  for (const name of previous) {
-    if (path.basename(name) !== name) {
-      throw Error("invalid web artifact record");
-    }
-    if (![...names.values()].includes(name)) {
-      fs.rmSync(path.join(directory, name), { force: true });
-    }
-  }
-  fs.mkdirSync(cache, { recursive: true });
-  fs.writeFileSync(manifest, JSON.stringify([...names.values()]));
-  names.delete("app.zx");
-  return [...names.values()].map((name) => path.join(directory, name));
-}
-
 // Both the SDK-wide host and each editor output use the compiler's stat
 // record format. A changed input must still be visible on the next build.
 function stamps(files, started, generated) {
@@ -153,33 +77,19 @@ function packHost(host, staging, inputs, started) {
   if (!rows) {
     return false;
   }
-  // The C driver reads the stat record and editor plan directly. The second
-  // JSON line describes the original filenames for custom output stems. Both
-  // plans reference the same payload, so the Wasm module occurs only once.
-  const { names, rewrite } = webFiles(fs.readdirSync(staging), "index");
-  const editor = { manifest: JSON.stringify([...names.values()]), files: {} };
+  // The C driver publishes the same raw payload under any entry name.
   const artifacts = [],
     chunks = [];
   let offset = 0;
-  function append(data) {
-    const position = offset;
-    chunks.push(data);
-    offset += data.length;
-    return position;
-  }
-  for (const [file, name] of names) {
+  for (const file of fs.readdirSync(staging)) {
     if (file === "app.zx") {
       continue;
     }
     const source = path.join(staging, file);
-    const mode = fs.statSync(source).mode & 0o777;
     const raw = fs.readFileSync(source);
-    const position = append(raw);
-    artifacts.push([file, mode, position, raw.length]);
-    const text = rewrite(file, () => raw);
-    editor.files[name] = text
-      ? `${append(text)} ${text.length} -1`
-      : `${position} ${raw.length} ${mode}`;
+    artifacts.push([file, fs.statSync(source).mode & 0o777, offset, raw.length]);
+    chunks.push(raw);
+    offset += raw.length;
   }
   const native = inputs.native;
   if (native) {
@@ -189,10 +99,7 @@ function packHost(host, staging, inputs, started) {
     }
   }
   const metadata = JSON.stringify({ sources, artifacts, native });
-  const bytes = Buffer.concat([
-    Buffer.from(`${rows}end\n${JSON.stringify(editor)}\n${metadata}\n`),
-    ...chunks
-  ]);
+  const bytes = Buffer.concat([Buffer.from(`${rows}end\n${metadata}\n`), ...chunks]);
   const key = Buffer.from(path.basename(host));
   const digest = Buffer.from(
     createHash("sha256").update(key).update(bytes).digest("hex")
@@ -224,14 +131,13 @@ function restoreHost(host, staging, reuse) {
     throw Error(`Preview SDK checksum mismatch: ${sdkHost}`);
   }
   const rowEnd = bytes.indexOf("\nend\n");
-  const planEnd = bytes.indexOf(10, rowEnd + 5);
-  const metaEnd = bytes.indexOf(10, planEnd + 1);
-  if (rowEnd < 0 || planEnd < 0 || metaEnd < 0) {
+  const metaEnd = bytes.indexOf(10, rowEnd + 5);
+  if (rowEnd < 0 || metaEnd < 0) {
     throw Error("Invalid preview SDK index");
   }
   const rows = bytes.toString("utf8", 0, rowEnd + 1);
   const { sources, artifacts, native } = JSON.parse(
-    bytes.toString("utf8", planEnd + 1, metaEnd)
+    bytes.toString("utf8", rowEnd + 5, metaEnd)
   );
   const payload = bytes.subarray(metaEnd + 1);
   const files = artifacts.map(([name, mode, offset, size]) => {
@@ -291,35 +197,20 @@ function saveHost(host, staging, inputs, started) {
 function cacheHost(host, staging, rows, optimized) {
   fs.rmSync(host, { recursive: true, force: true });
   fs.mkdirSync(host);
-  const editor = host + ".editor";
-  fs.rmSync(editor, { recursive: true, force: true });
-  fs.mkdirSync(editor);
-  const outputs = [editor];
-  const { names, writeText } = webFiles(fs.readdirSync(staging), "index");
-  const files = {};
-  for (const [file, name] of names) {
+  const marker = host + ".optimized";
+  fs.rmSync(marker, { force: true });
+  const outputs = [];
+  for (const file of fs.readdirSync(staging)) {
     if (file === "app.zx") {
       continue;
     }
     const cached = path.join(host, file);
     fs.copyFileSync(path.join(staging, file), cached);
     outputs.push(cached);
-    // Keep a single copy of large binaries. Only text references need rewriting.
-    const ready = path.join(editor, name);
-    if (writeText(file, cached, ready)) {
-      files[name] = ready;
-      outputs.push(ready);
-    } else {
-      files[name] = cached;
-    }
   }
-  const plan = path.join(editor, "files.json");
-  const manifest = JSON.stringify([...names.values()]);
-  fs.writeFileSync(plan, JSON.stringify({ manifest, files }));
-  outputs.push(plan);
   if (optimized) {
-    fs.writeFileSync(path.join(editor, "optimized"), "");
-    outputs.push(sdkHost);
+    fs.writeFileSync(marker, "");
+    outputs.push(marker, sdkHost);
   }
   // Track directory changes as well as modifications to individual files.
   recordPreview(host + ".preview", rows, [host, ...outputs]);
@@ -327,21 +218,17 @@ function cacheHost(host, staging, rows, optimized) {
 }
 
 async function publish() {
-  const [, , staging, output, directories, natives, record, host, current] =
-    process.argv;
-  if (!staging || !output || !directories || !natives) {
+  const [, , mode, staging, output, directories, natives, record, host] = process.argv;
+  if (mode !== "--stage" || !staging || !output || !directories || !natives) {
     throw Error(
-      "usage: publish.mjs STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD"
+      "usage: publish.mjs --stage STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD"
     );
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
   const started = Date.now();
   const reuse = {};
   let rows = null;
-  if (current) {
-    // The driver validated every dependency and holds the host lock.
-    rows = fs.readFileSync(host + ".preview", "utf8").replace(/end\n$/, "");
-  } else if (host && !prepare) {
+  if (host && !prepare) {
     rows = restoreHost(host, staging, reuse);
   }
   if (rows === null) {
@@ -368,10 +255,6 @@ async function publish() {
       );
     }
     return;
-  }
-  const outputs = publishWeb(staging, output, current && host);
-  if (rows !== null) {
-    recordPreview(record, rows, outputs);
   }
 }
 

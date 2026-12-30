@@ -575,6 +575,7 @@ export function freeze(
         "-s",
         "-j1",
         `BUILD_DIR=${build}`,
+        "CLI_RUNNER_PROVIDERS=",
         path.join(build, "ziran-compile"),
         path.join(build, "ziran-run"),
         ...providers.map((file) => path.join(build, file))

@@ -1424,6 +1424,7 @@ class CoverageEvidenceTest(unittest.TestCase):
                     self.assertNotIn('source_url', item)
                 files = evidence.pinned_files('src/compiler', revision, 'frontends/c99/include/')
                 self.assertEqual(set(files), {path})
+                self.assertEqual(evidence.pinned_files('src/compiler', revision, 'frontends/'), files)
                 self.assertEqual(evidence.pinned_blob(files, path), b'original')
 
     def test_script_archive_checks_frozen_headers_against_published_revision(self):

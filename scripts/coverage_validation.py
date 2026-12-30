@@ -541,7 +541,8 @@ def pinned_files(repo, revision, prefix=''):
             if path.startswith(prefix) or prefix.startswith(path + '/'):
                 if not (ROOT / child / '.git').exists():
                     raise ValueError(f'Missing coverage repository {child}')
-                files.update(pinned_files(child, oid, prefix.removeprefix(path + '/')))
+                remaining = '' if path.startswith(prefix) else prefix[len(path) + 1:]
+                files.update(pinned_files(child, oid, remaining))
         elif path.startswith(prefix):
             files[repo + '/' + path] = (repo, revision, path, mode, oid)
     return files

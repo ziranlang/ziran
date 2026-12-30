@@ -722,7 +722,7 @@ static unsigned long pixel_at(int x, int y) {
   return (unsigned long)p[0] << 16 | (unsigned long)p[1] << 8 | p[2];
 }
 
-static int near(unsigned long have, unsigned long want) {
+static int close_to(unsigned long have, unsigned long want) {
   for (int shift = 0; shift < 24; shift += 8) {
     if (abs((int)((have >> shift) & 255) - (int)((want >> shift) & 255)) > 8) {
       return 0;
@@ -761,8 +761,8 @@ static void check_editor(GpuRenderer *renderer) {
                           .bg = 0xffffff,
                           .paint_after = 2};
   draw(renderer, a, 1);
-  check(near(pixel_at(20, 35), 0xd1d5db) && near(pixel_at(80, 20), 0xd1d5db) &&
-            near(pixel_at(20, 20), 0xffffff),
+  check(close_to(pixel_at(20, 35), 0xd1d5db) && close_to(pixel_at(80, 20), 0xd1d5db) &&
+            close_to(pixel_at(20, 20), 0xffffff),
         "a focused field keeps its own border", "editor", 1);
   a->editor = (AppEditor){.visible = 1,
                           .x = 20,
@@ -772,8 +772,8 @@ static void check_editor(GpuRenderer *renderer) {
                           .bg = 0xffffff,
                           .paint_after = 2};
   draw(renderer, a, 1);
-  check(near(pixel_at(20, 95), 0xffffff) && near(pixel_at(80, 80), 0xffffff) &&
-            near(pixel_at(139, 109), 0xffffff),
+  check(close_to(pixel_at(20, 95), 0xffffff) && close_to(pixel_at(80, 80), 0xffffff) &&
+            close_to(pixel_at(139, 109), 0xffffff),
         "a focused field without a border has no frame", "editor", 1);
   free(a);
 }

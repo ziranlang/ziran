@@ -16,6 +16,43 @@ static Value _callback_0(Value context, Value arguments) {
 }
 
 int main(void) {
+  Value layout = zx_call(zx_import("ziran/gtk3/view", "gtk_box_new"), 0, 4);
+  Value surface = zx_call(zx_import("ziran/gtk3/view", "gtk_drawing_area_new"));
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_set_size_request"), surface, 28, 18);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_box_pack_start"), layout, surface,
+          zx_bool(1), zx_bool(1), 2);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_show_all"), layout);
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_get_preferred_width"),
+                         layout),
+                 "minimum"),
+          32)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_widget_size_allocate"), layout,
+          zx_call(zx_import("ziran/gtk3/view", "gtk3_rectangle"), 0, 0, 80, 40));
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_get_allocated_width"),
+                        surface),
+                76)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_get_allocation"),
+                         surface),
+                 "x"),
+          2)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk3_render_widget"), layout),
+                 "tag"),
+          "div")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value events =
       zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_newv"), 1, zx_list("int"));
   Value trigger = zx_call(zx_import("ziran/gtk3/view", "gtk_button_new"));

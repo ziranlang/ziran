@@ -4,6 +4,16 @@ from binding import _record
 def add(a, b):
     return a + b
 
+layout = m.gtk_box_new(0, 4)
+surface = m.gtk_drawing_area_new()
+m.gtk_widget_set_size_request(surface, 28, 18)
+m.gtk_box_pack_start(layout, surface, True, True, 2)
+m.gtk_widget_show_all(layout)
+assert m.gtk_widget_get_preferred_width(layout).minimum == 32, "m.gtk_widget_get_preferred_width(layout).minimum"
+m.gtk_widget_size_allocate(layout, m.gtk3_rectangle(0, 0, 80, 40))
+assert m.gtk_widget_get_allocated_width(surface) == 76, "m.gtk_widget_get_allocated_width(surface)"
+assert m.gtk_widget_get_allocation(surface).x == 2, "m.gtk_widget_get_allocation(surface).x"
+assert m.gtk3_render_widget(layout).tag == "div", "m.gtk3_render_widget(layout).tag"
 events = m.gtk_list_store_newv(1, ["int"])
 trigger = m.gtk_button_new()
 handler = m.g_signal_connect(trigger, "clicked", (lambda source, target: m.gtk_list_store_append(target)), events)

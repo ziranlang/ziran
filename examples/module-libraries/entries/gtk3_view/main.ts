@@ -5,6 +5,24 @@ import * as m from "ziran/gtk3/view";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const layout: any = m.gtk_box_new(0, 4);
+  const surface: any = m.gtk_drawing_area_new();
+  m.gtk_widget_set_size_request(surface, 28, 18);
+  m.gtk_box_pack_start(layout, surface, true, true, 2);
+  m.gtk_widget_show_all(layout);
+  if (!((m.gtk_widget_get_preferred_width(layout) as any).minimum == 32)) {
+    throw new Error("m.gtk_widget_get_preferred_width(layout).minimum");
+  }
+  m.gtk_widget_size_allocate(layout, m.gtk3_rectangle(0, 0, 80, 40));
+  if (!(m.gtk_widget_get_allocated_width(surface) == 76)) {
+    throw new Error("m.gtk_widget_get_allocated_width(surface)");
+  }
+  if (!((m.gtk_widget_get_allocation(surface) as any).x == 2)) {
+    throw new Error("m.gtk_widget_get_allocation(surface).x");
+  }
+  if (!((m.gtk3_render_widget(layout) as any).tag == "div")) {
+    throw new Error("m.gtk3_render_widget(layout).tag");
+  }
   const events: any = m.gtk_list_store_newv(1, ["int"]);
   const trigger: any = m.gtk_button_new();
   const handler: any = m.g_signal_connect(

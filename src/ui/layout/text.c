@@ -3,6 +3,7 @@
 #include "../labels.h"
 #include "../selection.h"
 #include "../bidi.h"
+#include "../css/border.h"
 #include "../css/css.h"
 #include <limits.h>
 #include <stdint.h>
@@ -323,6 +324,9 @@ static int run_select(const Bundle *b, int index, int outer) {
                                     : index + 2;
 }
 
+/* What a text that shrinks does to the sizes that elements inside it set. */
+static float shrunk = 1;
+
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
                          TextFont font, unsigned long color, InlineMeta meta) {
   unsigned long fill = style_text_fill(&b->style[node->style_id], color);
@@ -343,8 +347,8 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
     layout_elem_defaults(child->tag, &margin, &padding, &size);
     TextFont child_font = {
         (style->flags & STYLE_FONT) ? style->font : font.font,
-        (style->flags & STYLE_SIZE) ? style->size
-        : size                      ? size
+        (style->flags & STYLE_SIZE) ? style->size * shrunk
+        : size                      ? size * shrunk
                                     : font.size,
         (style->flags & STYLE_WEIGHT) ? style->weight : font.weight,
         (style->flags & STYLE_ITALIC) ? style->italic : font.italic,
@@ -827,8 +831,85 @@ static void paint_piece(Bundle *b, const Node *node, size_t part, TextLayout *la
   cover_owner(owner, x, y, width, height);
 }
 
+/* Whether all text of NODE keeps its lines and the box in FONT. */
+static int text_fits(Bundle *b, const Node *node, int width, int height, TextFont font,
+                     const LayoutBox *box) {
+  const Style *style = &b->style[node->style_id];
+  InlineRuns runs = {0};
+  char *text = flow_text(b, node, 0, node->text_length, font, box->color, &runs);
+  for (size_t i = 0; i < runs.count; i++) {
+    if (runs.meta[i].object) {
+      const int wide =
+          layout_preferred_width(b, runs.meta[i].object - 1, width, font.size,
+                                 font.font, font.weight, font.italic, 0);
+      runs.items[i].box_width = wide > 0 ? wide : -1;
+    }
+  }
+  TextLayout layout;
+  text_layout_init_flow(&layout, text, width, layout_break_mode(style, text), font,
+                        runs.items, runs.count, box->first_line_advance);
+  const size_t most = shown_lines(style);
+  int fits = !most || layout.count <= most, used = 0;
+  for (size_t i = 0; fits && i < layout.count; i++) {
+    const TextLine line = layout.lines[i];
+    used += shared_line(style, font, &runs, &layout, line.start, line.end).height;
+    fits =
+        (height <= 0 || used <= height) &&
+        (layout.count > 1 || text_layout_width(&layout, line.start, line.end) <= width);
+  }
+  text_layout_dispose(&layout);
+  dispose_runs(&runs);
+  if (text != node->text) {
+    free(text);
+  }
+  return fits;
+}
+
+/* The largest size, in half pixels, that suits the text of NODE, as Android's
+ * TextLayoutManager looks for it. */
+static float fitted_size(Bundle *b, const Node *node, int width, const LayoutBox *box) {
+  const Style *style = &b->style[node->style_id];
+  const int height =
+      box->height > 0 ? box->height - (box->content_y - box->y) - box->padding[2] : 0;
+  int least = (int)(node->text_fit * 2), most = (int)(box->size * 2);
+  float best = box->size;
+  TextFont font = {box->font, box->size, box->weight, box->italic,
+                   style->letter_spacing};
+  if (least >= most || text_fits(b, node, width, height, font, box)) {
+    return best;
+  }
+  while (least < most) {
+    const int middle = (least + most + 1) / 2;
+    font.size = middle / 2.0f;
+    shrunk = font.size / box->size;
+    if (middle < 2 * box->size && text_fits(b, node, width, height, font, box)) {
+      least = middle;
+    } else {
+      most = middle - 1;
+    }
+  }
+  shrunk = 1;
+  return least / 2.0f;
+}
+
+static int text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
+                      const LayoutBox *box);
+
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box) {
+  if (!(node->text_fit > 0) || !node->text || start || end != node->text_length) {
+    return text_range(b, node, start, end, width, box);
+  }
+  LayoutBox small = *box;
+  small.size = fitted_size(b, node, width, box);
+  shrunk = small.size / box->size;
+  const int bottom = text_range(b, node, start, end, width, &small);
+  shrunk = 1;
+  return bottom;
+}
+
+static int text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
+                      const LayoutBox *box) {
   int y = box->content_y;
   if (!node->text || start == end) {
     return y + (box->first_line_advance
@@ -964,6 +1045,113 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     free(text);
   }
   return y;
+}
+
+/* What NODE writes with, by its own style and those around it. */
+TextFont layout_node_font(const Bundle *b, const Node *node) {
+  TextFont font = {0, 16, 0, 0, b->style[node->style_id].letter_spacing};
+  unsigned known = 0;
+  for (;;) {
+    const Style *style = &b->style[node->style_id];
+    const unsigned fresh = style->flags & ~known;
+    int margin, padding;
+    float size;
+    layout_elem_defaults(node->tag, &margin, &padding, &size);
+    if (fresh & STYLE_SIZE) {
+      font.size = style->size;
+    } else if (size && !(known & STYLE_SIZE)) {
+      font.size = size;
+      known |= STYLE_SIZE;
+    }
+    font.font = (fresh & STYLE_FONT) ? style->font : font.font;
+    font.weight = (fresh & STYLE_WEIGHT) ? style->weight : font.weight;
+    font.italic = (fresh & STYLE_ITALIC) ? style->italic : font.italic;
+    known |= style->flags;
+    if (node->parent < 0) {
+      return font;
+    }
+    node = &b->node[node->parent];
+  }
+}
+
+static int padding_at(const Style *style, int side) {
+  const int padding = (style->flags & STYLE_PADDING) && style->padding[side] > 0
+                          ? style->padding[side]
+                          : 0;
+  return padding + css_border_width(style, side);
+}
+
+void layout_text_lines(Bundle *b, int index,
+                       void (*take)(void *, const LayoutTextLine *), void *context) {
+  const Node *node = &b->node[index];
+  const Style *style = &b->style[node->style_id];
+  const int left = padding_at(style, 3), top = padding_at(style, 0);
+  const int width = node->w - left - padding_at(style, 1);
+  if (!node->text || !node->text_length || width <= 0) {
+    return;
+  }
+  TextFont font = layout_node_font(b, node);
+  const LayoutBox box = {
+      .size = font.size,
+      .font = font.font,
+      .weight = font.weight,
+      .italic = font.italic,
+      .content_y = top,
+      .padding = {0, 0, padding_at(style, 2), 0},
+      .height = layout_resolve_height(style, layout_box_edges_y(style, 0, 0))};
+  if (node->text_fit > 0) {
+    font.size = fitted_size(b, node, width, &box);
+    shrunk = font.size / box.size;
+  }
+  InlineRuns runs = {0};
+  char *text = flow_text(b, node, 0, node->text_length, font, 0, &runs);
+  shrunk = 1;
+  for (size_t i = 0; i < runs.count; i++) {
+    if (runs.meta[i].object) {
+      const Node *object = &b->node[runs.meta[i].object - 1];
+      runs.meta[i].height = object->h;
+      runs.items[i].box_width = object->w > 0 ? object->w : -1;
+    }
+  }
+  TextLayout layout;
+  text_layout_init_flow(&layout, text, width, layout_break_mode(style, text), font,
+                        runs.items, runs.count, 0);
+  text_layout_direct(&layout, css_text_base(style), runs.frames, runs.whole);
+  int y = top;
+  for (size_t i = 0; i < layout.count; i++) {
+    const TextLine line = layout.lines[i];
+    const int rtl = text_layout_rtl(&layout, i);
+    const int wide = text_layout_width(&layout, line.start, line.end);
+    const LayoutLine shared =
+        shared_line(style, font, &runs, &layout, line.start, line.end);
+    TextFont tall = font;
+    for (size_t at = runs.count && line.start < line.end
+                         ? text_layout_run(&layout, line.start)
+                         : runs.count;
+         at < runs.count && (!at || runs.items[at - 1].end < line.end); at++) {
+      tall = runs.items[at].font.size > tall.size ? runs.items[at].font : tall;
+    }
+    const PlatformFontMetrics metrics =
+        platform_font_metrics(tall.font, tall.size, tall.weight, tall.italic);
+    const LayoutTextLine told = {
+        .x = left + app_editor_align_offset(text_align_side(style->text_align, rtl),
+                                            rtl, width, wide),
+        .y = y,
+        .width = wide,
+        .height = shared.height,
+        .ascent = metrics.ascent,
+        .descent = metrics.descent,
+        .size = tall.size,
+        .text = text + line.start,
+        .length = line.next - line.start};
+    take(context, &told);
+    y += shared.height;
+  }
+  text_layout_dispose(&layout);
+  dispose_runs(&runs);
+  if (text != node->text) {
+    free(text);
+  }
 }
 
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {

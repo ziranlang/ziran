@@ -142,6 +142,61 @@ static void include_node(NotificationRange *range, int index) {
   range->end = index + 1;
 }
 
+static void set_number(ZxValue packet, const char *name, double value) {
+  zx_set(zx_ui.runtime, packet, zx_utf8(zx_ui.runtime, name), zx_number(value));
+}
+
+/* CONTEXT holds the lines so far, which the caller keeps alive. */
+static void take_line(void *context, const LayoutTextLine *line) {
+  ZxRuntime *r = zx_ui.runtime;
+  ZxValue live[] = {zx_layout_event(r, line->x, line->y, line->width, line->height),
+                    zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  set_number(live[0], "ascent", line->ascent);
+  set_number(live[0], "descent", line->descent);
+  set_number(live[0], "size", line->size);
+  char *text = strndup(line->text, line->length);
+  if (!text) {
+    zx_error("out of memory");
+  }
+  live[1] = zx_utf8(r, text);
+  free(text);
+  zx_set(r, live[0], zx_utf8(r, "text"), live[1]);
+  zx_array_push(r, *(ZxValue *)context, live[0]);
+  r->roots = roots.parent;
+}
+
+/* What the element at INDEX asks to hear with its place. */
+static void add_detail(ZxValue place, int index) {
+  const Node *node = &zx_ui.bundle->node[index];
+  ZxRuntime *r = zx_ui.runtime;
+  if (node->layout_detail == 'l') {
+    ZxValue live[] = {place, zx_array(r, NULL, 0)};
+    ZxRoots roots = {r->roots, live, 2};
+    r->roots = &roots;
+    layout_text_lines(zx_ui.bundle, index, take_line, &live[1]);
+    zx_set(r, place, zx_utf8(r, "lines"), live[1]);
+    r->roots = roots.parent;
+  } else if (node->layout_detail == 'c') {
+    ZxRoots roots = {r->roots, &place, 1};
+    r->roots = &roots;
+    const int focused = node == zx_ui_input_node();
+    const char *value = zx_ui_node_string(node, SEM_VALUE);
+    int width, height;
+    layout_field_contents(zx_ui.bundle, index, value ? value : "", &width, &height);
+    set_number(place, "contentWidth", width);
+    set_number(place, "contentHeight", height);
+    set_number(place, "scrollX", focused ? zx_ui.editor_scroll : 0);
+    set_number(place, "scrollY", focused ? zx_ui.editor_scroll_y : 0);
+    if (focused) {
+      zx_ui.editor_told_x = zx_ui.editor_scroll;
+      zx_ui.editor_told_y = zx_ui.editor_scroll_y;
+    }
+    r->roots = roots.parent;
+  }
+}
+
 /* Tell the elements that ask where layout placed them, from the edge of their
  * parent. A handler returns true when it used a new place; then the page is built
  * again. A handler hears of every layout and compares places itself. */
@@ -160,11 +215,27 @@ static int publish_layout(NotificationRange range) {
       y -= parent->y - (parent->scroll ? parent->scroll->y : 0);
     }
     ZxValue place = zx_layout_event(zx_ui.runtime, x, y, node->w, node->h);
+    ZxRoots roots = {zx_ui.runtime->roots, &place, 1};
+    zx_ui.runtime->roots = &roots;
     zx_ui_name_element(place, "element", i);
+    add_detail(place, i);
     used |= zx_truth(zx_event_call(
         zx_ui.runtime, zx_ui.events.heap->items[node->layout_event], place));
+    zx_ui.runtime->roots = roots.parent;
   }
   return used;
+}
+
+/* The place of the caret scrolls a field while it is painted, after the layout. */
+static int publish_field_scroll(void) {
+  const Node *node = zx_ui_input_node();
+  if (!node || node->layout_detail != 'c' ||
+      (zx_ui.editor_told_x == zx_ui.editor_scroll &&
+       zx_ui.editor_told_y == zx_ui.editor_scroll_y)) {
+    return 0;
+  }
+  const int index = (int)(node - zx_ui.bundle->node);
+  return publish_layout((NotificationRange){index, index + 1});
 }
 
 /* Tell the details elements that opened or closed, also those that are open from the
@@ -565,6 +636,10 @@ static void update_frame(double time, enum Refresh refresh) {
   }
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
+  if (publish_field_scroll()) {
+    update_frame(time, REBUILD);
+    return;
+  }
   select_paint(&zx_ui.dropdown, zx_ui.bundle);
   int painted = zx_ui.bundle->scene.npaint;
   ui_dialog_focus_paint(&zx_ui.dialogs, zx_ui.bundle);

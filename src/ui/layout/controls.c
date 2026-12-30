@@ -102,6 +102,32 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   free(rich.items);
 }
 
+void layout_field_contents(Bundle *b, int index, const char *value, int *width,
+                           int *height) {
+  const Node *n = &b->node[index];
+  const Style *style = &b->style[n->style_id];
+  const int multiline = select_tag(n, "textarea");
+  const TextFont font = layout_node_font(b, n);
+  const int around_x = css_border_width(style, 1) + css_border_width(style, 3),
+            around_y = css_border_width(style, 0) + css_border_width(style, 2);
+  int padding[4];
+  for (int i = 0; i < 4; i++) {
+    padding[i] =
+        (style->flags & STYLE_PADDING) && style->padding[i] > 0 ? style->padding[i] : 0;
+  }
+  const int room = n->w - around_x - padding[1] - padding[3];
+  RichTextRuns rich = rich_text_runs(b, n, value, font, 0);
+  TextLayout text;
+  text_layout_init_runs(&text, value, room, multiline, font, rich.items, rich.count);
+  const int wide = text_layout_row_width(&text, 0);
+  *width = padding[1] + padding[3] + (multiline || wide < room ? room : wide);
+  *height = padding[0] + padding[2] + around_y +
+            layout_line_height(style, font.size, font.font, font.weight, font.italic) +
+            ((int)text.count - 1) * layout_field_line(style, font);
+  text_layout_dispose(&text);
+  free(rich.items);
+}
+
 AppAppearance layout_appearance(const Style *style, unsigned kind, unsigned state) {
   unsigned scheme = style->color_scheme == COLOR_SCHEME_DARK    ? APP_SCHEME_DARK
                     : style->color_scheme == COLOR_SCHEME_LIGHT ? APP_SCHEME_LIGHT

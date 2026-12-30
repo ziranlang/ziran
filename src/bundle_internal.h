@@ -88,6 +88,8 @@ typedef struct {
   int dialog_open, cancel_event;
   unsigned int dialog_backdrop;
   unsigned int selection_bg, selection_color;
+  /* 1: the style has a background for selected text, 2: a color. 4: the element
+   * itself has a background for it, and the text keeps its color. */
   unsigned char selection_style, editing, page_artwork;
   int placeholder_style;
   int popover_open, popover_order, dismiss_event, popover_end, popover_above;
@@ -114,8 +116,14 @@ typedef struct {
   /* How far around the box a press still counts: top, right, bottom, left. */
   short press_slop[4];
   /* 1: the next sticky sibling pushes this one away. 2: as React Native's header in a
-   * mirrored list, which waits at the bottom edge. And how far this one is moved. */
+   * mirrored list, which waits at the bottom edge. With 4 more, a scroll down hides it
+   * and a scroll up shows it. And how far this one is moved. */
   int sticky_pushed, stuck;
+  /* 'l': the layout event tells of the lines of the text, 'c': of the contents of the
+   * field and how far they are scrolled. */
+  char layout_detail;
+  /* The smallest size to which the text shrinks to keep its lines and its box, or 0. */
+  float text_fit;
   const char *image_url;
   unsigned char image_failed, portal_body;
   /* A view of React Native: positioned children ignore its padding. */

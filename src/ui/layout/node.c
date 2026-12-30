@@ -1333,6 +1333,7 @@ typedef struct {
   float transform[6];
   int scrolling, sx, sy, begin_x, max_x, max_y;
   long long list_ordinal;
+  float text_fit;
 } CachedGeometry;
 
 typedef struct {
@@ -1477,6 +1478,7 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
     cache->geometry[i] =
         (CachedGeometry){.x = node->x,
                          .list_ordinal = layout_list_ordinal(b, index + i),
+                         .text_fit = b->node[index + i].text_fit,
                          .y = node->y,
                          .w = node->w,
                          .h = node->h,
@@ -1550,6 +1552,7 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
     const CachedGeometry *box = &cache->geometry[i];
     if (box->scrolling != (scroll != NULL) ||
         box->list_ordinal != layout_list_ordinal(b, index + i) ||
+        box->text_fit != node->text_fit ||
         (scroll && (box->sx != scroll->x || box->sy != scroll->y ||
                     box->begin_x != scroll->begin_x))) {
       return 0;
@@ -1796,6 +1799,16 @@ static int stick_below(const Bundle *b, int container, const Node *n,
   return limit > 0 && moved > limit ? limit : moved;
 }
 
+/* React Native's hiddenOnScroll: a header hides as far as the contents moved on, and
+ * comes back as far as they move back. UP is how far its place is above the edge. */
+static int hidden_by_scroll(ScrollBox *scroll, const Node *n, int up) {
+  int hidden = scroll->hidden + scroll->layout_y - scroll->hidden_from;
+  hidden = hidden > n->h ? n->h : hidden;
+  scroll->hidden = hidden > 0 ? hidden : 0;
+  scroll->hidden_from = scroll->layout_y;
+  return scroll->hidden < up ? scroll->hidden : up;
+}
+
 void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
   if (container < 0) {
     end = root_end;
@@ -1813,14 +1826,19 @@ void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
       int limit = parent->y + parent->h - (n->y + n->h);
       dy = dy < limit ? dy : limit;
     }
+    const int up = top - n->y;
     const Node *next = n->sticky_pushed ? next_sticky(b, i) : NULL;
-    if (n->sticky_pushed == 2) {
+    if ((n->sticky_pushed & 3) == 2) {
       dy = stick_below(b, container, n, next);
     } else if (next) {
       int limit = next->y - next->stuck - (n->y + n->h);
       dy = dy < limit ? dy : limit;
     }
-    if (dy <= 0) {
+    dy = dy > 0 ? dy : 0;
+    if (n->sticky_pushed & 4 && up > 0 && container >= 0) {
+      dy -= hidden_by_scroll(b->node[container].scroll, n, up);
+    }
+    if (!dy) {
       continue;
     }
     n->stuck = dy;

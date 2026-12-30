@@ -1367,8 +1367,14 @@ class CoverageEvidenceTest(unittest.TestCase):
                 if name == 'mui':
                     self.assertIn('node_modules/@mui/material/index.mjs', paths)
                 if name in ('cui', 'love', 'mui', 'x-charts'):
-                    self.assertIn('tests/coverage/freeze.ts', paths)
-                if name != 'html':
+                    required = {'tests/coverage/freeze.ts', 'src/ui/html/attributes.c',
+                                'src/ui/html/document.h', 'src/ui/html/tokenizer.c',
+                                'modules/json/host.c', 'tools/web/natives.ts'}
+                    self.assertFalse(required - paths)
+                    self.assertNotIn('src/ui/html/dom.c', paths)
+                if name == 'html':
+                    self.assertIn('src/ui/html/dom.c', paths)
+                else:
                     self.assertIn('node_modules/playwright-core/browsers.json', paths)
                     self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
 

@@ -900,6 +900,15 @@ def capture(name):
                         "modules/host"]
     else:
         directories += ["src"]
+    if name in {"cui", "love", "mui", "x-charts"}:
+        # These apps use the browser DOM. The compiler links HTML_DOCUMENT_SRCS,
+        # while dom.c and its private headers belong to the separate zx-html.so.
+        directories.remove("src/ui/html")
+        paths.update(p for p in directory_inputs(ROOT, "src/ui/html")
+                     if not re.fullmatch(r"src/ui/html/(?:dom\w*\.[ch]|css_host\.c|provider\.c)", p))
+        # The web engine always links the JSON host (tools/web/natives.ts).
+        if "modules/json" not in directories:
+            directories.append("modules/json")
     for directory in directories:
         paths.update(directory_inputs(ROOT, directory))
     if name in {"ip", "tcpip", "re", "requests"}:

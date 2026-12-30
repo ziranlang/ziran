@@ -1,0 +1,21 @@
+7
+11
+7
+15
+12
+3
+3
+SyntaxError
+5
+/b+/ in 2
+/[/]c/ in 4
+/\// in 2
+SyntaxError
+gi
+u
+\n [\u2028]
+true
+true
+TypeError
+true false
+true

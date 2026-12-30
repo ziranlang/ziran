@@ -34,3 +34,10 @@ runScript('var kept = 0; if (1) { let q = 5; eval("var kept = q;") } print(kept)
 runScript(
   'var realm = makeRealm(); var other = realm.eval; other("var w = 23;"); print(typeof w, realm.w)'
 );
+// A script that the global object refuses adds nothing to it.
+runScript(`
+try {
+  eval("var refused; function NaN() {}");
+} catch (error) {
+  print(error.name, Object.getOwnPropertyDescriptor(this, "refused"));
+}`);

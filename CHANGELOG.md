@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- CSS now applies nested `@media` rules in order and skips unsupported rules without losing the rest of the stylesheet.
 - Windows apps follow the system theme and reduced motion settings, stay maximized across redraws and can offer a maximize button.
 - Opening a Windows `.zx` program from Explorer now shows startup errors without opening an extra console.
 - Compile C files to Linux programs with `ziran cc`, without another compiler, assembler or linker. Ziran builds its own compiler with it: `make SELF=1`.

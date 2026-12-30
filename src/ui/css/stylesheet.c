@@ -285,6 +285,45 @@ static void css_die(CP *p, const char *fmt, ...) {
   exit(1);
 }
 
+/* Like a browser, the sheet drops a rule it cannot use and keeps the rest.
+ * A sheet is parsed again when the document styles change, so each dropped
+ * rule is reported once. */
+static uint64_t warned[256];
+static size_t nwarned;
+
+static void css_skip(CP *p, const char *fmt, ...) {
+  char message[512];
+  int n = snprintf(message, sizeof message, "%s:%d: ", p->path, p->line);
+  if (n < 0 || (size_t)n >= sizeof message) {
+    n = 0;
+  }
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(message + n, sizeof message - (size_t)n, fmt, ap);
+  va_end(ap);
+  uint64_t hash = UINT64_C(1469598103934665603);
+  for (const unsigned char *c = (const unsigned char *)message; *c; c++) {
+    hash = (hash ^ *c) * UINT64_C(1099511628211);
+  }
+  for (size_t i = 0; i < nwarned; i++) {
+    if (warned[i] == hash) {
+      return;
+    }
+  }
+  if (nwarned < sizeof warned / sizeof *warned) {
+    warned[nwarned++] = hash;
+  }
+#ifdef __ANDROID__
+  __android_log_print(ANDROID_LOG_WARN, "Ziran CSS", "%s; skipped", message);
+#else
+  fprintf(stderr, "%s; skipped\n", message);
+#endif
+}
+
+static int at_keyword(const char *text) {
+  return (int)strcspn(text, " \t\r\n\f({;");
+}
+
 static void copy_selector(CP *p, char *to, const char *from) {
   size_t n = strlen(from);
   if (n >= CSS_MAX_SELECTOR) {
@@ -300,6 +339,18 @@ static void cadv(CP *p) {
   p->i++;
 }
 
+static void skip_comment(CP *p) {
+  cadv(p);
+  cadv(p);
+  while (p->s[p->i] && !(p->s[p->i] == '*' && p->s[p->i + 1] == '/')) {
+    cadv(p);
+  }
+  if (p->s[p->i]) {
+    cadv(p);
+    cadv(p);
+  }
+}
+
 static void cskip(CP *p) {
   for (;;) {
     char c = p->s[p->i];
@@ -311,18 +362,52 @@ static void cskip(CP *p) {
       continue;
     }
     if (c == '/' && p->s[p->i + 1] == '*') {
+      skip_comment(p);
+      continue;
+    }
+    return;
+  }
+}
+
+/* Consume the rest of a dropped rule after its '{', nested blocks included. As in
+ * read_chunk, a brace in parentheses belongs to the value. */
+static void skip_block(CP *p) {
+  int depth = 1, parentheses = 0;
+  while (p->s[p->i]) {
+    char c = p->s[p->i];
+    if (c == '/' && p->s[p->i + 1] == '*') {
+      skip_comment(p);
+      continue;
+    }
+    if (c == '"' || c == '\'') {
+      /* A string without its closing quote ends with its line. */
       cadv(p);
-      cadv(p);
-      while (p->s[p->i] && !(p->s[p->i] == '*' && p->s[p->i + 1] == '/')) {
+      while (p->s[p->i] && p->s[p->i] != c && p->s[p->i] != '\n') {
+        if (p->s[p->i] == '\\' && p->s[p->i + 1]) {
+          cadv(p);
+        }
         cadv(p);
       }
       if (p->s[p->i]) {
         cadv(p);
-        cadv(p);
       }
       continue;
     }
-    return;
+    if (c == '\\' && p->s[p->i + 1]) {
+      cadv(p);
+    } else if (c == '(') {
+      parentheses++;
+    } else if (c == ')' && parentheses) {
+      parentheses--;
+    } else if (parentheses) {
+      /* Part of a value. */
+    } else if (c == '{') {
+      depth++;
+    } else if (c == '}' && !--depth) {
+      cadv(p);
+      return;
+    }
+    cadv(p);
   }
 }
 
@@ -346,15 +431,7 @@ static int read_chunk(CP *p, char *buf, int cap, int *kind) {
       }
       memcpy(buf + n, "/**/", 4);
       n += 4;
-      cadv(p);
-      cadv(p);
-      while (p->s[p->i] && !(p->s[p->i] == '*' && p->s[p->i + 1] == '/')) {
-        cadv(p);
-      }
-      if (p->s[p->i]) {
-        cadv(p);
-        cadv(p);
-      }
+      skip_comment(p);
       continue;
     }
     if (depth == 0 && (c == ';' || c == '{' || c == '}')) {
@@ -482,6 +559,7 @@ static int forgiving_argument(const char *selector, const char *position) {
   return 0;
 }
 
+/* Returns -1 for a rule the sheet drops; the caller skips its block. */
 static int add_rule(CP *p, const char *selector) {
   char buf[CSS_MAX_SELECTOR];
 
@@ -490,9 +568,6 @@ static int add_rule(CP *p, const char *selector) {
     char *s = trim(buf);
     if (!*s) {
       css_die(p, "empty selector");
-    }
-    if (!resolve_resource && strchr(s, '@')) {
-      css_die(p, "unsupported at-rule in selector");
     }
     int brackets = 0;
     char quote = 0;
@@ -521,6 +596,10 @@ static int add_rule(CP *p, const char *selector) {
       if (brackets) {
         continue;
       }
+      if (*q == '@') {
+        css_skip(p, "unsupported at-rule in selector '%s'", s);
+        return -1;
+      }
       if (*q == ':') {
         if (q[1] == ':') {
           const char *name = q + 2, *end = name;
@@ -533,10 +612,12 @@ static int add_rule(CP *p, const char *selector) {
                 (length == 8 && !strncmp(name, "backdrop", 8)) ||
                 (length == 9 && !strncmp(name, "selection", 9)) ||
                 (length == 11 && !strncasecmp(name, "placeholder", 11)) ||
-                (length == 25 &&
-                 !strncasecmp(name, "-webkit-input-placeholder", 25)))) {
+                /* Selectors 4 keeps every such name valid, so the rest of its list
+                 * still applies. An unknown one matches nothing. */
+                (length > 8 && !strncasecmp(name, "-webkit-", 8) && *end != '('))) {
             if (!forgiving_argument(s, q)) {
-              css_die(p, "unsupported pseudo-element in '%s'", s);
+              css_skip(p, "unsupported pseudo-element in '%s'", s);
+              return -1;
             }
           }
           q = end - 1;
@@ -552,7 +633,8 @@ static int add_rule(CP *p, const char *selector) {
             !((end - name) == 5 && !strncmp(name, "where", 5)) &&
             !((end - name) == 5 && !strncmp(name, "scope", 5))) {
           if (!forgiving_argument(s, q)) {
-            css_die(p, "unsupported pseudo-class in '%s'", s);
+            css_skip(p, "unsupported pseudo-class in '%s'", s);
+            return -1;
           }
         }
       }
@@ -637,7 +719,8 @@ static void append_decl(CP *p, char *decls, size_t *used, char *chunk) {
     return;
   }
   if (*s == '@') {
-    css_die(p, "unsupported at-rule");
+    css_skip(p, "unsupported at-rule '%.*s'", at_keyword(s), s);
+    return;
   }
   size_t length = strlen(s);
   if (*used + !!*used + length >= CSS_MAX_DECLS) {
@@ -1153,6 +1236,34 @@ static void watch_style_features(CP *p, const char *query) {
 
 static void parse_sheet(CP *p, int nested);
 
+static MediaCondition *new_condition(CP *p, const char *query) {
+  if (p->media && p->media->depth >= 32) {
+    css_die(p, "conditional rule too deeply nested");
+  }
+  MediaCondition *condition = calloc(1, sizeof *condition);
+  if (!condition) {
+    css_die(p, "cannot allocate conditional rule");
+  }
+  copy_selector(p, condition->query, query);
+  condition->parent = p->media;
+  condition->depth = p->media ? p->media->depth + 1 : 1;
+  condition->next = media_conditions;
+  media_conditions = condition;
+  return condition;
+}
+
+static void parse_media(CP *p, char *query, const char *selector) {
+  MediaCondition *condition = new_condition(p, trim(query));
+  expand_aliases(p, condition->query, 0);
+  p->media = condition;
+  if (selector) {
+    parse_block(p, selector);
+  } else {
+    parse_sheet(p, 1);
+  }
+  p->media = condition->parent;
+}
+
 static void import_sheet(CP *p, const char *cursor) {
   CssLexeme url;
   CssResource sheet;
@@ -1179,16 +1290,7 @@ static void import_sheet(CP *p, const char *cursor) {
     cursor++;
   }
   if (*cursor) {
-    MediaCondition *condition = calloc(1, sizeof *condition);
-    if (!condition) {
-      css_die(p, "cannot allocate import condition");
-    }
-    copy_selector(p, condition->query, cursor);
-    condition->parent = p->media;
-    condition->depth = p->media ? p->media->depth + 1 : 1;
-    condition->next = media_conditions;
-    media_conditions = condition;
-    child.media = condition;
+    child.media = new_condition(p, cursor);
   }
   char *text = strndup((const char *)sheet.bytes, sheet.length);
   if (!text) {
@@ -1247,6 +1349,16 @@ static void parse_sheet(CP *p, int nested) {
       define_alias(p, trim(s + (selector ? 16 : 13)), selector);
       continue;
     }
+    /* An unknown statement at-rule ends at ';', or at the end of its block. */
+    if (kind != '{' && *s == '@' && (kind == ';' || nested)) {
+      if (!at_rule(s, "@charset")) {
+        css_skip(p, "unsupported at-rule '%.*s'", at_keyword(s), s);
+      }
+      if (kind == '}') {
+        return;
+      }
+      continue;
+    }
     if (kind != '{') {
       css_die(p, "expected '{' after selector");
     }
@@ -1279,8 +1391,14 @@ static void parse_sheet(CP *p, int nested) {
       int supports = at_rule(s, "@supports"), scoped = at_rule(s, "@scope"),
           container = at_rule(s, "@container");
       int conditional = otherwise || at_rule(s, "@when");
-      if (!supports && !scoped && !container && !conditional && !at_rule(s, "@media")) {
-        css_die(p, "unsupported at-rule");
+      if (at_rule(s, "@media")) {
+        parse_media(p, s + 6, NULL);
+        continue;
+      }
+      if (!supports && !scoped && !container && !conditional) {
+        css_skip(p, "unsupported at-rule '%.*s'", at_keyword(s), s);
+        skip_block(p);
+        continue;
       }
       char *query = trim(s + (supports ? 9 : container ? 10 : conditional ? 5 : 6));
       if (conditional &&
@@ -1288,18 +1406,7 @@ static void parse_sheet(CP *p, int nested) {
            !css_at_rule_prelude(otherwise ? "else" : "when", query, 1))) {
         css_die(p, "invalid conditional branch");
       }
-      if (!supports && !container && !scoped && !conditional) {
-        expand_aliases(p, sel, 0);
-        query = trim(sel + 6);
-      }
-      if (strlen(query) >= CSS_MAX_SELECTOR || (p->media && p->media->depth >= 32)) {
-        css_die(p, "conditional rule too large or deeply nested");
-      }
-      MediaCondition *condition = calloc(1, sizeof *condition);
-      if (!condition) {
-        css_die(p, "cannot allocate conditional rule");
-      }
-      strcpy(condition->query, query);
+      MediaCondition *condition = new_condition(p, query);
       if (conditional) {
         condition->conditional = 1;
         condition->previous_branch = chain;
@@ -1325,10 +1432,6 @@ static void parse_sheet(CP *p, int nested) {
       condition->supports = supports;
       condition->supported =
           supports && css_supports_matches(query, supports_test, NULL);
-      condition->parent = p->media;
-      condition->depth = p->media ? p->media->depth + 1 : 1;
-      condition->next = media_conditions;
-      media_conditions = condition;
       p->media = condition;
       parse_sheet(p, 1);
       p->media = condition->parent;
@@ -1342,6 +1445,10 @@ static void parse_sheet(CP *p, int nested) {
 static void parse_block(CP *p, const char *selector) {
   // A nested block can move the rule array while its parent is still open.
   int rule = add_rule(p, selector);
+  if (rule < 0) {
+    skip_block(p);
+    return;
+  }
   char decls[CSS_MAX_DECLS] = {0};
   size_t used = 0;
 
@@ -1356,8 +1463,13 @@ static void parse_block(CP *p, const char *selector) {
     }
     if (kind == ';' || kind == '}') {
       append_decl(p, decls, &used, chunk);
+      if (used && rule < 0) {
+        rule = add_rule(p, selector);
+      }
       if (kind == '}') {
-        finish_rule(rule, decls);
+        if (rule >= 0) {
+          finish_rule(rule, decls);
+        }
         return;
       }
       continue;
@@ -1365,8 +1477,26 @@ static void parse_block(CP *p, const char *selector) {
     {
       char combined[CSS_MAX_SELECTOR * 2];
       selector_comments(chunk);
-      combine_selector(p, selector, chunk, combined, sizeof combined);
-      parse_block(p, combined);
+      char *at = trim(chunk);
+      if (*at == '@' && !at_rule(at, "@media")) {
+        css_skip(p, "unsupported nested at-rule '%.*s'", at_keyword(at), at);
+        skip_block(p);
+        continue;
+      }
+      /* Declarations following a nested block cascade after that block, even
+       * when both apply to precisely the same element. */
+      if (rule >= 0) {
+        finish_rule(rule, decls);
+        rule = -1;
+        used = 0;
+        decls[0] = 0;
+      }
+      if (*at == '@') {
+        parse_media(p, at + 6, selector);
+      } else {
+        combine_selector(p, selector, at, combined, sizeof combined);
+        parse_block(p, combined);
+      }
     }
   }
 }

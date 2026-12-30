@@ -33,6 +33,22 @@ function containerQuery(feature: string, match: string, miss: string) {
   );
 }
 
+function nestedMedia(id: string, sheet: string, mode: "sheet" | "narrow" = "sheet") {
+  return [
+    `nested-media-${id}`,
+    "types/media-query",
+    sheet,
+    { width: 37 },
+    mode
+  ] as const;
+}
+
+// A browser drops a rule it cannot use, with its whole selector list, and
+// keeps the rest of the sheet.
+function skipped(id: string, sheet: string) {
+  return [`skip-${id}`, "properties/width", sheet, { width: 37 }, "sheet"] as const;
+}
+
 const registration =
   '@property --gap{syntax:"<length>";inherits:false;initial-value:37px}';
 const readGap = "#target{width:var(--gap)}";
@@ -174,5 +190,79 @@ export const ruleCases = [
   width(
     "types/style-query",
     ".container{--mode:wide}@container style(--mode:wide){#target{width:37px}}@container style(--mode:narrow){#target{width:91px}}"
-  )
+  ),
+  skipped("pseudo-element", ".card::-moz-range-thumb{width:0}#target{width:37px}"),
+  skipped("selector-list", "#target{width:37px}#target,.card::unknown{width:91px}"),
+  // Selectors 4: an unknown ::-webkit- name is valid and matches nothing, so the
+  // rest of its list applies. With an argument it is invalid like any other.
+  skipped(
+    "webkit-pseudo-element",
+    "#target{width:91px}#target,.card::-webkit-scrollbar-thumb:hover{width:37px}"
+  ),
+  skipped("webkit-match", "#target{width:37px}#target::-WebKit-scrollbar{width:91px}"),
+  skipped(
+    "webkit-function",
+    "#target{width:37px}#target,.card::-webkit-part(x){width:91px}"
+  ),
+  skipped(
+    "pseudo-class",
+    "#target{width:37px}#target:-moz-focusring,#target{width:91px}"
+  ),
+  skipped("nested-rule", "#target{&::unknown{width:91px}width:37px}"),
+  nestedMedia("match", "#target{width:91px;@media (width >= 600px){width:37px}}"),
+  nestedMedia(
+    "miss",
+    "#target{width:37px;@media (width >= 600px){width:91px}}",
+    "narrow"
+  ),
+  nestedMedia(
+    "phone",
+    "#target{width:91px;@media (width < 600px){width:37px}}",
+    "narrow"
+  ),
+  nestedMedia("selector", ".container{@media screen{& > .card{width:37px}}}"),
+  nestedMedia(
+    "parents",
+    "#target{width:37px;@media print{@media screen{width:92px}}}@media print{#target{@media screen{width:91px}}}"
+  ),
+  nestedMedia(
+    "priority",
+    "#target{width:91px;@media print,screen{width:37px!important}width:92px}"
+  ),
+  nestedMedia(
+    "siblings",
+    ".card{@media print{width:91px}@media screen{width:37px}@media print{width:92px}}"
+  ),
+  nestedMedia("scope", ".card{width:37px}.missing{@media screen{.card{width:91px}}}"),
+  nestedMedia(
+    "custom",
+    "@custom-media --wide (width >= 900px);#target{@media (--wide){width:37px}}"
+  ),
+  nestedMedia(
+    "order",
+    "#target{@media (min-width:1px),print{width:91px;.a{width:92px}}width:37px}"
+  ),
+  skipped(
+    "at-sign-in-string",
+    '#target{width:91px}#target:not([title="@"]){width:37px}'
+  ),
+  skipped(
+    "unclosed-string",
+    "@page{content:'open\n}#target{width:37px}.late{content:'x'}"
+  ),
+  skipped("brace-in-value", "@page{src:url(a}b);margin:0}#target{width:37px}"),
+  skipped(
+    "block-at-rule",
+    '@page :first{margin:1in;@top-center{content:"}"}}#target{width:37px}'
+  ),
+  skipped(
+    "statement-at-rule",
+    '@charset "utf-8";@namespace svg url(http://www.w3.org/2000/svg);#target{width:37px}'
+  ),
+  skipped("declaration-at-rule", "#target{@apply --mixin;width:37px}"),
+  skipped(
+    "at-rule-in-media",
+    "@media (min-width:1px){@font-feature-values Foo{@swash{fancy:1}}@bogus;#target{width:37px}}"
+  ),
+  skipped("font-face", "@font-face{font-family:X;src:url(x.ttf)}#target{width:37px}")
 ];

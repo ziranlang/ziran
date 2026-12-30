@@ -268,6 +268,7 @@ static void gpu_validation(ZxRuntime *r, ZxValue device, const char *message) {
 #include "dom_gpu_shader.h"
 #include "dom_gpu_dispatch.h"
 #include "dom_gpu_pipeline.h"
+#include "dom_gpu_draw.h"
 
 static ZxValue gpu_canvas_call(ZxRuntime *r, ZxValue state, const char *method,
                                ZxValue d) {
@@ -490,6 +491,10 @@ static ZxValue gpu_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (!strcmp(method, "copyExternalImageToTexture")) {
     return gpu_external_call(r, state, call + 1, n);
   }
+  if (token_in("setPipeline draw drawIndexed drawIndirect drawIndexedIndirect",
+               method)) {
+    return gpu_draw_call(r, state, method, call + 1, n);
+  }
   if (!strcmp(name, "GPURenderBundleEncoder") ||
       token_in(
           "createRenderBundleEncoder executeBundles setIndexBuffer setVertexBuffer",
@@ -575,10 +580,12 @@ static const struct {
     {"GPUExternalTexture", "label", ""},
     {"GPURenderBundle", "label", ""},
     {"GPURenderBundleEncoder", "label",
-     "finish setIndexBuffer setVertexBuffer pushDebugGroup popDebugGroup "
+     "setPipeline draw drawIndexed drawIndirect drawIndexedIndirect finish "
+     "setIndexBuffer setVertexBuffer pushDebugGroup popDebugGroup "
      "insertDebugMarker"},
     {"GPURenderPassEncoder", "label",
-     "end executeBundles setIndexBuffer setVertexBuffer setViewport setScissorRect "
+     "setPipeline draw drawIndexed drawIndirect drawIndexedIndirect end executeBundles "
+     "setIndexBuffer setVertexBuffer setViewport setScissorRect "
      "setBlendConstant setStencilReference "
      "beginOcclusionQuery endOcclusionQuery pushDebugGroup popDebugGroup "
      "insertDebugMarker"},
@@ -608,7 +615,8 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                           "createTexture createQuerySet createBindGroup "
                           "createBindGroupLayout createPipelineLayout submit",
                           key);
-    if (token_in("insertDebugMarker pushDebugGroup clearBuffer beginRenderPass "
+    if (token_in("draw drawIndexed insertDebugMarker pushDebugGroup clearBuffer "
+                 "beginRenderPass "
                  "setBlendConstant setStencilReference beginOcclusionQuery "
                  "importExternalTexture createRenderBundleEncoder executeBundles "
                  "createShaderModule createComputePipeline createComputePipelineAsync "
@@ -616,7 +624,8 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                  "setPipeline dispatchWorkgroups",
                  key)) {
       length = 1;
-    } else if (token_in("copyBufferToBuffer setIndexBuffer setVertexBuffer "
+    } else if (token_in("drawIndirect drawIndexedIndirect copyBufferToBuffer "
+                        "setIndexBuffer setVertexBuffer "
                         "setBindGroup dispatchWorkgroupsIndirect",
                         key)) {
       length = 2;

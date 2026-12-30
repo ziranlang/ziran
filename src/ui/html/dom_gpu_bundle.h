@@ -1,7 +1,7 @@
 #ifndef ZIRAN_DOM_GPU_BUNDLE_H
 #define ZIRAN_DOM_GPU_BUNDLE_H
 
-/* Draw-free render bundles retain buffer references for submission-time
+/* Render bundles retain buffer references for submission-time
  * checks. The attachment layout is captured at encoding, never re-read from
  * mutable JavaScript descriptors when the bundle is executed. */
 static void bundle_layout(ZxRuntime *r, ZxValue s, ZxValue d) {
@@ -132,9 +132,18 @@ static ZxValue gpu_bundle_call(ZxRuntime *r, ZxValue state, const char *method,
       }
       ZxValue refs = field(r, b, "commands");
       for (size_t j = 0; j < refs.heap->length; j++) {
-        zx_array_push(r, field(r, state, "commands"), refs.heap->items[j]);
+        ZxValue cmd = refs.heap->items[j];
+        if (cmd.heap->length == 5) {
+          cmd = zx_array(r, cmd.heap->items, 5);
+          cmd.heap->items[3] = field(r, state, "viewport");
+          cmd.heap->items[4] = field(r, state, "scissor");
+        }
+        zx_array_push(r, field(r, state, "commands"), cmd);
       }
     }
+    put(r, state, "pipeline", zx_void());
+    put(r, state, "vertexBuffer", zx_void());
+    put(r, state, "indexBuffer", zx_void());
     r->roots = roots.parent;
   } else if (token_in("setIndexBuffer setVertexBuffer", method)) {
     if (n < 2) {
@@ -143,8 +152,10 @@ static ZxValue gpu_bundle_call(ZxRuntime *r, ZxValue state, const char *method,
     int vertex = !strcmp(method, "setVertexBuffer");
     unsigned align = 4;
     int valid = 1;
+    unsigned slot = 0;
     if (vertex) {
-      valid = gr_uint(r, d, -1, 0x1p32) < 8;
+      slot = gr_uint(r, d, -1, 0x1p32);
+      valid = slot < 8;
     } else {
       ZxValue fmt = zx_text(r, args[1]);
       if (zx_same_value(fmt, zx_utf8(r, "uint16"))) {
@@ -159,12 +170,21 @@ static ZxValue gpu_bundle_call(ZxRuntime *r, ZxValue state, const char *method,
     uint64_t size = rest ? 0 : gr_uint(r, args[3], 0, 0x1p53);
     if (vertex && (buffer.type == ZX_NULL || buffer.type == ZX_VOID)) {
       valid &= !offset && !size;
+      if (valid && !slot) {
+        put(r, state, "vertexBuffer", zx_void());
+      }
     } else {
       ZxValue b = gc_require(r, buffer, "GPUBuffer");
       uint64_t total = field(r, b, "size").number;
       valid &= gc_usage(r, b, field(r, state, "deviceState"), vertex ? 32 : 16) &&
                !(offset % align) && offset <= total && size <= total - offset;
       if (valid) {
+        ZxValue record[] = {b, zx_number(offset),
+                            zx_number(rest ? total - offset : size), zx_number(align)};
+        if (!slot) {
+          put(r, state, vertex ? "vertexBuffer" : "indexBuffer",
+              zx_array(r, record, 4));
+        }
         GpuEndpoint ref = {.resource = b};
         gc_record(r, state, ref, ref, 0, 0, 0);
       }

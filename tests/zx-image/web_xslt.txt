@@ -1,0 +1,14 @@
+application/xml <b>a&amp;é</b> fragment <b>a&amp;é</b>
+text/html <html><head></head><body><p>x</p></body></html> fragment <p>x</p>
+text/html <html><head></head><body><b>a&amp;é</b></body></html> fragment <b>a&amp;é</b>
+text/html <html><head></head><body><p>x</p></body></html> fragment <p>x</p>
+application/xml <b>a&amp;é</b> fragment <b>a&amp;é</b>
+application/xml <html><body><p>x</p></body></html> fragment <html><body><p>x</p></body></html>
+one a&é fragment one a&é
+application/xml <r>first</r>
+application/xml <r>it's "5"</r> it's "5" null
+application/xml <r>first</r>
+null
+application/xml <a>x</a>
+null
+TypeError Failed to execute 'importStylesheet' on 'XSLTProcessor': parameter 1 is not of type 'Node'.

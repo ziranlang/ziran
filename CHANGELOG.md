@@ -24,6 +24,8 @@
 - Apps have `AudioEncoder`, `AudioDecoder`, `VideoEncoder` and `VideoDecoder` for Opus, VP8 and VP9, using the system's libopus and libvpx. A canvas draws a `VideoFrame`.
 - Pages show what is in shadow trees and slots, with the styles that it inherits. Pictures take their own size. `:host` and `::slotted` have no effect yet.
 - `canvas.toBlob` writes JPEG and WebP with the system's libturbojpeg and libwebp, and `createImageBitmap` reads files. Style sheets load what they `@import`. New are `ReportingObserver`, `PerformancePaintTiming`, `LargestContentfulPaint`, resource timings and `CSS.registerProperty`.
+- Apps run WebAssembly modules with `WebAssembly.Module`, `Instance`, `compile`, `instantiate` and their streaming forms, including references, several results, tail calls and functions on strings. Vector and atomic instructions, exceptions and 64-bit memories are refused with a clear error.
+- `XSLTProcessor` transforms documents with the system's libxslt.
 - JavaScript has every method of `console`, such as `table`, `group`, `count`, `time`, `dir` and `assert`. They print as in Node.
 - `eval` of another window, such as `frame.contentWindow.eval`, runs texts with several statements.
 - Setting `protocol`, `host`, `hostname`, `port` or `pathname` of a `URL`, a link or `location` changes the address. Setting them did nothing before.

@@ -78,7 +78,7 @@ static void transform_box(ZxRuntime *r, Node *node, ClientBox *at) {
   double x[4] = {at->x, at->x + at->width, at->x, at->x + at->width},
          y[4] = {at->y, at->y, at->y + at->height, at->y + at->height};
   int moved = 0;
-  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = shown_parent(p)) {
     char value[CSS_VALUE], origin[CSS_VALUE], *next;
     const LayoutBox *box = box_of(p);
     if (!box || box->inline_level || style_is(r, p, "transform", "none")) {
@@ -305,18 +305,36 @@ static ZxValue element_rect(ZxRuntime *r, Node *node, int bounding) {
 static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   Node *node = unwrap(fn.heap->items[0]), *doc = tree_root(node);
-  if (node->html.type == HTML_DOCUMENT) {
+  if (node->html.type == HTML_DOCUMENT || node->shadow_host.type == ZX_USERDATA) {
     int all = zx_truth(fn.heap->items[1]);
     const char *name = all ? "elementsFromPoint" : "elementFromPoint";
     need_arguments(r, "Document", name, count, 2);
+    while (doc->shadow_host.type == ZX_USERDATA) {
+      doc = tree_root(unwrap(doc->shadow_host));
+    }
+    if (doc->html.type != HTML_DOCUMENT) {
+      return all ? zx_array(r, NULL, 0) : zx_null();
+    }
     double x = hit_coordinate(r, args[0], name, 0);
     double y = hit_coordinate(r, args[1], name, 0);
     page_open();
     ZxValue found =
         x < 0 || y < 0 || x >= viewport_size(r, doc, 1) || y >= viewport_size(r, doc, 0)
             ? zx_array(r, NULL, 0)
-            : hit_elements(r, doc, x, y + doc->scroll_y, all);
+            : hit_elements(r, doc, x, y + doc->scroll_y, 1);
     page_close();
+    /* An element in a shadow tree is its host for those outside of it. */
+    size_t kept = 0;
+    for (size_t i = 0; i < found.heap->length; i++) {
+      Node *hit = unwrap(found.heap->items[i]), *root;
+      while ((root = tree_root(hit)) != node && root->shadow_host.type == ZX_USERDATA) {
+        hit = unwrap(root->shadow_host);
+      }
+      if (root == node && (!kept || unwrap(found.heap->items[kept - 1]) != hit)) {
+        found.heap->items[kept++] = hit->self;
+      }
+    }
+    found.heap->length = kept;
     return all ? found : found.heap->length ? found.heap->items[0] : zx_null();
   }
   return element_rect(r, node, 1);
@@ -335,7 +353,8 @@ static Node *offset_parent(ZxRuntime *r, Node *node) {
     return NULL;
   }
   int placed = box_of(node)->positioned;
-  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  for (Node *p = shown_parent(node); p && p->html.type == HTML_ELEMENT;
+       p = shown_parent(p)) {
     const LayoutBox *box = box_of(p);
     if ((box && box->positioned) || element_in(p, "body") ||
         (!placed && element_in(p, "td th table"))) {
@@ -356,9 +375,10 @@ static double offset_of(ZxRuntime *r, Node *node, int horizontal) {
   if (from && (from->positioned || !element_in(outer, "body"))) {
     at -= horizontal ? from->x + from->border[LEFT] : from->y + from->border[TOP];
   } else if (!outer && style_is(r, node, "position", "fixed")) {
-    at -= horizontal ? 0 : tree_root(node)->scroll_y;
+    at -= horizontal ? 0 : shown_root(node)->scroll_y;
   }
-  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  for (Node *p = shown_parent(node); p && p->html.type == HTML_ELEMENT;
+       p = shown_parent(p)) {
     at += horizontal ? p->scroll_x : p->scroll_y;
     if (p == outer) {
       break;
@@ -368,9 +388,25 @@ static double offset_of(ZxRuntime *r, Node *node, int horizontal) {
 }
 
 /* The size of all that NODE holds. */
+/* Where on the page the box starts that layerX and layerY count from. */
+static void layer_place(ZxRuntime *r, Node *node, double *x, double *y) {
+  page_open();
+  if (layout(r, node)) {
+    for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = shown_parent(p)) {
+      const LayoutBox *box = box_of(p);
+      if (box && box->positioned) {
+        *x = box->x;
+        *y = box->y;
+        break;
+      }
+    }
+  }
+  page_close();
+}
+
 static double scroll_size(ZxRuntime *r, Node *node, int horizontal) {
   if (element_in(node, "html")) {
-    double window = viewport_size(r, tree_root(node), horizontal);
+    double window = viewport_size(r, shown_root(node), horizontal);
     if (horizontal) {
       return window;
     }
@@ -389,7 +425,7 @@ static double scroll_size(ZxRuntime *r, Node *node, int horizontal) {
 
 static double client_size(ZxRuntime *r, Node *node, int horizontal) {
   if (element_in(node, "html")) {
-    return viewport_size(r, tree_root(node), horizontal);
+    return viewport_size(r, shown_root(node), horizontal);
   }
   const LayoutBox *box = box_of(node);
   if (!box || box->inline_level) {
@@ -418,7 +454,7 @@ static ZxValue read_place(ZxRuntime *r, Node *node, const char *name) {
   } else if (!strncmp(name, "scroll", 6) &&
              (strstr(name, "Top") || strstr(name, "Left"))) {
     value = !box                       ? 0
-            : element_in(node, "html") ? (horizontal ? 0 : tree_root(node)->scroll_y)
+            : element_in(node, "html") ? (horizontal ? 0 : shown_root(node)->scroll_y)
             : horizontal               ? node->scroll_x
                                        : node->scroll_y;
   } else if (!box) {
@@ -452,7 +488,7 @@ static ZxValue scroll_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static void scrolled(ZxRuntime *r, Node *node) {
   if (!node->scroll_pending) {
     node->scroll_pending = 1;
-    Node *doc = tree_root(node);
+    Node *doc = shown_root(node);
     ZxValue document =
         doc->html.type == HTML_DOCUMENT ? doc->self : host_state(r).heap->items[0];
     document_task(r, document, zx_native_closure(r, scroll_event, &node->self, 1),
@@ -474,7 +510,7 @@ static void scroll_page(ZxRuntime *r, Node *doc, double top) {
 static void scroll_element(ZxRuntime *r, Node *node, double x, double y) {
   if (element_in(node, "html")) {
     if (isfinite(y)) {
-      scroll_page(r, tree_root(node), y);
+      scroll_page(r, shown_root(node), y);
     }
     return;
   }
@@ -502,6 +538,15 @@ static void scroll_places(ZxRuntime *r, const char *type, const char *name,
     if (args[0].type != ZX_OBJECT) {
       failed(r, "TypeError", type, name,
              "The provided value is not of type 'ScrollToOptions'.");
+    }
+    ZxValue behavior = field(r, args[0], "behavior");
+    if (behavior.type != ZX_VOID) {
+      char word[16];
+      member_name(zx_text(r, behavior), word);
+      if (!token_in("auto instant smooth", word)) {
+        failed(r, "TypeError", type, name,
+               "The provided value is not a valid enum value of type ScrollBehavior.");
+      }
     }
     ZxValue left = field(r, args[0], "left"), top = field(r, args[0], "top");
     *x = left.type == ZX_VOID ? NAN : finite_number(r, left);
@@ -543,8 +588,9 @@ static void scroll_into_view(ZxRuntime *r, Node *node, const ZxValue *args,
   } else if (count && args[0].type != ZX_VOID && !zx_truth(args[0])) {
     strcpy(block, "end");
   }
-  Node *doc = tree_root(node);
-  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  Node *doc = shown_root(node);
+  for (Node *p = shown_parent(node); p && p->html.type == HTML_ELEMENT;
+       p = shown_parent(p)) {
     if (element_in(p, "html body")) {
       continue;
     }
@@ -578,6 +624,7 @@ static int element_visible(ZxRuntime *r, Node *node, ZxValue options) {
   if (options.type == ZX_OBJECT) {
     opacity = zx_truth(field(r, options, "opacityProperty")) ||
               zx_truth(field(r, options, "checkOpacity"));
+    (void)field(r, options, "contentVisibilityAuto"); /* All contents are laid out. */
     visibility = zx_truth(field(r, options, "visibilityProperty")) ||
                  zx_truth(field(r, options, "checkVisibilityCSS"));
   }
@@ -586,7 +633,8 @@ static int element_visible(ZxRuntime *r, Node *node, ZxValue options) {
   if (visible && visibility) {
     visible = style_is(r, node, "visibility", "visible");
   }
-  for (Node *p = node; visible && p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  for (Node *p = node; visible && p && p->html.type == HTML_ELEMENT;
+       p = shown_parent(p)) {
     char value[CSS_VALUE];
     style_value(r, p, "opacity", value);
     visible = !(opacity && ascii_strtod(value, NULL) == 0) &&
@@ -610,7 +658,7 @@ static int call_place(ZxRuntime *r, Node *node, const char *name, const ZxValue 
     scroll_places(r, "Element", name, args, count, &x, &y);
     if (!strcmp(name, "scrollBy")) {
       x += node->scroll_x;
-      y += element_in(node, "html") ? tree_root(node)->scroll_y : node->scroll_y;
+      y += element_in(node, "html") ? shown_root(node)->scroll_y : node->scroll_y;
     }
     scroll_element(r, node, x, y);
   } else if (token_in("scrollIntoView scrollIntoViewIfNeeded", name)) {
@@ -696,7 +744,7 @@ static void element_place(ZxRuntime *r, Node *node, double *x, double *y) {
                      0};
     transform_box(r, node, &box);
     *x = box.x;
-    *y = box.y - tree_root(node)->scroll_y;
+    *y = box.y - shown_root(node)->scroll_y;
   }
   page_close();
 }

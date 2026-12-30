@@ -552,6 +552,98 @@ static ZxValue event_path(ZxRuntime *r, ZxValue target, ZxValue state,
 
 /* Sends EVENT to TARGET and the objects around it, or to those that PARENTS lists.
  * Whether nothing prevented it. */
+/* The events of the user that a page's performance.eventCounts counts. */
+static const char *const counted_events[] = {"auxclick",
+                                             "beforeinput",
+                                             "click",
+                                             "compositionend",
+                                             "compositionstart",
+                                             "compositionupdate",
+                                             "contextmenu",
+                                             "dblclick",
+                                             "dragend",
+                                             "dragenter",
+                                             "dragleave",
+                                             "dragover",
+                                             "dragstart",
+                                             "drop",
+                                             "gotpointercapture",
+                                             "input",
+                                             "keydown",
+                                             "keypress",
+                                             "keyup",
+                                             "lostpointercapture",
+                                             "mousedown",
+                                             "mouseenter",
+                                             "mouseleave",
+                                             "mouseout",
+                                             "mouseover",
+                                             "mouseup",
+                                             "pointercancel",
+                                             "pointerdown",
+                                             "pointerenter",
+                                             "pointerleave",
+                                             "pointerout",
+                                             "pointerover",
+                                             "pointerup",
+                                             "touchcancel",
+                                             "touchend",
+                                             "touchstart"};
+
+enum { COUNTED_EVENTS = sizeof counted_events / sizeof *counted_events };
+
+/* The counts of the page DOC, in the order above. */
+static ZxValue *event_tally(ZxRuntime *r, Node *doc) {
+  ZxValue tally = field(r, doc->self, "[[event counts]]");
+  if (tally.type != ZX_ARRAY) {
+    ZxValue none[COUNTED_EVENTS];
+    for (int i = 0; i < COUNTED_EVENTS; i++) {
+      none[i] = zx_number(0);
+    }
+    tally = zx_array(r, none, COUNTED_EVENTS);
+    put(r, doc->self, "[[event counts]]", tally);
+  }
+  return tally.heap->items;
+}
+
+static void count_event(ZxRuntime *r, ZxValue target, ZxValue type) {
+  Node *node = zx_userdata_data(target, &node_class);
+  char name[24];
+  if (!node || type.type != ZX_STRING || type.heap->length >= sizeof name) {
+    return;
+  }
+  member_name(type, name);
+  for (int i = 0; i < COUNTED_EVENTS; i++) {
+    if (!strcmp(name, counted_events[i])) {
+      ZxValue doc = tree_document(node);
+      Node *page = node->html.type == HTML_DOCUMENT ? node
+                   : doc.type == ZX_USERDATA        ? unwrap(doc)
+                                                    : NULL;
+      if (page) {
+        event_tally(r, page)[i].number++;
+      }
+      return;
+    }
+  }
+}
+
+/* { counts: [[type, count], …], interactions } */
+static ZxValue event_counts(ZxRuntime *r, Node *doc) {
+  ZxValue out = zx_object(r, NULL, NULL, 0), list = zx_array(r, NULL, 0);
+  double interactions = 0;
+  for (int i = 0; i < COUNTED_EVENTS; i++) {
+    double count = event_tally(r, doc)[i].number;
+    ZxValue pair[] = {zx_utf8(r, counted_events[i]), zx_number(count)};
+    push(r, list, zx_array(r, pair, 2));
+    if (token_in("pointerup keyup", counted_events[i])) {
+      interactions += count;
+    }
+  }
+  put(r, out, "counts", list);
+  put(r, out, "interactions", zx_number(interactions));
+  return out;
+}
+
 static int dispatch_along(ZxRuntime *r, ZxValue target, ZxValue event,
                           ZxValue parents) {
   ZxValue state = event_state(r, event), *values = state.heap->items;
@@ -559,6 +651,9 @@ static int dispatch_along(ZxRuntime *r, ZxValue target, ZxValue event,
   int owner, other = event_slot((int)values[EVENT_CLASS].number, "relatedTarget", &part,
                                 &owner);
   ZxValue related = other ? values[other] : zx_null();
+  if (zx_truth(values[EVENT_TRUSTED])) {
+    count_event(r, target, values[EVENT_TYPE]);
+  }
   if (related.type == ZX_USERDATA && related.heap != target.heap &&
       seen_from(related, target).heap == target.heap) {
     return 1; /* It happens inside of the target. */

@@ -721,6 +721,41 @@ static void set_part(ZxRuntime *r, ZxValue event, const char *name, ZxValue valu
 }
 
 /* `new Event(type, init)` and the like */
+/* The options of a DeviceMotionEvent with the numbers of its vectors, read once. */
+static ZxValue motion_init(ZxRuntime *r, ZxValue init) {
+  static const char *const names[] = {"bubbles",
+                                      "cancelable",
+                                      "composed",
+                                      "acceleration",
+                                      "accelerationIncludingGravity",
+                                      "interval",
+                                      "rotationRate"};
+  ZxValue out = zx_object(r, NULL, NULL, 0);
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    ZxValue value = field(r, init, names[i]);
+    if (value.type == ZX_VOID) {
+      continue;
+    }
+    if (value.type == ZX_OBJECT && i > 2) {
+      const char *const parts[] = {"x", "y", "z"}, *const turns[] = {"alpha", "beta",
+                                                                     "gamma"};
+      ZxValue vector = zx_object(r, NULL, NULL, 0);
+      put(r, out, names[i], vector);
+      for (int k = 0; k < 3; k++) {
+        const char *part = i == 6 ? turns[k] : parts[k];
+        ZxValue number = field(r, value, part);
+        put(r, vector, part,
+            number.type == ZX_VOID || number.type == ZX_NULL
+                ? zx_null()
+                : webidl_number(r, number));
+      }
+      continue;
+    }
+    put(r, out, names[i], value);
+  }
+  return out;
+}
+
 static ZxValue event_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
   int class = (int)fn.heap->items[0].number;
@@ -758,6 +793,9 @@ static ZxValue event_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     /* The constructor uses tonechange even for a custom type string. */
     (void)zx_text(r, type);
     type = zx_utf8(r, "tonechange");
+  }
+  if (!strcmp(name, "DeviceMotionEvent") && init.type != ZX_VOID) {
+    init = motion_init(r, init);
   }
   return make_event(r, class, type, init, 0);
 }
@@ -832,6 +870,8 @@ static ZxValue known_part(ZxValue state, const char *name) {
 static void element_place(ZxRuntime *, Node *, double *, double *);
 
 /* Where the mouse was on one axis: in the page, or in the element of its target. */
+static void layer_place(ZxRuntime *, Node *, double *, double *);
+
 static double mouse_place(ZxRuntime *r, ZxValue state, int horizontal, int inside) {
   double at = known_part(state, horizontal ? "clientX" : "clientY").number;
   Node *node = zx_userdata_data(state.heap->items[EVENT_TARGET], &node_class);
@@ -842,6 +882,16 @@ static double mouse_place(ZxRuntime *r, ZxValue state, int horizontal, int insid
   }
   Node *doc = unwrap(host_state(r).heap->items[0]);
   return at + (horizontal ? 0 : doc->scroll_y);
+}
+
+/* layerX and layerY count from the target or its nearest placed parent. */
+static double mouse_layer(ZxRuntime *r, ZxValue state, int horizontal) {
+  Node *node = zx_userdata_data(state.heap->items[EVENT_TARGET], &node_class);
+  double x = 0, y = 0;
+  if (node && node->html.type == HTML_ELEMENT) {
+    layer_place(r, node, &x, &y);
+  }
+  return mouse_place(r, state, horizontal, 0) - (horizontal ? x : y);
 }
 
 /* The parts of an event that others give. */
@@ -865,6 +915,9 @@ static ZxValue computed_part(ZxRuntime *r, ZxValue state, const char *name) {
   }
   if (token_in("x y", name)) {
     return known_part(state, *name == 'x' ? "clientX" : "clientY");
+  }
+  if (token_in("layerX layerY", name)) {
+    return zx_number(mouse_layer(r, state, name[5] == 'X'));
   }
   if (token_in("pageX pageY layerX layerY offsetX offsetY", name)) {
     return zx_number(mouse_place(r, state, name[strlen(name) - 1] == 'X',

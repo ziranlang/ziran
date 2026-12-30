@@ -62,6 +62,7 @@ enum {
   PALETTE_RULE,
   TRANSITION_RULE,
   POSITION_RULE,
+  FEATURE_RULE,
   LIST_CLASSES
 };
 
@@ -117,7 +118,8 @@ static const ZxClass list_classes[LIST_CLASSES] = {
     {"CSSCounterStyleRule", NULL, NULL},
     {"CSSFontPaletteValuesRule", NULL, NULL},
     {"CSSViewTransitionRule", NULL, NULL},
-    {"CSSPositionTryRule", NULL, NULL}};
+    {"CSSPositionTryRule", NULL, NULL},
+    {"CSSFontFeatureValuesRule", NULL, NULL}};
 
 /* The number of an object's class among list_classes, or -1. */
 static int list_class(ZxValue value) {

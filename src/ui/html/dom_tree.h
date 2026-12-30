@@ -132,7 +132,7 @@ static void nodes_arrived(ZxRuntime *r, Node *owner, ZxValue added) {
       media_select(r, owner);
     }
     for (Node *n = node; n; n = following(node, n)) {
-      if (element_in(n, "script link iframe")) {
+      if (element_in(n, "script link iframe style object embed")) {
         push(r, live[2], n->self);
       }
     }
@@ -142,6 +142,8 @@ static void nodes_arrived(ZxRuntime *r, Node *owner, ZxValue added) {
     script_connected(r, n);
     if (element_in(n, "iframe")) {
       frame_load(r, n, 1);
+    } else if (element_in(n, "object embed")) {
+      picture_document(r, n);
     }
   }
   r->roots = roots.parent;

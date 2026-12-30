@@ -191,7 +191,54 @@ static void leave_document(ZxRuntime *r, Node *child, int quiet) {
   r->roots = roots.parent;
 }
 
+/* The window of the SVG picture that an object or embed element shows. The picture of a
+ * data: address has an origin of its own, so the page sees the window and no document.
+ */
+static void picture_document(ZxRuntime *r, Node *node) {
+  const char *source = attribute(node, element_in(node, "embed") ? "src" : "data");
+  Node *owner = tree_root(node);
+  if (!source || owner->html.type != HTML_DOCUMENT || owner->window.type == ZX_VOID) {
+    return;
+  }
+  ZxValue url = try_url(r, zx_utf8(r, source), document_base(r, owner));
+  char *address = url.type == ZX_STRING ? zx_to_utf8(r, url) : strdup("");
+  Node *child = NULL;
+  int local = 0;
+  if (!strncasecmp(address, "data:image/svg+xml", 18)) {
+    HttpResponse reply = {0};
+    if (http_request(&reply, address, NULL)) {
+      child = parse_xml_document(r, reply.body.data ? reply.body.data : "",
+                                 reply.body.size, "image/svg+xml");
+    }
+    http_dispose(&reply);
+  } else if (!strncmp(address, "blob:", 5)) {
+    ZxValue blob = lookup_blob(r, address);
+    if (blob.type != ZX_VOID &&
+        zx_same_value(field(r, blob, "type"), zx_utf8(r, "image/svg+xml"))) {
+      child = blob_document(r, blob);
+      local = 1;
+    }
+  }
+  free(address);
+  if (!child) {
+    return;
+  }
+  ZxRoots roots = {r->roots, &child->self, 1};
+  r->roots = &roots;
+  child->address = url;
+  child->frame = node->self;
+  child->isolated = child->opaque_origin = !local;
+  DocumentLoad load = begin_document_load();
+  create_window(r, child, zx_void(), &load);
+  node->content = child->self;
+  r->roots = roots.parent;
+  queue_event(r, node->self, new_event(r, "Event", "load"));
+}
+
 static void frame_removed(ZxRuntime *r, Node *node) {
+  if (element_in(node, "object embed")) {
+    node->content = zx_void();
+  }
   if (!element_in(node, "iframe") || node->content.type != ZX_USERDATA) {
     return;
   }

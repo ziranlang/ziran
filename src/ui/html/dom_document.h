@@ -132,8 +132,19 @@ static ZxValue take_node(ZxRuntime *r, Node *doc, const char *method,
     node->detached_document = doc->self;
     return node->self;
   }
-  Node *copy = clone_tree(r, node, count > 1 && zx_truth(args[1]));
+  ZxValue registry = zx_void();
+  int deep = count > 1 && zx_truth(args[1]);
+  if (count > 1 && args[1].type == ZX_OBJECT) {
+    registry = field(r, args[1], "customElementRegistry");
+    deep = !zx_truth(field(r, args[1], "selfOnly"));
+  }
+  Node *copy = clone_tree(r, node, deep);
   copy->detached_document = doc->self;
+  for (Node *n = copy; n && registry.type == ZX_USERDATA; n = following(copy, n)) {
+    if (custom_registry(n).type == ZX_NULL) {
+      n->registry = registry;
+    }
+  }
   custom_tree(r, copy, 0);
   return copy->self;
 }

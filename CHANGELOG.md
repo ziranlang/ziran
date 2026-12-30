@@ -23,6 +23,8 @@
 - Apps have private files (`navigator.storage.getDirectory()`), `navigator.mediaSession`, `wakeLock`, `permissions`, `geolocation`, `clipboard`, `credentials`, `mediaDevices`, `mediaCapabilities` and `serviceWorker`, `Notification`, `PaymentRequest` and `speechSynthesis`. Apps have no camera, location, notifications, authenticator, voices or clipboard access yet: asking for them is refused as the standards say. The files last as long as the session.
 - `AudioContext` plays live sound through PulseAudio, and takes sound from media elements and streams.
 - Apps have `AudioEncoder`, `AudioDecoder`, `VideoEncoder` and `VideoDecoder` for Opus, VP8 and VP9, using the system's libopus and libvpx. A canvas draws a `VideoFrame`.
+- Pages show what is in shadow trees and slots, with the styles that it inherits. Pictures take their own size. `:host` and `::slotted` have no effect yet.
+- `canvas.toBlob` writes JPEG and WebP with the system's libturbojpeg and libwebp, and `createImageBitmap` reads files. Style sheets load what they `@import`. New are `ReportingObserver`, `PerformancePaintTiming`, `LargestContentfulPaint`, resource timings and `CSS.registerProperty`.
 - JavaScript has every method of `console`, such as `table`, `group`, `count`, `time`, `dir` and `assert`. They print as in Node.
 - `eval` of another window, such as `frame.contentWindow.eval`, runs texts with several statements.
 - Setting `protocol`, `host`, `hostname`, `port` or `pathname` of a `URL`, a link or `location` changes the address. Setting them did nothing before.

@@ -107,6 +107,23 @@ static ZxValue decode_pixels(ZxRuntime *r, const char *mime, const unsigned char
   return image;
 }
 
+/* The picture in a Blob, or VALUE itself if that is no Blob. */
+static ZxValue blob_pixels(ZxRuntime *r, ZxValue value) {
+  BlobData *file = zx_userdata_data(value, &blob_class);
+  if (!file) {
+    return value;
+  }
+  char *mime = zx_to_utf8(r, field(r, value, "type"));
+  mime[strcspn(mime, ";")] = 0;
+  ZxValue image =
+      decode_pixels(r, mime, (const unsigned char *)file->bytes, file->size);
+  free(mime);
+  if (image.type == ZX_VOID) {
+    dom_exception(r, "InvalidStateError", "The source image could not be decoded.");
+  }
+  return image;
+}
+
 static ZxValue network_image(ZxRuntime *, const char *);
 
 static ZxValue load_image_url(ZxRuntime *r, const char *url) {
@@ -341,6 +358,15 @@ static ZxValue decode_image(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   return zx_promise_reject(
       r, promise, dom_error(r, "EncodingError", "The image could not be decoded"));
+}
+
+/* The width and height that the picture of NODE has by itself, or 0. */
+static void image_size(ZxRuntime *r, Node *node, double size[2]) {
+  (void)r;
+  Canvas *image =
+      node->image_pending ? NULL : zx_userdata_data(node->canvas, &canvas_class);
+  size[0] = image ? floor(image->width / node->image_density) : 0;
+  size[1] = image ? floor(image->height / node->image_density) : 0;
 }
 
 static ZxValue read_image(ZxRuntime *r, Node *node, const char *name) {

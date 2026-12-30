@@ -745,18 +745,43 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
 }
 
 /* The value of the custom property NAME of an element or of one around it. */
+/* What CSS.registerProperty said about a property of the page: its syntax, whether it
+ * is inherited, and its first value. Else void. */
+static int properties_registered;
+
+static ZxValue registered_property(ZxRuntime *r, Node *node, const char *name) {
+  if (!properties_registered) {
+    return zx_void();
+  }
+  ZxValue all = field(r, shown_root(node)->self, "[[properties]]");
+  return all.type == ZX_OBJECT ? field(r, all, name) : zx_void();
+}
+
 static int custom_value(ZxRuntime *r, Node *node, const char *name, char out[CSS_VALUE],
                         int depth) {
-  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+  ZxValue known = registered_property(r, node, name);
+  char *syntax = known.type == ZX_ARRAY ? zx_to_utf8(r, known.heap->items[0]) : NULL;
+  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = shown_parent(p)) {
     find_style(r, p, NULL, name, out, depth);
     if (!strcasecmp(out, "initial")) {
       break;
     }
-    if (*out && !css_wide(out)) {
+    if (*out && !css_wide(out) && (!syntax || css_syntax_accepts(out, syntax) == 1)) {
+      free(syntax);
       return 1;
+    }
+    if (syntax && !zx_truth(known.heap->items[1]) && strcasecmp(out, "inherit")) {
+      break;
     }
   }
   *out = 0;
+  free(syntax);
+  if (known.type == ZX_ARRAY && known.heap->items[2].type == ZX_STRING) {
+    char *first = zx_to_utf8(r, known.heap->items[2]);
+    snprintf(out, CSS_VALUE, "%s", first);
+    free(first);
+    return 1;
+  }
   return 0;
 }
 

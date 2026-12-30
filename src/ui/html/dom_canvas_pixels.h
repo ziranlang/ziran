@@ -5,9 +5,12 @@ static ZxValue canvas_bytes(ZxRuntime *r, int kind, size_t size) {
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY), args, 3);
 }
 
+static ZxValue blob_pixels(ZxRuntime *, ZxValue);
+
 static ZxValue canvas_image_data(ZxRuntime *r, int w, int h, ZxValue bytes,
-                                 ZxValue settings) {
-  ZxValue space = zx_text(r, init_field(r, settings, "colorSpace", zx_utf8(r, "srgb")));
+                                 ZxValue settings, int wide_gamut) {
+  ZxValue usual = zx_utf8(r, wide_gamut ? "display-p3" : "srgb");
+  ZxValue space = zx_text(r, init_field(r, settings, "colorSpace", usual));
   ZxValue format =
       zx_text(r, init_field(r, settings, "pixelFormat", zx_utf8(r, "rgba-unorm8")));
   char key[64];
@@ -116,7 +119,7 @@ static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, 
     top += h;
     h = -h;
   }
-  ZxValue image = canvas_image_data(r, w, h, zx_void(), settings);
+  ZxValue image = canvas_image_data(r, w, h, zx_void(), settings, c->wide_gamut);
   PixelFormat format = pixel_format(r, image);
   if (c->pending_opaque) {
     return image;
@@ -317,13 +320,132 @@ static cairo_status_t canvas_png_write(void *closure, const unsigned char *data,
   return CAIRO_STATUS_SUCCESS;
 }
 
-static ZxValue canvas_png_url(ZxRuntime *r, Canvas *c) {
+/* The pixels of C as rows of blue, green, red and alpha, which keeps the
+ * premultiplied values unless STRAIGHT. */
+static unsigned char *canvas_rows(Canvas *c, int straight) {
+  size_t pitch = (size_t)c->width * 4;
+  unsigned char *rows = malloc(pitch * c->height);
+  if (!rows) {
+    zx_error("out of memory");
+  }
+  cairo_surface_t *copy =
+      raster.image_surface_create(CAIRO_FORMAT_ARGB32, c->width, c->height);
+  cairo_t *cr = raster.create(copy);
+  raster.set_operator(cr, CAIRO_OPERATOR_SOURCE);
+  raster.set_source_surface(cr, c->surface, 0, 0);
+  raster.paint(cr);
+  raster.destroy(cr);
+  raster.surface_flush(copy);
+  const unsigned char *data = raster.image_surface_get_data(copy);
+  for (int y = 0; y < c->height; y++) {
+    memcpy(rows + y * pitch, data + (size_t)y * raster.image_surface_get_stride(copy),
+           pitch);
+  }
+  raster.surface_destroy(copy);
+  for (size_t i = 0; i < pitch * c->height; i += 4) {
+    uint32_t pixel;
+    memcpy(&pixel, rows + i, 4);
+    unsigned alpha = pixel >> 24;
+    for (int k = 0; k < 3; k++) {
+      unsigned v = pixel >> (8 * k) & 255;
+      rows[i + k] =
+          (unsigned char)(straight && alpha ? (v * 255 + alpha / 2) / alpha : v);
+    }
+    rows[i + 3] = (unsigned char)alpha;
+  }
+  return rows;
+}
+
+/* Writes C as JPEG or WebP with the library of the system. Without that the answer is
+ * 0, and the picture becomes a PNG, as the standard says for unknown types. */
+static int canvas_compress(Canvas *c, int webp, double quality, CanvasPng *out) {
+  static void *turbo, *web;
+  void **library = webp ? &web : &turbo;
+  if (!*library) {
+    *library =
+        dlopen(webp ? "libwebp.so.7" : "libturbojpeg.so.0", RTLD_NOW | RTLD_LOCAL);
+  }
+  if (!*library) {
+    return 0;
+  }
+  if (!(quality >= 0 && quality <= 1)) {
+    quality = webp ? 0.8 : 0.92;
+  }
+  unsigned char *made = NULL, *rows = canvas_rows(c, webp);
+  size_t size = 0;
+  int pitch = c->width * 4;
+  if (webp) {
+    size_t (*lossy)(const unsigned char *, int, int, int, float, unsigned char **) =
+        (size_t (*)(const unsigned char *, int, int, int, float,
+                    unsigned char **))dlsym(web, "WebPEncodeBGRA");
+    size_t (*exact)(const unsigned char *, int, int, int, unsigned char **) =
+        (size_t (*)(const unsigned char *, int, int, int, unsigned char **))dlsym(
+            web, "WebPEncodeLosslessBGRA");
+    size = quality == 1
+               ? exact(rows, c->width, c->height, pitch, &made)
+               : lossy(rows, c->width, c->height, pitch, (float)(quality * 100), &made);
+  } else {
+    void *(*start)(void) = (void *(*)(void))dlsym(turbo, "tjInitCompress");
+    int (*compress)(void *, const unsigned char *, int, int, int, int, unsigned char **,
+                    unsigned long *, int, int, int) =
+        (int (*)(void *, const unsigned char *, int, int, int, int, unsigned char **,
+                 unsigned long *, int, int, int))dlsym(turbo, "tjCompress2");
+    int (*stop)(void *) = (int (*)(void *))dlsym(turbo, "tjDestroy");
+
+    enum { BLUE_FIRST = 3, HALF_COLORS = 2 };
+
+    unsigned long length = 0;
+    void *state = start();
+    if (state &&
+        !compress(state, rows, c->width, pitch, c->height, BLUE_FIRST, &made, &length,
+                  HALF_COLORS, (int)fmax(1, round(quality * 100)), 0)) {
+      size = length;
+    }
+    if (state) {
+      stop(state);
+    }
+  }
+  free(rows);
+  int written = size && !canvas_png_write(out, made, (unsigned)size);
+  if (made) {
+    void (*release)(void *) =
+        (void (*)(void *))dlsym(*library, webp ? "WebPFree" : "tjFree");
+    release(made);
+  }
+  return written;
+}
+
+/* Writes C in the format that TYPE names, or else as PNG. Returns the format used, or
+ * NULL if that fails. */
+static const char *canvas_encode(ZxRuntime *r, Canvas *c, ZxValue type, ZxValue quality,
+                                 CanvasPng *out) {
+  char name[32] = "";
+  if (type.type != ZX_VOID) {
+    char *text = zx_to_utf8(r, zx_text(r, type));
+    snprintf(name, sizeof name, "%s", text);
+    free(text);
+  }
+  double share = quality.type == ZX_NUMBER ? quality.number : -1;
+  if (!strcasecmp(name, "image/jpeg") && canvas_compress(c, 0, share, out)) {
+    return "image/jpeg";
+  }
+  if (!strcasecmp(name, "image/webp") && canvas_compress(c, 1, share, out)) {
+    return "image/webp";
+  }
+  if (raster.surface_write_to_png_stream(c->surface, canvas_png_write, out)) {
+    free(out->data);
+    return NULL;
+  }
+  return "image/png";
+}
+
+static ZxValue canvas_data_url(ZxRuntime *r, Canvas *c, ZxValue type, ZxValue quality) {
   if (!c->width || !c->height) {
     return zx_utf8(r, "data:,");
   }
   CanvasPng png = {0};
-  if (raster.surface_write_to_png_stream(c->surface, canvas_png_write, &png)) {
-    free(png.data);
+  const char *format = canvas_encode(r, c, type, quality, &png);
+  if (!format) {
     dom_exception(r, "EncodingError", "cannot encode canvas as PNG");
   }
   ZxValue bytes = canvas_bytes(r, ZX_TA_U8, png.size);
@@ -335,7 +457,9 @@ static ZxValue canvas_png_url(ZxRuntime *r, Canvas *c) {
   free(png.data);
   ZxValue encoded = zx_view_base64(r, bytes);
   r->roots = roots.parent;
-  return zx_join_strings(r, zx_utf8(r, "data:image/png;base64,"), encoded);
+  char start[40];
+  snprintf(start, sizeof start, "data:%s;base64,", format);
+  return zx_join_strings(r, zx_utf8(r, start), encoded);
 }
 
 /* Convert the ImageBitmapOptions dictionary in Web IDL member order. A
@@ -414,11 +538,14 @@ static ZxValue canvas_make_bitmap(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   /* Getters can close the source or resize a canvas. Read it only after
    * conversion, and finish the snapshot before returning the promise. */
-  Canvas *input = zx_userdata_data(args[0], &canvas_class);
+  ZxValue picture = blob_pixels(r, args[0]);
+  ZxRoots held = {r->roots, &picture, 1};
+  r->roots = &held;
+  Canvas *input = zx_userdata_data(picture, &canvas_class);
   if (input && input->closed) {
     dom_exception(r, "InvalidStateError", "The bitmap is closed");
   }
-  Canvas *source = canvas_source(r, args[0]);
+  Canvas *source = canvas_source(r, picture);
   int sw = source ? source->width : canvas_integer(field(r, args[0], "width").number);
   int sh = source ? source->height : canvas_integer(field(r, args[0], "height").number);
   if (!sw || !sh || !width || !height) {
@@ -466,6 +593,6 @@ static ZxValue canvas_make_bitmap(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     raster.restore(cr);
     image = result;
   }
-  r->roots = roots.parent;
+  r->roots = held.parent;
   return image;
 }

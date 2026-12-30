@@ -130,10 +130,13 @@ static ZxValue xhr_finish(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       return zx_void();
     }
   }
+  double start = monotonic_ms();
   FetchResult reply = fetch_resource(r, unwrap(s[XHR_DOCUMENT]), s[XHR_URL],
                                      s[XHR_METHOD], s[XHR_HEADERS], body,
                                      (long)fmin(ceil(remaining), (double)LONG_MAX),
                                      zx_truth(s[XHR_CREDENTIALS]), fn.heap->items[3]);
+  resource_timing(r, unwrap(s[XHR_DOCUMENT]), s[XHR_URL], "xmlhttprequest", start,
+                  fetched_size(reply), reply.status);
   if (!reply.status) {
     xhr_failure(r, request, s, reply.timed_out ? "timeout" : "error");
     return zx_void();

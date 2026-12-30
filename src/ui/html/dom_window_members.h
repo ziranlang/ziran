@@ -5,7 +5,8 @@ static const char window_values[] =
     "clientInformation devicePixelRatio name offscreenBuffering outerHeight "
     "outerWidth pageXOffset screenLeft screenTop screenX screenY scrollX status";
 static const char window_functions[] =
-    "alert blur cancelIdleCallback captureEvents close focus moveBy moveTo prompt "
+    "alert blur cancelIdleCallback captureEvents close confirm focus moveBy moveTo "
+    "prompt "
     "releaseEvents reportError requestIdleCallback resizeBy resizeTo scroll scrollBy "
     "scrollTo";
 
@@ -38,8 +39,11 @@ static ZxValue idle_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
   (void)args;
   (void)count;
   ZxValue deadline = zx_object(r, NULL, NULL, 0), start = zx_number(monotonic_ms());
-  put(r, deadline, "didTimeout", zx_boolean(0));
-  put(r, deadline, "timeRemaining", zx_native_closure(r, idle_time, &start, 1));
+  ZxValue fields = unwrap(fn.heap->items[1])->window.heap->items[0].heap->items[1];
+  link_parent(r, deadline, class_prototype(r, fields, "IdleDeadline"));
+  define_hidden(r, deadline, "didTimeout", zx_boolean(0), 0);
+  define_hidden(r, deadline, "timeRemaining",
+                zx_native_closure(r, idle_time, &start, 1), 1);
   return zx_call(r, fn.heap->items[0], &deadline, 1);
 }
 
@@ -57,7 +61,14 @@ static ZxValue window_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
              count ? "parameter 1 is not of type 'Function'."
                    : "1 argument required, but only 0 present.");
     }
-    return document_task(r, doc->self, zx_native_closure(r, idle_call, args, 1),
+    if (count > 1 && args[1].type == ZX_OBJECT) {
+      ZxValue limit = field(r, args[1], "timeout"); /* It never has to wait for that. */
+      if (limit.type != ZX_VOID) {
+        webidl_uint32(r, limit);
+      }
+    }
+    ZxValue kept[] = {args[0], doc->self};
+    return document_task(r, doc->self, zx_native_closure(r, idle_call, kept, 2),
                          zx_array(r, NULL, 0), 1, 0, 0);
   } else if (!strcmp(name, "cancelIdleCallback")) {
     zx_call(r, field(r, doc->window, "clearTimeout"), args, count);
@@ -80,6 +91,25 @@ static ZxValue window_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     doc->closed = 1;
   }
   return zx_void(); /* A host without windows of its own moves and focuses none. */
+}
+
+/* Calls the function of the window that is the receiver, or else of the one that the
+ * function comes from. The context holds the document and the name. */
+static ZxValue window_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue pair[] = {args[0].heap->items[0], args[0].heap->items[1]};
+  ZxValue self = args[1].heap->items[0];
+  if (self.type == ZX_USERDATA && !strcmp(self.heap->userdata_class->name, "Window")) {
+    pair[0] = self.heap->items[0].heap->items[0];
+  }
+  char name[64];
+  member_name(pair[1], name);
+  ZxValue run = zx_native_closure(
+      r, token_in("alert confirm prompt", name) ? window_action : window_function, pair,
+      2);
+  return zx_call(r, run, args[1].heap->items + 1, args[1].heap->length - 1);
 }
 
 #include "dom_crypto.h"
@@ -108,6 +138,7 @@ static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
 }
 
 #include "dom_library.h"
+#include "dom_members.h"
 
 /* The member NAME of the window of DOC that nobody has asked for or written before. */
 static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue key,
@@ -117,8 +148,9 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
     return window_value(r, doc, name);
   } else if (token_in(window_functions, name)) {
     ZxValue pair[] = {doc->self, key};
-    result = zx_native_closure(
-        r, token_in("alert prompt", name) ? window_action : window_function, pair, 2);
+    result = receiver_function(
+        r, window_call, zx_array(r, pair, 2), name,
+        token_in("cancelIdleCallback reportError requestIdleCallback", name));
   } else if (token_in(crypto_globals, name)) {
     ZxValue fields = accessor.heap->items[1], flags = accessor.heap->items[2];
     const char *const classes[] = {"Crypto", "CryptoKey", "SubtleCrypto"};

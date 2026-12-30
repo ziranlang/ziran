@@ -1156,6 +1156,12 @@ static int conforms(const char *value, const char *type) {
   return !strcmp(type, "*") || (supported_type(type) && css_value_matches(value, type));
 }
 
+/* Whether VALUE has the syntax TYPE of a registered property, or -1 for a syntax that
+ * is not known. */
+int css_syntax_accepts(const char *value, const char *type) {
+  return supported_type(type) ? conforms(value, type) : -1;
+}
+
 void css_define(char *header, const char *descriptors, int function) {
   CustomDefinition d = {.function = function, .inherits = -1};
   const char *rest = header;

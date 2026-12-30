@@ -34,6 +34,7 @@ typedef struct {
   int width, height, kind, mode, opaque, closed;
   /* An opaque element reads as transparent until its 2D backing store is used.
    * Cairo allocates eagerly, so track the browser-visible state separately. */
+  int desynchronized, wide_gamut;
   int pending_opaque, frequent_reads, extended_range, floating;
   /* The size that was asked for. A larger one than the host can back loses the
    * 2D context until it changes, unless a listener declined the restoration. */
@@ -638,6 +639,16 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
     if (count > 1 && args[1].type == ZX_OBJECT) {
       if (mode == CANVAS_2D) {
         c->frequent_reads = zx_truth(field(r, args[1], "willReadFrequently"));
+        c->desynchronized = zx_truth(field(r, args[1], "desynchronized"));
+        ZxValue space = field(r, args[1], "colorSpace");
+        if (space.type != ZX_VOID) {
+          char word[16];
+          member_name(zx_text(r, space), word);
+          if (!token_in("srgb display-p3", word)) {
+            dom_exception(r, "TypeError", "unknown color space");
+          }
+          c->wide_gamut = !strcmp(word, "display-p3");
+        }
       }
       ZxValue alpha = field(r, args[1], "alpha");
       if (alpha.type != ZX_VOID && !zx_truth(alpha)) {
@@ -757,7 +768,7 @@ static ZxValue canvas_transfer(ZxRuntime *r, Canvas *c, const ZxValue *args, siz
 
 static ZxValue canvas_capture_stream(ZxRuntime *, Canvas *, const ZxValue *, size_t);
 
-static ZxValue canvas_blob(ZxRuntime *, Canvas *);
+static ZxValue canvas_blob(ZxRuntime *, Canvas *, ZxValue, ZxValue);
 
 static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
@@ -792,19 +803,13 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue type = callback ? (count > 1 ? args[1] : zx_void())
                    : count  ? init_field(r, args[0], "type", zx_void())
                             : zx_void();
-    int png = 1;
-    if (type.type != ZX_VOID) {
-      char *mime = zx_to_utf8(r, zx_text(r, type));
-      png = !strcasecmp(mime, "image/png");
-      free(mime);
-    }
-    if (!callback && count) {
-      (void)init_field(r, args[0], "quality", zx_void());
-    }
+    ZxValue quality = callback ? (count > 2 ? args[2] : zx_void())
+                      : count  ? init_field(r, args[0], "quality", zx_void())
+                               : zx_void();
     if (c->offscreen.type == ZX_USERDATA) {
       c = zx_userdata_data(c->offscreen, &canvas_class);
     }
-    ZxValue blob = png ? canvas_blob(r, c) : zx_null();
+    ZxValue blob = canvas_blob(r, c, type, quality);
     if (callback) {
       queue_task(r, args[0], zx_array(r, &blob, 1), 0, 0, 0);
       return zx_void();
@@ -822,7 +827,8 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       c = zx_userdata_data(c->offscreen, &canvas_class);
     }
     webgl_snapshot(r, c);
-    return canvas_png_url(r, c);
+    return canvas_data_url(r, c, count ? args[0] : zx_void(),
+                           count > 1 ? args[1] : zx_void());
   }
   if (!strcmp(name, "close")) {
     canvas_close_bitmap(c);
@@ -865,9 +871,9 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(r, mapping, "mode", zx_utf8(r, c->extended_range ? "extended" : "standard"));
     put(r, object, "toneMapping", mapping);
     put(r, object, "willReadFrequently", zx_boolean(c->frequent_reads));
-    put(r, object, "desynchronized", zx_boolean(0));
+    put(r, object, "desynchronized", zx_boolean(c->desynchronized));
     put(r, object, "colorType", zx_utf8(r, c->floating ? "float16" : "unorm8"));
-    put(r, object, "colorSpace", zx_utf8(r, "srgb"));
+    put(r, object, "colorSpace", zx_utf8(r, c->wide_gamut ? "display-p3" : "srgb"));
     put(r, object, "alpha", zx_boolean(!c->opaque));
     return object;
   }
@@ -1053,7 +1059,8 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              zx_void(),
                              count == 1  ? args[0]
                              : count > 2 ? args[2]
-                                         : zx_void());
+                                         : zx_void(),
+                             c->wide_gamut);
   } else if (!strcmp(name, "putImageData") && count >= 3) {
     canvas_write_pixels(r, c, args[0], canvas_integer(v[1]), canvas_integer(v[2]),
                         count >= 7 ? v + 3 : NULL);
@@ -1119,11 +1126,12 @@ static ZxValue canvas_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return canvas_image_data(r, width, height, args[0],
                              count > 3                                ? args[3]
                              : count > 2 && args[2].type == ZX_OBJECT ? args[2]
-                                                                      : zx_void());
+                                                                      : zx_void(),
+                             0);
   }
   int w = canvas_integer(args[0].number), h = canvas_integer(args[1].number);
   if (!strcmp(name, "ImageData")) {
-    return canvas_image_data(r, w, h, zx_void(), count > 2 ? args[2] : zx_void());
+    return canvas_image_data(r, w, h, zx_void(), count > 2 ? args[2] : zx_void(), 0);
   }
   return canvas_new(r, CANVAS_OFFSCREEN, NULL, w, h);
 }

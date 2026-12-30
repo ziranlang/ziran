@@ -420,9 +420,18 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       return result->type != ZX_VOID;
     }
     Node *node = zx_userdata_data(args[0], &node_class);
+    if (node && operation == ZX_OPERATION_SET && element_in(node, "object") &&
+        args[1].type == ZX_STRING &&
+        (zx_same_value(args[1], zx_utf8(r, "contentDocument")) ||
+         zx_same_value(args[1], zx_utf8(r, "contentWindow")))) {
+      *result = zx_boolean(0);
+      return 1;
+    }
     /* Documents and media elements have host accessors for expandos. Reflect.set must
      * still respect inherited getter-only IDL attributes before creating one. */
-    if (node && (node->html.type == HTML_DOCUMENT || element_in(node, "audio video")) &&
+    if (node &&
+        (node->html.type == HTML_DOCUMENT ||
+         element_in(node, "audio video input object")) &&
         operation == ZX_OPERATION_SET && count >= 3) {
       ZxValue desc = class_descriptor(r, object_parent(r, args[0]), zx_null(), args[1]);
       if (desc.type == ZX_OBJECT && field(r, desc, "get").type == ZX_FUNCTION &&
@@ -469,6 +478,9 @@ static ZxValue host_instance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             fn.heap->items[0].heap->userdata_class->name));
 }
 
+static void define_with(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+static ZxValue well_known(ZxRuntime *, const char *);
+
 static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window) {
   ZxValue targets[] = {window, field(r, fields, "location")};
   for (size_t i = 0; i < 2; i++) {
@@ -480,6 +492,9 @@ static void init_host_constructors(ZxRuntime *r, ZxValue fields, ZxValue window)
     put(r, props, "prototype", proto);
     put(r, props, "@@hasInstance", zx_native_closure(r, host_instance, &targets[i], 1));
     put(r, proto, "constructor", ctor);
+    define_with(
+        r, proto, well_known(r, "toStringTag"),
+        property_of(r, zx_utf8(r, targets[i].heap->userdata_class->name), 0, 0));
     ZxValue parent[] = {targets[i].heap->items[0].heap->items[1], proto};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), parent, 2);
     put(r, fields, targets[i].heap->userdata_class->name, ctor);

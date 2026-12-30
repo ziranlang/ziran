@@ -559,10 +559,14 @@ return web({
     }
   }),
   _clearAppBadge: quietly(() => {}),
-  /** Reads the pattern. A computer without a motor accepts it too. */
+  /** Reads the pattern, if the user has used the page. A computer without a motor accepts it
+   * too. */
   _vibrate(pattern) {
     const times = typeof pattern === "object" && pattern ? [...pattern] : [pattern];
-    return times.every((time) => Number.isInteger(Number(time) >>> 0));
+    return (
+      navigator.userActivation.hasBeenActive &&
+      times.every((time) => Number.isInteger(Number(time) >>> 0))
+    );
   },
   Clipboard,
   ClipboardItem,

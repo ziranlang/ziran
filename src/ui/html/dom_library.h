@@ -6,6 +6,7 @@
 
 #include <glob.h>
 
+static void timing_add(ZxRuntime *, Node *, ZxValue);
 static ZxValue open_media_codec(ZxRuntime *, const ZxValue *);
 static ZxValue run_media_codec(ZxRuntime *, const ZxValue *);
 static ZxValue source_pixels(ZxRuntime *, const ZxValue *);
@@ -117,6 +118,13 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     layout_touched(r);
     return zx_void();
+  }
+  if (!strcmp(action, "timing")) {
+    timing_add(r, page, args[1]);
+    return zx_void();
+  }
+  if (!strcmp(action, "event counts")) {
+    return event_counts(r, page);
   }
   if (!strcmp(action, "cookies")) {
     ZxValue jar = cookie_jar(r, page);

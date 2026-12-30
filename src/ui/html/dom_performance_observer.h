@@ -13,8 +13,11 @@ enum { PO_WINDOW, PO_CALLBACK, PO_MODE, PO_TYPES, PO_QUEUE, PO_FIELDS };
 
 enum { PO_OBSERVE, PO_DISCONNECT, PO_TAKE };
 
-static const char *const observed_types[] = {"mark", "measure", "navigation",
-                                             "visibility-state"};
+static const char *const observed_types[] = {
+    "largest-contentful-paint", "mark", "measure", "navigation", "paint", "resource",
+    "visibility-state"};
+
+static ZxValue library_value(ZxRuntime *, Node *, const char *);
 
 static unsigned timing_type(ZxRuntime *r, ZxValue type) {
   for (size_t i = 0; i < sizeof observed_types / sizeof *observed_types; i++) {
@@ -196,6 +199,10 @@ static ZxValue timing_observer_method(ZxRuntime *r, ZxValue fn, const ZxValue *a
     mask |= (unsigned)slots[PO_TYPES].number;
   }
   slots[PO_TYPES] = zx_number(mask);
+  if (mask & (timing_type(r, zx_utf8(r, "paint")) |
+              timing_type(r, zx_utf8(r, "largest-contentful-paint")))) {
+    zx_call(r, library_value(r, unwrap(window[PERF_DOCUMENT]), "_watchPaint"), NULL, 0);
+  }
   if (mode == 1 && buffered) {
     ZxValue timeline = window[PERF_TIMELINE];
     for (size_t i = 0; i < timeline.heap->length; i++) {

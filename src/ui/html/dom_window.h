@@ -226,6 +226,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   put(r, fields, "CustomStateSet", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "ElementInternals",
       zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "IdleDeadline", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "FileList", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "navigator", navigator_object(r, fields, doc));
   custom_globals(r, doc, fields);
@@ -236,7 +237,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   put(r, fields, "FormData", zx_native_closure(r, form_data, NULL, 0));
   put(r, fields, "URLSearchParams", zx_native_closure(r, search_params, NULL, 0));
   put(r, fields, "postMessage", zx_native_closure(r, post_message, &doc->self, 1));
-  const char *ops[] = {"open", "stop", "confirm"};
+  const char *ops[] = {"open", "stop"};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
     ZxValue pair[] = {doc->self, zx_utf8(r, ops[i])};
     put(r, fields, ops[i], zx_native_closure(r, window_action, pair, 2));
@@ -254,6 +255,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));
   put(r, css, "escape", zx_native_closure(r, escape_css, NULL, 0));
+  put(r, css, "registerProperty",
+      zx_native_closure(r, register_property, &doc->self, 1));
   put(r, fields, "CSS", css);
   put(r, fields, "fetch", zx_native_closure(r, window_fetch, &doc->self, 1));
   put(r, fields, "opener", zx_null());
@@ -284,6 +287,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   init_node_classes(r, doc);
   typed_style_globals(r, doc, fields, css);
   animation_globals(r, doc, fields);
+  library_members(r, doc, fields);
   highlight_globals(r, fields, css);
   codec_globals(r, doc, fields);
   capture_globals(r, fields);

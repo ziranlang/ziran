@@ -119,8 +119,11 @@ static ZxValue timing_filter(ZxRuntime *r, ZxValue timeline, ZxValue operation,
   int clear = !strncmp(op, "clear", 5);
   ZxValue name = zx_void(), type = zx_void();
   if (clear) {
-    type = zx_utf8(r, !strcmp(op, "clearMarks") ? "mark" : "measure");
-    if (count && args[0].type != ZX_VOID) {
+    int resources = !strcmp(op, "clearResourceTimings");
+    type = zx_utf8(r, resources                   ? "resource"
+                      : !strcmp(op, "clearMarks") ? "mark"
+                                                  : "measure");
+    if (!resources && count && args[0].type != ZX_VOID) {
       name = zx_text(r, args[0]);
     }
   } else if (strcmp(op, "getEntries")) {
@@ -199,7 +202,85 @@ static ZxValue mark_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue timing_query(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
-  return timing_filter(r, fn.heap->items[0], fn.heap->items[1], args, count);
+  ZxValue result = timing_filter(r, fn.heap->items[0], fn.heap->items[1], args, count);
+  if (result.type == ZX_ARRAY) { /* Only observers get the largest paints. */
+    ZxValue type = zx_utf8(r, "largest-contentful-paint");
+    size_t kept = 0;
+    for (size_t i = 0; i < result.heap->length; i++) {
+      ZxValue entry = result.heap->items[i];
+      if (!zx_same_value(field(r, entry, "entryType"), type)) {
+        result.heap->items[kept++] = entry;
+      }
+    }
+    result.heap->length = kept;
+  }
+  return result;
+}
+
+/* Adds an ENTRY of the page DOC and tells who observes its type. */
+static void timing_add(ZxRuntime *r, Node *doc, ZxValue entry) {
+  ZxValue window = field(r, doc->self, "[[performance]]");
+  timing_insert(r, window.heap->items[PERF_TIMELINE], entry);
+  timing_publish(r, window, entry);
+}
+
+/* How many resource entries a page keeps. */
+enum { RESOURCE_ROOM = 250 };
+
+static ZxValue resource_room(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  need_arguments(r, "Performance", "setResourceTimingBufferSize", count, 1);
+  put(r, fn.heap->items[0], "[[resource room]]", zx_number(webidl_uint32(r, args[0])));
+  return zx_void();
+}
+
+/* Notes that the page DOC loaded URL for INITIATOR since the time START. */
+static void resource_timing(ZxRuntime *r, Node *doc, ZxValue url, const char *initiator,
+                            double start, double size, int status) {
+  ZxValue window = field(r, doc->self, "[[performance]]");
+  ZxValue scheme = url_part(r, url, "protocol");
+  if (window.type != ZX_ARRAY || doc->window.type != ZX_USERDATA ||
+      (!zx_same_value(scheme, zx_utf8(r, "http:")) &&
+       !zx_same_value(scheme, zx_utf8(r, "https:")))) {
+    return;
+  }
+  ZxValue fields = doc->window.heap->items[0].heap->items[1];
+  double origin = host_state(r).heap->items[3].number, end = monotonic_ms();
+  ZxValue entry =
+      timing_entry(r, class_prototype(r, fields, "PerformanceResourceTiming"),
+                   "resource", url, start - origin, end - start, zx_void());
+  ZxRoots roots = {r->roots, &entry, 1};
+  r->roots = &roots;
+  static const char *const none[] = {
+      "workerStart",     "redirectStart", "redirectEnd",           "domainLookupStart",
+      "domainLookupEnd", "connectStart",  "secureConnectionStart", "connectEnd",
+      "requestStart",    "responseStart"};
+  for (size_t i = 0; i < sizeof none / sizeof *none; i++) {
+    define_hidden(r, entry, none[i], zx_number(0), 0);
+  }
+  define_hidden(r, entry, "initiatorType", zx_utf8(r, initiator), 0);
+  define_hidden(r, entry, "nextHopProtocol", zx_utf8(r, ""), 0);
+  define_hidden(r, entry, "fetchStart", zx_number(start - origin), 0);
+  define_hidden(r, entry, "responseEnd", zx_number(end - origin), 0);
+  define_hidden(r, entry, "transferSize", zx_number(status ? size + 300 : 0), 0);
+  define_hidden(r, entry, "encodedBodySize", zx_number(size), 0);
+  define_hidden(r, entry, "decodedBodySize", zx_number(size), 0);
+  define_hidden(r, entry, "responseStatus", zx_number(status), 0);
+  define_hidden(r, entry, "serverTiming", zx_array(r, NULL, 0), 0);
+  timing_publish(r, window, entry);
+  ZxValue room = field(r, doc->self, "[[resource room]]");
+  ZxValue timeline = window.heap->items[PERF_TIMELINE], type = zx_utf8(r, "resource");
+  double kept = 0;
+  for (size_t i = 0; i < timeline.heap->length; i++) {
+    kept += zx_same_value(field(r, timeline.heap->items[i], "entryType"), type);
+  }
+  if (kept < (room.type == ZX_NUMBER ? room.number : RESOURCE_ROOM)) {
+    timing_insert(r, timeline, entry);
+  } else {
+    queue_event(r, field(r, fields, "performance"),
+                new_event(r, "Event", "resourcetimingbufferfull"));
+  }
+  r->roots = roots.parent;
 }
 
 static ZxValue performance_now(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -236,6 +317,7 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields,
       with_state(r, "Performance", zx_object(r, NULL, NULL, 0), prototypes[0]);
   put(r, fields, "performance", performance);
   ZxValue observers = timing_observers(r, doc, fields, timeline);
+  put(r, doc->self, "[[performance]]", observers);
   for (int i = 0; i < 2; i++) {
     ZxValue state[] = {timeline,      start,     prototypes[2 + i],
                        zx_boolean(i), observers, legacy};
@@ -247,11 +329,13 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields,
        timing_entry(r, prototypes[1], "visibility-state",
                     field(r, doc->self, "visibilityState"), 0, 0, zx_void()));
   const char *queries[] = {"getEntries", "getEntriesByType", "getEntriesByName",
-                           "clearMarks", "clearMeasures"};
+                           "clearMarks", "clearMeasures",    "clearResourceTimings"};
   for (size_t i = 0; i < sizeof queries / sizeof *queries; i++) {
     ZxValue pair[] = {timeline, zx_utf8(r, queries[i])};
     put(r, performance, queries[i], zx_native_closure(r, timing_query, pair, 2));
   }
+  put(r, performance, "setResourceTimingBufferSize",
+      zx_native_closure(r, resource_room, &doc->self, 1));
   put(r, performance, "toJSON", zx_native_closure(r, timing_json, &performance, 1));
   put(r, performance, "now", zx_native_closure(r, performance_now, &start, 1));
   define_hidden(r, performance, "timeOrigin", zx_number(load->origin), 0);

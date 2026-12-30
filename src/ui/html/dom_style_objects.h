@@ -80,9 +80,9 @@ static int used_place(ZxRuntime *r, Node *node, const char *key,
     }
     number = isfinite(number) ? number + 0.0 : 0;
   } else {
-    double x = 0, y = 0, width = viewport_size(r, tree_root(node), 1),
-           height = viewport_size(r, tree_root(node), 0);
-    for (Node *p = parent(node); p; p = parent(p)) {
+    double x = 0, y = 0, width = viewport_size(r, shown_root(node), 1),
+           height = viewport_size(r, shown_root(node), 0);
+    for (Node *p = shown_parent(node); p; p = shown_parent(p)) {
       const LayoutBox *outer = box_of(p);
       if (outer && outer->positioned && !style_is(r, node, "position", "fixed")) {
         x = outer->x + outer->border[LEFT];
@@ -93,7 +93,7 @@ static int used_place(ZxRuntime *r, Node *node, const char *key,
       }
     }
     if (style_is(r, node, "position", "fixed")) {
-      y = tree_root(node)->scroll_y;
+      y = shown_root(node)->scroll_y;
     }
     number = side == TOP     ? box->y - box->margin[TOP] - y
              : side == LEFT  ? box->x - box->margin[LEFT] - x
@@ -146,6 +146,20 @@ static int animation_style(ZxRuntime *, Node *, const char *, const char *,
                            char[CSS_VALUE]);
 
 /* The value of the property KEY that a computed style shows. */
+/* Writes a color as rgb(…) or rgba(…). */
+static void color_words(char value[CSS_VALUE]) {
+  unsigned rgb, alpha;
+  if (!css_color(value, NULL, NULL, &rgb, &alpha)) {
+    return;
+  }
+  if (alpha == 255) {
+    snprintf(value, CSS_VALUE, "rgb(%u, %u, %u)", rgb >> 16, rgb >> 8 & 255, rgb & 255);
+  } else {
+    ascii_snprintf(value, CSS_VALUE, "rgba(%u, %u, %u, %.3g)", rgb >> 16,
+                   rgb >> 8 & 255, rgb & 255, opacity_of(alpha));
+  }
+}
+
 static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const char *key,
                           char value[CSS_VALUE]) {
   char name[64];
@@ -157,6 +171,11 @@ static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const ch
   if (custom_name(key)) {
     if (!custom_value(r, node, key, value, 0)) {
       *value = 0;
+    }
+    ZxValue known = registered_property(r, node, key);
+    if (known.type == ZX_ARRAY &&
+        zx_same_value(known.heap->items[0], zx_utf8(r, "<color>"))) {
+      color_words(value);
     }
     return;
   }
@@ -305,16 +324,8 @@ static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const ch
   if (given || box.current_color || strcmp(key, "transform")) {
     computed_serialize(key, value, CSS_VALUE, &box);
   }
-  unsigned rgb, alpha;
-  if (token_in("color background-color", key) &&
-      css_color(value, NULL, NULL, &rgb, &alpha)) {
-    if (alpha == 255) {
-      snprintf(value, CSS_VALUE, "rgb(%u, %u, %u)", rgb >> 16, rgb >> 8 & 255,
-               rgb & 255);
-    } else {
-      ascii_snprintf(value, CSS_VALUE, "rgba(%u, %u, %u, %.3g)", rgb >> 16,
-                     rgb >> 8 & 255, rgb & 255, opacity_of(alpha));
-    }
+  if (token_in("color background-color", key)) {
+    color_words(value);
   }
 }
 
@@ -428,11 +439,19 @@ static void write_style(ZxRuntime *r, ZxValue style, const char *key, ZxValue va
   Declarations list = {0}, given = {0};
   key = plain_property(key);
   own_declarations(r, style, &list);
-  int changed;
+  int changed, paper = !strcmp(key, "size");
+  for (char *c = text; paper && *c; c++) {
+    *c = (char)tolower((unsigned char)*c);
+  }
   if (!text[strspn(text, " \t\r\n\f")]) {
     changed = remove_property(&list, key);
   } else {
     changed = !strchr(text, '!') && declare(&given, key, text, important);
+    if (paper && !changed && list_class(list_state(style)[STYLE_NODE]) == PAGE_RULE &&
+        !text[strcspn(text, ";{}!")]) {
+      declaration_add(&given, key, text, important);
+      changed = 1;
+    }
     /* A new value may change whether a shorthand is stored whole or split. */
     if (changed && shorthand_named(key) && given.count) {
       if (given.items[0].whole) {
@@ -504,7 +523,7 @@ static size_t style_names(ZxRuntime *r, ZxValue style, size_t number, char name[
 /* Whether a style object has the member NAME, and if it is a property its KEY. */
 static int style_member(const char *name, char key[128]) {
   property_name(name, key);
-  return token_in("cssText length parentRule", name) ||
+  return token_in("cssText length parentRule size", name) ||
          known_property(plain_property(key));
 }
 
@@ -706,6 +725,12 @@ static int style_operation(ZxRuntime *r, int operation, const ZxValue *args,
 }
 
 /* The styles of OWNER, an element or a rule. */
+/* Whether VALUE is the style of a rule @position-try. */
+static int style_of_position(ZxValue value) {
+  return list_class(value) == STYLE_DECLARATION &&
+         list_class(list_state(value)[STYLE_NODE]) == POSITION_RULE;
+}
+
 static ZxValue style_object(ZxRuntime *r, ZxValue owner, int computed, ZxValue pseudo) {
   ZxValue state[] = {owner, zx_boolean(computed),
                      pseudo.type == ZX_STRING ? pseudo : zx_utf8(r, ""), zx_void(),
@@ -755,6 +780,61 @@ static ZxValue supports_css(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 /* CSS.escape(text): the text as a name in a selector. */
+/* CSS.registerProperty({name, syntax, inherits, initialValue}) */
+static ZxValue register_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  static const char *const type = "CSS", *const method = "registerProperty";
+  need_arguments(r, type, method, count, 1);
+  ZxValue inherits = init_field(r, args[0], "inherits", zx_void());
+  if (inherits.type == ZX_VOID) {
+    failed(r, "TypeError", type, method,
+           "Failed to read the 'inherits' property from 'PropertyDefinition': Required "
+           "member is undefined.");
+  }
+  ZxValue first = init_field(r, args[0], "initialValue", zx_void()),
+          named = init_field(r, args[0], "name", zx_void()),
+          syntax = zx_text(r, init_field(r, args[0], "syntax", zx_utf8(r, "*")));
+  if (named.type == ZX_VOID) {
+    failed(r, "TypeError", type, method,
+           "Failed to read the 'name' property from 'PropertyDefinition': Required "
+           "member is undefined.");
+  }
+  ZxValue doc = fn.heap->items[0], all = field(r, doc, "[[properties]]");
+  char *name = zx_to_utf8(r, zx_text(r, named)), *kind = zx_to_utf8(r, syntax);
+  char *value = first.type == ZX_VOID ? NULL : zx_to_utf8(r, zx_text(r, first));
+  const char *why = NULL, *error = "SyntaxError";
+  if (!custom_name(name) || strlen(name) < 3) {
+    why = "Custom property names must start with '--'.";
+  } else if (all.type == ZX_OBJECT && field(r, all, name).type != ZX_VOID) {
+    why = "The name provided has already been registered.";
+    error = "InvalidModificationError";
+  } else if (css_syntax_accepts("", kind) < 0) {
+    why = "The syntax provided is not a valid custom property syntax.";
+  } else if (!value && strcmp(kind, "*")) {
+    why = "An initial value must be provided if the syntax is not '*'";
+  } else if (value && css_syntax_accepts(value, kind) != 1) {
+    why = "The initial value provided does not parse for the given syntax.";
+  }
+  if (!why) {
+    if (all.type != ZX_OBJECT) {
+      all = zx_object(r, NULL, NULL, 0);
+      put(r, doc, "[[properties]]", all);
+    }
+    ZxValue parts[] = {syntax, zx_boolean(zx_truth(inherits)),
+                       value ? zx_utf8(r, value) : zx_void()};
+    put(r, all, name, zx_array(r, parts, 3));
+    properties_registered = 1;
+    layout_touched(r);
+  }
+  free(name);
+  free(kind);
+  free(value);
+  if (why) {
+    failed(r, error, type, method, why);
+  }
+  return zx_void();
+}
+
 static ZxValue escape_css(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
   need_arguments(r, "CSS", "escape", count, 1);

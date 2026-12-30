@@ -754,6 +754,14 @@ static FetchResult fetch_resource(ZxRuntime *r, Node *doc, ZxValue address,
   return (FetchResult){response_headers, payload, reason, status, 0};
 }
 
+static void resource_timing(ZxRuntime *, Node *, ZxValue, const char *, double, double,
+                            int);
+
+static double fetched_size(FetchResult result) {
+  BlobData *body = zx_userdata_data(result.body, &blob_class);
+  return body ? (double)body->size : 0;
+}
+
 static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
   ZxValue *state = request.heap->items[0].heap->items;
   ZxValue options = state[REQUEST_PROPERTIES];
@@ -768,8 +776,10 @@ static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
                        ? zx_userdata_data(sent[BODY_BLOB], &blob_class)
                        : NULL;
   ZxValue blob = acquire_blob_url(r, doc, address, method_value);
+  double start = monotonic_ms();
   FetchResult result = fetch_resource(r, doc, address, method_value,
                                       field(r, options, "headers"), body, 0, 0, blob);
+  resource_timing(r, doc, address, "fetch", start, fetched_size(result), result.status);
   ZxValue promise = zx_promise_new(r);
   int status = result.status;
   if (!status) {
@@ -1072,6 +1082,66 @@ static ZxValue network_image(ZxRuntime *r, const char *url) {
   return result;
 }
 
+/* Loads what the rules of SHEET import, seen from the address BASE. Returns the number
+ * of imports, or -1 if one failed. */
+static int load_imports(ZxRuntime *r, ZxValue sheet, ZxValue base, int depth) {
+  ZxValue items = list_state(sheet_rules(r, sheet))[LIST_ITEMS];
+  int count = 0, failed = 0;
+  for (size_t i = 0; i < items.heap->length && depth < 8; i++) {
+    ZxValue rule = items.heap->items[i];
+    if (list_class(rule) != IMPORT_RULE ||
+        list_state(rule)[RULE_LOADED].type != ZX_VOID) {
+      continue;
+    }
+    count++;
+    list_state(rule)[RULE_LOADED] = zx_null();
+    ZxValue url = try_url(r, list_state(rule)[RULE_FACTS].heap->items[0], base);
+    char *address = url.type == ZX_STRING ? zx_to_utf8(r, url) : NULL;
+    HttpResponse response = {0};
+    int ok = address && http_request(&response, address, NULL) &&
+             response.status >= 200 && response.status < 300;
+    char *mime = ok ? http_header(&response, "Content-Type") : NULL;
+    ok = ok && (!strncasecmp(address, "data:", 5)
+                    ? !strncasecmp(address + 5, "text/css", 8)
+                    : mime && !strncasecmp(mime, "text/css", 8));
+    if (ok) {
+      ZxValue made =
+          sheet_new(r, zx_null(),
+                    zx_utf8_bytes(r, response.body.data ? response.body.data : "",
+                                  response.body.size));
+      list_state(rule)[RULE_LOADED] = made;
+      list_state(made)[SHEET_BUILT] = zx_boolean(0);
+      list_state(made)[SHEET_HREF] = url;
+      list_state(made)[SHEET_IMPORT] = rule;
+      load_imports(r, made, url, depth + 1);
+    }
+    failed |= !ok;
+    free(mime);
+    free(address);
+    if (address) {
+      http_dispose(&response);
+    }
+  }
+  if (count) {
+    layout_touched(r);
+  }
+  return failed ? -1 : count;
+}
+
+/* A style element that enters a page loads what it imports, and says so in a task. */
+static void style_connected(ZxRuntime *r, Node *node) {
+  ZxValue sheet = sheet_of(r, node);
+  if (sheet.type != ZX_USERDATA) {
+    return;
+  }
+  char *css = zx_to_utf8(r, list_state(sheet)[SHEET_SOURCE]);
+  int imports = strcasestr(css, "@import") != NULL;
+  free(css);
+  int loaded =
+      imports ? load_imports(r, sheet, document_base(r, tree_root(node)), 0) : 0;
+  queue_event(r, node->self, new_event(r, "Event", loaded < 0 ? "error" : "load"));
+}
+
 static void stylesheet_connected(ZxRuntime *r, Node *node) {
   if (!token_in(attribute(node, "rel"), "stylesheet") || !attribute(node, "href")) {
     return;
@@ -1092,6 +1162,13 @@ static void stylesheet_connected(ZxRuntime *r, Node *node) {
   node->linked_css = ok ? zx_utf8_bytes(r, response.body.data ? response.body.data : "",
                                         response.body.size)
                         : zx_void();
+  if (ok && node->linked_css.type == ZX_STRING && response.body.data &&
+      strcasestr(response.body.data, "@import")) {
+    ZxValue sheet = sheet_of(r, node);
+    if (sheet.type == ZX_USERDATA) {
+      ok = load_imports(r, sheet, zx_utf8(r, url), 0) >= 0;
+    }
+  }
   free(mime);
   free(url);
   http_dispose(&response);
@@ -1156,6 +1233,10 @@ static void script_connected(ZxRuntime *r, Node *script) {
   }
   if (element_in(script, "link")) {
     stylesheet_connected(r, script);
+    return;
+  }
+  if (element_in(script, "style")) {
+    style_connected(r, script);
     return;
   }
   if (!element_in(script, "script")) {

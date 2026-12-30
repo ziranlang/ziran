@@ -4,6 +4,10 @@ from urllib.request import urlopen
 
 PIN = '67c98aa08a0b9a313a447895b96bc55201c1e301'
 SHA256 = {
+    'src/render/ttf.asm': '0d80897ce8990a68b5e7be8557b94c03fb155a6c735a5db7cede53ff9a5755d4',
+    'src/render/audio_dec.asm': '77391fa2ab7c2057c85ca095a1fa7adaaf1651f45dddef853d91f0b086b6debc',
+    'src/net/vp8_enc.asm': '48b7b2ac0d54be877cf649cfba1cc359258c6207edae8e59cfa80063c596938c',
+    'src/js/vm.asm': '0acecf9f0b59ccbe5e7006e2fb4af001333e462eec2eb1d6719bf37b461c382d',
     'src/render/h264.asm': '2329a7cdb811f5d2331d3e0f895b289f78666f6f5ef59d856844b7aea4023274',
     'src/render/vp8.asm': 'd3554568eac9ec4ad7697e43b47de68f2066ad727c4a95432c6136bc7b5d0dd0',
     'src/render/layout.asm': 'fc2cb032244e3cab673ff4eb47dd3b7aeddb139342688c06a0bb4118d478b25c',

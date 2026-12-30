@@ -134,3 +134,38 @@ console.log(
   delete globalThis[mark],
   mark in globalThis
 );
+// The variables and functions of a script are properties of the global object.
+function script(name, source) {
+  try {
+    console.log(name, String((0, eval)(source)));
+  } catch (error) {
+    console.log(name, error.name);
+  }
+}
+script(
+  "var",
+  'var vA = 1; vA += 2; vA++; globalThis.vA + typeof vA + JSON.stringify(Object.getOwnPropertyDescriptor(globalThis, "vA"))'
+);
+script("function", "fB() + globalThis.fB(); function fB() { return 2; }");
+script("later", "vA + fB()");
+script("early", 'typeof vC + typeof globalThis.vC + ("vC" in globalThis); var vC;');
+script("delete", "delete vA + typeof vA + delete this");
+script("deleted", "vA");
+script("inner", "var vE = 5; (function () { vE = vE * 2; return () => vE; })()()");
+script(
+  "loop",
+  "for (var vF in { a: 1, b: 2 }); for (var vG of [3, 4]); vF + globalThis.vG"
+);
+script(
+  "pattern",
+  "var { p: vH, ...vI } = { p: 1, q: 2 }; [vH] = [9]; vH + JSON.stringify(vI)"
+);
+script("both", "var fJ = 3; function fJ() {} fJ");
+script("block", "{ function fM() { return 1; } } fM() + globalThis.fM()");
+script("eval", 'eval("var vN = 4"); vN + typeof globalThis.vN');
+script("strict", '"use strict"; var vL = 1; typeof globalThis.vL + vL');
+script("let", "let vO = 1; const vP = 2; vO + vP + typeof globalThis.vO");
+Object.defineProperty(globalThis, "fixed", { value: 1 });
+script("refused", "var vQ = 1; function fixed() {}");
+script("absent", "typeof vQ");
+script("kept", "var fixed = 3; fixed");

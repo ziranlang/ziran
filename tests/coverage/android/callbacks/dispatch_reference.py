@@ -58,7 +58,7 @@ def check_order(ids, calls):
 
 
 def check_zx(root, name, expected, profile):
-    sdk = g.HEADER.parents[4]
+    sdk = g.JVM.parents[3]
     env = dict(os.environ, ZIRAN_ROOT=str(sdk), ZIRAN_JAVA_ENUM_SDK=profile)
     image = root / (name + '.zx')
     subprocess.run([sdk / 'build/ziran-compile', 'source', root / (name + '.java'), '-o', image],

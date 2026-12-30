@@ -3,6 +3,8 @@ from hashlib import sha256
 import os
 import re
 from pathlib import Path
+import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -23,6 +25,18 @@ class ContractsTest(unittest.TestCase):
         generate.run.verify(cls.jar, pin)
         cls.types = generate.read_types(cls.jar)
         cls.interfaces, cls.shared, cls.java = generate.interface_sets(cls.types)
+        data = (generate.JVM / 'tables.bin').read_bytes()
+        count, = struct.unpack_from('<I', data, 72)
+        offsets = struct.unpack_from(f'<{count}I', data, 76) + (len(data),)
+        cls.records = {}
+        for start, end in zip(offsets, offsets[1:]):
+            key, *values = data[start:end - 1].decode('ascii').split('\0')
+            if key[:2] in ('!C', '!R', '!M'):
+                cls.records[key] = tuple(values)
+
+    def test_stored_callback_records(self):
+        records = runpy.run_path(str(generate.JVM / 'generate.py'))['callback_records']
+        self.assertEqual(self.records, records(generate, self.types))
 
     def test_reference_dispatch_covers_distinct_additional_methods(self):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
@@ -227,19 +241,15 @@ class ContractsTest(unittest.TestCase):
         for peer in ('org/w3c/dom/Node', 'org/w3c/dom/Document', 'android/content/DialogInterface',
                      'org/xml/sax/Attributes'):
             self.assertIn(peer, references & dict(contracts).keys())
-        header = generate.HEADER.read_text()
-        listeners, opaque = header.split('android_callback_refs[]')
-        self.assertIn('"org.w3c.dom.Node"', listeners)
-        self.assertIn('"org.xml.sax.Attributes"', listeners)
-        self.assertNotIn('"org.w3c.dom.Node"', opaque)
-        self.assertNotIn('"org.xml.sax.Attributes"', opaque)
+        for name in ('org.w3c.dom.Node', 'org.xml.sax.Attributes'):
+            self.assertIn('!C' + name, self.records)
+            self.assertNotIn('!R' + name, self.records)
         owners = {'L' + owner + ';' for owner, _ in contracts}
         refs = {t for _, methods in contracts for t in generate.references(methods)}
         expected = refs - owners - generate.FUNCTIONS.keys()
-        opaque, enums = opaque.split('android_callback_enums[]')
         for t in generate.ENUM_VALUES:
-            self.assertIn(generate.enum_marker(t), enums)
-        names = re.findall(r'\{\s*"([\w.]+)"\s*,', opaque)
+            self.assertEqual(self.records['!M' + generate.reference_name(t)], (generate.enum_marker(t),))
+        names = [key[2:] for key in self.records if key.startswith('!R')]
         self.assertCountEqual(names, [generate.reference_name(t) for t in expected])
         self.assertIn('javax/microedition/khronos/egl/EGL10', dict(shared))
 
@@ -263,9 +273,8 @@ class ContractsTest(unittest.TestCase):
         contracts = generate.framework_sets(self.types)
         self.assertEqual(len(contracts), 22)
         self.assertEqual(sum(len(methods) for _, methods in contracts), 418)
-        listeners = generate.HEADER.read_text().split('android_callback_refs[]')[0]
         for owner, _ in contracts:
-            self.assertIn('"' + owner.replace('/', '.') + '"', listeners)
+            self.assertIn('!C' + owner.replace('/', '.'), self.records)
 
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
@@ -405,7 +414,7 @@ public class Click {
     def test_single_import_resolves_unimported_callback_results(self):
         # No other imports should be needed just to use a constant. The
         # interface returns LSOutput and LSSerializer from its factory methods.
-        root = generate.HEADER.parents[4]
+        root = generate.JVM.parents[3]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'Mode.java'
             source.write_text("""import org.w3c.dom.ls.DOMImplementationLS;
@@ -630,7 +639,7 @@ public class Click implements OnClickListener {
 ''')
 
     def check_identity(self, method, template, correct='View', wrong='MotionEvent', *, zx_error=None):
-        root = generate.HEADER.parents[4]
+        root = generate.JVM.parents[3]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'Click.java'
             for parameter in (correct, wrong):

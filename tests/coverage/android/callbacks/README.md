@@ -62,7 +62,7 @@ cover dispatch by argument count and exact parameter types. Overloads selected b
 conversion and exact numeric type rejection remain untested.
 
 From the SDK root, run `python3 tests/coverage/android/callbacks/generate.py`
-to check the compiler header or add `--write` to regenerate it. Build
+to check the shared JVM index or add `--write` to regenerate it. Build
 `build/ziran-compile` and `build/ziran-run` before testing.
 
 - `python3 tests/coverage/android/callbacks/test_contracts.py` checks batch integrity

@@ -1,0 +1,139 @@
+// Exercise a prepared console pack through the native compiler and Chromium.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const packs = path.resolve(process.argv[2]);
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "zx-web-typed-"));
+const compiler = path.resolve("build/ziran-compile");
+const env = {
+  ZIRAN_ROOT: process.cwd(),
+  HOME: work,
+  PATH: "",
+  XDG_CACHE_HOME: path.join(work, "cache"),
+  ZIRAN_WEB_STOCK: packs,
+  ZIRAN_WEB_TYPED: "fib"
+};
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const read = (name) => fs.readFileSync(path.join(work, name));
+const source = path.join(work, "test.c");
+const args = ["build", source, "--target", "web", "-o", path.join(work, "index")];
+
+function build(base) {
+  fs.writeFileSync(
+    source,
+    `#include <stdio.h>
+static int fib(int n){return n < 2 ? n + ${base} : fib(n-1)+fib(n-2);}
+static void print_result(int n){printf("fib %d\\n",n);}
+int main(void){print_result(fib(20));return 0;}`
+  );
+  execFileSync(
+    "/usr/bin/strace",
+    [
+      "-f",
+      "-qq",
+      "-e",
+      "trace=execve,execveat,connect",
+      "-o",
+      path.join(work, "trace"),
+      compiler,
+      ...args
+    ],
+    { env }
+  );
+  const trace = read("trace").toString().trim().split("\n");
+  assert.equal(trace.length, 1, trace.join("\n"));
+  assert.match(trace[0], /execve\(/);
+  const zx = path.join(work, "test.zx");
+  execFileSync(compiler, ["build", source, "-o", zx], { env });
+  assert.deepEqual(read("index-web.zx"), read("test.zx"));
+  return {
+    code: read("index-typed.wasm"),
+    output: execFileSync("build/ziran-run", [zx], { env, encoding: "utf8" }).trim()
+  };
+}
+
+let browser;
+try {
+  const edited = build(1);
+  const original = build(0);
+  assert.notEqual(edited.output, original.output);
+  assert.deepEqual(build(0), original);
+  for (const [name, reason] of [
+    ["absent", "unknown"],
+    ["main", "ambiguous"],
+    ["print_result", "unsupported"]
+  ]) {
+    const result = spawnSync(compiler, args, {
+      env: { ...env, ZIRAN_WEB_TYPED: name }
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(
+      result.stderr.toString(),
+      new RegExp(reason + " compiled ZX function")
+    );
+    assert.deepEqual(read("index-typed.wasm"), original.code);
+  }
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  for (const mode of ["original", "image", "code", "probe"]) {
+    const page = await browser.newPage();
+    const printed = [];
+    const errors = [];
+    page.on("console", (msg) =>
+      (msg.type() === "error" ? errors : printed).push(msg.text())
+    );
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/*", (route) => {
+      const name = path.basename(new URL(route.request().url()).pathname);
+      if (!name.startsWith("index")) {
+        return route.fulfill({ status: 204 });
+      }
+      let body = read(name);
+      if (mode === "image" && name === "index-web.zx") {
+        body[0] ^= 1;
+      }
+      if ((mode === "code" || mode === "probe") && name === "index-typed.wasm") {
+        body = edited.code;
+      }
+      // A second real module with the same ABI must change the result when
+      // deliberately wired into the page. This distinguishes execution from
+      // merely fetching the module and interpreting the original image.
+      if (mode === "probe" && name === "index.js") {
+        body = body.toString().replace(digest(original.code), digest(edited.code));
+      }
+      const contentType =
+        {
+          ".html": "text/html",
+          ".js": "text/javascript",
+          ".mjs": "text/javascript",
+          ".wasm": "application/wasm"
+        }[path.extname(name)] ?? "application/octet-stream";
+      return route.fulfill({ body, contentType });
+    });
+    await page.goto("http://127.0.0.1/index.html");
+    const deadline = Date.now() + 10000;
+    while (!printed.length && !errors.length && Date.now() < deadline) {
+      await page.waitForTimeout(25);
+    }
+    if (mode === "image" || mode === "code") {
+      assert.match(errors.join("\n"), /Compiled ZX checksum mismatch/);
+      assert.deepEqual(printed, []);
+    } else {
+      assert.deepEqual(errors, []);
+      assert.deepEqual(printed, [mode === "probe" ? edited.output : original.output]);
+    }
+    await page.close();
+  }
+  execFileSync(compiler, args, { env: { ...env, ZIRAN_WEB_TYPED: undefined } });
+  assert(!fs.existsSync(path.join(work, "index-typed.wasm")));
+  console.log(
+    "PASS offline direct web Wasm, native parity, execution, checksums, refusals and cleanup"
+  );
+} finally {
+  await browser?.close();
+  fs.rmSync(work, { recursive: true, force: true });
+}

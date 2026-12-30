@@ -151,3 +151,26 @@ Python source parsing still uses Python 3. The last check builds both Python
 fixtures and compares native and Chromium output before and after edits. It
 traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
 services, extra artifacts, ports and application-specific compiled units.
+
+### Compile a numeric function directly to Wasm
+
+For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name.
+The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
+The function and all direct callees must use supported numeric operations.
+Globals, memory access, service calls and suspension are outside this subset.
+An unknown, ambiguous or unsupported name fails the build. Preview and site
+outputs cannot use this option.
+
+The browser checks both SHA-256 digests before initializing the program. Serve
+from a secure context such as HTTPS or localhost for Web Crypto. The module
+exports `run` with the current ZX call depth followed by the function arguments.
+It imports named helpers from `zx.typed.v1`. The engine supplies those helpers
+and a small adapter for its own frame layout. Rebuild older packs before use.
+
+```sh
+ZIRAN_WEB_TYPED=fib ./ziran build tests/zx-image/live_code/memory.c --target web -o build/numbers
+CHROMIUM=/usr/bin/chromium node tests/zx-image/web_typed.mjs "$PWD/build/web-stock"
+```
+
+The test uses Linux strace and a prepared console pack. It compares native and
+Chromium results, checks deterministic builds and exercises damaged inputs.

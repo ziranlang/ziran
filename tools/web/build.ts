@@ -472,7 +472,25 @@ export async function writeShell(
     (documents ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
-      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+      ? (engineOnly
+          ? `let factory=createNativeModule,zxTyped;
+if(factory.zxTyped){
+  const {id,image,code}=factory.zxTyped;
+  const verify=async(bytes,expected)=>{
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Compiled ZX checksum mismatch');
+  };
+  await verify(bytes,image);
+  const response=await fetch(new URL('./typed.wasm',import.meta.url));
+  if(!response.ok)throw Error('Cannot load compiled ZX function');
+  const binary=await response.arrayBuffer();
+  await verify(binary,code);
+  zxTyped={id,module:await WebAssembly.compile(binary)};
+  factory=options=>createNativeModule({...options,zxTyped});
+}
+`
+          : "") +
+        `const natives=await prepareNatives(${engineOnly ? "factory" : "createNativeModule"},()=>runtime${cExecutor ? ",bytes" : ""});\n${engineOnly ? "if(zxTyped&&!zxTyped.bound)throw Error('Compiled ZX binding unavailable');\n" : ""}runtime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (hostedView
           ? `natives.syncResources(program.resources);natives.syncResources(serviceResources);\nfor(const [name,service] of ${prepareServices})services.set(name,service);\n`
           : "") +

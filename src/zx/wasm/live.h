@@ -538,6 +538,48 @@ static uint32_t live_continuation(ZxRuntime *r) {
 }
 #endif
 
+/* The host module has no addresses. Resolve its named imports here, then
+   install an adapter with this engine's frame layout in the next slot. */
+static void live_trap(uint32_t code, uint32_t line, uint32_t id) {
+  zx_ir_typed_trap(&live.runtime->memory, code, line, id);
+}
+
+EM_JS(int, live_typed_id, (void), {
+  const typed = Module['zxTyped'];
+  return typed ? typed.id : -1;
+});
+EM_JS(void, live_typed_link, (unsigned slot, const unsigned *helpers), {
+  const typed = Module['zxTyped'];
+  const names = [
+    'zx_ir_typed_trap', 'zx_ir_missing_return', 'zx_wasm_word', 'zx_wasm_remainder',
+    'zx_wasm_power', 'zx_wasm_fmodf', 'zx_wasm_fmod'
+  ];
+  const imports = {};
+  for (let i = 0; i < names.length; i++) {
+    imports[names[i]] = wasmTable.get(HEAPU32[(helpers >> 2) + i]);
+  }
+  const instance = new WebAssembly.Instance(typed.module, {'zx.typed.v1' : imports});
+  wasmTable.set(slot, instance.exports.run);
+  typed.bound = true;
+});
+
+static void live_typed(ZxRuntime *r, uint32_t id) {
+  const unsigned helpers[] = {(uintptr_t)live_trap,     (uintptr_t)zx_ir_missing_return,
+                              (uintptr_t)zx_wasm_word,  (uintptr_t)zx_wasm_remainder,
+                              (uintptr_t)zx_wasm_power, (uintptr_t)zx_wasm_fmodf,
+                              (uintptr_t)zx_wasm_fmod};
+  uint32_t slot = live_slots(2);
+  ZxWasmModule adapter;
+  if (!zx_wasm_adapter(r, id, slot, slot + 1, &adapter)) {
+    zx_error("cannot bind compiled ZX function");
+  }
+  live_typed_link(slot, helpers);
+  live_link(adapter.bytes, adapter.size, adapter.imports, adapter.import_count, 1, NULL,
+            0);
+  zx_wasm_module_free(&adapter);
+  live_install(r, &(ZxWasmRequest){id, 0, 0, 0}, slot + 1);
+}
+
 /* One module with every function, as tests compare it with the interpreter. */
 static void live_everything(ZxRuntime *r) {
   uint32_t count = r->program.function_count;
@@ -561,7 +603,8 @@ static void live_everything(ZxRuntime *r) {
 
 void zx_live_bind(ZxRuntime *r) {
   int mode = live_mode();
-  if (!mode) {
+  int typed = live_typed_id();
+  if (!mode && typed < 0) {
     return;
   }
   live.sites = calloc((size_t)r->program.function_count + 1, sizeof *live.sites);
@@ -578,6 +621,9 @@ void zx_live_bind(ZxRuntime *r) {
   live_asyncify();
   live.continuation = live_continuation(r);
 #endif
+  if (typed >= 0) {
+    live_typed(r, (uint32_t)typed);
+  }
   if (live.at_once && mode == 1) {
     live_everything(r);
   }

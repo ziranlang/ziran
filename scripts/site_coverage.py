@@ -156,11 +156,33 @@ def package_sources(packages):
                     if not file.endswith(".md") and "tests" not in Path(file).parts)
 
 
+def orphan_bindings(directory):
+    """Identify untracked declarations left by a removed ZX build output."""
+    candidates = {p for p in directory.glob('*.zx.*')
+                  if re.fullmatch(r'.+\.zx\.(?:d\.ts|h|lua|pyi)', p.name)}
+    if not candidates:
+        return set()
+    tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', '*.zx.*'],
+                                          cwd=directory, text=True).split('\0'))
+    outputs = set()
+    for path in candidates:
+        if path.name in tracked or path.is_symlink() or not path.is_file():
+            continue
+        if path.with_name(path.name.rsplit('.zx.', 1)[0] + '.zx').exists():
+            continue
+        with path.open('rb') as stream:
+            if re.match(rb'^(?://|/\*|--|#) Generated from the ZX01 image descriptor table\.',
+                        stream.read(80)):
+                outputs.add(path)
+    return outputs
+
+
 def directory_inputs(root, directory):
     excluded = {'.git', '.kanban', 'build', 'node_modules', '__pycache__'}
+    generated = orphan_bindings(root / directory) if directory == 'modules/react' else set()
     for path in (root / directory).rglob('*'):
         relative = path.relative_to(root)
-        if excluded.isdisjoint(relative.parts) and path.is_file():
+        if path not in generated and excluded.isdisjoint(relative.parts) and path.is_file():
             yield str(relative)
 
 

@@ -93,6 +93,18 @@ class Layout(unittest.TestCase):
             audit(self.root, 'HEAD')
         self.assertEqual(audit(self.root, 'HEAD^'), (9, 1, 3))
 
+    def test_react_directory_retains_sources_and_live_image_bindings(self):
+        inputs = runpy.run_path(ROOT / 'scripts/site_coverage.py')['directory_inputs']
+        mount = self.root / 'modules/react'
+        initialize(mount)
+        for name in ('tracked.zx.h', 'removed.zx.d.ts', 'live.zx.lua'):
+            (mount / name).write_text('// Generated from the ZX01 image descriptor table.\n')
+        git(mount, 'add', 'tracked.zx.h')
+        (mount / 'live.zx').touch()
+        (mount / 'source.zx.h').write_text('int value;\n')
+        paths = {Path(p).name for p in inputs(self.root, 'modules/react')}
+        self.assertEqual(paths, {'tracked.zx.h', 'live.zx.lua', 'live.zx', 'source.zx.h'})
+
     def test_capture_requires_only_referenced_nested_checkouts(self):
         capture = runpy.run_path(ROOT / 'scripts/site_coverage.py')['capture_inputs']
         mount = self.root / 'modules/sample'

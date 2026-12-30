@@ -72,6 +72,9 @@ function dictionary(value, what) {
 /** Work of the engine itself: see library_host in dom_library.h. */
 let host;
 
+/** What to do when the engine has given its function. */
+const first = [];
+
 /** Runs ACTION as a task of its own, after the promises that are ready. */
 const task = (action) => host("task", action);
 
@@ -164,6 +167,7 @@ function web(classes) {
   }
   classes._host = (value) => {
     host = value;
+    first.forEach((action) => action());
   };
   return classes;
 }

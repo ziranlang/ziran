@@ -14,6 +14,40 @@ static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(action, "task")) {
     return queue_task(r, args[1], zx_array(r, NULL, 0), 0, 0, 0);
   }
+  if (!strcmp(action, "layout")) { /* Calls the function when the layout may differ. */
+    ZxValue *watch = &host_state(r).heap->items[HOST_LAYOUT],
+            page = active_page(r)->self;
+    if (watch->type != ZX_ARRAY) {
+      ZxValue due = zx_void();
+      *watch = zx_array(r, &due, 1);
+    }
+    size_t i = 1;
+    while (i < watch->heap->length &&
+           watch->heap->items[i].heap->items[0].heap != page.heap) {
+      i++;
+    }
+    if (i == watch->heap->length) {
+      ZxValue pair[] = {page, args[1]};
+      push(r, *watch, zx_array(r, pair, 2));
+    }
+    layout_touched(r);
+    return zx_void();
+  }
+  if (!strcmp(action, "cookies")) {
+    ZxValue jar = cookie_jar(r, active_page(r));
+    return zx_array(r, jar.heap->items, jar.heap->length);
+  }
+  if (!strcmp(action, "keep cookie")) { /* name, value, path, expires, sameSite, … */
+    ZxValue record[] = {args[1],       args[2], args[3], args[4],
+                        zx_boolean(1), args[5], args[6]};
+    Node *doc = active_page(r);
+    keep_cookie(r, doc, cookie_jar(r, doc), record);
+    return zx_void();
+  }
+  if (!strcmp(action, "watch cookies")) {
+    put(r, active_page(r)->self, "[[cookies]]", args[1]);
+    return zx_void();
+  }
   if (!strcmp(action, "opaque")) { /* Whether the page may not keep data. */
     return zx_boolean(active_page(r)->opaque_origin);
   }

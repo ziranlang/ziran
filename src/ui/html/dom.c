@@ -1676,13 +1676,16 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
   } else if (element_in(node, "table") && token_in("caption tHead tFoot", name)) {
     set_table_part(r, node, name, args[2]);
-  } else if (element_in(node, "a area") && token_in("username password", name)) {
+  } else if (element_in(node, "a area") &&
+             (token_in("username password", name) || token_in(url_members, name))) {
     ZxValue value = zx_text(r, args[2]);
     const char *href = attribute(node, "href");
     if (href) {
       ZxValue url = try_url(r, zx_utf8(r, href), document_base(r, tree_root(node)));
       if (url.type == ZX_STRING) {
-        ZxValue changed = url_userinfo(r, url, name, value);
+        ZxValue changed = token_in(url_members, name)
+                              ? url_change(r, url, name, value)
+                              : url_userinfo(r, url, name, value);
         if (changed.type == ZX_STRING) {
           write_attribute(r, node, "href", changed, 0);
         }

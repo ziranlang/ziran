@@ -110,6 +110,7 @@ enum {
   HOST_NETWORK_DUE,
   HOST_INPUT,
   HOST_POPUPS, /* the windows that pages opened */
+  HOST_LAYOUT, /* when to look at the layout again, and who does it for each page */
   HOST_LANGUAGES,
   HOST_HIDDEN
 };
@@ -156,6 +157,42 @@ static int viewport_changed(ZxRuntime *, int);
 static double network_changed(ZxRuntime *, double, int);
 static double input_changed(ZxRuntime *, double, int);
 
+/* Something ran that can have changed the layout. The observers of a page look at it a
+ * frame later. They do not run without a cause, so that an idle page stays idle. */
+static void layout_touched(ZxRuntime *r) {
+  ZxValue watch = host_state(r).heap->items[HOST_LAYOUT];
+  if (watch.type == ZX_ARRAY && watch.heap->items[0].type == ZX_VOID) {
+    watch.heap->items[0] = zx_number(monotonic_ms() + 1000.0 / 60);
+  }
+}
+
+/* The time until the observers look, or 0 when they did. */
+static double look_at_layout(ZxRuntime *r, double now, int run) {
+  ZxValue watch = host_state(r).heap->items[HOST_LAYOUT];
+  if (watch.type != ZX_ARRAY || watch.heap->items[0].type == ZX_VOID) {
+    return INFINITY;
+  }
+  double wait = watch.heap->items[0].number - now;
+  if (wait > 0 || !run) {
+    return fmax(wait, 0);
+  }
+  watch.heap->items[0] = zx_void();
+  ZxValue *state = host_state(r).heap->items, page = state[0];
+  for (size_t i = watch.heap->length; i > 1; i--) {
+    ZxValue *pair = watch.heap->items[i - 1].heap->items, more;
+    state[0] = pair[0];
+    int ok = zx_protected_call(r, pair[1], NULL, 0, &more);
+    state[0] = page;
+    if (!ok) {
+      zx_throw(r, more);
+    }
+    if (!zx_truth(more)) {
+      remove_index(watch, i - 1);
+    }
+  }
+  return 0;
+}
+
 double html_dom_timers(ZxRuntime *r, int run) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
     return -1;
@@ -165,6 +202,10 @@ double html_dom_timers(ZxRuntime *r, int run) {
     return 0;
   }
   double now = monotonic_ms(), wake = input_changed(r, now, run);
+  if (!wake) {
+    return 0;
+  }
+  wake = fmin(wake, look_at_layout(r, now, run));
   if (!wake) {
     return 0;
   }
@@ -219,6 +260,7 @@ double html_dom_timers(ZxRuntime *r, int run) {
   }
   state[0] = live[1];
   r->roots = roots.parent;
+  layout_touched(r);
   return 0;
 }
 

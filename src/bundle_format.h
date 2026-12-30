@@ -135,8 +135,9 @@ enum {
   SEM_TEXT_SELECTION, /* "number start end all", see zx_ui_input_asked(). */
   SEM_ACCESSIBLE,     /* One element to a screen reader, named by its contents. */
   SEM_CLOSEDBY,
-  SEM_INITIAL_FOCUS, /* See focus_first(). */
-  SEM_NATIVE_VIEW,   /* See native_views.h. */
+  SEM_INITIAL_FOCUS,  /* See focus_first(). */
+  SEM_NATIVE_VIEW,    /* See native_views.h. */
+  SEM_EDITOR_OPTIONS, /* "name=value;" for the text field of Android. */
   SEM_KEY_COUNT
 };
 

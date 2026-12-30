@@ -359,7 +359,7 @@ int layout_scroll_reveal_box(Bundle *b, int index, AppClip box) {
   for (int i = target->parent; i >= 0; i = b->node[i].parent) {
     Node *n = &b->node[i];
     ScrollBox *s = n->scroll;
-    if (!s || n->w <= 0 || n->h <= 0) {
+    if (!s || n->focus_rests || n->w <= 0 || n->h <= 0) {
       if (n->dialog_open || n->popover_open) {
         break;
       }

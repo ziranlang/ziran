@@ -1652,7 +1652,7 @@ public class ZxActivity extends ResultActivity {
         }
     }
     // The remaining fields describe surfaces above the editor, in scene order.
-    private static final int EDITOR_FIELDS = 44;
+    private static final int EDITOR_FIELDS = 45;
 
     private boolean sameEditorLayout(String[] input) {
         if (editorLayout == null || editorScale != scale || editorOffsetX != offsetX
@@ -1740,6 +1740,22 @@ public class ZxActivity extends ResultActivity {
             editor = new EditText(this) {
                 private boolean revealInsertion;
                 private int revealAnchor = -1, revealCaret = -1;
+
+                @Override
+                public boolean onDragEvent(android.view.DragEvent event) {
+                    String drops = option(editorOptions, "drops");
+                    if (drops != null
+                        && event.getAction()
+                            == android.view.DragEvent.ACTION_DRAG_STARTED) {
+                        boolean wanted = false;
+                        for (String type : drops.split(","))
+                            wanted |= !type.isEmpty()
+                                && event.getClipDescription().hasMimeType(type);
+                        if (!wanted)
+                            return false;
+                    }
+                    return super.onDragEvent(event);
+                }
 
                 @Override
                 public InputConnection onCreateInputConnection(EditorInfo info) {
@@ -2059,6 +2075,90 @@ public class ZxActivity extends ResultActivity {
             nativeSelection(caretAt, caretAt);
     }
 
+    private String editorOptions = "";
+    private android.graphics.drawable.Drawable[] editorHandles;
+
+    // The text of the last one can have any character.
+    private static String option(String options, String name) {
+        for (String part : options.split(";(?!.*label=)|;(?=label=)"))
+            if (part.startsWith(name + "="))
+                return part.substring(name.length() + 1);
+        return null;
+    }
+
+    private void editorOptions(String options, int action) {
+        String label = option(options, "label");
+        int wanted = action
+            | (option(options, "fullscreen") != null ? EditorInfo.IME_FLAG_NO_FULLSCREEN
+                                                     : 0);
+        if (editor.getImeOptions() != wanted)
+            editor.setImeOptions(wanted);
+        if (options.equals(editorOptions))
+            return;
+        editorOptions = options;
+        editor.setImeActionLabel(label, label == null ? 0 : action);
+        android.view.ActionMode.Callback none = option(options, "menu") == null
+            ? null
+            : new android.view.ActionMode.Callback() {
+                  @Override
+                  public boolean onCreateActionMode(
+                      android.view.ActionMode mode, android.view.Menu menu) {
+                      return false;
+                  }
+                  @Override
+                  public boolean onPrepareActionMode(
+                      android.view.ActionMode mode, android.view.Menu menu) {
+                      return false;
+                  }
+                  @Override
+                  public boolean onActionItemClicked(
+                      android.view.ActionMode mode, android.view.MenuItem item) {
+                      return false;
+                  }
+                  @Override
+                  public void onDestroyActionMode(android.view.ActionMode mode) {
+                  }
+              };
+        editor.setCustomSelectionActionModeCallback(none);
+        int sdk = android.os.Build.VERSION.SDK_INT;
+        if (sdk >= 23)
+            editor.setCustomInsertionActionModeCallback(none);
+        if (sdk >= 26) {
+            String fill = String.valueOf(option(options, "autofill"));
+            editor.setImportantForAutofill(fill.equals("no")
+                    ? View.IMPORTANT_FOR_AUTOFILL_NO
+                    : fill.equals("noExcludeDescendants")
+                    ? View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                    : fill.equals("yes") ? View.IMPORTANT_FOR_AUTOFILL_YES
+                    : fill.equals("yesExcludeDescendants")
+                    ? View.IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS
+                    : View.IMPORTANT_FOR_AUTOFILL_AUTO);
+        }
+        if (sdk >= 29)
+            tintHandles(option(options, "handle"));
+    }
+
+    @android.annotation.TargetApi(29)
+    private void tintHandles(String color) {
+        if (editorHandles == null) {
+            if (color == null)
+                return;
+            editorHandles = new android.graphics.drawable.Drawable[] {
+                editor.getTextSelectHandle(), editor.getTextSelectHandleLeft(),
+                editor.getTextSelectHandleRight()};
+        }
+        android.graphics.drawable.Drawable[] shown = editorHandles.clone();
+        for (int i = 0; color != null && i < shown.length; i++) {
+            if (shown[i] == null)
+                return;
+            shown[i] = shown[i].getConstantState().newDrawable().mutate();
+            shown[i].setTint(Integer.parseInt(color));
+        }
+        editor.setTextSelectHandle(shown[0]);
+        editor.setTextSelectHandleLeft(shown[1]);
+        editor.setTextSelectHandleRight(shown[2]);
+    }
+
     private void configureEditor(String[] input) {
         editor.setTextColor(argb(Integer.parseInt(input[15])));
         int selectionStyle = Integer.parseInt(input[32]);
@@ -2079,9 +2179,7 @@ public class ZxActivity extends ResultActivity {
                 kind |= InputType.TYPE_NUMBER_VARIATION_PASSWORD;
         }
         kind = keyboardHints(kind, input[12], input[41], input[42]);
-        int action = returnKey(input[43]);
-        if ((editor.getImeOptions() & EditorInfo.IME_MASK_ACTION) != action)
-            editor.setImeOptions(action);
+        editorOptions(input[44], returnKey(input[43]));
         editor.setShowSoftInputOnFocus(!input[12].equals("none"));
         if (configuredType != kind) {
             editor.setSingleLine(!input[11].equals("1"));

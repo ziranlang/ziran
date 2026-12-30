@@ -307,6 +307,9 @@ void zx_ui_edge_stretch(int on) {
  * for a new list, and then fading. */
 enum { BAR_SIZE = 4, BAR_STAYS = 400, BAR_NEW = 1600, BAR_FADES = 250 };
 
+/* In milliseconds, far past the end of any program. */
+#define BAR_FOREVER 1e15
+
 static struct {
   int shown, dark;
 } bars;
@@ -335,7 +338,8 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   box->bar_known = 1;
   box->bar_x = box->x;
   box->bar_y = box->y;
-  if (now >= box->bar_until + BAR_FADES || scene->nbar == APP_SCROLLBARS) {
+  double until = node->bar_stays ? BAR_FOREVER : box->bar_until;
+  if (now >= until + BAR_FADES || scene->nbar == APP_SCROLLBARS) {
     return;
   }
 
@@ -358,8 +362,8 @@ static void place_bar(App *scene, ScrollBox *box, double now) {
   bar->color = style_background_color(bars.dark ? 0xffffff : 0, bars.dark ? 93 : 71);
   /* The renderer already owns the thumb. Let it fade without waking the app
    * or capturing every row again on each display frame. */
-  bar->fade_from = box->bar_until;
-  bar->fade_to = box->bar_until + BAR_FADES;
+  bar->fade_from = until;
+  bar->fade_to = until + BAR_FADES;
 }
 
 void zx_ui_place_bars(App *scene) {

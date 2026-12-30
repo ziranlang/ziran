@@ -44,6 +44,14 @@ def check(work):
     # A cached mixed build must not open the single-language image again.
     (work / 'typescript.zx').rename(work / 'disabled.zx')
     build('remembered')
+    # An independent image directory must make its own selection, even if
+    # the complete image there predates the first directory's marker.
+    alternate = work / 'alternate'
+    alternate.mkdir()
+    (alternate / 'all.zx').symlink_to(work / 'all.zx')
+    env['ZIRAN_COMPILER_IMAGES'] = str(alternate)
+    assert 'missing portable compiler' in build('different-sdk', False)
+    env['ZIRAN_COMPILER_IMAGES'] = str(work)
     (work / 'disabled.zx').rename(work / 'typescript.zx')
     previous = source
     source = work / 'main.lua'

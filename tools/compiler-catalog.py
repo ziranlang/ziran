@@ -26,12 +26,15 @@ def catalog(base, images):
         raise ValueError('expected an HTTPS directory or an absolute file URI')
     version = (ROOT / 'VERSION').read_text().strip()
     seen = set()
+    records = set()
     for image in images:
         name = image.stem
         if image.suffix != '.zx' or name in seen or name not in [*bootstrap.LANGUAGES, 'all']:
             raise ValueError(f'invalid or duplicate compiler image {image}')
         seen.add(name)
         selected = bootstrap.select(bootstrap.LANGUAGES if name == 'all' else [name])
+        if 'c99' not in selected:
+            records.update(selected)
         expected = f'Ziran {version} {",".join(sorted(selected))}\n'
         before = digest(image)
         identity = subprocess.check_output([bootstrap.HOST, 'run', image.resolve(), '--', '--version'],
@@ -39,6 +42,9 @@ def catalog(base, images):
         if identity != expected or digest(image) != before:
             raise ValueError(f'compiler identity or contents changed for {image}, expected {expected.strip()}')
         yield f'{version} {name} {before} {base.rstrip("/")}/{image.name}\n'
+    # Downloaded C-free images replay the SDK records on their first build.
+    if records:
+        bootstrap.prepare_libraries(records)
 
 
 if __name__ == '__main__':

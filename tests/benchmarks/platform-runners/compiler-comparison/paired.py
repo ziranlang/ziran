@@ -1,4 +1,4 @@
-"""Time the current checkout against FTLC and an optional reference compiler."""
+"""Time the current checkout, ziran cc, FTLC, TCC, Clang and GCC, and a reference compiler."""
 import argparse
 import json
 import os
@@ -100,7 +100,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--case', help='measure one named workload from the selected suite')
-    parser.add_argument('--all-hosts', action='store_true', help='include TCC, Clang and GCC')
     parser.add_argument('--host', type=Path, default=HOST)
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
@@ -124,9 +123,8 @@ def main():
 
 
 def measure(args, host, parser):
-    tools = {'Ziran': host, 'FTLC': 'ftlc'}
-    if args.all_hosts:
-        tools.update(TCC='tcc', Clang='clang', GCC='gcc')
+    tools = {'Ziran': host, 'Ziran cc': host, 'FTLC': 'ftlc', 'TCC': 'tcc', 'Clang': 'clang',
+             'GCC': 'gcc'}
     if args.reference:
         tools['reference'] = args.reference.resolve()
     if args.guest:

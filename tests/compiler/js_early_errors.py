@@ -57,7 +57,7 @@ INVALID = {
     'const f = ...x => x;': 'TS1109',
     'const s = `\\01`;': 'TS1488',
     'let o = {}; o."x";': 'TS1003',
-    'let x; delete x;': 'TS1102',
+    '"use strict"; let x; delete x;': 'TS1102',
     'this++;': 'TS1181',
     '({}) = 1;': 'TS1181',
     '[arguments] = [1];': 'TS1100',
@@ -85,6 +85,10 @@ function escapedTarget() {
 console.log(escapedTarget());
 const caf\\u00e9 = 1, \u00aa = 2;
 console.log(caf\u00e9 + \u00aa, `\\0`.length, delete o.missing, 1 ? 2 : "if" in o);
+class Derived extends class {} {
+  constructor() { const make = () => super(); make(); this.y = 6; }
+}
+console.log(new Derived().y);
 class Late { field = async () => await 7; }
 new Late().field().then((value) => console.log(value));
 let rest, first;
@@ -142,7 +146,7 @@ def main():
         assert built.returncode == 0, built.stderr
         ran = subprocess.run([str(ROOT / 'build/ziran-run'), str(folder / 'good.zx')], env=ENV,
                              text=True, capture_output=True)
-        assert ran.stdout == ('42\n3 1 true 2\n1 2 3 1 async,ab static 5 1\n'
+        assert ran.stdout == ('42\n3 1 true 2\n6\n1 2 3 1 async,ab static 5 1\n'
                               '7\n1\n'), (ran.stdout, ran.stderr)
     print(f'JavaScript early errors PASS: {len(INVALID)} programs refused')
 

@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-301 example entries / 347 manifest library entries outside the Python compatibility inventory.
+301 example entries / 348 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -95,6 +95,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:textures` | [gdx/textures.c](../../modules/gdx/textures.c) | U | U | U | U | U | U |
 | `ziran/gdx:framebuffers` | [gdx/framebuffers.c](../../modules/gdx/framebuffers.c) | U | U | U | U | U | U |
 | `ziran/gdx:pixmap_packer` | [gdx/pixmap_packer.c](../../modules/gdx/pixmap_packer.c) | U | U | U | U | U | U |
+| `ziran/gdx:decals` | [gdx/decals.c](../../modules/gdx/decals.c) | U | U | U | U | U | U |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
 | `ziran/gnumeric:workbook` | [gnumeric/workbook.ts](../../modules/gnumeric/workbook.ts) | P | P | P | P | P | P |

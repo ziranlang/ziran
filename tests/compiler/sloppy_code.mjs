@@ -188,5 +188,12 @@ print("refused", out.join());
 out = [];
 (function () { "use strict"; try { Object.freeze([1])[0] = 5; } catch (e) { out.push(e.name); } try { delete Object.freeze({ a: 1 }).a; } catch (e) { out.push(e.name); } })();
 print("refused", out.join());
+out = [];
+(function () { var yield = 4, x; [x = yield] = []; var { y = yield } = {}; out.push(x, y, yield + 1, "abcd"[yield - 1]); yield: for (;;) break yield; })();
+print("names", out.join());
+out = [];
+(function () { var let = 1; let = 2; if (false) let
+{ out.push("block"); } let y = let + 1; let [z] = [6]; out.push(let, y, z); })();
+print("names", out.join());
 `
 )(console.log);

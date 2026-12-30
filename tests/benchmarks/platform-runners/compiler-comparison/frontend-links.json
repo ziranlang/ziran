@@ -6,9 +6,7 @@
     "symbol python_module": 3
   },
   "codegen/lower.c": {
-    "ending .java": 1,
     "ending .mjs": 1,
-    "ending .py": 1,
     "include c99/c99.h": 1,
     "include lua/lua.h": 1,
     "include typescript/namespace.h": 1,
@@ -25,7 +23,6 @@
     "symbol token_take": 1
   },
   "codegen/operand_kinds.h": {
-    "ending .java": 1,
     "symbol frontend_jsx_components": 1,
     "symbol frontend_jsx_runtime": 1,
     "symbol parse_assignment_operator": 7
@@ -44,6 +41,7 @@
     "symbol python_module": 2
   },
   "core/languages.c": {
+    "ending .c": 1,
     "ending .go": 1,
     "ending .java": 1,
     "ending .kt": 1,
@@ -64,7 +62,6 @@
     "field c99_headers": 1,
     "field c99_imports": 1,
     "field c99_words": 1,
-    "field java_literals": 1,
     "field javascript_arguments": 1,
     "field javascript_array_async": 1,
     "field javascript_async_disposable": 1,
@@ -98,7 +95,6 @@
     "field lua_skipped": 1,
     "field lua_tables": 1,
     "field lua_texts": 1,
-    "field python_awaiting": 1,
     "field python_maps": 1,
     "field python_parser": 1,
     "field python_without_maps": 1,
@@ -152,25 +148,16 @@
     "symbol c99_machine_unit": 1
   },
   "driver/inspect/inspect.c": {
-    "ending .c": 2,
-    "ending .go": 1,
+    "ending .c": 1,
     "ending .h": 1,
-    "ending .java": 1,
     "ending .js": 1,
     "ending .jsx": 1,
-    "ending .kt": 1,
-    "ending .kts": 1,
-    "ending .lua": 2,
-    "ending .ps": 1,
-    "ending .py": 1,
-    "ending .script": 1,
+    "ending .lua": 1,
     "ending .ts": 1,
     "ending .tsx": 1
   },
   "driver/main.c": {
-    "ending .c": 4,
-    "ending .go": 2,
-    "ending .kt": 2,
+    "ending .c": 2,
     "ending .py": 3,
     "include python/parser.h": 1,
     "symbol python_read_script": 1,
@@ -224,17 +211,12 @@
     "symbol c99_prepare": 1
   },
   "semantics/binding/modules.c": {
-    "ending .c": 8,
+    "ending .c": 5,
     "ending .cjs": 2,
-    "ending .go": 2,
-    "ending .java": 7,
     "ending .js": 7,
     "ending .jsx": 4,
-    "ending .kt": 6,
-    "ending .kts": 4,
     "ending .lua": 1,
     "ending .mjs": 5,
-    "ending .py": 7,
     "ending .ts": 8,
     "ending .tsx": 7,
     "include c99/c99.h": 1,
@@ -317,8 +299,6 @@
   "semantics/types/types.c": {
     "ending .js": 1,
     "ending .jsx": 1,
-    "ending .kt": 1,
-    "ending .kts": 1,
     "ending .mjs": 1,
     "ending .ts": 1,
     "ending .tsx": 1,

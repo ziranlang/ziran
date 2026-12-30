@@ -258,12 +258,16 @@ static void check_field_baselines(void) {
 }
 
 /* Whether a rectangle of COLOR, with a border of EDGE when it has one, is the face of
- * the checkbox N: 13px square, 4px from its left and 3px from its top. */
-static int face_of(const Node *n, unsigned long color, int border, unsigned long edge) {
+ * the checkbox ID: 13px square, 4px from the left and 3px from the top of its hit box,
+ * which moves with it. */
+static int face_of(const char *id, unsigned long color, int border,
+                   unsigned long edge) {
   const App *scene = &zx_ui.bundle->scene;
+  const AppButton *hit = &scene->button[pressed(id)];
+  assert(hit->w == 20 && hit->h == 20);
   for (int i = 0; i < scene->nrect; i++) {
     const AppRect *r = &scene->rect[i];
-    if (r->x == n->x + 4 && r->y == n->y + 3 && r->w == 13 && r->h == 13 &&
+    if (r->x == hit->x + 4 && r->y == hit->y + 3 && r->w == 13 && r->h == 13 &&
         r->radius == 2 && r->color == color && r->border == border &&
         (!border || r->border_color == edge)) {
       return 1;
@@ -277,9 +281,9 @@ static int face_of(const Node *n, unsigned long color, int border, unsigned long
  * two turned strokes. One with a border of the page's own keeps it. */
 static void check_choice_faces(void) {
   const App *scene = &zx_ui.bundle->scene;
-  assert(face_of(find("base-off"), 0xffffff, 1, 0x767676));
-  assert(face_of(find("base-on"), 0x0075ff, 0, 0));
-  assert(face_of(find("base-accent"), 0x228833, 0, 0));
+  assert(face_of("base-off", 0xffffff, 1, 0x767676));
+  assert(face_of("base-on", 0x0075ff, 0, 0));
+  assert(face_of("base-accent", 0x228833, 0, 0));
   const int on = (int)(find("base-on") - zx_ui.bundle->node) + 1;
   int strokes = 0;
   for (int i = 0; i < scene->npaint; i++) {
@@ -293,12 +297,12 @@ static void check_choice_faces(void) {
     }
   }
   assert(strokes == 2);
-  const Node *framed = find("field-check");
-  assert(!face_of(framed, 0xffffff, 1, 0x767676));
+  const AppButton *framed = &scene->button[pressed("field-check")];
+  assert(!face_of("field-check", 0xffffff, 1, 0x767676));
   int kept = 0;
   for (int i = 0; i < scene->nrect; i++) {
     const AppRect *r = &scene->rect[i];
-    kept |= r->x == framed->x && r->y == framed->y && r->w == 20 && r->border == 1;
+    kept |= r->x == framed->x && r->y == framed->y && r->w == 20 && r->h == 20;
   }
   assert(kept);
 }

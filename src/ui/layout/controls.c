@@ -302,9 +302,10 @@ static void mark_stroke(Bundle *b, int idx, int at_x, int at_y, float x, float y
 
 /* The face of a checkbox or radio button as Chrome draws it on Windows, for a box with
  * no border or background of the page's own: a 13px box with a gray edge, filled with
- * the accent color, Chrome's blue unless accent-color names one, while checked. A
- * width or a height the page leaves to the default also holds Chrome's margins, 4px
- * left, 3px right, 3px above and below. The face is square, in the middle. */
+ * the accent color, Chrome's blue unless accent-color names one, while checked. The
+ * default 20px of width or height also holds Chrome's margins, 4px left, 3px right,
+ * 3px above and below; flex and grid items arrive with their width set, so the size
+ * tells the default. The face is square, in the middle. */
 static void choice_face(Bundle *b, int idx, int choice, AppClip slot, int margin_x,
                         int margin_y) {
   enum { EDGE = 0x767676, CHROME_ACCENT = 0x0075ff, FADED = 77 };
@@ -419,8 +420,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                               (checked || mixed) ? accent : border_color)
             : -1;
     if (rect < 0) {
-      choice_face(b, idx, choice, (AppClip){bx, by, iw, ih}, !(st->flags & STYLE_WIDTH),
-                  !fixed_h);
+      choice_face(b, idx, choice, (AppClip){bx, by, iw, ih}, iw == 20, ih == 20);
     } else if (native) {
       b->scene.rect[rect].appearance =
           layout_appearance(st,

@@ -39,9 +39,9 @@ on:
   workflow_dispatch:
     inputs:
       package_group:
-        description: Build a complete cohort or an independently versioned desktop group
+        description: Build a complete cohort or an independently versioned package group
         type: choice
-        options: [cohort, desktop, explorer, files, process, terminal]
+        options: [cohort, desktop, explorer, files, process, terminal, gtk3]
         default: cohort
 
 # A push replaces the run that waits for the push before it. A requested run has a group
@@ -109,6 +109,7 @@ jobs:
             files) modules="namespace desktop clipboard" ;;
             process) modules="process kanban" ;;
             terminal) modules="terminal" ;;
+            gtk3) modules="gtk3" ;;
             *) exit 1 ;;
           esac
           if test -n "$modules"; then
@@ -155,7 +156,7 @@ jobs:
       - name: Run the package tooling contract fixtures
         run: python3 tools/packages/tests/e2e.py
 
-      - name: Build and verify the selected desktop packages at the recorded pins
+      - name: Build and verify the selected packages at the recorded pins
         if: env.PACKAGE_GROUP != 'cohort'
         run: |
           set -eu
@@ -163,7 +164,8 @@ jobs:
           for name in $DESKTOP_MODULES; do
             directory="modules/$name"
             test "$(git rev-parse HEAD:"$directory")" = "$(git -C "$directory" rev-parse HEAD)"
-            python3 tools/packages/zxpm.py build --root "$directory"
+            python3 tools/packages/zxpm.py build --root "$directory" --out "$RUNNER_TEMP/ziran-packages/$name"
+            python3 tools/packages/zxpm.py verify --staged "$RUNNER_TEMP/ziran-packages/$name" --ziran ./ziran
           done
 
       - name: Verify the complete projected registry and advance the selected group atomically
@@ -176,8 +178,7 @@ jobs:
           set --
           for name in $DESKTOP_MODULES; do
             directory="modules/$name"
-            commit=$(git rev-parse HEAD:"$directory")
-            set -- "$@" --package "$directory" "$directory/build/packages/$commit"
+            set -- "$@" --package "$directory" "$RUNNER_TEMP/ziran-packages/$name"
           done
           python3 tools/packages/zxpm.py publish-group --dry-run "$@"
           python3 tools/packages/zxpm.py publish-group "$@"

@@ -94,13 +94,19 @@ number of compiled/reused C units and compilation/link times.
 ### Use the GPU
 
 `--gpu` lets the stages of a ZX or native build that support it run on a Vulkan 1.3 GPU.
-It is experimental, off by default and for Linux only. The result is the same with and
+It is experimental, off by default and for Linux only. A ZX image is the same with and
 without it. Afterwards the compiler names the stages that ran on the GPU and their times.
-So far it splits C files of 1 MB and more into tokens. That saves less time than opening
-the GPU takes, so a ZX build only takes longer with it.
+
+- With `--target native`, the GPU writes the x86-64 code of the program's functions, and
+  Clang does not compile them. That is much faster for large programs. The finished program
+  is slower than Clang's, because the code is simple. The build says how many functions
+  have machine code. The runtime interprets the others, such as the start of a module,
+  which runs once.
+- C files of 1 MB and more are split into tokens. That saves less time than opening the GPU
+  takes, so a ZX build only takes longer with it.
 
 ```sh
-./ziran build examples/python-libs/main.c --gpu
+./ziran build examples/python-libs/main.c --target native --gpu -o python-libs
 ```
 
 Without a usable GPU the build stops and says why. `ZIRAN_GPU` picks a device by a part of

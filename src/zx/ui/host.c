@@ -1088,7 +1088,9 @@ int zx_ui_run(ZxRuntime *r) {
 
   enum { KEY_BATCH_LIMIT = 8, KEY_BATCH_MS = 3 };
 
-  const double TICK = 1000.0 / 60;
+  /* A display frame: what the window's monitor refreshes at, when the platform says
+   * (zx_ui_frame_interval), else 60 Hz. */
+  double tick = 1000.0 / 60;
 
   int batch_keys = 0;
   double batch_deadline = 0;
@@ -1098,6 +1100,7 @@ int zx_ui_run(ZxRuntime *r) {
     if (close_requested()) {
       break;
     }
+    tick = zx_ui.frame_interval > 0 ? zx_ui.frame_interval : 1000.0 / 60;
     int x = 0, y = 0;
     unsigned long key = 0;
     int timeout = -1;
@@ -1105,7 +1108,7 @@ int zx_ui_run(ZxRuntime *r) {
       /* A second wheel step can arrive during the batching interval. Wake
        * when it ends even if there is no further input before the tick. */
       double wake =
-          zx_ui_wheel_waits() ? fmin(next_frame, last_wheel + TICK / 2) : next_frame;
+          zx_ui_wheel_waits() ? fmin(next_frame, last_wheel + tick / 2) : next_frame;
       timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(wake - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
@@ -1124,7 +1127,7 @@ int zx_ui_run(ZxRuntime *r) {
         next_frame = 0;
       }
       /* The next frame may be planned for a timer that is due much later. */
-      next_frame = fmin(next_frame, last_frame + TICK);
+      next_frame = fmin(next_frame, last_frame + tick);
       quiet = 0;
     }
     if (service_change == 2) {
@@ -1227,7 +1230,7 @@ int zx_ui_run(ZxRuntime *r) {
     /* A wheel step can arrive just after a tick. Present it while idle
      * instead of waiting a full tick before starting the layout. Keep
      * bursts batched and leave the animation and timer cadence alone. */
-    if (now < next_frame && zx_ui_wheel_waits() && now - last_wheel >= TICK / 2) {
+    if (now < next_frame && zx_ui_wheel_waits() && now - last_wheel >= tick / 2) {
       last_wheel = now;
       zx_ui_wheel_show();
       now = zx_frame_clock();
@@ -1249,7 +1252,7 @@ int zx_ui_run(ZxRuntime *r) {
         quiet++;
       }
       int delay = zx_ui_frame_delay(quiet);
-      double interval = delay > 0 ? delay : TICK;
+      double interval = delay > 0 ? delay : tick;
       last_frame = now;
       /* Keep cadence across timer rounding, skipping missed frames. */
       if (!next_frame || now - next_frame >= interval) {

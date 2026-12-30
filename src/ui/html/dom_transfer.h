@@ -187,7 +187,7 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count == 3) {
     /* The effects of a transfer that a script made stay as they are. */
     if (phase.type == ZX_ARRAY && token_in("dropEffect effectAllowed", name)) {
-      char value[32] = "";
+      char value[64] = "";
       if (args[2].type == ZX_STRING && args[2].heap->length < sizeof value) {
         member_name(args[2], value);
       }

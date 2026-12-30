@@ -23,7 +23,15 @@ import {
   webViewSources
 } from "./natives.ts";
 
+interface Variant {
+  inputs: string[];
+  tool: string;
+  fingerprint: string;
+}
+
 interface Record {
+  format?: 2;
+  variants?: { [name: string]: Variant };
   emcc: string;
   sources: { [file: string]: string };
   engines: { [name: string]: { [file: string]: string } };
@@ -60,7 +68,7 @@ function sourceHash(file: string) {
   );
 }
 
-function engineParts(root: string, name: string): NativeBuild {
+export function engineParts(root: string, name: string): NativeBuild {
   const view = features[name].includes("view");
   return {
     initializers: [],
@@ -91,12 +99,86 @@ function engineName(root: string, natives: NativeBuild) {
   });
 }
 
-function fingerprint(record: Record) {
-  return sha256(JSON.stringify([record.emcc, record.sources]));
+function fingerprint(record: Record, name: string) {
+  if (!record.variants) {
+    // The published unversioned record uses one insertion-ordered map.
+    return sha256(JSON.stringify([record.emcc, record.sources]));
+  }
+  const { inputs, tool } = record.variants[name];
+  const selected = Object.fromEntries(
+    inputs.map((source) => [source, record.sources[source]])
+  );
+  return sha256(
+    JSON.stringify([2, record.emcc, name, tool, selected, record.engines[name]])
+  );
 }
 
-function address(record: Record, name: string, file: string) {
-  return `api/packages/ziran/generic/web-engine/${fingerprint(record)}/${name}${path.extname(file)}.gz`;
+export function address(record: Record, name: string, file: string) {
+  return `api/packages/ziran/generic/web-engine/${fingerprint(record, name)}/${name}${path.extname(file)}.gz`;
+}
+
+const required = [
+  "src/platform/web/native.c",
+  ...["engines", "natives", "host-cache", "parts", "zoneinfo"].map(
+    (file) => `tools/web/${file}.ts`
+  )
+];
+const digest = (value: unknown) =>
+  typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+
+// Check manifest integrity before using any path or cache key. Only read the
+// selected variant's files from disk. Legacy engines require the entire union.
+export function engineInputs(record: Record, name: string) {
+  const invalid = () => Error(`Invalid web engine record for ${name}`);
+  const legacy = record.format === undefined && record.variants === undefined;
+  if (
+    !record.emcc ||
+    typeof record.emcc !== "string" ||
+    !record.sources ||
+    !files.every((file) => digest(record.engines?.[name]?.[file])) ||
+    Object.keys(record.engines[name]).length !== files.length
+  ) {
+    throw invalid();
+  }
+  const variant = record.variants?.[name];
+  const inputs = legacy ? Object.keys(record.sources) : variant?.inputs;
+  if (
+    !Array.isArray(inputs) ||
+    !inputs.length ||
+    inputs.some(
+      (source, i) =>
+        typeof source !== "string" ||
+        source.includes("\\") ||
+        source.split("/").some((part) => !part || part === "." || part === "..") ||
+        !digest(record.sources[source]) ||
+        (i > 0 && !legacy && inputs[i - 1] >= source)
+    )
+  ) {
+    throw invalid();
+  }
+  if (
+    !legacy &&
+    (record.format !== 2 ||
+      !variant ||
+      !digest(variant.tool) ||
+      !required.every((file) => inputs.includes(file)) ||
+      variant.fingerprint !== fingerprint(record, name))
+  ) {
+    throw invalid();
+  }
+  return inputs;
+}
+
+export function staleInput(root: string, record: Record, name: string) {
+  for (const source of engineInputs(record, name)) {
+    const current = path.join(root, source);
+    if (!fs.statSync(current, { throwIfNoEntry: false })?.isFile()) {
+      return `Web engine input ${source} is missing`;
+    }
+    if (sourceHash(current) !== record.sources[source]) {
+      return `The finished web engines were made before ${source} changed`;
+    }
+  }
 }
 
 const choices =
@@ -196,17 +278,17 @@ export function finishedEngine(
     return "This SDK has no finished web engines";
   }
   const record: Record = JSON.parse(fs.readFileSync(file, "utf8"));
-  const sources = Object.keys(record.sources).map((source) => path.join(root, source));
-  for (const [source, hash] of Object.entries(record.sources)) {
-    const current = path.join(root, source);
-    if (!fs.existsSync(current) || sourceHash(current) !== hash) {
-      return `The finished web engines were made before ${source} changed`;
-    }
+  const reason = staleInput(root, record, name);
+  if (reason) {
+    return reason;
   }
   const contents = files.map((item) => engineFile(record, name, item));
   files.forEach((item, i) => fs.writeFileSync(path.join(output, item), contents[i]));
-  for (const input of inputs ? [file, ...sources] : []) {
-    inputs!.add(input);
+  if (inputs) {
+    inputs.add(file);
+    for (const source of engineInputs(record, name)) {
+      inputs.add(path.join(root, source));
+    }
   }
 }
 
@@ -235,15 +317,21 @@ function sourcePath(root: string, file: string) {
   return source.split(path.sep).join("/");
 }
 
-function build(root: string, directory: string): Record {
+export function buildEngines(root: string, directory: string, legacy = false): Record {
+  for (const key of ["EMCC_CFLAGS", "CPATH", "C_INCLUDE_PATH", "ZIRAN_WEB_ASSETS"]) {
+    if (process.env[key] !== undefined) {
+      throw Error(`Unset ${key} before building stock web engines`);
+    }
+  }
   process.env.ZIRAN_WEB_ENGINE = "build";
   delete process.env.ZIRAN_WEB_PREVIEW;
   const record: Record = {
+    ...(legacy ? {} : { format: 2 as const, variants: {} }),
     emcc: emscriptenCompiler().version.split("\n")[0],
     sources: {},
     engines: {}
   };
-  const used = new Set<string>();
+
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "web-engines-"));
   try {
     for (const name of Object.keys(features)) {
@@ -251,18 +339,45 @@ function build(root: string, directory: string): Record {
       fs.mkdirSync(output);
       const inputs = new PreviewInputs();
       buildNatives(root, output, engineParts(root, name), inputs);
+      if (!legacy) {
+        inputs.add(fileURLToPath(import.meta.url));
+      }
+      const used = new Set<string>();
       for (const file of inputs) {
         if (!inputs.tools.has(file) && fs.statSync(file).isFile()) {
-          used.add(sourcePath(root, file));
+          const source = sourcePath(root, file);
+          const hash = sourceHash(file);
+          if (record.sources[source] && record.sources[source] !== hash) {
+            throw Error(`Engine input changed during build: ${source}`);
+          }
+          record.sources[source] = hash;
+          used.add(source);
         }
       }
       record.engines[name] = Object.fromEntries(
         files.map((file) => [file, sha256(fs.readFileSync(path.join(output, file)))])
       );
+      if (record.variants) {
+        // Stock flags and generated registration code are defined by the
+        // hashed generators and feature list. Keep local tool paths private.
+        const tools = [...inputs.tools]
+          .map((file) => [path.basename(file), sha256(fs.readFileSync(file))])
+          .sort();
+        const tool = sha256(JSON.stringify([features[name], tools]));
+        const variant = (record.variants[name] = {
+          inputs: [...used].sort(),
+          tool,
+          fingerprint: ""
+        });
+        variant.fingerprint = fingerprint(record, name);
+        engineInputs(record, name);
+      }
     }
-    for (const source of [...used].sort()) {
-      record.sources[source] = sourceHash(path.join(root, source));
-    }
+    record.sources = Object.fromEntries(
+      Object.keys(record.sources)
+        .sort()
+        .map((source) => [source, record.sources[source]])
+    );
     for (const name of Object.keys(features)) {
       for (const file of files) {
         const target = path.join(directory, address(record, name, file));
@@ -285,8 +400,12 @@ if (fs.realpathSync(process.argv[1] ?? ".") === fileURLToPath(import.meta.url)) 
   if (!["--write", "--build"].includes(mode) || !directory) {
     throw Error("Usage: engines.ts --write DIRECTORY | --build DIRECTORY");
   }
-  const record = build(root, path.resolve(directory));
   const file = path.join(root, recordFile);
+  const legacy =
+    mode === "--build" &&
+    fs.existsSync(file) &&
+    JSON.parse(fs.readFileSync(file, "utf8")).format === undefined;
+  const record = buildEngines(root, path.resolve(directory), legacy);
   const text = JSON.stringify(record, null, 2) + "\n";
   if (mode === "--write") {
     fs.writeFileSync(`${file}.${process.pid}.tmp`, text);

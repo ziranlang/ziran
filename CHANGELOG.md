@@ -2,7 +2,7 @@
 ## [Unreleased]
 - GTK 3 binds icon and tree views to list and tree stores with persistent iterators, nested paths and selection.
 - Go adds hexadecimal encoding and decoding, typed sort methods and reader fixes. Coverage combines grammar and standard library APIs. Compiler tests run by language.
-- Typed Go supports execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
+- Typed Go supports `testing.Main`, `debug.SetTraceback`, execution traces, `pprof` heap, goroutine, block and mutex profiles, mapped files, page protection, `debug.SetPanicOnFault`, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection supports iterators, channels, templates, calls, callbacks, array and struct constructors and local types in generic functions. Go finalizers and cleanups honor `runtime.KeepAlive` and variadic arguments, and release dead call arguments earlier.
 - Typed Go improves map deletion and NaN insertion speed and fixes generic layouts, deferred calls, bounds errors, overlapping writes, zero-sized values, struct comparisons and timers in busy loops.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
@@ -34,8 +34,7 @@
 - Apps have `navigator.locks`, and `Storage` is a class with its methods on the prototype.
 - `eval` accepts more texts that a program builds itself: variables set later, joined strings, texts from callers and patterns such as `eval("/" + text + "/")`.
 - In JavaScript, `value instanceof Error` follows the prototype chain, so it also works for `Object.create(Error.prototype)` and errors of another realm.
-- Typed Go programs encode and decode plain JSON records faster and reuse public point tables for repeated Ed25519 verification.
-- Typed Go programs can use `maps.Clone`, `crypto/rand.Read` and `math/rand/v2.ChaCha8`.
+- Typed Go programs encode and decode plain JSON records faster and reuse public point tables for repeated Ed25519 verification. They can use `maps.Clone`, `crypto/rand.Read` and `math/rand/v2.ChaCha8`.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
 - Go programs can signal children, receive signals inside images, capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
 - Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries. Goroutines can wait for descriptor readiness, deadlines and close.

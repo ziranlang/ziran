@@ -16,6 +16,8 @@
     },
     "suite": {
       "enum": [
+        "glsl",
+        "wgsl",
         "html",
         "css",
         "json",

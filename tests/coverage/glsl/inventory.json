@@ -1,0 +1,1354 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "glsl",
+  "sources": [
+    {
+      "name": "The OpenGL Shading Language",
+      "version": "4.60.8",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf",
+      "sha256": "b22b0c0967a1254c8a3487394d8a3bf72cd8a35a872a43c8a01e03bab3eeb468",
+      "license": "Khronos Specification Copyright License"
+    }
+  ],
+  "features": [
+    {
+      "id": "vertex",
+      "name": "Vertex",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "fragment",
+      "name": "Fragment",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "compute",
+      "name": "Compute",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "geometry",
+      "name": "Geometry",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "tessellation-control",
+      "name": "Tessellation control",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "tessellation-evaluation",
+      "name": "Tessellation evaluation",
+      "category": "Stages",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "scalar",
+      "name": "Scalar",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "vector",
+      "name": "Vector",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "matrix",
+      "name": "Matrix",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "array",
+      "name": "Array",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "structure",
+      "name": "Structure",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "sampler",
+      "name": "Sampler",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "atomic",
+      "name": "Atomic",
+      "category": "Types",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "swizzle",
+      "name": "Swizzle",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "indexing",
+      "name": "Indexing",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "conversion",
+      "name": "Conversion",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "type-mismatch",
+      "name": "Type mismatch",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "arithmetic",
+      "name": "Arithmetic",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "assignment",
+      "name": "Assignment",
+      "category": "Expressions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "duplicate",
+      "name": "Duplicate",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "undefined",
+      "name": "Undefined",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "constant",
+      "name": "Constant",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "parameter",
+      "name": "Parameter",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "return-type",
+      "name": "Return type",
+      "category": "Declarations",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "branch",
+      "name": "Branch",
+      "category": "Statements",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "loop",
+      "name": "Loop",
+      "category": "Statements",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "switch",
+      "name": "Switch",
+      "category": "Statements",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "discard",
+      "name": "Discard",
+      "category": "Statements",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "break",
+      "name": "Break",
+      "category": "Statements",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "comment",
+      "name": "Comment",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "syntax",
+      "name": "Syntax",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "literal",
+      "name": "Literal",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "macro",
+      "name": "Macro",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "version",
+      "name": "Version",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "conditional",
+      "name": "Conditional",
+      "category": "Source",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.EmitStreamVertex",
+      "name": "EmitStreamVertex",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.EmitVertex",
+      "name": "EmitVertex",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.EndPrimitive",
+      "name": "EndPrimitive",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.EndStreamPrimitive",
+      "name": "EndStreamPrimitive",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.abs",
+      "name": "abs",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.acos",
+      "name": "acos",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.acosh",
+      "name": "acosh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.all",
+      "name": "all",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.allInvocations",
+      "name": "allInvocations",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.allInvocationsEqual",
+      "name": "allInvocationsEqual",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.any",
+      "name": "any",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.anyInvocation",
+      "name": "anyInvocation",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.asin",
+      "name": "asin",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.asinh",
+      "name": "asinh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atan",
+      "name": "atan",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atanh",
+      "name": "atanh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicAdd",
+      "name": "atomicAdd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicAnd",
+      "name": "atomicAnd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCompSwap",
+      "name": "atomicCompSwap",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounter",
+      "name": "atomicCounter",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterAdd",
+      "name": "atomicCounterAdd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterAnd",
+      "name": "atomicCounterAnd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterCompSwap",
+      "name": "atomicCounterCompSwap",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterDecrement",
+      "name": "atomicCounterDecrement",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterExchange",
+      "name": "atomicCounterExchange",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterIncrement",
+      "name": "atomicCounterIncrement",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterMax",
+      "name": "atomicCounterMax",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterMin",
+      "name": "atomicCounterMin",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterOr",
+      "name": "atomicCounterOr",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterSubtract",
+      "name": "atomicCounterSubtract",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicCounterXor",
+      "name": "atomicCounterXor",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicExchange",
+      "name": "atomicExchange",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicMax",
+      "name": "atomicMax",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicMin",
+      "name": "atomicMin",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicOr",
+      "name": "atomicOr",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.atomicXor",
+      "name": "atomicXor",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.barrier",
+      "name": "barrier",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.bitCount",
+      "name": "bitCount",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.bitfieldExtract",
+      "name": "bitfieldExtract",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.bitfieldInsert",
+      "name": "bitfieldInsert",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.bitfieldReverse",
+      "name": "bitfieldReverse",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.ceil",
+      "name": "ceil",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.clamp",
+      "name": "clamp",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.cos",
+      "name": "cos",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.cosh",
+      "name": "cosh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.cross",
+      "name": "cross",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdx",
+      "name": "dFdx",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdxCoarse",
+      "name": "dFdxCoarse",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdxFine",
+      "name": "dFdxFine",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdy",
+      "name": "dFdy",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdyCoarse",
+      "name": "dFdyCoarse",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dFdyFine",
+      "name": "dFdyFine",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.degrees",
+      "name": "degrees",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.determinant",
+      "name": "determinant",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.distance",
+      "name": "distance",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.dot",
+      "name": "dot",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.exp",
+      "name": "exp",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.exp2",
+      "name": "exp2",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.faceforward",
+      "name": "faceforward",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.findLSB",
+      "name": "findLSB",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.findMSB",
+      "name": "findMSB",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.floatBitsToInt",
+      "name": "floatBitsToInt",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.floatBitsToUint",
+      "name": "floatBitsToUint",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.floor",
+      "name": "floor",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.fma",
+      "name": "fma",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.fract",
+      "name": "fract",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.frexp",
+      "name": "frexp",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.ftransform",
+      "name": "ftransform",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.fwidth",
+      "name": "fwidth",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.fwidthCoarse",
+      "name": "fwidthCoarse",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.fwidthFine",
+      "name": "fwidthFine",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.groupMemoryBarrier",
+      "name": "groupMemoryBarrier",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicAdd",
+      "name": "imageAtomicAdd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicAnd",
+      "name": "imageAtomicAnd",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicCompSwap",
+      "name": "imageAtomicCompSwap",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicExchange",
+      "name": "imageAtomicExchange",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicMax",
+      "name": "imageAtomicMax",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicMin",
+      "name": "imageAtomicMin",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicOr",
+      "name": "imageAtomicOr",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageAtomicXor",
+      "name": "imageAtomicXor",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageLoad",
+      "name": "imageLoad",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageSamples",
+      "name": "imageSamples",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageSize",
+      "name": "imageSize",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imageStore",
+      "name": "imageStore",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.imulExtended",
+      "name": "imulExtended",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.intBitsToFloat",
+      "name": "intBitsToFloat",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.interpolateAtCentroid",
+      "name": "interpolateAtCentroid",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.interpolateAtOffset",
+      "name": "interpolateAtOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.interpolateAtSample",
+      "name": "interpolateAtSample",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.inverse",
+      "name": "inverse",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.inversesqrt",
+      "name": "inversesqrt",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.isinf",
+      "name": "isinf",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.isnan",
+      "name": "isnan",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.ldexp",
+      "name": "ldexp",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.length",
+      "name": "length",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.log",
+      "name": "log",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.log2",
+      "name": "log2",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.max",
+      "name": "max",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.memoryBarrier",
+      "name": "memoryBarrier",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.memoryBarrierAtomicCounter",
+      "name": "memoryBarrierAtomicCounter",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.memoryBarrierBuffer",
+      "name": "memoryBarrierBuffer",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.memoryBarrierImage",
+      "name": "memoryBarrierImage",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.memoryBarrierShared",
+      "name": "memoryBarrierShared",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.min",
+      "name": "min",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.mix",
+      "name": "mix",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.mod",
+      "name": "mod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.modf",
+      "name": "modf",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.noise1",
+      "name": "noise1",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.noise2",
+      "name": "noise2",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.noise3",
+      "name": "noise3",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.noise4",
+      "name": "noise4",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.normalize",
+      "name": "normalize",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.outerProduct",
+      "name": "outerProduct",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.packDouble2x32",
+      "name": "packDouble2x32",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.packHalf2x16",
+      "name": "packHalf2x16",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.packSnorm4x8",
+      "name": "packSnorm4x8",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.packUnorm4x8",
+      "name": "packUnorm4x8",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.pow",
+      "name": "pow",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.radians",
+      "name": "radians",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.reflect",
+      "name": "reflect",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.refract",
+      "name": "refract",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.round",
+      "name": "round",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.roundEven",
+      "name": "roundEven",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow1D",
+      "name": "shadow1D",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow1DLod",
+      "name": "shadow1DLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow1DProj",
+      "name": "shadow1DProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow1DProjLod",
+      "name": "shadow1DProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow2D",
+      "name": "shadow2D",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow2DLod",
+      "name": "shadow2DLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow2DProj",
+      "name": "shadow2DProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.shadow2DProjLod",
+      "name": "shadow2DProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.sign",
+      "name": "sign",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.sin",
+      "name": "sin",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.sinh",
+      "name": "sinh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.smoothstep",
+      "name": "smoothstep",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.sqrt",
+      "name": "sqrt",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.step",
+      "name": "step",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.subpassLoad",
+      "name": "subpassLoad",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.tan",
+      "name": "tan",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.tanh",
+      "name": "tanh",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texelFetch",
+      "name": "texelFetch",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texelFetchOffset",
+      "name": "texelFetchOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture",
+      "name": "texture",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture1D",
+      "name": "texture1D",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture1DLod",
+      "name": "texture1DLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture1DProj",
+      "name": "texture1DProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture1DProjLod",
+      "name": "texture1DProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture2D",
+      "name": "texture2D",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture2DLod",
+      "name": "texture2DLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture2DProj",
+      "name": "texture2DProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture2DProjLod",
+      "name": "texture2DProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture3D",
+      "name": "texture3D",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture3DLod",
+      "name": "texture3DLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture3DProj",
+      "name": "texture3DProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.texture3DProjLod",
+      "name": "texture3DProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureCube",
+      "name": "textureCube",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureCubeLod",
+      "name": "textureCubeLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureGather",
+      "name": "textureGather",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureGatherOffset",
+      "name": "textureGatherOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureGatherOffsets",
+      "name": "textureGatherOffsets",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureGrad",
+      "name": "textureGrad",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureGradOffset",
+      "name": "textureGradOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureLod",
+      "name": "textureLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureLodOffset",
+      "name": "textureLodOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureOffset",
+      "name": "textureOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProj",
+      "name": "textureProj",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProjGrad",
+      "name": "textureProjGrad",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProjGradOffset",
+      "name": "textureProjGradOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProjLod",
+      "name": "textureProjLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProjLodOffset",
+      "name": "textureProjLodOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureProjOffset",
+      "name": "textureProjOffset",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureQueryLevels",
+      "name": "textureQueryLevels",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureQueryLod",
+      "name": "textureQueryLod",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureSamples",
+      "name": "textureSamples",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.textureSize",
+      "name": "textureSize",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.transpose",
+      "name": "transpose",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.trunc",
+      "name": "trunc",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.uaddCarry",
+      "name": "uaddCarry",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.uintBitsToFloat",
+      "name": "uintBitsToFloat",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.umulExtended",
+      "name": "umulExtended",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackDouble2x32",
+      "name": "unpackDouble2x32",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackHalf2x16",
+      "name": "unpackHalf2x16",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackSnorm2x16",
+      "name": "unpackSnorm2x16",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackSnorm4x8",
+      "name": "unpackSnorm4x8",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackUnorm2x16",
+      "name": "unpackUnorm2x16",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.unpackUnorm4x8",
+      "name": "unpackUnorm4x8",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    },
+    {
+      "id": "builtin.usubBorrow",
+      "name": "usubBorrow",
+      "category": "Built-in functions",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf"
+    }
+  ],
+  "excluded": []
+}

@@ -159,6 +159,8 @@ const suiteNames = [
   "css",
   "json",
   "ip",
+  "glsl",
+  "wgsl",
   "tcpip",
   "xml",
   ...formatSuites,
@@ -310,6 +312,23 @@ function requireCommand(
     );
   }
   return result.stdout;
+}
+
+function shaders(language: string): Result[] {
+  const script = path.join(here, "shaders/run.py");
+  const args = [script, language, scratch];
+  return JSON.parse(
+    language === "glsl"
+      ? requireCommand("python3", args)
+      : requireCommand("uv", [
+          "run",
+          "--no-project",
+          "--with",
+          "wgpu==0.28.1",
+          "python",
+          ...args
+        ])
+  );
 }
 
 // The libGDX inventory comes from the same checksum-pinned JAR as its cases.
@@ -1322,6 +1341,8 @@ try {
     tcpip: () =>
       transport(requireCommand("./ziran", ["run", "tests/coverage/tcpip/probe.ts"])),
     ip: () => ip(root, scratch, env),
+    glsl: () => shaders("glsl"),
+    wgsl: () => shaders("wgsl"),
     json: () => json(root, scratch, env),
     xml: () => xml(root, scratch, env),
     typescript,

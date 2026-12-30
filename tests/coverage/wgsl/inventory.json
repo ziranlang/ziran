@@ -1,0 +1,1036 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "wgsl",
+  "sources": [
+    {
+      "name": "WebGPU Shading Language",
+      "version": "CRD 2026-11-28",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/",
+      "sha256": "a7b57bb37bf4912512211e1ee26b8c829a1a42f3c9f45b0970d61f5cf115f079",
+      "license": "W3C Document License"
+    }
+  ],
+  "features": [
+    {
+      "id": "vertex",
+      "name": "Vertex",
+      "category": "Stages",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "fragment",
+      "name": "Fragment",
+      "category": "Stages",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "compute",
+      "name": "Compute",
+      "category": "Stages",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "scalar",
+      "name": "Scalar",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "vector",
+      "name": "Vector",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "matrix",
+      "name": "Matrix",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "array",
+      "name": "Array",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "structure",
+      "name": "Structure",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "sampler",
+      "name": "Sampler",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "atomic",
+      "name": "Atomic",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "pointer",
+      "name": "Pointer",
+      "category": "Types",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "swizzle",
+      "name": "Swizzle",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "indexing",
+      "name": "Indexing",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "conversion",
+      "name": "Conversion",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "type-mismatch",
+      "name": "Type mismatch",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "arithmetic",
+      "name": "Arithmetic",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "assignment",
+      "name": "Assignment",
+      "category": "Expressions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "duplicate",
+      "name": "Duplicate",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "undefined",
+      "name": "Undefined",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "constant",
+      "name": "Constant",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "parameter",
+      "name": "Parameter",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "return-type",
+      "name": "Return type",
+      "category": "Declarations",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "branch",
+      "name": "Branch",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "loop",
+      "name": "Loop",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "switch",
+      "name": "Switch",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "discard",
+      "name": "Discard",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "break",
+      "name": "Break",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "continuing",
+      "name": "Continuing",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "const-assert",
+      "name": "Const assert",
+      "category": "Statements",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "comment",
+      "name": "Comment",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "syntax",
+      "name": "Syntax",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "literal",
+      "name": "Literal",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "enable",
+      "name": "Enable",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "diagnostic",
+      "name": "Diagnostic",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "requires",
+      "name": "Requires",
+      "category": "Source",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/"
+    },
+    {
+      "id": "builtin.abs",
+      "name": "abs",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#abs-float-builtin"
+    },
+    {
+      "id": "builtin.acos",
+      "name": "acos",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#acos-builtin"
+    },
+    {
+      "id": "builtin.acosh",
+      "name": "acosh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#acosh-builtin"
+    },
+    {
+      "id": "builtin.all",
+      "name": "all",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#all-builtin"
+    },
+    {
+      "id": "builtin.any",
+      "name": "any",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#any-builtin"
+    },
+    {
+      "id": "builtin.arrayLength",
+      "name": "arrayLength",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#arrayLength-builtin"
+    },
+    {
+      "id": "builtin.asin",
+      "name": "asin",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#asin-builtin"
+    },
+    {
+      "id": "builtin.asinh",
+      "name": "asinh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#asinh-builtin"
+    },
+    {
+      "id": "builtin.atan",
+      "name": "atan",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atan-builtin"
+    },
+    {
+      "id": "builtin.atan2",
+      "name": "atan2",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atan2-builtin"
+    },
+    {
+      "id": "builtin.atanh",
+      "name": "atanh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atanh-builtin"
+    },
+    {
+      "id": "builtin.atomicCompareExchangeWeak",
+      "name": "atomicCompareExchangeWeak",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atomic-compare-exchange-weak"
+    },
+    {
+      "id": "builtin.atomicExchange",
+      "name": "atomicExchange",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atomic-exchange"
+    },
+    {
+      "id": "builtin.atomicLoad",
+      "name": "atomicLoad",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atomic-load"
+    },
+    {
+      "id": "builtin.atomicStore",
+      "name": "atomicStore",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#atomic-store"
+    },
+    {
+      "id": "builtin.bitcast",
+      "name": "bitcast",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#bitcast-builtin"
+    },
+    {
+      "id": "builtin.bufferArrayView",
+      "name": "bufferArrayView",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#bufferarrayview-builtin"
+    },
+    {
+      "id": "builtin.bufferLength",
+      "name": "bufferLength",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#bufferlength-builtin"
+    },
+    {
+      "id": "builtin.bufferView",
+      "name": "bufferView",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#bufferview-builtin"
+    },
+    {
+      "id": "builtin.ceil",
+      "name": "ceil",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#ceil-builtin"
+    },
+    {
+      "id": "builtin.clamp",
+      "name": "clamp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#clamp"
+    },
+    {
+      "id": "builtin.cos",
+      "name": "cos",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#cos-builtin"
+    },
+    {
+      "id": "builtin.cosh",
+      "name": "cosh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#cosh-builtin"
+    },
+    {
+      "id": "builtin.countLeadingZeros",
+      "name": "countLeadingZeros",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#countLeadingZeros-builtin"
+    },
+    {
+      "id": "builtin.countOneBits",
+      "name": "countOneBits",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#countOneBits-builtin"
+    },
+    {
+      "id": "builtin.countTrailingZeros",
+      "name": "countTrailingZeros",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#countTrailingZeros-builtin"
+    },
+    {
+      "id": "builtin.cross",
+      "name": "cross",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#cross-builtin"
+    },
+    {
+      "id": "builtin.degrees",
+      "name": "degrees",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#degrees-builtin"
+    },
+    {
+      "id": "builtin.determinant",
+      "name": "determinant",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#determinant-builtin"
+    },
+    {
+      "id": "builtin.distance",
+      "name": "distance",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#distance-builtin"
+    },
+    {
+      "id": "builtin.dot",
+      "name": "dot",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dot-builtin"
+    },
+    {
+      "id": "builtin.dot4I8Packed",
+      "name": "dot4I8Packed",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dot4I8Packed-builtin"
+    },
+    {
+      "id": "builtin.dot4U8Packed",
+      "name": "dot4U8Packed",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dot4U8Packed-builtin"
+    },
+    {
+      "id": "builtin.dpdx",
+      "name": "dpdx",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdx-builtin"
+    },
+    {
+      "id": "builtin.dpdxCoarse",
+      "name": "dpdxCoarse",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdxCoarse-builtin"
+    },
+    {
+      "id": "builtin.dpdxFine",
+      "name": "dpdxFine",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdxFine-builtin"
+    },
+    {
+      "id": "builtin.dpdy",
+      "name": "dpdy",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdy-builtin"
+    },
+    {
+      "id": "builtin.dpdyCoarse",
+      "name": "dpdyCoarse",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdyCoarse-builtin"
+    },
+    {
+      "id": "builtin.dpdyFine",
+      "name": "dpdyFine",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#dpdyFine-builtin"
+    },
+    {
+      "id": "builtin.exp",
+      "name": "exp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#exp-builtin"
+    },
+    {
+      "id": "builtin.exp2",
+      "name": "exp2",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#exp2-builtin"
+    },
+    {
+      "id": "builtin.extractBits",
+      "name": "extractBits",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#extractBits-unsigned-builtin"
+    },
+    {
+      "id": "builtin.faceForward",
+      "name": "faceForward",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#faceForward-builtin"
+    },
+    {
+      "id": "builtin.firstLeadingBit",
+      "name": "firstLeadingBit",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#firstLeadingBit-unsigned-builtin"
+    },
+    {
+      "id": "builtin.firstTrailingBit",
+      "name": "firstTrailingBit",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#firstTrailingBit-builtin"
+    },
+    {
+      "id": "builtin.floor",
+      "name": "floor",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#floor-builtin"
+    },
+    {
+      "id": "builtin.fma",
+      "name": "fma",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#fma-builtin"
+    },
+    {
+      "id": "builtin.fract",
+      "name": "fract",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#fract-builtin"
+    },
+    {
+      "id": "builtin.frexp",
+      "name": "frexp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#frexp-builtin"
+    },
+    {
+      "id": "builtin.fwidth",
+      "name": "fwidth",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#fwidth-builtin"
+    },
+    {
+      "id": "builtin.fwidthCoarse",
+      "name": "fwidthCoarse",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#fwidthCoarse-builtin"
+    },
+    {
+      "id": "builtin.fwidthFine",
+      "name": "fwidthFine",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#fwidthFine-builtin"
+    },
+    {
+      "id": "builtin.insertBits",
+      "name": "insertBits",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#insertBits-builtin"
+    },
+    {
+      "id": "builtin.inverseSqrt",
+      "name": "inverseSqrt",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#inverseSqrt-builtin"
+    },
+    {
+      "id": "builtin.ldexp",
+      "name": "ldexp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#ldexp-builtin"
+    },
+    {
+      "id": "builtin.length",
+      "name": "length",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#length-builtin"
+    },
+    {
+      "id": "builtin.log",
+      "name": "log",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#log-builtin"
+    },
+    {
+      "id": "builtin.log2",
+      "name": "log2",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#log2-builtin"
+    },
+    {
+      "id": "builtin.max",
+      "name": "max",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#max-float-builtin"
+    },
+    {
+      "id": "builtin.min",
+      "name": "min",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#min-float-builtin"
+    },
+    {
+      "id": "builtin.mix",
+      "name": "mix",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#mix-builtin"
+    },
+    {
+      "id": "builtin.modf",
+      "name": "modf",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#modf-builtin"
+    },
+    {
+      "id": "builtin.normalize",
+      "name": "normalize",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#normalize-builtin"
+    },
+    {
+      "id": "builtin.pack2x16float",
+      "name": "pack2x16float",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack2x16float-builtin"
+    },
+    {
+      "id": "builtin.pack2x16snorm",
+      "name": "pack2x16snorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack2x16snorm-builtin"
+    },
+    {
+      "id": "builtin.pack2x16unorm",
+      "name": "pack2x16unorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack2x16unorm-builtin"
+    },
+    {
+      "id": "builtin.pack4x8snorm",
+      "name": "pack4x8snorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4x8snorm-builtin"
+    },
+    {
+      "id": "builtin.pack4x8unorm",
+      "name": "pack4x8unorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4x8unorm-builtin"
+    },
+    {
+      "id": "builtin.pack4xI8",
+      "name": "pack4xI8",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4xI8-builtin"
+    },
+    {
+      "id": "builtin.pack4xI8Clamp",
+      "name": "pack4xI8Clamp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4xI8Clamp-builtin"
+    },
+    {
+      "id": "builtin.pack4xU8",
+      "name": "pack4xU8",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4xU8-builtin"
+    },
+    {
+      "id": "builtin.pack4xU8Clamp",
+      "name": "pack4xU8Clamp",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pack4xU8Clamp-builtin"
+    },
+    {
+      "id": "builtin.pow",
+      "name": "pow",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#pow-builtin"
+    },
+    {
+      "id": "builtin.quadBroadcast",
+      "name": "quadBroadcast",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#quadbroadcast-builtin"
+    },
+    {
+      "id": "builtin.quadSwapDiagonal",
+      "name": "quadSwapDiagonal",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#quadswapdiagonal-builtin"
+    },
+    {
+      "id": "builtin.quadSwapX",
+      "name": "quadSwapX",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#quadswapx-builtin"
+    },
+    {
+      "id": "builtin.quadSwapY",
+      "name": "quadSwapY",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#quadswapy-builtin"
+    },
+    {
+      "id": "builtin.quantizeToF16",
+      "name": "quantizeToF16",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#quantizeToF16-builtin"
+    },
+    {
+      "id": "builtin.radians",
+      "name": "radians",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#radians-builtin"
+    },
+    {
+      "id": "builtin.reflect",
+      "name": "reflect",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#reflect-builtin"
+    },
+    {
+      "id": "builtin.refract",
+      "name": "refract",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#refract-builtin"
+    },
+    {
+      "id": "builtin.reverseBits",
+      "name": "reverseBits",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#reverseBits-builtin"
+    },
+    {
+      "id": "builtin.round",
+      "name": "round",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#round-builtin"
+    },
+    {
+      "id": "builtin.saturate",
+      "name": "saturate",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#saturate-float-builtin"
+    },
+    {
+      "id": "builtin.select",
+      "name": "select",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#select-builtin"
+    },
+    {
+      "id": "builtin.sign",
+      "name": "sign",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#sign-builtin"
+    },
+    {
+      "id": "builtin.sin",
+      "name": "sin",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#sin-builtin"
+    },
+    {
+      "id": "builtin.sinh",
+      "name": "sinh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#sinh-builtin"
+    },
+    {
+      "id": "builtin.smoothstep",
+      "name": "smoothstep",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#smoothstep-builtin"
+    },
+    {
+      "id": "builtin.sqrt",
+      "name": "sqrt",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#sqrt-builtin"
+    },
+    {
+      "id": "builtin.step",
+      "name": "step",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#step-builtin"
+    },
+    {
+      "id": "builtin.storageBarrier",
+      "name": "storageBarrier",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#storageBarrier-builtin"
+    },
+    {
+      "id": "builtin.subgroupAdd",
+      "name": "subgroupAdd",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupadd-builtin"
+    },
+    {
+      "id": "builtin.subgroupAll",
+      "name": "subgroupAll",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupall-builtin"
+    },
+    {
+      "id": "builtin.subgroupAnd",
+      "name": "subgroupAnd",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupand-builtin"
+    },
+    {
+      "id": "builtin.subgroupAny",
+      "name": "subgroupAny",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupany-builtin"
+    },
+    {
+      "id": "builtin.subgroupBallot",
+      "name": "subgroupBallot",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupballot-builtin"
+    },
+    {
+      "id": "builtin.subgroupBroadcast",
+      "name": "subgroupBroadcast",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupbroadcast-builtin"
+    },
+    {
+      "id": "builtin.subgroupElect",
+      "name": "subgroupElect",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupelect-builtin"
+    },
+    {
+      "id": "builtin.subgroupMax",
+      "name": "subgroupMax",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupmax-builtin"
+    },
+    {
+      "id": "builtin.subgroupMin",
+      "name": "subgroupMin",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupmin-builtin"
+    },
+    {
+      "id": "builtin.subgroupMul",
+      "name": "subgroupMul",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupmul-builtin"
+    },
+    {
+      "id": "builtin.subgroupOr",
+      "name": "subgroupOr",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupor-builtin"
+    },
+    {
+      "id": "builtin.subgroupShuffle",
+      "name": "subgroupShuffle",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupshuffle-builtin"
+    },
+    {
+      "id": "builtin.subgroupXor",
+      "name": "subgroupXor",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#subgroupxor-builtin"
+    },
+    {
+      "id": "builtin.tan",
+      "name": "tan",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#tan-builtin"
+    },
+    {
+      "id": "builtin.tanh",
+      "name": "tanh",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#tanh-builtin"
+    },
+    {
+      "id": "builtin.textureBarrier",
+      "name": "textureBarrier",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#textureBarrier-builtin"
+    },
+    {
+      "id": "builtin.textureDimensions",
+      "name": "textureDimensions",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturedimensions"
+    },
+    {
+      "id": "builtin.textureGather",
+      "name": "textureGather",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturegather"
+    },
+    {
+      "id": "builtin.textureGatherCompare",
+      "name": "textureGatherCompare",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturegathercompare"
+    },
+    {
+      "id": "builtin.textureLoad",
+      "name": "textureLoad",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#textureload"
+    },
+    {
+      "id": "builtin.textureNumLayers",
+      "name": "textureNumLayers",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturenumlayers"
+    },
+    {
+      "id": "builtin.textureNumLevels",
+      "name": "textureNumLevels",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturenumlevels"
+    },
+    {
+      "id": "builtin.textureNumSamples",
+      "name": "textureNumSamples",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturenumsamples"
+    },
+    {
+      "id": "builtin.textureSample",
+      "name": "textureSample",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesample"
+    },
+    {
+      "id": "builtin.textureSampleBaseClampToEdge",
+      "name": "textureSampleBaseClampToEdge",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#textureSampleBaseClampToEdge"
+    },
+    {
+      "id": "builtin.textureSampleBias",
+      "name": "textureSampleBias",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesamplebias"
+    },
+    {
+      "id": "builtin.textureSampleCompare",
+      "name": "textureSampleCompare",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesamplecompare"
+    },
+    {
+      "id": "builtin.textureSampleCompareLevel",
+      "name": "textureSampleCompareLevel",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesamplecomparelevel"
+    },
+    {
+      "id": "builtin.textureSampleGrad",
+      "name": "textureSampleGrad",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesamplegrad"
+    },
+    {
+      "id": "builtin.textureSampleLevel",
+      "name": "textureSampleLevel",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturesamplelevel"
+    },
+    {
+      "id": "builtin.textureStore",
+      "name": "textureStore",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#texturestore"
+    },
+    {
+      "id": "builtin.transpose",
+      "name": "transpose",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#transpose-builtin"
+    },
+    {
+      "id": "builtin.trunc",
+      "name": "trunc",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#trunc-builtin"
+    },
+    {
+      "id": "builtin.unpack2x16float",
+      "name": "unpack2x16float",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack2x16float-builtin"
+    },
+    {
+      "id": "builtin.unpack2x16snorm",
+      "name": "unpack2x16snorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack2x16snorm-builtin"
+    },
+    {
+      "id": "builtin.unpack2x16unorm",
+      "name": "unpack2x16unorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack2x16unorm-builtin"
+    },
+    {
+      "id": "builtin.unpack4x8snorm",
+      "name": "unpack4x8snorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack4x8snorm-builtin"
+    },
+    {
+      "id": "builtin.unpack4x8unorm",
+      "name": "unpack4x8unorm",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack4x8unorm-builtin"
+    },
+    {
+      "id": "builtin.unpack4xI8",
+      "name": "unpack4xI8",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack4xI8-builtin"
+    },
+    {
+      "id": "builtin.unpack4xU8",
+      "name": "unpack4xU8",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#unpack4xU8-builtin"
+    },
+    {
+      "id": "builtin.workgroupBarrier",
+      "name": "workgroupBarrier",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#workgroupBarrier-builtin"
+    },
+    {
+      "id": "builtin.workgroupUniformLoad",
+      "name": "workgroupUniformLoad",
+      "category": "Built-in functions",
+      "url": "https://www.w3.org/TR/2026/CRD-WGSL-20261128/#workgroupUniformLoad-builtin"
+    }
+  ],
+  "excluded": []
+}

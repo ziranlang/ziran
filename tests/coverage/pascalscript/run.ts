@@ -19,6 +19,20 @@ export function pascalscript(
       const source = path.join(scratch, file);
       const image = `${source}.zx`;
       fs.writeFileSync(source, program + "\n");
+      if (name === "linked") {
+        fs.writeFileSync(
+          path.join(scratch, "offset.ps"),
+          "unit Offset; interface const Start = 21; implementation end."
+        );
+        fs.writeFileSync(
+          path.join(scratch, "provider.c"),
+          "int twice(int n) { return n * 2; }\n"
+        );
+        fs.writeFileSync(
+          `${source}.bindings`,
+          "import Provider.Twice(Integer):Integer = ./provider.c#twice\n"
+        );
+      }
       const expected = output + "\n";
       const backends: Record<string, string> = {};
       const errors: string[] = [];
@@ -42,6 +56,10 @@ export function pascalscript(
           if (!fs.statSync(image, { throwIfNoEntry: false })?.size) {
             reason = "Missing ZX image";
           }
+        } else if (key === "exports") {
+          if (!/\bAnswer\b/.test(result.stdout)) {
+            reason = "Missing Answer export";
+          }
         } else if (result.stdout !== expected) {
           reason = `expected ${JSON.stringify(expected)}, received ${JSON.stringify(result.stdout.slice(0, 160))}`;
         }
@@ -54,6 +72,9 @@ export function pascalscript(
       }
       stage("compile", ["build", source, "-o", image]);
       if (backends.compile === "pass") {
+        if (name === "linked") {
+          stage("exports", ["inspect", image]);
+        }
         stage("zx", ["run", image]);
       }
       stage("source", ["run", source]);

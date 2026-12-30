@@ -1,6 +1,74 @@
 // Explicit oracles. Map only the behavior under test, not incidental syntax.
 export const fixtures = [
   [
+    "pointers",
+    "dereference nil",
+    `var p: ^Integer; n: Integer;
+begin
+  if p = nil then WriteLn('empty');
+  p := @n; p^ := 41; Inc(p^); WriteLn(n)
+end.`,
+    "empty\n42"
+  ],
+  [
+    "classes",
+    "class constructor destructor inherited private public published protected property virtual override as is",
+    `type Counter = class
+private n: Integer;
+protected procedure Step;
+public constructor Create(start: Integer);
+  function Score: Integer; virtual;
+  destructor Destroy; virtual;
+published property Count: Integer read n write n;
+end;
+Bonus = class(Counter)
+  function Score: Integer; override;
+end;
+constructor Counter.Create(start: Integer); begin n := start end;
+procedure Counter.Step; begin Inc(n) end;
+function Counter.Score: Integer; begin Result := n end;
+function Bonus.Score: Integer; begin Step; Result := inherited Score + 1 end;
+destructor Counter.Destroy; begin WriteLn('released') end;
+var a: Counter; b: Bonus;
+begin
+  a := Bonus.Create(20);
+  if a is Bonus then begin b := a as Bonus; b.Count := b.Count * 2 end;
+  WriteLn(a.Score); a.Free
+end.`,
+    "42\nreleased"
+  ],
+  [
+    "unit-life",
+    "unit interface implementation initialization finalization",
+    `unit Probe;
+interface function Answer: Integer;
+implementation function Answer: Integer; begin Result := 42 end;
+initialization WriteLn(Answer)
+finalization WriteLn('closed') end.`,
+    "42\nclosed"
+  ],
+  [
+    "linked",
+    "uses external export",
+    `uses Offset;
+function Double(n: Integer): Integer; external 'Provider.Twice';
+function Answer: Integer; export; begin Result := Double(Start) end;
+begin WriteLn(Answer) end.`,
+    "42"
+  ],
+  [
+    "jump",
+    "label goto",
+    `label Again, Done;
+var n: Integer;
+begin
+  Again: Inc(n); if n < 3 then goto Again;
+  goto Done; WriteLn(0);
+  Done: WriteLn(n)
+end.`,
+    "3"
+  ],
+  [
     "block",
     "begin end period openround closeround semicolon",
     `begin WriteLn(7); end.`,

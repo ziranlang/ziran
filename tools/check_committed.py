@@ -102,8 +102,19 @@ def listed(commit, moved):
                     text += '\n' + git(ROOT / 'src/ui', 'show', ui + ':' + fragment.removeprefix('src/ui/'))
                 else:
                     text += '\n' + git(ROOT, 'show', f'{revision}:{fragment}')
+            # Recipes repeat prerequisites, and filter-out removes a unit
+            # already declared elsewhere. Neither introduces a source.
+            text = '\n'.join(line for line in text.splitlines() if not line.startswith('\t'))
+            text = re.sub(r'\$\(filter-out\s+[^,]+,', '', text)
         names = SOURCE.findall(text)
-        found.update(f'{label}: {source} is missing' for source in files - set(names))
+        required = files
+        if name == 'tools/web/natives.ts':
+            # The browser provides the DOM and schedules timers itself.
+            required = {p for p in files if not p.startswith('src/ui/html/') and p != 'src/zx/ui/timers.c'}
+        elif name == 'driver/build.c':
+            # The compiler links document parsing, without the loadable HTML host.
+            required = files - {'src/ui/html/' + p for p in ('provider.c', 'dom.c', 'css_host.c')}
+        found.update(f'{label}: {source} is missing' for source in required - set(names))
         found.update(f'{label}: {source} does not exist' for source in set(names) - files)
         found.update(f'{label}: {source} is listed twice' for source in set(names)
                      if names.count(source) > 1)

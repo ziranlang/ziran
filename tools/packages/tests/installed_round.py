@@ -20,12 +20,16 @@ import random
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 
 SDK = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(SDK / "tools/packages"))
+import zxpm
+
 OWNER = "api/packages/ziran/generic"
-JOBS = min(6, os.cpu_count() or 1)
+JOBS = min(4, os.process_cpu_count() or 1)
 # The import name of each Python library and the package that holds it.
 PYTHON = {
     "PIL": "pillow", "argparse": "python-argparse", "base64": "python-binascii",
@@ -39,27 +43,69 @@ PYTHON = {
     "urllib.parse": "python-urllib", "yaml": "pyyaml", "zlib": "python-compression"}
 
 
-def head(folder):
-    return subprocess.run(["git", "-C", str(folder), "rev-parse", "HEAD"], check=True,
-                          capture_output=True, text=True).stdout.strip()
+def package_files(folder):
+    return {path.relative_to(folder): zxpm.pkg_manifest.sha256_file(path)
+            for path in folder.rglob("*") if path.is_file()}
 
 
-def stage(package, registry):
-    folder = SDK / "modules" / package
-    # Stage outside the package. Otherwise an untracked build/packages directory
-    # makes the package and its consumers dirty during the registry build.
-    commit, build = head(folder), head(SDK)
+def pinned_packages(folder):
+    """Use only Git objects named by one SDK revision, including for sibling imports."""
+    revision = zxpm.repository_commit(SDK)
+    pins, packages = {}, {}
+    for row in zxpm.git(SDK, "ls-tree", revision + ":modules").splitlines():
+        mode, _, commit, name = row.split(maxsplit=3)
+        if mode != "160000":
+            continue
+        source = SDK / "modules" / name
+        if zxpm.git(source, "rev-parse", "--show-toplevel") != str(source):
+            raise RuntimeError(f"missing module repository: {source}")
+        if not zxpm.git(source, "ls-tree", commit, "zx-package.json"):
+            continue
+        target = folder / name
+        target.mkdir(parents=True)
+        with subprocess.Popen(["git", "-C", source, "archive", commit], stdout=subprocess.PIPE) as git:
+            with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
+                archive.extractall(target, filter="data")
+            if git.wait():
+                raise RuntimeError(f"cannot read {source} at {commit}")
+        pins[name] = commit
+        packages[name] = zxpm.pkg_manifest.load_package(str(target))
+    for name, package in packages.items():
+        for dependency, expected in package.get("dependencies", {}).items():
+            peer = dependency.removeprefix("ziran/")
+            if pins.get(peer) != expected or packages[peer]["name"] != dependency:
+                raise RuntimeError(f"{name} requires {dependency} at {expected}, got {pins.get(peer)}")
+    return pins, packages, {name: package_files(folder / name) for name in pins}
+
+
+def stage(package, registry, pins, manifests, originals):
+    folder = registry.parent / "modules" / package
+    commit = pins[package]
+    launcher = str(SDK / "ziran")
+    toolchain = zxpm.toolchain_info(launcher)
+    build = toolchain["commit"]
+    core_dirty = zxpm.toolchain_source_dirty(SDK)
     staged = registry / OWNER / package / f"{commit}+{build}"
-    result = subprocess.run(
-        [sys.executable, str(SDK / "tools/packages/zxpm.py"), "build", "--root", str(folder), "--out", str(staged),
-         "--ziran", str(SDK / "ziran")], cwd=SDK, capture_output=True, text=True)
-    if result.returncode:
-        sys.exit(f"cannot build ziran/{package}: {(result.stdout + result.stderr)[-1500:]}")
-    digest = hashlib.sha256((staged / "manifest.json").read_bytes()).hexdigest()
-    return {"commit": commit, "build": build, "manifest_sha256": digest}
+    manifest = manifests[package]
+    peers = {name: {"commit": value, "source": "sibling:" + name.split("/")[1]}
+             for name, value in manifest.get("dependencies", {}).items()}
+    publication, _ = zxpm.build_artifacts(str(folder), manifest, launcher, str(staged), commit, peers)
+    # SDK HEAD may advance for other packages while these pinned inputs stay
+    # unchanged. Check the actual launcher and compiler used by this build.
+    after = zxpm.toolchain_info(launcher)
+    if any(toolchain.get(key) != after.get(key) for key in ("ziran_sha256", "compiler_sha256")):
+        raise RuntimeError(f"toolchain changed while building {package}")
+    if core_dirty or zxpm.toolchain_source_dirty(SDK):
+        toolchain["dirty"] = True
+    changed = any(package_files(folder.parent / name) != originals[name]
+                  for name in [package, *(peer.split("/")[1] for peer in peers)])
+    publication.update(toolchain=toolchain, dirty=changed)
+    data = (json.dumps(publication, sort_keys=True, indent=2) + "\n").encode()
+    (staged / "manifest.json").write_bytes(data)
+    return {"commit": commit, "build": build, "manifest_sha256": hashlib.sha256(data).hexdigest()}
 
 
-def build_registry(manifests, registry):
+def build_registry(manifests, registry, pins, originals):
     """Build each package after the packages it uses."""
     left = {name: {used.split("/")[1] for used in manifest.get("dependencies", {})}
             for name, manifest in manifests.items()}
@@ -68,7 +114,7 @@ def build_registry(manifests, registry):
         while left or running:
             for name in [name for name, uses in left.items() if uses <= index.keys()]:
                 del left[name]
-                running[pool.submit(stage, name, registry)] = name
+                running[pool.submit(stage, name, registry, pins, manifests, originals)] = name
             if not running:
                 sys.exit(f"packages that use each other: {', '.join(sorted(left))}")
             for future in wait(running, return_when=FIRST_COMPLETED).done:
@@ -147,12 +193,11 @@ def main():
         os.environ["ZIRAN_ROUND_PRIVATE"] = "1"
         os.execvp("unshare", ["unshare", "-rn", sys.executable, *sys.argv])
     subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
-    manifests = {path.parent.name: json.loads(path.read_text())
-                 for path in sorted((SDK / "modules").glob("*/zx-package.json"))}
     with tempfile.TemporaryDirectory(prefix="ziran-round-") as directory:
         work = Path(directory)
         registry = work / "registry"
-        index = build_registry(manifests, registry)
+        pins, manifests, originals = pinned_packages(work / "modules")
+        index = build_registry(manifests, registry, pins, originals)
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=registry)
         handler.func.log_message = lambda *_: None
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)

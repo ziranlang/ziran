@@ -12,7 +12,7 @@ NAMES = ('arguments_object.mjs', 'new_target.mjs', 'generator_scopes.mjs',
          'lookbehind.mjs', 'sloppy_code.mjs', 'member_evals.mjs',
          'builtin_members.mjs', 'emoji_patterns.mjs',
          'array_receivers.mjs', 'linked_arguments.mjs', 'realm_scripts.mjs',
-         'module_objects.mjs')
+         'module_objects.mjs', 'tail_calls.mjs')
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 

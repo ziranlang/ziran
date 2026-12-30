@@ -17,6 +17,7 @@ import { replacedCases } from "./replaced.ts";
 import { plainCases } from "./plain-props.ts";
 import { measureCases } from "./measures.ts";
 import { lookCases } from "./looks.ts";
+import { methodCases, scrollers } from "./methods.ts";
 import { lookHost } from "./looks-host.ts";
 import { measureHost } from "./measures-host.ts";
 import { retention } from "./retention.ts";
@@ -219,10 +220,12 @@ if (!imageOrigin) {
   throw Error("Missing RN_IMAGE_ORIGIN");
 }
 const images = requestTree(native, createElement, imageOrigin, loads);
+const scrolls: any = {};
 const Trees = component(() => (
   <View>
     {images}
     {keyboardView(native, createElement, keyboardLog)}
+    {scrollers(native, createElement, scrolls)}
     {components.map((name: any) => {
       trees[name] ??= {};
       return <View key={name}>{tree(createElement, native, name, trees[name])}</View>;
@@ -299,6 +302,10 @@ const Main = component(() => {
         native,
         createElement,
         lookHost(native, listHost(native, createElement, renderApplication, useState))
+      ),
+      ...methodCases(
+        () => scrolls,
+        (view) => ({ x: view.scrollLeft, y: view.scrollTop })
       ),
       ...interaction(interactionHost(native, createElement, renderApplication)),
       ...editing(editingHost(native, createElement, renderApplication)),

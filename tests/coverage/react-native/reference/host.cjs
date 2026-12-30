@@ -154,11 +154,25 @@ globalThis.sendControlEvent = (tag, id, type, detail) => {
       offsetX: x - 4,
       offsetY: y - 6,
       pointerType: start || finish ? "touch" : "mouse",
-      button: 0,
+      // As PointerEvent.kt: no button changes while a mouse hovers over a view.
+      button: start || finish ? 0 : -1,
+      buttons: start || type === "topPointerCancel" ? 1 : 0,
+      pressure: start || type === "topPointerCancel" ? 0.5 : 0,
+      tangentialPressure: 0,
       detail: 0,
       ctrlKey: move,
       shiftKey: !move && !finish,
-      altKey: move
+      altKey: move,
+      metaKey: false,
+      pointerId: 0,
+      isPrimary: true,
+      screenX: x,
+      screenY: y,
+      tiltX: 0,
+      tiltY: 0,
+      twist: 0,
+      width: 1,
+      height: 1
     });
     return;
   }

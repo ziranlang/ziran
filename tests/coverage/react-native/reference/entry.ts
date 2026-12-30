@@ -4,6 +4,7 @@ import { plainCases } from "../plain-props.ts";
 import { measureCases } from "../measures.ts";
 import { measureStage } from "./measures.ts";
 import { lookCases } from "../looks.ts";
+import { methodCases, scrollers } from "../methods.ts";
 import { readLook } from "./looks.ts";
 import { controlCases } from "../controls.ts";
 import { mountControl } from "./controls.ts";
@@ -108,6 +109,13 @@ const Navigation = () => {
 renderElement({
   element: createElement(Navigation),
   rootTag: 5001,
+  useFabric: true,
+  useConcurrentRoot: true
+});
+const scrolls: any = {};
+renderElement({
+  element: scrollers(native, createElement, scrolls),
+  rootTag: 90001,
   useFabric: true,
   useConcurrentRoot: true
 });
@@ -309,6 +317,10 @@ measure(
     ...plainCases(native, createElement, shapeOf),
     ...measureCases(native, createElement, measureStage),
     ...lookCases(native, createElement, readLook),
+    ...methodCases(
+      () => scrolls,
+      (view) => ({ x: view.scrollLeft, y: view.scrollTop })
+    ),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(
         interactionTag(name, i),

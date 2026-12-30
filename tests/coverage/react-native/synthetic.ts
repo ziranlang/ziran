@@ -24,6 +24,7 @@ export function exerciseEvent(event: any) {
     event.eventPhase,
     event.isTrusted,
     event.dispatchConfig,
+    typeof payload,
     event.target?.id,
     event.currentTarget?.id,
     event.currentTarget?.nodeName
@@ -45,6 +46,7 @@ export function eventMethods(type: string) {
     "eventPhase",
     "isTrusted",
     "dispatchConfig",
+    "nativeEvent",
     "preventDefault",
     "stopPropagation"
   ]

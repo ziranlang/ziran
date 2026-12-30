@@ -11,6 +11,7 @@ import { replacedCases } from "./replaced.ts";
 import { plainCases } from "./plain-props.ts";
 import { measureCases } from "./measures.ts";
 import { lookCases } from "./looks.ts";
+import { methodCases } from "./methods.ts";
 import { retention } from "./retention.ts";
 import { interaction } from "./interaction.ts";
 import { editing } from "./editing.ts";
@@ -264,6 +265,10 @@ export async function reactNative(
         throw Error("No host");
       }
     ),
+    ...methodCases(
+      () => ({}),
+      () => ({ x: 0, y: 0 })
+    ),
     ...interaction(() => ({})),
     ...editing(() => []),
     ...navigation(() => -1),
@@ -301,7 +306,7 @@ export async function reactNative(
   }
   const excluded = new Set(reference.excluded.map((feature) => feature.id));
   const results = cases.flatMap(({ id, covers }) =>
-    covers
+    [...new Set(covers)]
       .filter((feature) => !excluded.has(feature))
       .map((feature) => {
         const expected = recorded.cases[id];

@@ -41,7 +41,20 @@ const coordinates = [
   "detail",
   "ctrlKey",
   "shiftKey",
-  "altKey"
+  "altKey",
+  "metaKey",
+  "buttons",
+  "pressure",
+  "tangentialPressure",
+  "pointerId",
+  "isPrimary",
+  "screenX",
+  "screenY",
+  "tiltX",
+  "tiltY",
+  "twist",
+  "width",
+  "height"
 ];
 const actions = [
   "Focus",
@@ -117,7 +130,8 @@ export const eventControl = (
             locationX,
             locationY,
             touches,
-            changedTouches
+            changedTouches,
+            timestamp
           } = event.nativeEvent;
           const point = (p: any) => [p.identifier, p.pageX, p.pageY];
           log.push([
@@ -129,6 +143,7 @@ export const eventControl = (
             locationY,
             touches.map(point),
             changedTouches.map(point),
+            typeof timestamp,
             ...(component === "View" && name === "onTouchEnd"
               ? [exerciseEvent(event)]
               : [])
@@ -232,7 +247,8 @@ function eventCoverage(component: string, action: string) {
         "locationX",
         "locationY",
         "touches",
-        "changedTouches"
+        "changedTouches",
+        "timestamp"
       ].map((name) => `NativeTouchEvent.${name}`)
     );
   }

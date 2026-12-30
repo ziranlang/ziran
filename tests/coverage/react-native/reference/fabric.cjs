@@ -84,6 +84,23 @@ const inside = (node) => {
   return [width - left - right, height - top - bottom];
 };
 const captured = new Map();
+/* Where the contents of a scroll view stand. Android keeps them between both ends, and
+ * each of its two scroll views moves along its own axis. */
+const scrolled = new Map();
+const scroll = (node, to) => {
+  const { family } = current(node);
+  const across = family.name === "AndroidHorizontalScrollView" ? 0 : 1;
+  const contents = family.node.children.find((child) => child.children.length);
+  const [, , ...size] = contents ? rect(contents) : [0, 0, 0, 0];
+  const most = Math.max(0, size[across] - inside(node)[across]);
+  const place = [0, 0];
+  place[across] = Math.min(most, Math.max(0, to[across] ?? most));
+  scrolled.set(family, place);
+};
+const commands = {
+  scrollTo: (node, [x, y]) => scroll(node, [x, y]),
+  scrollToEnd: (node) => scroll(node, [])
+};
 // The component names in ReactCommon/react/renderer/components that differ from the
 // JavaScript ones, as dom::getTagName reports them.
 const names = {
@@ -137,6 +154,9 @@ const manager = {
     const [left, top] = rect(other);
     done(x - left, y - top, width, height);
   },
+  dispatchCommand(node, name, args) {
+    commands[name]?.(node, args);
+  },
   setNativeProps(node, props) {
     const at = current(node);
     at.props = { ...at.props, ...props };
@@ -174,7 +194,7 @@ const dom = {
   getBorderWidth: (node) => border(current(node).props),
   getBoundingClientRect: rect,
   getInnerSize: inside,
-  getScrollPosition: () => [0, 0],
+  getScrollPosition: (node) => scrolled.get(current(node).family) ?? [0, 0],
   getScrollSize: inside,
   getTagName: (node) => `RN:${names[node.family.name] ?? node.family.name.replace(/^RCT/, "")}`,
   getTextContent: text,

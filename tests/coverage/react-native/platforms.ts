@@ -3,9 +3,11 @@ import {
   childless,
   dormant,
   gone,
+  hollow,
   idleProperties,
   reports,
   unasked,
+  unfilled,
   undrawn,
   unsent,
   unsentEvents
@@ -129,6 +131,13 @@ export function unused(types: string, ids: string[]): Map<string, string> {
       continue;
     } else if (owner === "UIManager" && gone.includes(member)) {
       found.set(id, "It only reports that the new architecture has no such method");
+      continue;
+    }
+    if (unfilled.includes(id)) {
+      found.set(id, "React Native doesn't send it on Android");
+      continue;
+    } else if (hollow.includes(id)) {
+      found.set(id, "React Native 0.88 can't do it on Android");
       continue;
     }
     if (reports.includes(id)) {

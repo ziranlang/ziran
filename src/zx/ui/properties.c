@@ -742,6 +742,7 @@ static void bind_scroll_rules(Node *node, ZxValue rules) {
   node->scroll_rules = EVENT_ENTRY;
   node->scroll_locked = node->scroll_yields = node->scroll_pulls = 0;
   node->bar_stays = node->focus_rests = 0;
+  node->fade[0] = node->fade[1] = 0;
   if (rules.type == ZX_OBJECT) {
     node->scroll_rules = (int)zx_ui.events.heap->length;
     zx_set(zx_ui.runtime, zx_ui.events, zx_number(node->scroll_rules), rules);
@@ -750,6 +751,10 @@ static void bind_scroll_rules(Node *node, ZxValue rules) {
     node->scroll_pulls = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "scrollPulls")));
     node->bar_stays = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "barStays")));
     node->focus_rests = zx_truth(zx_ui_evaluate(zx_ui_get(rules, "focusRests")));
+    ZxValue start = zx_ui_evaluate(zx_ui_get(rules, "fadeStart"));
+    ZxValue end = zx_ui_evaluate(zx_ui_get(rules, "fadeEnd"));
+    node->fade[0] = start.type == ZX_NUMBER ? fmaxf(0, (float)start.number) : 0;
+    node->fade[1] = end.type == ZX_NUMBER ? fmaxf(0, (float)end.number) : 0;
   }
 }
 

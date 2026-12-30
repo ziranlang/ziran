@@ -225,7 +225,6 @@ export async function reactNative(
   reference: {
     sources: { version: string }[];
     features: { id: string; category: string }[];
-    excluded: { id: string }[];
   },
   env: NodeJS.ProcessEnv
 ) {
@@ -314,7 +313,9 @@ export async function reactNative(
     ),
     ...methodCases(
       () => ({}),
-      () => ({ x: 0, y: 0 })
+      () => ({ x: 0, y: 0 }),
+      () => 0,
+      () => null
     ),
     ...shapeCases({}, ""),
     ...feedbackCases(
@@ -395,10 +396,11 @@ export async function reactNative(
       measured.set(id, JSON.stringify([hits, JSON.parse(log)]));
     }
   }
-  const excluded = new Set(reference.excluded.map((feature) => feature.id));
+  // Some cases also check what React Native does without a declaration.
+  const known = new Set(reference.features.map((feature) => feature.id));
   const results = cases.flatMap(({ id, covers }) =>
     [...new Set(covers)]
-      .filter((feature) => !excluded.has(feature))
+      .filter((feature) => known.has(feature))
       .map((feature) => {
         const expected = recorded.cases[id];
         const actual = measured.get(id) ?? "the probe stopped before this case";

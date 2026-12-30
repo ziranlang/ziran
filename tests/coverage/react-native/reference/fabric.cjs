@@ -101,7 +101,7 @@ const commands = {
   scrollTo: (node, [x, y]) => scroll(node, [x, y]),
   scrollToEnd: (node) => scroll(node, [])
 };
-// The component names in ReactCommon/react/renderer/components that differ from the
+// The component names in ReactCommon/react/renderer that differ from the
 // JavaScript ones, as dom::getTagName reports them.
 const names = {
   RCTText: "Paragraph",
@@ -109,6 +109,7 @@ const names = {
   RCTImageView: "Image",
   AndroidTextInput: "TextInput",
   AndroidSwitch: "Switch",
+  AndroidHorizontalScrollView: "ScrollView",
   AndroidProgressBar: "AndroidProgressBar"
 };
 
@@ -163,6 +164,26 @@ const manager = {
     // React Native keeps this function, so whoever listens has to do it here.
     globalThis.commandSent?.(name, args);
     commands[name]?.(node, args);
+  },
+  findNodeAtPoint(node, x, y, done) {
+    // The point counts from the parent. The last child that holds it lies on top.
+    const [left, top] = rect(current(node).family.parent.node);
+    let found = null;
+    let next = [current(node)];
+    while (next.length) {
+      const here = next.pop();
+      const [a, b, width, height] = rect(here);
+      if (
+        left + x >= a &&
+        top + y >= b &&
+        left + x < a + width &&
+        top + y < b + height
+      ) {
+        found = here;
+        next = [...here.children];
+      }
+    }
+    done(found?.family.handle ?? null);
   },
   setNativeProps(node, props) {
     const at = current(node);

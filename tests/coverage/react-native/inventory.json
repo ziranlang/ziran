@@ -750,12 +750,6 @@
       "category": "Members"
     },
     {
-      "id": "AccessibilityInfo.setAccessibilityFocus",
-      "name": "AccessibilityInfo.setAccessibilityFocus",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "AccessibilityProps",
       "name": "AccessibilityProps",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -10416,12 +10410,6 @@
       "category": "Declarations"
     },
     {
-      "id": "NativePointerEvent.relatedTarget",
-      "name": "NativePointerEvent.relatedTarget",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "NativePointerEvent.screenX",
       "name": "NativePointerEvent.screenX",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -10520,12 +10508,6 @@
     {
       "id": "NativeScrollEvent.velocity",
       "name": "NativeScrollEvent.velocity",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
-      "id": "NativeScrollEvent.zoomScale",
-      "name": "NativeScrollEvent.zoomScale",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations"
     },
@@ -22452,12 +22434,6 @@
       "category": "Members"
     },
     {
-      "id": "UIManager.getViewManagerConfig",
-      "name": "UIManager.getViewManagerConfig",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Members"
-    },
-    {
       "id": "UIManager.hasViewManagerConfig",
       "name": "UIManager.hasViewManagerConfig",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -24716,6 +24692,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "AccessibilityInfo.setAccessibilityFocus",
+      "name": "AccessibilityInfo.setAccessibilityFocus",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React Native 0.88 can't do it on Android"
     },
     {
       "id": "AccessibilityProps.accessibilityElementsHidden",
@@ -27721,11 +27704,25 @@
       "reason": "React Native doesn't send it on Android"
     },
     {
+      "id": "NativePointerEvent.relatedTarget",
+      "name": "NativePointerEvent.relatedTarget",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React Native doesn't send it on Android"
+    },
+    {
       "id": "NativeScrollEvent.targetContentOffset",
       "name": "NativeScrollEvent.targetContentOffset",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "React Native's types mark it for iOS alone"
+    },
+    {
+      "id": "NativeScrollEvent.zoomScale",
+      "name": "NativeScrollEvent.zoomScale",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "React Native doesn't send it on Android"
     },
     {
       "id": "NativeTouchEvent.force",
@@ -31359,6 +31356,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Members",
       "reason": "Only the iOS part of React Native uses it"
+    },
+    {
+      "id": "UIManager.getViewManagerConfig",
+      "name": "UIManager.getViewManagerConfig",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Members",
+      "reason": "React Native 0.88 can't do it on Android"
     },
     {
       "id": "UIManager.lazilyLoadView",

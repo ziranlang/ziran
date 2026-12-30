@@ -1,4 +1,4 @@
-import { wait, type Case } from "./case.ts";
+import { fails, wait, type Case } from "./case.ts";
 
 /* Commands to a list or a scroll view, read from where its contents stand afterwards.
  * Each stands in a box of 100 by 100, and its 40 rows are 50 long. */
@@ -30,7 +30,16 @@ export function scrollers(R: any, create: any, refs: Record<string, any>) {
     create(
       R.ScrollView,
       { ...keep("ScrollView"), contentContainerStyle: long },
-      create(R.View, { style: long })
+      create(
+        R.View,
+        { style: long },
+        create(R.View, {
+          ref: (node: any) => {
+            refs.field = node;
+          },
+          style: { position: "absolute", top: 300, left: 0, width: 50, height: 40 }
+        })
+      )
     ),
     create(
       R.ScrollView,
@@ -62,7 +71,12 @@ const both = (name: string, member: string) => [
 const still = { animated: false };
 
 /** REFS holds the references of scrollers(). PLACE reads a view of the host. */
-export function methodCases(refs: () => any, place: Place): Case[] {
+export function methodCases(
+  refs: () => any,
+  place: Place,
+  height: () => number,
+  library: () => any
+): Case[] {
   const view = (name: string) => {
     const ref = refs()[name];
     return lists.includes(name) ? ref.getScrollResponder().getNativeScrollRef() : ref;
@@ -74,8 +88,17 @@ export function methodCases(refs: () => any, place: Place): Case[] {
     }
     const result = act(ref) ?? "none";
     await wait(150);
-    const { x, y } = place(view(name));
-    return [result, x, y];
+    // Some of these always glide to their place.
+    let at = place(view(name));
+    for (let i = 0; i < 40; i++) {
+      const before = at;
+      await wait(60);
+      at = place(view(name));
+      if (at.x === before.x && at.y === before.y) {
+        break;
+      }
+    }
+    return [result, at.x, at.y];
   };
   const scroll = (
     name: string,
@@ -175,6 +198,81 @@ export function methodCases(refs: () => any, place: Place): Case[] {
       (ref) => ref.scrollToEnd(still),
       (ref) => ref.scrollTo({ x: 0, ...still })
     ),
+    scroll(
+      "ScrollView",
+      "scrollResponderScrollNativeHandleToKeyboard",
+      ["ScrollViewInstance", ...responder].map(
+        (type) => `${type}.scrollResponderScrollNativeHandleToKeyboard`
+      ),
+      // Without a keyboard the window ends below. Its height is taken back here.
+      (ref) =>
+        ref.scrollResponderScrollNativeHandleToKeyboard(
+          refs().field,
+          height() + 25,
+          false
+        ),
+      (ref) => ref.scrollResponderScrollNativeHandleToKeyboard(refs().field, 0, true),
+      (ref) => ref.scrollTo({ y: 0, ...still })
+    ),
+    {
+      id: "Only iOS zooms a ScrollView",
+      covers: ["ScrollViewInstance", ...responder].map(
+        (type) => `${type}.scrollResponderZoomTo`
+      ),
+      run: () =>
+        fails(() =>
+          refs().ScrollView.scrollResponderZoomTo({ x: 0, y: 0, width: 9, height: 9 })
+        )
+    },
+    scroll(
+      "ScrollView",
+      "commands by number",
+      ["UIManager.dispatchViewManagerCommand"],
+      (ref) => {
+        const tag = ref.getScrollableNode();
+        library().UIManager.dispatchViewManagerCommand(tag, "scrollTo", [0, 70, false]);
+      },
+      (ref) => {
+        const tag = ref.getScrollableNode();
+        library().UIManager.dispatchViewManagerCommand(tag, "scrollToEnd", [false]);
+      },
+      (ref) => ref.scrollTo({ y: 0, ...still }),
+      () =>
+        fails(() =>
+          library().UIManager.dispatchViewManagerCommand(null, "scrollTo", [])
+        )
+    ),
+    scroll(
+      "ScrollView",
+      "commands by name",
+      ["codegenNativeCommands"],
+      (ref) => {
+        const commands = library().codegenNativeCommands({
+          supportedCommands: ["scrollTo", "scrollToEnd"]
+        });
+        commands.scrollTo(ref.getNativeScrollRef(), 0, 60, false);
+        return Object.keys(commands);
+      },
+      (ref) => ref.scrollTo({ y: 0, ...still })
+    ),
+    {
+      id: "The scroll view around a view",
+      covers: ["unstable_getScrollParent"],
+      run: () => {
+        const parent = library().unstable_getScrollParent,
+          { ScrollView, across, field } = refs(),
+          own = ScrollView.getNativeScrollRef(),
+          name = (found: any) =>
+            found === null ? "none" : found === own ? "own" : "other";
+        return [
+          name(parent(field)),
+          name(parent(own)),
+          name(parent(across.getNativeScrollRef())),
+          name(parent(own.parentElement)),
+          name(parent(null))
+        ];
+      }
+    },
     quiet("ScrollView", "flashScrollIndicators", [
       "ScrollViewInstance.flashScrollIndicators",
       ...responder.map((type) => `${type}.flashScrollIndicators`)

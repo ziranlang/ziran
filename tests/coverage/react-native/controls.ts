@@ -210,6 +210,7 @@ const rows: Record<string, Row[]> = {
     ["contentContainerStyle", [{ opacity: 0.5 }, undefined], ["opacity"]],
     ["stickyHeaderIndices", [[0], [0, 2], [], undefined], ["sticky"], rowed],
     ["persistentScrollbar", [...flag, undefined], ["barStays"]],
+    ["fadingEdgeLength", [20, { start: 5, end: 30 }, 0, undefined], ["fades"]],
     ["scrollsChildToFocus", [...flag, undefined], ["follows"]]
   ],
   Image: [

@@ -1,4 +1,12 @@
-import { gone, idleProperties, reports, unasked, undrawn, unsent } from "../idle.ts";
+import {
+  gone,
+  hollow,
+  idleProperties,
+  reports,
+  unasked,
+  undrawn,
+  unsent
+} from "../idle.ts";
 import { wait } from "../case.ts";
 import { nodes, show } from "./lists.ts";
 
@@ -121,6 +129,19 @@ export async function proveIdle() {
     const result = native.UIManager[name](2, "RCTView", 1, {});
     if (result !== undefined || !said.includes(name)) {
       wrong.push(`UIManager.${name}`);
+    }
+  }
+  for (const id of hollow) {
+    const [owner, name] = id.split(".");
+    said = "";
+    let result: any;
+    try {
+      result = native[owner][name](2);
+    } catch (error) {
+      said = String(error);
+    }
+    if (result != null || !/not available|of null|Cannot read/.test(said)) {
+      wrong.push(`${id} (${said})`);
     }
   }
   const warn = console.warn;

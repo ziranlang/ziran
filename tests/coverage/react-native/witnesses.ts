@@ -5,6 +5,7 @@ export const witnesses: Record<string, string[]> = {
   ColorValue: ["processColor", "ViewStyle.backgroundColor"],
   ComponentProvider: ["AppRegistry.registerComponent", "AppRegistry.registerSection"],
   EasingFunction: ["Easing.linear", "Easing.bezier", "Easing.in", "Easing.out"],
+  HostComponent: ["unstable_NativeView"],
   FilterFunction: ["ViewStyle.filter"],
   IgnorePattern: ["LogBox.ignoreLogs"],
   ListViewToken: ["SectionListProps.onViewableItemsChanged"],

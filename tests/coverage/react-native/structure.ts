@@ -203,6 +203,70 @@ export function structureCases(
       }
     })),
     {
+      id: "The views of a virtual collection",
+      covers: [
+        "unstable_VirtualColumn",
+        "unstable_VirtualRow",
+        "unstable_createVirtualCollectionView",
+        "unstable_VirtualCollection.at",
+        "unstable_VirtualCollection.size",
+        "unstable_VirtualItem",
+        "unstable_VirtualCollectionViewComponent"
+      ],
+      run: async () => {
+        const items = [31, 32, 33].map((number) => ({ id: `item ${number}` }));
+        const collection = {
+          size: items.length,
+          at: (index: number) => items[index],
+          [Symbol.iterator]: () => items[Symbol.iterator]()
+        };
+        const own = R.unstable_createVirtualCollectionView(
+          ({ children }: any) => create(R.View, { nativeID: "own layout" }, children),
+          R.unstable_VirtualColumnGenerator
+        );
+        const seen: any[] = [];
+        for (const component of [
+          R.unstable_VirtualColumn,
+          R.unstable_VirtualRow,
+          own
+        ]) {
+          const keys: any[] = [];
+          seen.push(
+            await shown(() =>
+              create(component, {
+                items: collection,
+                itemToKey: (item: any) => `key ${item.id}`,
+                children: (item: any, key: string) => {
+                  keys.push(key);
+                  return inner(item.id);
+                }
+              })
+            ),
+            [...new Set(keys)]
+          );
+        }
+        return seen;
+      }
+    },
+    {
+      id: "Button tells of an accessibility action",
+      covers: ["ButtonProps.onAccessibilityAction"],
+      run: async () => {
+        const told: any[] = [];
+        const onAccessibilityAction = (event: any) =>
+          told.push(event.nativeEvent.actionName);
+        const props = {
+          title: "go",
+          accessibilityActions: [{ name: "activate" }],
+          onAccessibilityAction
+        };
+        const page = await mount(() => create(R.Button, { testID: "own", ...props }));
+        page.perform("activate");
+        page.close();
+        return told;
+      }
+    },
+    {
       id: "Image refuses children",
       covers: ["ImageProps.children", "ImagePropsBase.children"],
       run: () =>

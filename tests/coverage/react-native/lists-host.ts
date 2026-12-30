@@ -97,6 +97,10 @@ export function listHost(R: any, create: any, render: any, useState: any) {
         scroll.props.onScrollPhase({ phase: "pull", distance: 200 });
         scroll.props.onScrollPhase({ phase: "pulled", distance: 200 });
       },
+      perform: (action) =>
+        nodes()
+          .find((node) => node.props.accessibilityActions?.perform)!
+          .props.accessibilityActions.perform(action),
       close: () => R.AppRegistry.unmountApplicationComponentAtRootTag(rootTag)
     };
     let asked = false;

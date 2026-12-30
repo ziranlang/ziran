@@ -173,6 +173,7 @@ export const shapeCases = (R: any, imageOrigin: string): Case[] => {
       covers: [
         "DeviceInfo.getConstants",
         "DeviceInfoConstants.Dimensions",
+        "DeviceInfoConstants.isEdgeToEdge",
         "TurboModule.getConstants"
       ],
       run: () => {
@@ -185,7 +186,8 @@ export const shapeCases = (R: any, imageOrigin: string): Case[] => {
             Math.round(R.Dimensions.get("window").width),
           typeof size.height,
           typeof size.scale,
-          typeof size.fontScale
+          typeof size.fontScale,
+          R.DeviceInfo.getConstants().isEdgeToEdge
         ];
       }
     },

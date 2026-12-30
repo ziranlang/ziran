@@ -155,6 +155,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
           row.props.stickyPushed === undefined ? [] : [i]
         ),
         barStays: !!rules.barStays,
+        fades: [rules.fadeStart ?? 0, rules.fadeEnd ?? 0],
         follows: !rules.focusRests
       };
     },

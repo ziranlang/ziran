@@ -145,6 +145,47 @@ export function surroundCases(
         )
     },
     {
+      id: "UIManager has no constants of the old architecture",
+      covers: all(
+        "UIManager",
+        "getConstants getConstantsForViewManager getDefaultEventTypes"
+      ),
+      run: () => [
+        R.UIManager.getConstants(),
+        R.UIManager.getConstantsForViewManager("RCTView"),
+        R.UIManager.getDefaultEventTypes()
+      ]
+    },
+    {
+      id: "UIManager finds the view at a place",
+      covers: ["UIManager.findSubviewIn"],
+      run: () => {
+        const all = views();
+        return [
+          [35, 35],
+          [40, 110],
+          [250, 150]
+        ].map((point) => {
+          const [view, ...place] = answer((done) =>
+            R.UIManager.findSubviewIn(all[0], point, (...found: any[]) =>
+              done(...found)
+            )
+          );
+          return [all.indexOf(view), place.slice(2)];
+        });
+      }
+    },
+    {
+      id: "UIManager animates the next layout",
+      covers: ["UIManager.configureNextLayoutAnimation"],
+      run: () =>
+        R.UIManager.configureNextLayoutAnimation(
+          R.LayoutAnimation.create(10, "linear", "opacity"),
+          () => {},
+          () => {}
+        ) ?? null
+    },
+    {
       id: "PanResponderInstance hands out its handlers",
       covers: ["getInteractionHandle", "panHandlers"].map(
         (name) => `PanResponderInstance.${name}`

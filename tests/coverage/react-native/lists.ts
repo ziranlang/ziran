@@ -10,6 +10,8 @@ export type Page = {
   /** What the refresh control shows, and a pull that lets go. */
   refresh: () => { refreshing: boolean; offset: number };
   pull: () => void;
+  /** Do an action of the first view that offers any to a screen reader. */
+  perform: (action: string) => void;
   close: () => void;
 };
 /** Mounts what DRAW returns. TURN draws it again with the next number. */

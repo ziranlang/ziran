@@ -101,6 +101,18 @@ export const reports = [
   "LayoutAnimation.checkConfig",
   "UIManager.setLayoutAnimationEnabledExperimental"
 ];
+/* No code of the Android host has these words. refresh.ts looks through all of it. */
+export const unfilled = [
+  "NativeScrollEvent.zoomScale",
+  "NativePointerEvent.relatedTarget"
+];
+/* React Native 0.88 has nothing behind these on Android: the first only reports that,
+ * the second fails there. reference/idle.ts proves both. */
+export const hollow = [
+  "UIManager.getViewManagerConfig",
+  "AccessibilityInfo.setAccessibilityFocus"
+];
+
 /* The old architecture had these. Now they say that they are gone. */
 export const gone =
   "createView updateView setChildren manageChildren setJSResponder clearJSResponder".split(

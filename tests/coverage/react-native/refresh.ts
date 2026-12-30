@@ -9,7 +9,7 @@ import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
 import { aliases } from "./aliases.ts";
 import { unused } from "./platforms.ts";
-import { childless, dormant } from "./idle.ts";
+import { childless, dormant, unfilled } from "./idle.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
@@ -72,6 +72,15 @@ for (const file of new Set(Object.values(childless))) {
     /ViewGroupManager/.test(fs.readFileSync(path.join(kotlin, "views", file), "utf8"))
   ) {
     throw Error(`${file} takes children after all`);
+  }
+}
+const sources = fs
+  .readdirSync(kotlin, { recursive: true, encoding: "utf8" })
+  .filter((file) => /\.(kt|java)$/.test(file))
+  .map((file) => fs.readFileSync(path.join(kotlin, file), "utf8"));
+for (const id of unfilled) {
+  if (sources.some((text) => text.includes(`"${id.split(".")[1]}"`))) {
+    throw Error(`Android sends ${id} after all`);
   }
 }
 for (const [property, file, says] of dormant) {

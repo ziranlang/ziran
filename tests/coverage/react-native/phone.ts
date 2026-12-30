@@ -115,6 +115,120 @@ export function phoneCases(R: any, ask: Ask, create: any, mount: any): Case[] {
         )
     },
     {
+      id: "The developer menu gets items and a reload",
+      covers: [
+        ...all("DevSettings", "addMenuItem onFastRefresh reload"),
+        "DevMenu.show"
+      ],
+      run: async () => {
+        const pressed: string[] = [];
+        const add = (name: string) =>
+          told(
+            "DevSettings",
+            "addMenuItem",
+            () => {},
+            () => R.DevSettings.addMenuItem("Own item", () => pressed.push(name))
+          );
+        const reload = (...reason: any[]) =>
+          told(
+            "DevSettings",
+            "reloadWithReason",
+            () => {},
+            () => R.DevSettings.reload(...reason)
+          );
+        const press = (title: string) =>
+          R.DeviceEventEmitter.emit("didPressMenuItem", { title });
+        const seen: any[] = [await add("first")];
+        press("Own item");
+        press("Other item");
+        seen.push(await add("second"));
+        press("Own item");
+        return [
+          ...seen,
+          pressed,
+          await reload("changed"),
+          await reload(),
+          await told(
+            "DevSettings",
+            "onFastRefresh",
+            () => {},
+            () => R.DevSettings.onFastRefresh()
+          ),
+          await told(
+            "DevMenu",
+            "show",
+            () => {},
+            () => R.DevMenu.show()
+          )
+        ];
+      }
+    },
+    {
+      id: "Networking hands requests to the phone",
+      covers: all("Networking", "abortRequest addListener clearCookies sendRequest"),
+      run: async () => {
+        const N = R.Networking,
+          ids: number[] = [],
+          got: any[] = [];
+        const send = (body: any, headers = {}) =>
+          told(
+            "Networking",
+            "sendRequest",
+            () => {},
+            () =>
+              N.sendRequest(
+                "POST",
+                "tracked",
+                "http://localhost/a",
+                headers,
+                body,
+                "text",
+                false,
+                500,
+                (id: number) => ids.push(id),
+                true
+              )
+          );
+        const listener = N.addListener("didReceiveNetworkData", (event: any) =>
+          got.push(event)
+        );
+        const bytes = new Uint8Array([1, 2, 250]);
+        const seen = [
+          await send("words", { "X-Own": "1", Accept: "text/plain" }),
+          await send({ uri: "file:///a" }),
+          await send(bytes)
+        ];
+        // The first number depends on what ran before.
+        const first = ids[0];
+        for (const [[args]] of seen) {
+          args[2] -= first;
+        }
+        R.DeviceEventEmitter.emit("didReceiveNetworkData", [1, "abc"]);
+        listener.remove();
+        R.DeviceEventEmitter.emit("didReceiveNetworkData", [1, "def"]);
+        return [
+          ...seen,
+          ids.map((id) => id - first),
+          got,
+          await told(
+            "Networking",
+            "abortRequest",
+            () => {},
+            () => N.abortRequest(7)
+          ),
+          (
+            await told(
+              "Networking",
+              "clearCookies",
+              (done: any) => done(true),
+              () => N.clearCookies((cleared: boolean) => got.push(cleared))
+            )
+          )[0].length,
+          got
+        ];
+      }
+    },
+    {
       id: "StatusBar tells the phone what the last one wants",
       covers: all("StatusBarProps", "animated barStyle hidden"),
       run: async () => {

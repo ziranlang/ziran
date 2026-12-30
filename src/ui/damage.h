@@ -16,6 +16,7 @@ typedef struct {
   AppGlow glow[2];
   AppScrollbar bar[APP_SCROLLBARS];
   AppStretch stretch;
+  AppFade fade[APP_FADES];
   unsigned long background;
   uint64_t fonts;
   int capacity, space_capacity, position_capacity;

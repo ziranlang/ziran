@@ -57,6 +57,12 @@ export const mountDialog: MountDialog = async (draw) => {
       offset: control().props.progressViewOffset
     }),
     pull: () => (globalThis as any).fabricSend(control().family, "topRefresh", {}),
+    perform: (actionName) =>
+      (globalThis as any).fabricSend(
+        nodes(rootTag).find((node) => node.props.accessibilityActions).family,
+        "topAccessibilityAction",
+        { actionName }
+      ),
     close: () => {},
     turn: () => set(++turns),
     moves: () =>

@@ -419,6 +419,17 @@ typedef struct {
   AppClip box, clip;
 } AppStretch;
 
+/* The paints from FROM up to TO lose their strength towards both ends of BOX, over
+ * START and END points. */
+typedef struct {
+  int from, to, down;
+  float start, end;
+  AppClip box, clip;
+} AppFade;
+
+/* More lists at once end sharply. */
+enum { APP_FADES = 4 };
+
 /* What a stretched box shows at the place AT, from 0 to SIZE: the shader of Android's
  * StretchEffect. */
 static inline float app_stretch_source(float amount, float at, float size) {
@@ -580,6 +591,8 @@ typedef struct App {
   AppScrollbar bar[APP_SCROLLBARS];
   int nbar;
   AppStretch stretch;
+  AppFade fade[APP_FADES];
+  int nfade;
   /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
   /* Borrowed until the next change of the scene. */

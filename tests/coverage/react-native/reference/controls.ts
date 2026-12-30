@@ -186,6 +186,11 @@ const readers: Record<string, (page: Node[]) => Facts> = {
         row.props.zIndex === 10 ? [i] : []
       ),
       barStays: props.persistentScrollbar === true,
+      // ReactScrollViewManager takes one length, or one for each end.
+      fades: [
+        props.fadingEdgeLength?.start ?? props.fadingEdgeLength ?? 0,
+        props.fadingEdgeLength?.end ?? props.fadingEdgeLength ?? 0
+      ],
       follows: props.scrollsChildToFocus !== false
     };
   },

@@ -332,7 +332,9 @@ measure(
     ...lookCases(native, createElement, readLook),
     ...methodCases(
       () => scrolls,
-      (view) => ({ x: view.scrollLeft, y: view.scrollTop })
+      (view) => ({ x: view.scrollLeft, y: view.scrollTop }),
+      () => native.Dimensions.get("window").height,
+      () => native
     ),
     ...shapeCases(native, imageOrigin),
     ...feedbackCases(native, createElement, hold),

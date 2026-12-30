@@ -20,7 +20,9 @@ const constants = {
     reactNativeVersion: version
   },
   DeviceInfo: {
-    Dimensions: { windowPhysicalPixels: pixels, screenPhysicalPixels: pixels }
+    Dimensions: { windowPhysicalPixels: pixels, screenPhysicalPixels: pixels },
+    // isEdgeToEdgeFeatureFlagOn of WindowUtil.kt until the app turns it on.
+    isEdgeToEdge: false
   },
   I18nManager: { isRTL: false, doLeftAndRightSwapInRTL: true },
   SourceCode: { scriptURL: "http://localhost/index.bundle" },

@@ -1,7 +1,10 @@
 // What the page libraries in this folder share. tools/web-library.py puts this text before
 // each of them, and dom_library.h runs one when a page first asks for one of its names.
-const states = new WeakMap();
+let states = new WeakMap();
 const ILLEGAL = "Illegal invocation";
+
+/** The objects that are there before the engine shares the states of all windows. */
+const early = [];
 
 /** The hidden state of OBJECT, which has to be of one of KINDS. */
 function own(object, ...kinds) {
@@ -16,7 +19,29 @@ function make(Class, state) {
   const object = Object.create(Class.prototype);
   state.self = object;
   states.set(object, state);
+  early.push(object);
   return object;
+}
+
+/** Gives CLASS a getter for each of NAMES in the hidden state of its objects. */
+function readable(Class, kind, ...names) {
+  for (const name of names) {
+    Object.defineProperty(Class.prototype, name, {
+      get() {
+        return own(this, kind)[name];
+      },
+      configurable: true
+    });
+  }
+}
+
+/** Gives CLASS and its objects the constants in VALUES. */
+function constants(Class, values) {
+  for (const holder of [Class, Class.prototype]) {
+    for (const [name, value] of Object.entries(values)) {
+      Object.defineProperty(holder, name, { value, enumerable: true });
+    }
+  }
 }
 
 function attempt(action) {
@@ -80,20 +105,21 @@ const task = (action) => host("task", action);
 
 const SECRET = {};
 
-/** The constructor of a class whose objects only the page library makes. */
-class Hidden extends EventTarget {
-  constructor() {
-    if (arguments[0] !== SECRET) {
-      throw new TypeError("Illegal constructor");
-    }
-    super();
+/** The parent of a class whose objects only the page library makes. Its prototype is the
+ * one of EventTarget, so that the objects inherit from that and from nothing else. */
+function Hidden(secret) {
+  if (secret !== SECRET) {
+    throw new TypeError("Illegal constructor");
   }
+  return Reflect.construct(EventTarget, [], new.target);
 }
+Hidden.prototype = EventTarget.prototype;
 
 function create(Class, state) {
   const object = new Class(SECRET);
   state.self = object;
   states.set(object, state);
+  early.push(object);
   return object;
 }
 
@@ -144,11 +170,17 @@ function handlers(Class, ...types) {
   }
 }
 
+/** What the classes of the engine inherit from. Each window has its own. */
+const base = Object.getPrototypeOf(Navigator.prototype);
+
 /** Members of a web class can be listed, unlike those of a class of a program. */
 function web(classes) {
   for (const [name, Class] of Object.entries(classes)) {
     if (typeof Class !== "function" || name.startsWith("_")) {
       continue;
+    }
+    if (Object.getPrototypeOf(Class.prototype) === Object.prototype) {
+      Object.setPrototypeOf(Class.prototype, base);
     }
     Object.defineProperty(Class, "name", { value: name, configurable: true });
     for (const holder of [Class.prototype, Class]) {
@@ -167,6 +199,10 @@ function web(classes) {
   }
   classes._host = (value) => {
     host = value;
+    const shared = host("states", states);
+    early.forEach((object) => shared.set(object, states.get(object)));
+    early.push = () => {};
+    states = shared;
     first.forEach((action) => action());
   };
   return classes;

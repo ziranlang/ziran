@@ -6,6 +6,7 @@
 #include "zx/ops01.h"
 #include <errno.h>
 #include <limits.h>
+#include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
 
@@ -65,8 +66,9 @@ static ZxValue script_source(ZxRuntime *r, ZxValue address, int module) {
   return source;
 }
 
-static int script_image(ZxRuntime *owner, ZxValue source, int module,
-                        ZxRuntime *child) {
+/* Compiles SOURCE. A SILENT one does not say what is wrong with the text. */
+static int compile_script(ZxRuntime *owner, ZxValue source, int module, int silent,
+                          ZxRuntime *child) {
   if (source.type != ZX_STRING) {
     return 0;
   }
@@ -106,7 +108,14 @@ static int script_image(ZxRuntime *owner, ZxValue source, int module,
   }
   pid_t pid;
   char *argv[] = {compiler, "encode", in, "-o", out, NULL};
-  if (ok && posix_spawn(&pid, compiler, NULL, NULL, argv, environ) == 0) {
+  posix_spawn_file_actions_t files;
+  posix_spawn_file_actions_init(&files);
+  if (silent) {
+    posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0);
+  }
+  int started = ok && posix_spawn(&pid, compiler, &files, NULL, argv, environ) == 0;
+  posix_spawn_file_actions_destroy(&files);
+  if (started) {
     int status;
     pid_t done;
     do {
@@ -134,6 +143,11 @@ static int script_image(ZxRuntime *owner, ZxValue source, int module,
   rmdir(folder);
   zx_raise_runtime(owner);
   return ok;
+}
+
+static int script_image(ZxRuntime *owner, ZxValue source, int module,
+                        ZxRuntime *child) {
+  return compile_script(owner, source, module, 0, child);
 }
 
 /* importScripts runs in the caller's realm. Relocate the new image into its

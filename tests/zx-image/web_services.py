@@ -39,3 +39,4 @@ if __name__ == '__main__':
     check('web_scheduler')
     check('web_addresses')
     check('web_caches')
+    check('web_platform')

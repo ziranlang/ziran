@@ -4,52 +4,96 @@
  * is for this engine only. */
 #include "web-library.inc"
 
+/* Keeps the screen on for a page, or stops that. X11 does it for as long as the
+ * connection is open. Without a display there is no screen to keep on. */
+static void keep_awake(int on) {
+#if defined(__linux__) && !defined(__ANDROID__)
+  static void *display;
+  static int pages;
+  pages += on ? 1 : -1;
+  void *x11 = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
+  void *saver = dlopen("libXss.so.1", RTLD_NOW | RTLD_LOCAL);
+  if (!x11 || !saver) {
+    return;
+  }
+  void *(*open_display)(const char *) =
+      (void *(*)(const char *))dlsym(x11, "XOpenDisplay");
+  int (*close_display)(void *) = (int (*)(void *))dlsym(x11, "XCloseDisplay");
+  int (*flush)(void *) = (int (*)(void *))dlsym(x11, "XFlush");
+  void (*suspend)(void *, int) =
+      (void (*)(void *, int))dlsym(saver, "XScreenSaverSuspend");
+  if (pages && !display && (display = open_display(NULL))) {
+    suspend(display, 1);
+    flush(display);
+  } else if (!pages && display) {
+    close_display(display);
+    display = NULL;
+  }
+#else
+  (void)on;
+#endif
+}
+
 /* What the scripts ask from the engine. The first argument says what. */
 static ZxValue library_host(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
-  (void)fn;
   (void)count;
+  Node *page = unwrap(fn.heap->items[0]);
   char action[32];
   member_name(args[0], action);
   if (!strcmp(action, "task")) {
     return queue_task(r, args[1], zx_array(r, NULL, 0), 0, 0, 0);
   }
+  if (!strcmp(action, "states")) { /* The windows know the objects of each other. */
+    ZxValue *shared = &host_state(r).heap->items[HOST_LIBRARY_STATES];
+    if (shared->type == ZX_VOID) {
+      *shared = args[1];
+    }
+    return *shared;
+  }
+  if (!strcmp(action, "policy")) {
+    char feature[64];
+    member_name(args[1], feature);
+    return zx_boolean(policy_enabled(r, page, feature, NULL));
+  }
+  if (!strcmp(action, "keep awake")) {
+    keep_awake(zx_truth(args[1]));
+    return zx_void();
+  }
   if (!strcmp(action, "layout")) { /* Calls the function when the layout may differ. */
-    ZxValue *watch = &host_state(r).heap->items[HOST_LAYOUT],
-            page = active_page(r)->self;
+    ZxValue *watch = &host_state(r).heap->items[HOST_LAYOUT], self = page->self;
     if (watch->type != ZX_ARRAY) {
       ZxValue due = zx_void();
       *watch = zx_array(r, &due, 1);
     }
     size_t i = 1;
     while (i < watch->heap->length &&
-           watch->heap->items[i].heap->items[0].heap != page.heap) {
+           watch->heap->items[i].heap->items[0].heap != self.heap) {
       i++;
     }
     if (i == watch->heap->length) {
-      ZxValue pair[] = {page, args[1]};
+      ZxValue pair[] = {self, args[1]};
       push(r, *watch, zx_array(r, pair, 2));
     }
     layout_touched(r);
     return zx_void();
   }
   if (!strcmp(action, "cookies")) {
-    ZxValue jar = cookie_jar(r, active_page(r));
+    ZxValue jar = cookie_jar(r, page);
     return zx_array(r, jar.heap->items, jar.heap->length);
   }
   if (!strcmp(action, "keep cookie")) { /* name, value, path, expires, sameSite, … */
     ZxValue record[] = {args[1],       args[2], args[3], args[4],
                         zx_boolean(1), args[5], args[6]};
-    Node *doc = active_page(r);
-    keep_cookie(r, doc, cookie_jar(r, doc), record);
+    keep_cookie(r, page, cookie_jar(r, page), record);
     return zx_void();
   }
   if (!strcmp(action, "watch cookies")) {
-    put(r, active_page(r)->self, "[[cookies]]", args[1]);
+    put(r, page->self, "[[cookies]]", args[1]);
     return zx_void();
   }
   if (!strcmp(action, "opaque")) { /* Whether the page may not keep data. */
-    return zx_boolean(active_page(r)->opaque_origin);
+    return zx_boolean(page->opaque_origin);
   }
   if (!strcmp(action, "dispatch")) {
     event_state(r, args[2]).heap->items[EVENT_TRUSTED] = zx_boolean(1);
@@ -99,13 +143,17 @@ static int run_library(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue flags,
   for (size_t k = 0; k < result->heap->length; k++) {
     ZxValue key = result->heap->keys[k], value = result->heap->items[k];
     if (zx_same_value(key, host)) {
-      ZxValue calls = zx_native_closure(r, library_host, NULL, 0);
+      ZxValue calls = zx_native_closure(r, library_host, &doc->self, 1);
       zx_call(r, value, &calls, 1);
     } else if (key.heap->text[0] == '_') {
       zx_set(r, live[1], key, value);
     } else if (!zx_has(r, fields, key)) {
       /* The page can have replaced a class before it asks for another one. */
-      zx_set(r, flags, key, zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
+      int fixed = islower((unsigned char)key.heap->text[0]) &&
+                  value.type != ZX_FUNCTION &&
+                  !zx_same_value(key, zx_utf8(r, "scheduler"));
+      zx_set(r, flags, key,
+             zx_number(fixed ? PROPERTY_CONFIG : PROPERTY_WRITE | PROPERTY_CONFIG));
       zx_set(r, fields, key, value);
     }
   }

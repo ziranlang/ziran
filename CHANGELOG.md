@@ -1,7 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`.
-- Web pages pass a `Date` to the browser's own interfaces, such as IndexedDB and `input.valueAsDate`, and get one back.
+- Web pages exchange `Date` values with browser APIs. Waiting tasks can release their stacks even when an app lists functions to compile.
 - Pages preserve Storage and DOM method identity and report uncaught errors by kind. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`.
 - Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.

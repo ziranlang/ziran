@@ -56,9 +56,10 @@ The browser engine interprets ZX. When a web build compiles its engine with Emsc
 anyway, it also compiles the functions named in `compiled-functions.txt` and links them
 in. A package lists its own functions beside `zx-package.json`, an app beside its
 `ziran.toml`. All other functions are interpreted, so the list only changes speed and
-download size, never what a program does. A waiting program links only the functions of
-its own list, not those of packages, and Asyncify preserves their call stack. Editor
-previews interpret everything.
+download size, never what a program does. When tasks can suspend, the resumable engine
+interprets both lists so waiting tasks can release the C stack. Host services that
+require Asyncify already preserve the stack and can still link listed functions.
+Editor previews interpret everything.
 
 Record the file by using the program once:
 

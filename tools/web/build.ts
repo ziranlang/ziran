@@ -206,9 +206,8 @@ export async function buildWeb(
     }
   }
   const listed = path.join(output, "compiled");
-  // Whole-program AOT still requires a fixed stack. Selective units can suspend via
-  // Asyncify, which gives every waiting task a stack of its own. A program gets that
-  // larger engine only for functions of its own list, not for those of a package.
+  // A suspended bytecode frame can release the C stack. Linking even one LLVM
+  // unit would require a private stack per task unless host I/O already does.
   const waits =
     natives.features?.includes("async") &&
     !noWaits &&
@@ -240,12 +239,7 @@ export async function buildWeb(
       stdio: ["pipe", "inherit", "inherit"]
     });
     units = [file];
-  } else if (
-    cExecutor &&
-    !runner &&
-    !preview &&
-    (!waits || fs.existsSync(path.join(listed, "own.list")))
-  ) {
+  } else if (cExecutor && !runner && !preview && !waits) {
     units = compiledUnits(listed);
   }
   if (hasNatives) {

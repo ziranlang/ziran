@@ -502,6 +502,14 @@
     "example": true
   },
   {
+    "module": "gdx/json",
+    "source": "gdx/json.c",
+    "package": "ziran/gdx",
+    "entry": "json",
+    "example": false,
+    "unexercised": "Writes and reads the objects of an app; tested by tests/coverage/libgdx/json_object_cases.py."
+  },
+  {
     "module": "gdx/math",
     "source": "gdx/math.c",
     "package": "ziran/gdx",

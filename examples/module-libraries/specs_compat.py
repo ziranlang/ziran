@@ -24,6 +24,7 @@ UNEXERCISED = {
     'gdx/decals': 'Draws flat images in 3D scenes through a graphics driver; tested by tests/coverage/libgdx/loaded_cases.py.',
     'gdx/i18n': 'Reads translated texts from files; tested by tests/coverage/libgdx/manager_cases.py.',
     'gdx/assets': 'Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py.',
+    'gdx/json': 'Writes and reads the objects of an app; tested by tests/coverage/libgdx/json_object_cases.py.',
     'gdx/particlebatches': 'Draws through a graphics driver; tested by tests/coverage/libgdx/particle_batch_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }

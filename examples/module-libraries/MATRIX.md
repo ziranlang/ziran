@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-302 example entries / 352 manifest library entries outside the Python compatibility inventory.
+302 example entries / 353 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -76,6 +76,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:game` | [gdx/game.c](../../modules/gdx/game.c) | P | P | P | P | P | P |
 | `ziran/gdx:gl` | [gdx/gl.c](../../modules/gdx/gl.c) | P | P | P | P | P | P |
 | `ziran/gdx:geometry` | [gdx/geometry.c](../../modules/gdx/geometry.c) | P | P | P | P | P | P |
+| `ziran/gdx:json` | [gdx/json.c](../../modules/gdx/json.c) | U | U | U | U | U | U |
 | `ziran/gdx:math` | [gdx/math.c](../../modules/gdx/math.c) | P | P | P | P | P | P |
 | `ziran/gdx:contracts` | [gdx/contracts.c](../../modules/gdx/contracts.c) | P | P | P | P | P | P |
 | `ziran/gdx:collections` | [gdx/collections.c](../../modules/gdx/collections.c) | P | P | P | P | P | P |

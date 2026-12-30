@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 352,
+  "library_entries": 353,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -47,7 +47,7 @@
     "services"
   ],
   "example_entries": 302,
-  "unexercised_entries": 50,
+  "unexercised_entries": 51,
   "matrix": {
     "python": {
       "passed": 302

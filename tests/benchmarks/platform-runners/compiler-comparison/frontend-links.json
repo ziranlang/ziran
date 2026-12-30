@@ -2,13 +2,11 @@
   "codegen/link.c": {
     "ending .c": 1,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
     "symbol python_module": 3
   },
   "codegen/lower.c": {
     "ending .mjs": 1,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
     "include typescript/namespace.h": 1,
     "include typescript/parser.h": 1,
     "symbol c99_function_index": 1,
@@ -224,7 +222,6 @@
     "ending .ts": 8,
     "ending .tsx": 7,
     "include c99/c99.h": 1,
-    "include lua/lua.h": 1,
     "include python/parser.h": 1,
     "include typescript/namespace.h": 1,
     "include typescript/parser.h": 1,

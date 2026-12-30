@@ -7,6 +7,7 @@ import runpy
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from test_sources import GraphicalSources
 from test_ui_headers import ModuleHeaders
 
@@ -91,6 +92,28 @@ class Layout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, message):
             audit(self.root, 'HEAD')
         self.assertEqual(audit(self.root, 'HEAD^'), (9, 1, 3))
+
+    def test_capture_uses_sdk_module_pin(self):
+        coverage = runpy.run_path(ROOT / 'scripts/site_coverage.py')
+        capture = coverage['capture_inputs']
+        mount = self.root / 'modules/sample'
+        git(mount, 'remote', 'add', 'origin', layout['BASE'] + 'sample.git')
+        pin = git(mount, 'rev-parse', 'HEAD').strip()
+        (mount / 'file').write_text('new checkout')
+        (mount / 'extra').write_text('new file')
+        git(mount, 'add', 'file', 'extra')
+        git(mount, 'commit', '-qm', 'ahead of SDK')
+        with patch.dict(capture.__globals__, ROOT=self.root):
+            extra, changed = capture('sample', ['modules/sample/file', 'modules/sample/extra'])['inputs']
+            self.assertFalse(extra['tracked'])
+            self.assertTrue(changed['tracked'])
+            for item in (extra, changed):
+                self.assertTrue(item['modified'])
+                self.assertNotIn('source_url', item)
+            (mount / 'file').write_text('data')
+            restored, = capture('sample', ['modules/sample/file'])['inputs']
+            self.assertFalse(restored['modified'])
+            self.assertEqual(restored['source_url'], layout['BASE'] + 'sample/src/commit/' + pin + '/file')
 
     def test_checkout_changes_do_not_change_pin(self):
         self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))

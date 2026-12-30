@@ -483,7 +483,9 @@ def capture_inputs(name, paths):
     sources = {}
     origins = {}
     mounts = []
-    for repo in ('src/compiler', 'src/ui', 'src/platform'):
+    module_roots = {'/'.join(path.split('/', 2)[:2])
+                    for path in paths if path.startswith('modules/') and path.count('/') >= 2}
+    for repo in ('src/compiler', 'src/ui', 'src/platform', *sorted(module_roots)):
         if any(path.startswith(repo + '/') for path in paths):
             entry = git('ls-tree', commit, '--', repo)
             if entry.startswith('160000 commit '):
@@ -492,7 +494,6 @@ def capture_inputs(name, paths):
     modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
-    modules = {}
     for p in sorted(paths):
         if p.startswith(tuple(mounts)):
             file = ROOT / p
@@ -527,27 +528,6 @@ def capture_inputs(name, paths):
             continue
         item = {"path": p, "sha256": digest(ROOT / p),
                 "modified": p in modified or p not in tracked, "tracked": p in tracked}
-        parts = Path(p).parts
-        if len(parts) > 2 and parts[0] == "modules":
-            module = ROOT / parts[0] / parts[1]
-            relative = str(Path(*parts[2:]))
-            if module not in modules:
-                def module_git(*args):
-                    return subprocess.check_output(["git", "-C", str(module), *args]).decode().strip()
-                modules[module] = {
-                    "changes": set(module_git("diff", "HEAD", "--name-only").splitlines()),
-                    "tracked": set(module_git("ls-files").splitlines()),
-                    "origin": module_git("remote", "get-url", "origin").removesuffix(".git"),
-                    "commit": module_git("rev-parse", "HEAD"),
-                }
-            metadata = modules[module]
-            module_tracked = relative in metadata["tracked"]
-            item.update(modified=relative in metadata["changes"] or not module_tracked, tracked=module_tracked)
-            if not item["modified"]:
-                origin = metadata["origin"]
-                if not origin.startswith("https://git.waozi.xyz/"):
-                    raise ValueError(f"Unexpected module origin: {origin}")
-                item["source_url"] = f'{origin}/src/commit/{metadata["commit"]}/{relative}'
         inputs.append(item)
     return {"suite": name, "commit": commit, "inputs": inputs}
 

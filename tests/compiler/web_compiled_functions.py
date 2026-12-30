@@ -88,8 +88,7 @@ def main():
         assert 'compiled-functions.txt:2: expected a source file' in build('refused', True)
 
         # A linked package brings its own list, so without one everything is interpreted.
-        # The list also serves only programs that never wait: compiled functions that
-        # wait need a larger engine, which a program gets for its own list.
+        # Neither list should force a private stack per suspended coroutine.
         functions.unlink()
         (work / 'lua').mkdir()
         for file in (ROOT / 'modules/lua').iterdir():
@@ -110,8 +109,12 @@ def main():
         plain, package, listed, *steady = [
             (work / folder / 'client.wasm').stat().st_size
             for folder in (*FOLDERS, 'steady-plain', 'steady-package')]
-        assert plain == package < listed, (plain, package, listed)
+        assert plain == package == listed, (plain, package, listed)
         assert steady[0] < steady[1], steady
+        (work / 'main.lua').write_text(STEADY)
+        build('steady-listed')
+        assert (work / 'steady-listed/client.wasm').stat().st_size > steady[1]
+        (work / 'main.lua').write_text(PROGRAM)
 
         run(COMPILER, 'build', work / 'main.lua', '-o', work / 'app.zx', env=env)
         wanted = run(ROOT / 'build/ziran-run', work / 'app.zx', env=env).stdout
@@ -121,7 +124,7 @@ def main():
                         env=env)
             text = shown.stdout.split('\n---\n')[0]
             assert text.strip() == wanted.strip(), (folder, wanted, text)
-    print('PASS listed functions run compiled in the browser with the same output')
+    print('PASS web lists compile steady programs and preserve resumable coroutine output')
 
 
 if __name__ == '__main__':

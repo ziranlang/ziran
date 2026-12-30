@@ -178,7 +178,7 @@ def type_checks():
 def cases():
     yield from type_checks()
     for i, (owner, method, _) in enumerate(fixtures()):
-        yield owner, method, f'shapeCase{i}()'
+        yield owner, method, f'rendererCase{i}()'
 
 
 def ts(body):
@@ -196,7 +196,7 @@ def helpers(language):
         else:
             yield f'function shape{name}Type() {{ {TRACE} const wide:unknown={value}; const other:unknown={other}; g.end(); return ClassReflection.isInstance({name},wide) && !ClassReflection.isInstance({name},other); }}\n'
     for i, (_, _, body) in enumerate(fixtures()):
-        yield f'static Object shapeCase{i}() {{ {body} }}\n' if java else f'function shapeCase{i}():any {{ {ts(body)} }}\n'
+        yield f'static Object rendererCase{i}() {{ {body} }}\n' if java else f'function rendererCase{i}():any {{ {ts(body)} }}\n'
 
 
 JAVA = '''package probes;

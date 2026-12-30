@@ -13,11 +13,13 @@ import site_assembly as assembly
 import site_reports as site
 
 
-def run(*command):
-    return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
+def run(*command, stdin=b''):
+    # The checkout CLI can rebuild the compiler or runner before starting a program.
+    timeout = 600 if command[0] == './ziran' else 30
+    return subprocess.run(command, cwd=ROOT, capture_output=True, input=stdin, timeout=timeout)
 
 
-def probe(source, expected):
+def probe(source, expected, console):
     with TemporaryDirectory(prefix='assembly-zx-') as directory:
         work = Path(directory)
         path = work / 'input.s'
@@ -27,10 +29,12 @@ def probe(source, expected):
         path.write_text(source)
         subprocess.run(['as', '--64', path, '-o', work / 'main.o'], check=True, timeout=30)
         subprocess.run(['cc', '-Wl,-z,noexecstack', work / 'main.o', '-o', reference], check=True, timeout=30)
-        result = run(reference)
-        if result.returncode != expected or result.stdout or result.stderr:
+        stdin = console['stdin'].encode('ascii')
+        result = run(reference, stdin=stdin)
+        if result.returncode != expected or result.stdout != console['stdout'].encode('ascii') or result.stderr:
             raise ValueError(f'Unexpected system reference result {result} for {source}')
-        evidence = {'source': source, 'reference': result.returncode}
+        evidence = {'source': source, 'reference': result.returncode, 'stdin': console['stdin'],
+                    'reference_output': result.stdout.decode('ascii')}
         for stage, command in (
             ('build', ['./ziran', 'build', path, '--target', 'zx', '-o', image]),
             ('zx', ['./ziran', 'run', image]),
@@ -38,7 +42,7 @@ def probe(source, expected):
             ('native', [native]),
         ):
             try:
-                result = run(*command)
+                result = run(*command, stdin=stdin if stage in ('zx', 'native') else b'')
             except subprocess.TimeoutExpired:
                 evidence[stage] = 'timeout'
                 if stage == 'zx':
@@ -53,7 +57,9 @@ def probe(source, expected):
                 saved = image.read_bytes()
                 if not saved:
                     raise ValueError('Empty ZX image')
-            if stage in ('zx', 'native') and (result.stdout or result.stderr):
+            if stage in ('zx', 'native'):
+                evidence[stage + '_output'] = result.stdout.decode('latin-1')
+            if stage in ('zx', 'native') and result.stderr:
                 evidence[stage] = f'{result.returncode} with unexpected output'
                 print(stage, result.stdout[:250], result.stderr[:250], file=sys.stderr)
         if evidence.get('build') == 0 and image.read_bytes() != saved:
@@ -76,8 +82,8 @@ def main():
         if sys.platform != 'linux' or platform.machine() != 'x86_64':
             raise SystemExit('Requires Linux x86-64')
         observations = {}
-        for case, source, expected, _, _ in assembly.programs():
-            observations[case] = probe(source, expected)
+        for case, source, expected, _, _, console in assembly.programs():
+            observations[case] = probe(source, expected, console)
             print(case, {k: v for k, v in observations[case].items() if k != 'source'}, flush=True)
         suite = assembly.execution_suite(observations, datetime.datetime.now(datetime.UTC).date().isoformat())
     if args.publish:

@@ -79,5 +79,173 @@
     25,
     "movl $5, %eax\nmovl $4, %ecx\n.Lagain:\naddl $5, %eax\nsubl $1, %ecx\ncmpl $0, %ecx\njne .Lagain",
     "mov eax, 5\nmov ecx, 4\n.Lagain:\nadd eax, 5\nsub ecx, 1\ncmp ecx, 0\njne .Lagain"
+  ],
+  [
+    "high-byte",
+    "Registers",
+    "Read the high byte after a word write",
+    92,
+    "movl $0, %eax\nmovw $23561, %ax\nmovzbl %ah, %eax",
+    "mov eax, 0\nmov ax, 23561\nmovzx eax, ah"
+  ],
+  [
+    "sign-extend",
+    "Registers",
+    "Sign extend a byte and test its sign",
+    73,
+    "movl $128, %ecx\nmovsbl %cl, %ecx\nmovl $73, %eax\ntestl %ecx, %ecx\njs .Ldone\nmovl $5, %eax\n.Ldone:",
+    "mov ecx, 128\nmovsx ecx, cl\nmov eax, 73\ntest ecx, ecx\njs .Ldone\nmov eax, 5\n.Ldone:"
+  ],
+  [
+    "zero-upper",
+    "Registers",
+    "Clear upper bits with a 32-bit write",
+    1,
+    "movq $-1, %rax\nmovl $12, %eax\ncmpq $12, %rax\nsete %al\nmovzbl %al, %eax",
+    "mov rax, -1\nmov eax, 12\ncmp rax, 12\nsete al\nmovzx eax, al"
+  ],
+  [
+    "exchange",
+    "Registers",
+    "Swap two registers and subtract",
+    64,
+    "movl $8, %eax\nmovl $72, %edx\nxchgl %eax, %edx\nsubl %edx, %eax",
+    "mov eax, 8\nmov edx, 72\nxchg eax, edx\nsub eax, edx"
+  ],
+  [
+    "scaled-address",
+    "Arithmetic",
+    "Compute base plus scaled index and displacement",
+    54,
+    "movq $15, %r8\nmovq $9, %rcx\nleal 3(%r8,%rcx,4), %eax",
+    "mov r8, 15\nmov rcx, 9\nlea eax, [r8+rcx*4+3]"
+  ],
+  [
+    "multiply-three",
+    "Arithmetic",
+    "Multiply an immediate into a different register",
+    81,
+    "movl $9, %ecx\nimull $8, %ecx, %eax\naddl %ecx, %eax",
+    "mov ecx, 9\nimul eax, ecx, 8\nadd eax, ecx"
+  ],
+  [
+    "mask",
+    "Bit operations",
+    "Mask and set selected bits",
+    91,
+    "movl $171, %eax\nandl $15, %eax\norl $80, %eax",
+    "mov eax, 171\nand eax, 15\nor eax, 80"
+  ],
+  [
+    "invert",
+    "Bit operations",
+    "Complement a byte",
+    105,
+    "movl $150, %eax\nnotb %al",
+    "mov eax, 150\nnot al"
+  ],
+  [
+    "shift-left",
+    "Bit operations",
+    "Shift left by the count in CL",
+    104,
+    "movl $13, %eax\nmovl $3, %ecx\nshll %cl, %eax",
+    "mov eax, 13\nmov ecx, 3\nshl eax, cl"
+  ],
+  [
+    "shift-right",
+    "Bit operations",
+    "Shift a 64-bit value right by 60",
+    15,
+    "movq $-1, %rax\nshrq $60, %rax",
+    "mov rax, -1\nshr rax, 60"
+  ],
+  [
+    "shift-sign",
+    "Bit operations",
+    "Preserve the sign in an arithmetic right shift",
+    16,
+    "movl $-128, %eax\nsarl $3, %eax\nnegl %eax",
+    "mov eax, -128\nsar eax, 3\nneg eax"
+  ],
+  [
+    "carry",
+    "Flags",
+    "Keep carry across an increment",
+    1,
+    "movl $255, %eax\naddb $1, %al\nincl %eax\nsetc %cl\nmovzbl %cl, %eax",
+    "mov eax, 255\nadd al, 1\ninc eax\nsetc cl\nmovzx eax, cl"
+  ],
+  [
+    "overflow",
+    "Flags",
+    "Detect signed addition overflow",
+    1,
+    "movl $2147483647, %eax\naddl $1, %eax\nseto %al\nmovzbl %al, %eax",
+    "mov eax, 2147483647\nadd eax, 1\nseto al\nmovzx eax, al"
+  ],
+  [
+    "unsigned",
+    "Flags",
+    "Compare unsigned values across the sign bit",
+    1,
+    "movl $-1, %eax\ncmpl $2, %eax\nseta %al\nmovzbl %al, %eax",
+    "mov eax, -1\ncmp eax, 2\nseta al\nmovzx eax, al"
+  ],
+  [
+    "conditional",
+    "Flags",
+    "Select the smaller signed register",
+    31,
+    "movl $31, %ecx\nmovl $68, %eax\ncmpl %eax, %ecx\ncmovl %ecx, %eax",
+    "mov ecx, 31\nmov eax, 68\ncmp ecx, eax\ncmovl eax, ecx"
+  ],
+  [
+    "numeric-label",
+    "Branches",
+    "Jump back to a numeric local label",
+    48,
+    "movl $6, %eax\nmovl $3, %ecx\n1:\nshll $1, %eax\ndecl %ecx\njnz 1b",
+    "mov eax, 6\nmov ecx, 3\n1:\nshl eax, 1\ndec ecx\njnz 1b"
+  ],
+  [
+    "stack",
+    "Stack and calls",
+    "Pop two values in reverse order",
+    43,
+    "pushq $12\npushq $55\npopq %rax\npopq %rcx\nsubq %rcx, %rax",
+    "push 12\npush 55\npop rax\npop rcx\nsub rax, rcx"
+  ],
+  [
+    "call",
+    "Stack and calls",
+    "Call a local function twice and restore the frame",
+    52,
+    "pushq %rbp\nmovq %rsp, %rbp\nmovl $13, %eax\ncall .Ltwice\ncall .Ltwice\nleave\nret\n.Ltwice:\naddl %eax, %eax",
+    "push rbp\nmov rbp, rsp\nmov eax, 13\ncall .Ltwice\ncall .Ltwice\nleave\nret\n.Ltwice:\nadd eax, eax"
+  ],
+  [
+    "output",
+    "Console",
+    "Write a character and newline",
+    0,
+    "pushq %rbp\nmovq %rsp, %rbp\nmovl $90, %edi\ncall putchar\nmovl $10, %edi\ncall putchar\nxorl %eax, %eax\nleave",
+    "push rbp\nmov rbp, rsp\nmov edi, 90\ncall putchar\nmov edi, 10\ncall putchar\nxor eax, eax\nleave",
+    {
+      "stdin": "",
+      "stdout": "Z\n"
+    }
+  ],
+  [
+    "input",
+    "Console",
+    "Read a character and write its successor",
+    17,
+    "pushq %rbp\nmovq %rsp, %rbp\ncall getchar\nmovl %eax, %edi\nincl %edi\ncall putchar\nmovl $17, %eax\nleave",
+    "push rbp\nmov rbp, rsp\ncall getchar\nmov edi, eax\ninc edi\ncall putchar\nmov eax, 17\nleave",
+    {
+      "stdin": "A",
+      "stdout": "B"
+    }
   ]
 ]

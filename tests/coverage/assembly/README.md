@@ -9,7 +9,8 @@ python3 -B tests/coverage/assembly/execution.py
 ```
 
 Each row of `probes.json` contains an ID, group, description, expected exit
-status, AT&T body and Intel body. The harness adds the syntax directive for
+status, AT&T body and Intel body. Console cases also specify ASCII `stdin` and
+`stdout`. Both streams default to empty. The harness adds the syntax directive for
 Intel, a global `main` in `.text` and a final `ret`. Each dialect goes through
 these steps in a fresh temporary directory.
 
@@ -23,12 +24,17 @@ cc -Wl,-z,noexecstack main.o -o reference
 ./native
 ```
 
-The GNU executable must produce the pinned value. A routine passes only when
-both dialects build and both runs for each match the reference silently. The
-observable result is the low eight bits of `main`. A failed build, timeout or
-mismatch fails that routine. An invalid reference aborts measurement. These
-small 32-bit register and branch programs do not establish instruction-wide
-coverage, equivalence of machine state or results on other backends.
+The GNU executable must produce the pinned exit status and output. The harness
+removes the source after building the image, then checks that execution and
+native export leave the saved image unchanged. Both dialects must match GNU on
+both runs with identical input, byte-for-byte stdout, empty stderr and the same
+low eight bits of `main`. A failed build, timeout or mismatch fails the routine.
+An invalid reference aborts measurement.
+
+The programs sample register widths, arithmetic, bit operations, condition
+flags, branches, stack operations, local calls and console I/O. They do not
+establish instruction-wide coverage, equivalence of machine state or results
+on other backends.
 
 Use `--publish` to regenerate the Assembly reports and catalog, including
 observed failures. `--check-saved` audits the saved sources, statuses and

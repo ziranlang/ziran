@@ -56,6 +56,11 @@ GCC. `-j` says how many files it compiles at once, up to 4 by default; the progr
 same for any number. It stops at what it cannot compile, such as inline assembler,
 calculations with `long double` or `#pragma pack`.
 
+`--gpu` writes the bytes of the machine code on a Vulkan 1.3 GPU and reports the times. The
+program stays the same, and `ziran cc` stops with a reason if there is no such GPU. This is a
+small part of the work, so the build does not get faster by it. The first use after an update
+takes some seconds longer, while the GPU's driver prepares the shaders.
+
 Ziran's own compiler can be built with it: `make SELF=1`, or `ZIRAN_SELF ?= 1` in
 `~/.config/ziran/build.mk`. The first time, `CC` builds the `ziran-compile` that does this
 work. It stays in `~/.cache/ziran/first`. Delete it there to get a new one, or name another

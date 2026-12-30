@@ -360,36 +360,7 @@ static char *http_header(const HttpResponse *response, const char *name) {
 
 #include "dom_headers.h"
 
-/* A body is read like a blob, or in one of these ways. */
-enum { RESPONSE_JSON = BLOB_READERS, RESPONSE_BLOB, RESPONSE_READERS };
-
-static ZxValue response_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  (void)args;
-  (void)count;
-  ZxValue response = fn.heap->items[0], body = fn.heap->items[1];
-  int reader = (int)fn.heap->items[2].number;
-  ZxValue result = zx_promise_new(r);
-  if (zx_truth(field(r, response, "bodyUsed"))) {
-    return zx_promise_reject(r, result,
-                             dom_error(r, "TypeError", "body already consumed"));
-  }
-  if (zx_truth(fn.heap->items[3])) {
-    put(r, response, "bodyUsed", zx_boolean(1));
-  }
-  if (reader == RESPONSE_BLOB) {
-    return zx_promise_resolve(r, result, body);
-  }
-  ZxValue content = blob_content(r, body, reader < BLOB_READERS ? reader : BLOB_TEXT);
-  if (reader == RESPONSE_JSON) {
-    ZiranJsonHostResult parsed = ziran_json_host_read_binary64(r, content);
-    if (parsed.error) {
-      return zx_promise_reject(r, result, dom_error(r, "SyntaxError", parsed.error));
-    }
-    content = parsed.value;
-  }
-  return zx_promise_resolve(r, result, content);
-}
+#include "dom_body.h"
 
 static ZxValue received_headers(ZxRuntime *r, const HttpResponse *reply) {
   ZxValue headers = new_headers(r, zx_void(), 1);
@@ -422,33 +393,21 @@ static ZxValue received_headers(ZxRuntime *r, const HttpResponse *reply) {
   return headers;
 }
 
-static void body_readers(ZxRuntime *r, ZxValue response, ZxValue body, int has_body) {
-  put(r, response, "bodyUsed", zx_boolean(0));
-  for (int i = 0; i < RESPONSE_READERS; i++) {
-    ZxValue captures[] = {response, body, zx_number(i), zx_boolean(has_body)};
-    put(r, response,
-        i == RESPONSE_JSON   ? "json"
-        : i == RESPONSE_BLOB ? "blob"
-                             : blob_readers[i],
-        zx_native_closure(r, response_read, captures, 4));
-  }
-}
-
 static ZxValue response_clone(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue response_object(ZxRuntime *r, ZxValue address, int status, ZxValue body,
-                               ZxValue headers, ZxValue reason, int has_body) {
+                               ZxValue headers, ZxValue reason) {
   ZxValue response = zx_object(r, NULL, NULL, 0);
   put(r, response, "url", address);
   put(r, response, "statusText", reason);
   put(r, response, "type", zx_utf8(r, address.heap->length ? "basic" : "default"));
   put(r, response, "redirected", zx_boolean(0));
-  ZxValue state[] = {response, body, zx_boolean(has_body)};
-  put(r, response, "clone", zx_native_closure(r, response_clone, state, 3));
+  ZxValue state[] = {response, body};
+  put(r, response, "clone", zx_native_closure(r, response_clone, state, 2));
   put(r, response, "status", zx_number(status));
   put(r, response, "ok", zx_boolean(status >= 200 && status < 300));
   put(r, response, "headers", headers);
-  body_readers(r, response, body, has_body);
+  body_members(r, response, body);
   return response;
 }
 
@@ -456,16 +415,12 @@ static ZxValue response_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)args;
   (void)count;
-  ZxValue original = fn.heap->items[0];
-  if (zx_truth(field(r, original, "bodyUsed"))) {
-    dom_exception(r, "TypeError", "body already consumed");
-  }
+  ZxValue original = fn.heap->items[0], body = copy_body(r, fn.heap->items[1]);
   ZxValue url = field(r, original, "url");
   ZxValue headers =
       new_headers(r, field(r, original, "headers"), url.heap->length != 0);
-  return response_object(r, url, (int)field(r, original, "status").number,
-                         fn.heap->items[1], headers, field(r, original, "statusText"),
-                         zx_truth(fn.heap->items[2]));
+  return response_object(r, url, (int)field(r, original, "status").number, body,
+                         headers, field(r, original, "statusText"));
 }
 
 static void multipart_text(FILE *stream, ZxRuntime *r, ZxValue item, int header) {
@@ -486,6 +441,7 @@ static void multipart_text(FILE *stream, ZxRuntime *r, ZxValue item, int header)
   free(s);
 }
 
+/* The state of the body that BODY, a value from a program, stands for. */
 static ZxValue fetch_body(ZxRuntime *r, ZxValue body, ZxValue headers) {
   ZxValue list = header_list(headers), key = zx_utf8(r, "content-type");
   ZxValue type = header_lookup(r, list, key);
@@ -514,6 +470,11 @@ static ZxValue fetch_body(ZxRuntime *r, ZxValue body, ZxValue headers) {
   }
   BlobData *content;
   ZxValue blob = new_blob(r, type, &content);
+  if (is_stream(r, body)) {
+    ZxValue state = body_state(r, blob, 1, body);
+    require_unused_body(r, state);
+    return state;
+  }
   if (form) {
     ZxValue items = body.heap->items[0].heap->items[0];
     size_t length = 0;
@@ -540,7 +501,7 @@ static ZxValue fetch_body(ZxRuntime *r, ZxValue body, ZxValue headers) {
   } else if (body.type != ZX_VOID && body.type != ZX_NULL) {
     blob_part(r, content, body, 0);
   }
-  return blob;
+  return body_state(r, blob, body.type != ZX_VOID && body.type != ZX_NULL, zx_void());
 }
 
 static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -574,8 +535,72 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
     dom_exception(r, "TypeError", "status disallows a response body");
   }
   ZxValue headers = new_headers(r, init, 0);
-  ZxValue blob = fetch_body(r, body, headers);
-  return response_object(r, zx_utf8(r, ""), status, blob, headers, reason, has_body);
+  return response_object(r, zx_utf8(r, ""), status, fetch_body(r, body, headers),
+                         headers, reason);
+}
+
+static ZxValue language_value(ZxRuntime *, ZxValue document, ZxValue name);
+
+/* Response.error, Response.redirect and Response.json. */
+static ZxValue response_static(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  int kind = (int)fn.heap->items[0].number;
+  if (!kind) {
+    ZxValue none = fetch_body(r, zx_void(), new_headers(r, zx_void(), 0));
+    ZxValue response = response_object(r, zx_utf8(r, ""), 0, none,
+                                       new_headers(r, zx_void(), 1), zx_utf8(r, ""));
+    put(r, response, "type", zx_utf8(r, "error"));
+    return response;
+  }
+  if (!count) {
+    dom_exception(r, "TypeError", "1 argument required, but only 0 present.");
+  }
+  if (kind == 1) {
+    ZxValue address = resolve_url(r, args[0], document_base(r, active_page(r)));
+    double status =
+        count > 1 && args[1].type != ZX_VOID ? event_number(r, args[1], 0) : 302;
+    if (status != 301 && status != 302 && status != 303 && status != 307 &&
+        status != 308) {
+      dom_exception(r, "RangeError", "invalid redirect status");
+    }
+    ZxValue headers = new_headers(r, zx_void(), 1);
+    header_append(r, header_list(headers), zx_utf8(r, "location"), address);
+    return response_object(r, zx_utf8(r, ""), (int)status,
+                           fetch_body(r, zx_void(), new_headers(r, zx_void(), 0)),
+                           headers, zx_utf8(r, ""));
+  }
+  ZxValue json =
+      zx_call(r,
+              field(r, language_value(r, active_page(r)->self, zx_utf8(r, "JSON")),
+                    "stringify"),
+              args, 1);
+  if (json.type != ZX_STRING) {
+    dom_exception(r, "TypeError", "the value has no JSON form");
+  }
+  ZxValue init = own_fields(r), given = count > 1 ? args[1] : zx_void();
+  if (webidl_object(given)) {
+    put(r, init, "status", field(r, given, "status"));
+    put(r, init, "statusText", field(r, given, "statusText"));
+  }
+  ZxValue headers =
+      new_headers(r, webidl_object(given) ? field(r, given, "headers") : zx_void(), 0);
+  ZxValue key = zx_utf8(r, "content-type");
+  if (header_lookup(r, header_list(headers), key).type == ZX_NULL) {
+    header_append(r, header_list(headers), key, zx_utf8(r, "application/json"));
+  }
+  put(r, init, "headers", headers);
+  ZxValue arguments[] = {json, init};
+  return response_constructor(r, zx_void(), arguments, 2);
+}
+
+static ZxValue response_class(ZxRuntime *r) {
+  static const char *const names[] = {"error", "redirect", "json"};
+  ZxValue made = zx_native_closure(r, response_constructor, NULL, 0);
+  for (int i = 0; i < 3; i++) {
+    ZxValue kind = zx_number(i);
+    put(r, made, names[i], zx_native_closure(r, response_static, &kind, 1));
+  }
+  return made;
 }
 
 #include "dom_abort.h"
@@ -738,8 +763,9 @@ static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
   }
   ZxValue method_value = field(r, options, "method");
   ZxValue address = field(r, options, "url");
-  BlobData *body = zx_truth(state[REQUEST_HAS_BODY])
-                       ? zx_userdata_data(state[REQUEST_BODY], &blob_class)
+  ZxValue *sent = state[REQUEST_BODY].heap->items;
+  BlobData *body = zx_truth(sent[BODY_PRESENT])
+                       ? zx_userdata_data(sent[BODY_BLOB], &blob_class)
                        : NULL;
   ZxValue blob = acquire_blob_url(r, doc, address, method_value);
   FetchResult result = fetch_resource(r, doc, address, method_value,
@@ -749,12 +775,46 @@ static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
   if (!status) {
     return zx_promise_reject(r, promise, dom_error(r, "TypeError", "Failed to fetch"));
   }
-  ZxValue response =
-      response_object(r, address, status, result.body, result.headers, result.reason,
-                      status != 204 && status != 205 && status != 304 &&
-                          !(method_value.type == ZX_STRING &&
-                            zx_same_value(method_value, zx_utf8(r, "HEAD"))));
+  int has_body = status != 204 && status != 205 && status != 304 &&
+                 !(method_value.type == ZX_STRING &&
+                   zx_same_value(method_value, zx_utf8(r, "HEAD")));
+  ZxValue response = response_object(r, address, status,
+                                     body_state(r, result.body, has_body, zx_void()),
+                                     result.headers, result.reason);
   return zx_promise_resolve(r, promise, response);
+}
+
+/* Gives the outcome of one promise, the second argument, to another one, the first. */
+static ZxValue pass_outcome(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)count;
+  return zx_truth(fn.heap->items[0]) ? zx_promise_reject(r, args[0], args[1])
+                                     : zx_promise_resolve(r, args[0], args[1]);
+}
+
+/* The body of a request has been read from its stream. The first argument has the
+ * request, the promise of fetch() and the document. */
+static ZxValue send_drained(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *wait = args[0].heap->items;
+  ZxValue *body = wait[0].heap->items[0].heap->items[REQUEST_BODY].heap->items;
+  BlobData *bytes;
+  body[BODY_BLOB] = new_blob(r, zx_utf8(r, ""), &bytes);
+  blob_part(r, bytes, args[1], 0);
+  ZxValue ok = zx_boolean(0), fail = zx_boolean(1);
+  zx_awaitable_react(r, send_request(r, unwrap(wait[2]), wait[0]),
+                     zx_native_closure(r, pass_outcome, &ok, 1),
+                     zx_native_closure(r, pass_outcome, &fail, 1), wait[1]);
+  return zx_void();
+}
+
+static ZxValue drain_failed(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  return zx_promise_reject(r, args[0].heap->items[1], args[1]);
 }
 
 static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -766,7 +826,17 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxRoots roots = {r->roots, &request, 1};
   r->roots = &roots;
-  ZxValue result = send_request(r, unwrap(document), request);
+  ZxValue result, *body = request.heap->items[0].heap->items[REQUEST_BODY].heap->items;
+  if (body[BODY_STREAM].type == ZX_VOID) {
+    result = send_request(r, unwrap(document), request);
+  } else {
+    ZxValue wait[] = {request, zx_promise_new(r), document};
+    result = wait[1];
+    zx_awaitable_react(r, body_stream(r, "drain", body[BODY_STREAM]),
+                       zx_native_closure(r, send_drained, NULL, 0),
+                       zx_native_closure(r, drain_failed, NULL, 0),
+                       zx_array(r, wait, 3));
+  }
   r->roots = roots.parent;
   return result;
 }

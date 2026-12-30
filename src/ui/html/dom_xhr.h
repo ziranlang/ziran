@@ -331,7 +331,8 @@ static void xhr_send(ZxRuntime *r, ZxValue request, ZxValue *s, ZxValue input) {
   int has_body = input.type != ZX_NULL && input.type != ZX_VOID &&
                  !zx_same_value(s[XHR_METHOD], zx_utf8(r, "GET")) &&
                  !zx_same_value(s[XHR_METHOD], zx_utf8(r, "HEAD"));
-  ZxValue body = has_body ? fetch_body(r, input, s[XHR_HEADERS]) : zx_void();
+  ZxValue body = has_body ? fetch_body(r, input, s[XHR_HEADERS]).heap->items[BODY_BLOB]
+                          : zx_void();
   ZxValue acquired =
       acquire_blob_url(r, unwrap(s[XHR_DOCUMENT]), s[XHR_URL], s[XHR_METHOD]);
   ZxValue captures[] = {request, body, zx_number(monotonic_ms()), acquired};

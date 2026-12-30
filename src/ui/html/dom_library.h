@@ -1,16 +1,27 @@
 /* Web features that are written in JavaScript, in src/ui/html/library. The build
  * compiles them with Ziran and puts their images here. A window runs one when its page
- * first asks for one of the names that the script returns. */
+ * first asks for one of the names that the script returns. A name with _ at its start
+ * is for this engine only. */
 #include "web-library.inc"
 
-static ZxValue library_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue key,
-                              const char *name) {
+/* The names that scripts gave to the engine for DOC, or void. */
+static ZxValue library_values(ZxRuntime *r, Node *doc) {
+  return field(r, doc->self, "[[libraries]]");
+}
+
+static int library_runs(ZxRuntime *r, Node *doc) {
+  return library_values(r, doc).type != ZX_VOID;
+}
+
+/* Runs the script that returns NAME. FIELDS and FLAGS are those of the window. */
+static int run_library(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue flags,
+                       const char *name) {
   size_t i = 0, count = sizeof web_libraries / sizeof *web_libraries;
   while (i < count && !token_in(web_libraries[i].names, name)) {
     i++;
   }
   if (i == count) {
-    return zx_void();
+    return 0;
   }
   ZxRuntime image = {0};
   char message[256];
@@ -19,20 +30,39 @@ static ZxValue library_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue
     zx_dispose(&image);
     zx_error(message);
   }
-  ZxValue result = zx_void(), entry = append_script(r, &image);
-  if (!run_entry(r, doc->self, entry, &result)) {
-    zx_throw(r, result);
-  }
-  ZxRoots roots = {r->roots, &result, 1};
+  ZxValue live[] = {zx_void(), library_values(r, doc)}, *result = &live[0];
+  ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
-  for (size_t k = 0; k < result.heap->length; k++) {
-    /* The page can have replaced a class before it asks for another one. */
-    if (!zx_has(r, accessor.heap->items[1], result.heap->keys[k])) {
-      zx_set(r, accessor.heap->items[2], result.heap->keys[k],
-             zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
-      zx_set(r, accessor.heap->items[1], result.heap->keys[k], result.heap->items[k]);
+  if (!run_entry(r, doc->self, append_script(r, &image), result)) {
+    zx_throw(r, *result);
+  }
+  if (live[1].type == ZX_VOID) {
+    live[1] = own_fields(r);
+    put(r, doc->self, "[[libraries]]", live[1]);
+  }
+  ZxValue host = zx_utf8(r, "_host");
+  for (size_t k = 0; k < result->heap->length; k++) {
+    ZxValue key = result->heap->keys[k], value = result->heap->items[k];
+    if (zx_same_value(key, host)) {
+      ZxValue calls = zx_native_closure(r, library_host, NULL, 0);
+      zx_call(r, value, &calls, 1);
+    } else if (key.heap->text[0] == '_') {
+      zx_set(r, live[1], key, value);
+    } else if (!zx_has(r, fields, key)) {
+      /* The page can have replaced a class before it asks for another one. */
+      zx_set(r, flags, key, zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
+      zx_set(r, fields, key, value);
     }
   }
   r->roots = roots.parent;
-  return zx_get(r, accessor.heap->items[1], key);
+  return 1;
+}
+
+static ZxValue library_value(ZxRuntime *r, Node *doc, const char *name) {
+  ZxValue key = zx_utf8(r, name);
+  if (!library_runs(r, doc) || !zx_has(r, library_values(r, doc), key)) {
+    ZxValue *window = doc->window.heap->items[0].heap->items;
+    run_library(r, doc, window[1], window[2], name);
+  }
+  return zx_get(r, library_values(r, doc), key);
 }

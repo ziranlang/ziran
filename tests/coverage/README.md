@@ -559,7 +559,7 @@ marks its row Failing. A row with unresolved cases and no failures stays Unteste
 
 The profile
 does not establish ECMAScript conformance. Reference polyfills for declared
-`Math.sumPrecise`, `iterator-includes` and `iterator-chunking` tests are labeled `reference: "core-js"`
+`Math.sumPrecise`, `iterator-includes`, `iterator-chunking` and `await-dictionary` tests are labeled `reference: "core-js"`
 and never execute inside Ziran. Results whose count came from another engine
 are labeled `reference: "jsc"` or `reference: "engine262"`.
 

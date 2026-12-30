@@ -247,7 +247,7 @@ export function runtimeAdapter({
     // execution.
     const useCoreJs =
       upstream &&
-      /^features:\s*\[[^\]]*\b(?:iterator-chunking|iterator-includes|Math\.sumPrecise)\b/m.test(
+      /^features:\s*\[[^\]]*\b(?:await-dictionary|iterator-chunking|iterator-includes|Math\.sumPrecise)\b/m.test(
         source.split("---*/", 1)[0]
       );
     const node = [

@@ -51,7 +51,7 @@
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around. Go searches and counts bytes eight at a time. The typed Go compiler avoids copies for map lookups, integer map writes and read-only byte arguments and allocates fewer temporary formatting arguments and reflected pointers. Missing Go implementations now point to the calling code.
 - Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
 - Programs connect to MariaDB and MySQL servers with Ziran's own client, so apps need no database library.
-- Native programs no longer stop with "stack overflow" in a function that begins with a loop.
+- Native programs no longer stop with "stack overflow" in a function that begins with a loop. GPU-built native programs retain caller locations in arithmetic and stack overflow errors.
 - TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29
 - Large apps keep their compiled machine code between launches on 64-bit x86 Linux.

@@ -143,6 +143,7 @@ import { inputTiming } from "./input-timing.ts";
 import { midiPorts } from "./midi-ports.ts";
 import { audioCapabilities } from "./audio-capabilities.ts";
 import { gpuBindings } from "./gpu-bindings.ts";
+import { gpuReadback } from "./gpu-readback.ts";
 import { gpuHardware, normalizedTextures } from "./gpu-hardware.ts";
 import { gpuProperties } from "./gpu-properties.ts";
 import { rtpSources } from "./rtp-sources.ts";
@@ -314,5 +315,6 @@ export function registerLibrary(probes: Probes) {
   platformListeners(secure);
   gpuHardware(secure);
   gpuBindings(secure);
+  gpuReadback(secure);
   normalizedTextures(secure);
 }

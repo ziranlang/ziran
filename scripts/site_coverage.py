@@ -690,7 +690,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         directories += ["tools/runner", "tools/web"]
         paths.add("tools/native-env")
-    if name in {"raylib", "raygui", "javascript", "typescript", "react", "x-charts"}:
+    if name in {"raylib", "raygui", "javascript", "typescript", "react", "cui", "love", "mui", "x-charts"}:
         # Browser probes load the installed driver at run time.
         paths.update(str(p.relative_to(ROOT)) for p in
                      (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
@@ -739,10 +739,12 @@ def capture(name):
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/typescript").glob("*.ts"))
         paths.update({"tests/coverage/portable.ts", "node_modules/playwright-core/browsers.json",
                       "node_modules/typescript-reference/package.json", "node_modules/typescript-reference/lib/tsc.js"})
-    if name in {"html", "react", "typescript", "x-charts"}:
+    if name in {"html", "react", "typescript", "cui", "love", "mui", "x-charts"}:
         # The compiler builds the shared parser through src/ui/html wrappers.
         directories.append("modules/text/html")
-    if name in {"react", "typescript", "x-charts"}:
+    if name in {"cui", "love", "mui", "x-charts"}:
+        paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts"})
+    if name in {"react", "typescript", "cui", "love", "mui", "x-charts"}:
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
@@ -827,10 +829,10 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "x-charts":
             directories.append("modules/charts")
-            paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts"})
             paths.add("node_modules/@mui/x-charts/index.mjs")
         if name == "mui":
             directories.append("modules/mui")
+            paths.add("node_modules/@mui/material/index.mjs")
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
@@ -2380,7 +2382,7 @@ def validated_capture(suite):
         "ip": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
-        "x-charts": {"compiler", "reference"},
+        **{name: {"compiler", "reference"} for name in ("cui", "love", "mui", "x-charts")},
         "html": {"compiler", "runner", "zx-html.so", "zx-modules.so", "input_probe", "markup_probe", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
                        "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},

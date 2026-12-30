@@ -848,7 +848,7 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_ui_archive_only_allows_frozen_compiler_changes(self):
         revision = site.git('rev-parse', 'HEAD')
         harness = ['tests/coverage/freeze.ts', 'tests/coverage/run.ts', 'scripts/site_coverage.py']
-        for name in ('x-charts', 'html'):
+        for name in ('cui', 'html', 'love', 'mui', 'x-charts'):
             paths = [*harness, 'src/ui/html/dom.c', 'src/zx/execute.c', 'src/platform/web/execution.ts',
                      'src/compiler/frontends/c99/include/math.h', f'tests/coverage/{name}/cases.ts',
                      'modules/text/html/document.c', 'src/compiler/frontends/java/parser.c']
@@ -1355,7 +1355,7 @@ class CoverageEvidenceTest(unittest.TestCase):
             inputs[1] = header
 
     def test_html_and_react_capture_shared_parser(self):
-        for name in ('html', 'react', 'x-charts'):
+        for name in ('cui', 'html', 'love', 'mui', 'react', 'x-charts'):
             with self.subTest(name=name):
                 paths = {item['path'] for item in site.capture(name)['inputs']}
                 required = {'modules/text/html/document.c', 'modules/text/html/reflected_strings.h'}
@@ -1364,7 +1364,11 @@ class CoverageEvidenceTest(unittest.TestCase):
                     required = {'modules/charts/chart.c', 'tests/coverage/components/browser.ts',
                                 'tests/coverage/freeze.ts', 'node_modules/@mui/x-charts/index.mjs'}
                     self.assertFalse(required - paths)
-                if name in ('react', 'x-charts'):
+                if name == 'mui':
+                    self.assertIn('node_modules/@mui/material/index.mjs', paths)
+                if name in ('cui', 'love', 'mui', 'x-charts'):
+                    self.assertIn('tests/coverage/freeze.ts', paths)
+                if name != 'html':
                     self.assertIn('node_modules/playwright-core/browsers.json', paths)
                     self.assertTrue(any(p.startswith('node_modules/playwright-core/lib/') for p in paths))
 

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -339,10 +340,23 @@ export function webArguments(
   return [engine.worker, image, module];
 }
 
+type BrowserSuite = "cui" | "love" | "mui" | "x-charts";
+
+export function freezeUICompiler(
+  suite: BrowserSuite,
+  root: string,
+  dir: string,
+  env: NodeJS.ProcessEnv
+) {
+  return freezeCompiler(suite, root, dir, (command, args) =>
+    execFileSync(command, args, { cwd: root, env, encoding: "utf8", timeout: 180000 })
+  );
+}
+
 // Snapshot the programs actually used by each comparison. HTML also runs
 // isolated C probes and executes compiled images with the DOM provider.
 export function freezeCompiler(
-  suite: "xml" | "x-charts" | "html",
+  suite: "xml" | "html" | BrowserSuite,
   root: string,
   dir: string,
   run: Run,

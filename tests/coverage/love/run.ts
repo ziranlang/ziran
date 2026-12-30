@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { buildCompiler } from "../compiler.ts";
+import { freezeUICompiler } from "../freeze.ts";
 import { audioHost } from "./audio-host.ts";
 import { browser } from "./browser.ts";
 import { languages } from "./languages.ts";
@@ -13,9 +13,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
 
 export async function love() {
-  buildCompiler();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-love-coverage-"));
-  const env: NodeJS.ProcessEnv = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ZIRAN_ROOT: root,
+    HARMONY_DESKTOP_RECOVERY: "0"
+  };
   for (const name of [
     "DISPLAY",
     "WAYLAND_DISPLAY",
@@ -41,10 +44,20 @@ export async function love() {
   }
   let stopAudio: (() => Promise<void>) | undefined;
   try {
+    const frozen = freezeUICompiler("love", root, scratch, env);
     const executable = path.join(scratch, "love");
     const build = spawnSync(
-      path.join(root, "ziran"),
-      ["build", path.join(here, "driver.ts"), "--target", "native", "-o", executable],
+      "sh",
+      [
+        path.join(root, "tools/native-env"),
+        frozen.compiler,
+        "build",
+        path.join(here, "driver.ts"),
+        "--target",
+        "native",
+        "-o",
+        executable
+      ],
       {
         cwd: root,
         env,
@@ -85,7 +98,7 @@ export async function love() {
     });
     env.ZIRAN_WEB_ASSETS = assets;
     const webBuild = spawnSync(
-      path.join(root, "ziran"),
+      frozen.compiler,
       ["build", path.join(here, "web-driver.ts"), "--target", "web", "-o", web],
       { cwd: root, env, encoding: "utf8", timeout: 480000, maxBuffer: 4 * 1024 * 1024 }
     );
@@ -119,7 +132,7 @@ export async function love() {
     }
     const native = parse(result.stdout);
     const wasm = parse(webOutput);
-    return cases.map(({ id, feature }) => {
+    const results = cases.map(({ id, feature }) => {
       const value = native.get(id);
       const webValue = wasm.get(id);
       if (
@@ -150,6 +163,11 @@ export async function love() {
         backends: { "native Lua/C": value.status, "browser C/Wasm": webValue.status }
       };
     });
+    return Object.assign(results, {
+      measurement: frozen.finish(
+        cases.map(({ id, feature }) => JSON.stringify([id, feature]))
+      )
+    });
   } finally {
     await stopAudio?.();
     fs.rmSync(scratch, {
@@ -168,10 +186,6 @@ if (
   const reference = JSON.parse(
     fs.readFileSync(path.join(here, "inventory.json"), "utf8")
   );
-  const commit = spawnSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8"
-  }).stdout.trim();
   if (!(await languages())) {
     process.exitCode = 1;
   }
@@ -248,10 +262,11 @@ if (
     format: 1,
     standards_conformance: "not established",
     generated_at: new Date().toISOString(),
-    commit,
+    commit: results.measurement.capture.commit,
     suites: [
       {
         name: "love",
+        measurement: results.measurement,
         inventory_version: reference.sources[0].version,
         sources: reference.sources,
         excluded: reference.excluded,

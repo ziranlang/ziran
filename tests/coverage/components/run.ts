@@ -15,7 +15,7 @@ import {
 } from "./browser.ts";
 import type { Browser, Page } from "playwright-core";
 import { buildCompiler } from "../compiler.ts";
-import { freezeCompiler } from "../freeze.ts";
+import { freezeUICompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
 import { chartBatches, chartViews, prepareViews, readCharts } from "./x-charts.ts";
@@ -455,15 +455,8 @@ export async function components(
   const library = libraries[reference.suite];
   verifyReference(reference);
   const frozen =
-    reference.suite === "x-charts"
-      ? freezeCompiler("x-charts", root, scratch, (command, args) =>
-          execFileSync(command, args, {
-            cwd: root,
-            env,
-            encoding: "utf8",
-            timeout: 180000
-          })
-        )
+    reference.suite === "x-charts" || reference.suite === "mui"
+      ? freezeUICompiler(reference.suite, root, scratch, env)
       : undefined;
   if (!frozen) {
     buildCompiler();

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type Locator, type Page } from "playwright-core";
+import { freezeUICompiler } from "../freeze.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const target = "http://127.0.0.1/";
@@ -383,6 +384,7 @@ export async function cui(
   scratch: string,
   env: NodeJS.ProcessEnv
 ) {
+  const frozen = freezeUICompiler("cui", root, scratch, env);
   const bindings = fs.readFileSync(path.join(root, "modules/cui/cui.c"), "utf8");
   assert.equal(
     createHash("sha256").update(bindings).digest("hex"),
@@ -425,7 +427,7 @@ export async function cui(
   }
   const dir = fs.mkdtempSync(path.join(scratch, "cui-"));
   execFileSync(
-    path.join(root, "ziran"),
+    frozen.compiler,
     [
       "build",
       "tests/coverage/cui/console.tsx",
@@ -434,7 +436,7 @@ export async function cui(
       "-o",
       path.join(dir, "console")
     ],
-    { cwd: root, env, timeout: 180000 }
+    { cwd: root, env: { ...env, ZIRAN_ROOT: root }, timeout: 180000 }
   );
   // Chromium's singleton socket must fit a Unix socket path even when
   // the managed scratch directory has a long absolute name.
@@ -498,5 +500,7 @@ export async function cui(
       }
     }
   }
-  return results;
+  return Object.assign(results, {
+    measurement: frozen.finish([native, ...reference.sources.map((s) => s.sha256)])
+  });
 }

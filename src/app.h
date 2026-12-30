@@ -136,6 +136,7 @@ typedef struct {
   int kind, index, clipped;
   AppClip clip;
   unsigned char shape_count;
+  unsigned char fixed; /* Paint belongs to a viewport-fixed subtree. */
   /* For baseline alignment: 0 where the command paints what it aligns by, -1 where it
    * paints nothing to align by, or how far below the top of a field's rectangle the
    * letters of its first line stand, even while it is empty. */
@@ -411,6 +412,9 @@ typedef struct {
   AppClip clip;
   unsigned long color;
   double fade_from, fade_to; /* frame clock, in milliseconds */
+  float radius;              /* of the thumb */
+  AppClip track;             /* A desktop bar's track, which stays; none if empty. */
+  unsigned long track_color;
 } AppScrollbar;
 
 /* More lists at once show none. */

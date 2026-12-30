@@ -413,7 +413,10 @@ typedef struct {
   unsigned char writing_mode, text_direction; /* Computed logical axes. */
   unsigned char unicode_bidi;                 /* UNICODE_BIDI_* */
   unsigned char overflow_x, overflow_y;
-  unsigned char no_scrollbar; /* scrollbar-width: none */
+  unsigned char scrollbar_width;   /* SCROLLBAR_* */
+  unsigned char scrollbar_colored; /* scrollbar-color names the thumb and the track */
+  unsigned char scrollbar_alpha[2];
+  unsigned scrollbar_color[2]; /* 0xRRGGBB of the thumb and the track */
   short outline, outline_offset;
   unsigned long outline_color;
   unsigned char radius;
@@ -589,6 +592,8 @@ enum {
   OVERFLOW_AUTO,
   OVERFLOW_SCROLL
 };
+
+enum { SCROLLBAR_AUTO, SCROLLBAR_NONE, SCROLLBAR_THIN };
 
 enum { EVENT_ENTRY = 0xFFFF };
 

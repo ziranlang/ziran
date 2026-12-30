@@ -845,6 +845,9 @@ static char *waiting_click(int x, int y) {
 }
 
 void zx_ui_press(int x, int y, const char *type) {
+  if (!strcmp(type, "mouse") && zx_ui_bar_press(x, y)) {
+    return;
+  }
   zx_ui_touch_begin(x, y, contact_type(type));
   zx_ui_respond(TOUCH_START, x, y);
   int captured = pointer_press(x, y, type, 0, 0);
@@ -1109,6 +1112,9 @@ static void move_pointer(int x, int y) {
 }
 
 void zx_ui_pointer_move(int x, int y) {
+  if (zx_ui_bar_drag(x, y)) {
+    return;
+  }
   int moved = x != zx_ui.pointer.x || y != zx_ui.pointer.y;
   move_pointer(x, y);
   if (moved && zx_ui.pointer.down) {
@@ -1264,6 +1270,9 @@ static void pointer_up(int x, int y, int cancelled, int recenter) {
 }
 
 void zx_ui_pointer_up(int x, int y, int cancelled) {
+  if (zx_ui_bar_release()) {
+    return;
+  }
   pointer_up(x, y, cancelled, 0);
 }
 

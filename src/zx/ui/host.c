@@ -736,6 +736,9 @@ void zx_ui_open(ZxRuntime *r) {
     css_viewport(zx_ui.viewport_w, zx_ui.viewport_h);
   }
   ui_media();
+#ifdef _WIN32
+  zx_ui_scrollbars(ZX_UI_DESK_BARS, 0);
+#endif
   /* The display interval can arrive after startup. Measure construction
    * separately from platform_open, which is never part of a restore. */
   double tree_start = zx_ui_prepared ? zx_frame_clock() : 0;

@@ -1596,7 +1596,7 @@ all 42 reference checks without timing, run
 
 To check the same 42 cases on ZX, native and the Linux Node runner, run
 `PYTHONPATH=tests/coverage/compatibility python3 -B -c 'import ndk_guest_checks, ndk_shm; ndk_guest_checks.verify(ndk_shm)'`.
-`python3 -B tests/compiler/shm_views.py` also checks reads and writes in a
+`python3 -B src/compiler/frontends/c99/tests/sdk/shm_views.py` also checks reads and writes in a
 second C unit, page alignment, deferred destruction, zero-length writes
 and delivery of `SIGSEGV` on an attempted write to a read-only view.
 These extra runtime checks do not add coverage entries.

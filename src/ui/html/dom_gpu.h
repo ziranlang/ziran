@@ -56,9 +56,10 @@ static ZxValue gpu_canvas(ZxRuntime *r, Canvas *c) {
   return c->context;
 }
 
-static ZxValue gpu_capabilities(ZxRuntime *r, ZxValue scope, const char *type) {
+static ZxValue gpu_capabilities(ZxRuntime *r, ZxValue scope, const char *type,
+                                int timestamp) {
   ZxValue s = own_fields(r);
-  put(r, s, "size", zx_number(0));
+  put(r, s, "size", zx_number(timestamp));
   return gpu_new(r, scope, type, s);
 }
 
@@ -73,7 +74,7 @@ static ZxValue gpu_navigator(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     value = gpu_new(r, scope, "GPU", s);
     put(r, state, "gpu", value);
     put(r, s, "wgslLanguageFeatures",
-        gpu_capabilities(r, scope, "WGSLLanguageFeatures"));
+        gpu_capabilities(r, scope, "WGSLLanguageFeatures", 0));
   }
   return value;
 }
@@ -146,7 +147,7 @@ static ZxValue gpu_adapter(ZxRuntime *r, ZxValue scope, ZxValue options) {
   }
   put(r, s, "info", gpu_new(r, scope, "GPUAdapterInfo", info));
   put(r, s, "limits", gpu_new(r, scope, "GPUSupportedLimits", limits));
-  put(r, s, "features", gpu_capabilities(r, scope, "GPUSupportedFeatures"));
+  put(r, s, "features", gpu_capabilities(r, scope, "GPUSupportedFeatures", 1));
   ZxValue obj = gpu_new(r, scope, "GPUAdapter", s);
   r->roots = roots.parent;
   return obj;
@@ -166,9 +167,18 @@ static ZxValue gpu_device(ZxRuntime *r, ZxValue adapter, ZxValue d) {
   ZxValue qlabel = webidl_object(queue) ? field(r, queue, "label") : zx_void();
   ZxValue features = field(r, d, "requiredFeatures"),
           limits = field(r, d, "requiredLimits");
-  if (features.type != ZX_VOID &&
-      (features.type != ZX_ARRAY || features.heap->length)) {
-    dom_exception(r, "TypeError", "Unsupported GPU feature");
+  int timestamp = 0;
+  if (features.type != ZX_VOID) {
+    if (features.type != ZX_ARRAY) {
+      dom_exception(r, "TypeError", "Expected feature sequence");
+    }
+    for (size_t i = 0; i < features.heap->length; i++) {
+      if (!zx_same_value(zx_text(r, zx_get(r, features, zx_number(i))),
+                         zx_utf8(r, "timestamp-query"))) {
+        dom_exception(r, "TypeError", "Unsupported GPU feature");
+      }
+      timestamp = 1;
+    }
   }
   if (limits.type != ZX_VOID) {
     if (limits.type != ZX_OBJECT) {
@@ -209,7 +219,8 @@ static ZxValue gpu_device(ZxRuntime *r, ZxValue adapter, ZxValue d) {
   put(r, s, "label", label.type == ZX_VOID ? zx_utf8(r, "") : zx_text(r, label));
   put(r, q, "label", qlabel.type == ZX_VOID ? zx_utf8(r, "") : zx_text(r, qlabel));
   put(r, s, "limits", field(r, adapter, "limits"));
-  put(r, s, "features", field(r, adapter, "features"));
+  put(r, s, "timestamp-query", zx_boolean(timestamp));
+  put(r, s, "features", gpu_capabilities(r, scope, "GPUSupportedFeatures", timestamp));
   put(r, s, "adapterInfo", field(r, adapter, "info"));
   put(r, s, "queue", gpu_new(r, scope, "GPUQueue", q));
   put(r, s, "onuncapturederror", zx_null());
@@ -252,6 +263,8 @@ static void gpu_validation(ZxRuntime *r, ZxValue device, const char *message) {
 #include "dom_gpu_resources.h"
 #include "dom_gpu_bindings.h"
 #include "dom_gpu_commands.h"
+#include "dom_gpu_external.h"
+#include "dom_gpu_bundle.h"
 
 static ZxValue gpu_canvas_call(ZxRuntime *r, ZxValue state, const char *method,
                                ZxValue d) {
@@ -389,20 +402,27 @@ static ZxValue gpu_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return gpu_canvas_call(r, state, method, a);
   }
   if (!strcmp(name, "GPUSupportedFeatures") || !strcmp(name, "WGSLLanguageFeatures")) {
+    int enabled = zx_truth(field(r, state, "size"));
+    ZxValue feature = zx_utf8(r, "timestamp-query");
     if (!strcmp(method, "has")) {
       if (!n) {
         dom_exception(r, "TypeError", "Expected feature name");
       }
-      (void)zx_text(r, a);
-      return zx_boolean(0);
+      return zx_boolean(zx_same_value(zx_text(r, a), feature) && enabled);
     }
     if (!strcmp(method, "forEach")) {
       if (a.type != ZX_FUNCTION) {
         dom_exception(r, "TypeError", "Expected callback");
       }
+      if (enabled) {
+        ZxValue cb[] = {feature, feature, call[0]};
+        zx_call_this(r, a, n > 1 ? call[2] : zx_void(), cb, 3);
+      }
       return zx_void();
     }
-    return zx_list_iterator(r, zx_array(r, NULL, 0), 0, 1);
+    ZxValue pair[] = {feature, feature};
+    ZxValue item = !strcmp(method, "entries") ? zx_array(r, pair, 2) : feature;
+    return zx_list_iterator(r, zx_array(r, &item, enabled), 0, 1);
   }
   if (!strcmp(name, "GPUDevice")) {
     if (!strcmp(method, "destroy")) {
@@ -443,6 +463,18 @@ static ZxValue gpu_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (token_in("createBindGroupLayout createBindGroup createPipelineLayout", method)) {
     return gpu_binding_call(r, state, method, call + 1, n);
   }
+  if (!strcmp(method, "beginComputePass") || !strcmp(name, "GPUComputePassEncoder")) {
+    return gpu_compute_pass(r, state, method, call + 1, n);
+  }
+  if (!strcmp(method, "copyExternalImageToTexture")) {
+    return gpu_external_call(r, state, call + 1, n);
+  }
+  if (!strcmp(name, "GPURenderBundleEncoder") ||
+      token_in(
+          "createRenderBundleEncoder executeBundles setIndexBuffer setVertexBuffer",
+          method)) {
+    return gpu_bundle_call(r, state, method, call + 1, n);
+  }
   if (!strcmp(method, "beginRenderPass") || !strcmp(name, "GPURenderPassEncoder")) {
     return gpu_render_call(r, state, method, call + 1, n);
   }
@@ -480,10 +512,12 @@ static const struct {
      "subgroupMinSize vendor",
      ""},
     {"GPUDevice", "label features limits adapterInfo queue lost onuncapturederror",
-     "createCommandEncoder createBindGroupLayout createBindGroup createPipelineLayout "
+     "createRenderBundleEncoder createCommandEncoder createBindGroupLayout "
+     "createBindGroup createPipelineLayout "
      "createBuffer createSampler createTexture createQuerySet destroy pushErrorScope "
      "popErrorScope"},
-    {"GPUQueue", "label", "submit writeBuffer writeTexture onSubmittedWorkDone"},
+    {"GPUQueue", "label",
+     "submit writeBuffer writeTexture copyExternalImageToTexture onSubmittedWorkDone"},
     {"GPUDeviceLostInfo", "reason message", ""},
     {"GPUCanvasContext", "canvas",
      "configure unconfigure getConfiguration getCurrentTexture"},
@@ -503,19 +537,24 @@ static const struct {
     {"GPUPipelineLayout", "label", ""},
     {"GPUCommandBuffer", "label", ""},
     {"GPUCommandEncoder", "label",
-     "beginRenderPass finish clearBuffer copyBufferToBuffer copyBufferToTexture "
+     "beginComputePass beginRenderPass finish clearBuffer copyBufferToBuffer "
+     "copyBufferToTexture "
      "copyTextureToBuffer "
      "copyTextureToTexture resolveQuerySet insertDebugMarker pushDebugGroup "
      "popDebugGroup"},
     {"GPUCompilationInfo", "messages", ""},
     {"GPUCompilationMessage", "length lineNum linePos message offset type", ""},
-    {"GPUComputePassEncoder", "label", ""},
+    {"GPUComputePassEncoder", "label",
+     "end pushDebugGroup popDebugGroup insertDebugMarker"},
     {"GPUComputePipeline", "label", ""},
     {"GPUExternalTexture", "label", ""},
     {"GPURenderBundle", "label", ""},
-    {"GPURenderBundleEncoder", "label", ""},
+    {"GPURenderBundleEncoder", "label",
+     "finish setIndexBuffer setVertexBuffer pushDebugGroup popDebugGroup "
+     "insertDebugMarker"},
     {"GPURenderPassEncoder", "label",
-     "end setViewport setScissorRect setBlendConstant setStencilReference "
+     "end executeBundles setIndexBuffer setVertexBuffer setViewport setScissorRect "
+     "setBlendConstant setStencilReference "
      "beginOcclusionQuery endOcclusionQuery pushDebugGroup popDebugGroup "
      "insertDebugMarker"},
     {"GPURenderPipeline", "label", ""},
@@ -544,13 +583,14 @@ static void gpu_property(ZxRuntime *r, ZxValue scope, ZxValue proto, const char 
                           "createBindGroupLayout createPipelineLayout submit",
                           key);
     if (token_in("insertDebugMarker pushDebugGroup clearBuffer beginRenderPass "
-                 "setBlendConstant setStencilReference beginOcclusionQuery",
+                 "setBlendConstant setStencilReference beginOcclusionQuery "
+                 "createRenderBundleEncoder executeBundles",
                  key)) {
       length = 1;
-    } else if (!strcmp(key, "copyBufferToBuffer")) {
+    } else if (token_in("copyBufferToBuffer setIndexBuffer setVertexBuffer", key)) {
       length = 2;
     } else if (token_in("copyBufferToTexture copyTextureToBuffer copyTextureToTexture "
-                        "writeBuffer",
+                        "writeBuffer copyExternalImageToTexture",
                         key)) {
       length = 3;
     } else if (token_in("writeTexture setScissorRect", key)) {

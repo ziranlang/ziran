@@ -203,6 +203,16 @@ static void gpu_render_execute(ZxRuntime *r, ZxValue *v);
 
 static void gc_execute(ZxRuntime *r, ZxValue cmd) {
   ZxValue *v = cmd.heap->items;
+  if (cmd.heap->length == 3) {
+    size_t length;
+    unsigned char *data = codec_bytes(r, field(r, v[0], "data"), &length);
+    size_t offset = 8 * (size_t)v[2].number;
+    uint64_t ns = (uint64_t)(monotonic_ms() * 1000000.0);
+    for (unsigned i = 0; i < 8; i++) {
+      data[offset + i] = (unsigned char)(ns >> (8 * i));
+    }
+    return;
+  }
   if (cmd.heap->length == 8) {
     gpu_render_execute(r, v);
     return;
@@ -509,6 +519,7 @@ static ZxValue gpu_command_call(ZxRuntime *r, ZxValue state, const char *method,
   return zx_void();
 }
 
+#include "dom_gpu_timing.h"
 #include "dom_gpu_render.h"
 
 #endif

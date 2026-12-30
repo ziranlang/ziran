@@ -11,14 +11,14 @@ static void dispose_uniform(void *data) {
   scene3d_uniform_release(data);
 }
 
-const ZxClass zx_scene3d_uniform_class = {"three.UniformSource", dispose_uniform, NULL};
+const ZxClass zx_scene3d_uniform_class = {"three.UniformSource", dispose_uniform, NULL, NULL};
 
 static void dispose_buffer(void *data) {
   scene3d_geometry_clear(data);
   free(data);
 }
 
-static const ZxClass buffer_class = {"three.BufferGeometry", dispose_buffer, NULL};
+static const ZxClass buffer_class = {"three.BufferGeometry", dispose_buffer, NULL, NULL};
 
 ZxValue zx_scene3d_buffer(ZxRuntime *runtime, Scene3dGeometry **geometry) {
   *geometry = calloc(1, sizeof **geometry);

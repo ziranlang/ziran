@@ -2,7 +2,7 @@
 ## [Unreleased]
 - Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`.
 - Web pages exchange `Date` values with browser APIs. Waiting tasks can release their stacks even when an app lists functions to compile.
-- Pages preserve Storage and DOM method identity and report uncaught errors by kind. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`.
+- Pages preserve Storage and DOM method identity and report uncaught errors by kind. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`. Text selections collapse spaces across inline elements and preserve preformatted spacing.
 - Linux launchers use each app’s artwork or a declared theme icon. X11 displays UTF-8 titles and identifies function keys through F35.
 - `ziran/graphics/shader` checks WGSL and GLSL, reports source errors and submits vertex and fragment programs to the GPU provider.
 - Compile scalar x86-64 assembly to ZX. Inspect optimized assembly with `zx2asm`. Select assembly, native, Windows, web or Android converters in `ziran.toml` and Ziran downloads them on demand.

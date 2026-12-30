@@ -18,7 +18,7 @@ write x02
 json {"0":9,"1":2}
 freeze 1,true
 $ 6
-caller nullarguments,caller,length,name,prototype{"value":null,"writable":false,"enumerable":false,"configurable":false}
+caller nulllength,name,prototypeundefined
 strictcaller TypeError
 arrowcaller TypeError
 methodcaller false

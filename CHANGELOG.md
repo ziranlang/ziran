@@ -1,12 +1,11 @@
 # Changelog
 ## [Unreleased]
 - Compiler tests now run by language. A C-only change skips Python and the other frontend suites.
-- Typed Go reports caller names, source lines and goroutine stacks, and supports changing the working directory.
-- Typed Go supports `runtime/cgo.Incomplete`, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
-- Go reflection supports calls, callbacks and building array and struct types, and distinguishes local types in generic functions.
-- Typed Go preserves deferred receivers and overlapping append arguments, and clears maps with NaN keys.
-- Typed Go handles overlapping assignments, invalid map keys, long conditionals and timers during busy loops.
-- Typed Go preserves zero-sized array and slice addresses and reports bounds errors with the original index.
+- Typed Go collects unused host memory, honors `runtime.KeepAlive` and releases temporary channel copies.
+- Typed Go supports `runtime.Goexit`, `runtime/cgo.Incomplete`, working directory changes, caller locations and goroutine stacks.
+- Go reflection supports calls, callbacks, array and struct constructors and local types in generic functions.
+- Typed Go fixes generic field offsets, multi-result builtins, deferred receivers, zero-sized elements and bounds errors.
+- Typed Go handles overlapping assignments and appends, invalid and NaN map keys, long conditionals and timers in busy loops.
 - Java and Kotlin load Android and JDK constants, types, enums and callbacks on demand, reducing the portable compiler image by about 4.2 MB.
 - Dotted and dashed borders fit the ends of each side, and rounded edges look smoother.
 - Checkboxes and radio buttons show their accent color. Editing a field on Windows preserves its border.
@@ -36,9 +35,8 @@
 - Typed Go programs encode and decode plain JSON records faster and reuse public point tables for repeated Ed25519 verification.
 - Typed Go programs can use `maps.Clone`, `crypto/rand.Read` and `math/rand/v2.ChaCha8`.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
-- Go programs can capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
+- Go programs can signal children, receive signals inside images, capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
 - Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries. Goroutines can wait for descriptor readiness, deadlines and close.
-- Go programs can signal child processes and receive signals raised inside the image.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
 - Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.
 - Rounded corners now stay with grid items as they scroll.

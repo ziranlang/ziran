@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+from web_budget import web_workers
+
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = Path(os.environ.get("BUILD_DIR", ROOT / "build"))
 DRIVER = Path(__file__).with_name("web_input.mjs")
@@ -104,12 +106,12 @@ PROGRAMS = {
 }
 
 
-def run(command):
+def run(command, env=ENVIRONMENT):
     return subprocess.run([str(part) for part in command], stdout=subprocess.PIPE, text=True,
-                          stderr=subprocess.PIPE, timeout=180, env=ENVIRONMENT)
+                          stderr=subprocess.PIPE, timeout=180, env=env)
 
 
-def check(work, name, kind, text, engine, answers, questions, output, shown):
+def check(work, env, name, kind, text, engine, answers, questions, output, shown):
     page = work / name
     page.mkdir()
     program = work / f"{name}-source"
@@ -119,7 +121,7 @@ def check(work, name, kind, text, engine, answers, questions, output, shown):
     (program / "ziran.toml").write_text(f'[entries]\nmain = "main.{kind}"\n\n[imports]\npage = "./page.c"\n')
     source = program / f"main.{kind}"
     source.write_text(text)
-    built = run([BUILD / "ziran-compile", "build", source, "--target", "web", "-o", page / "index"])
+    built = run([BUILD / "ziran-compile", "build", source, "--target", "web", "-o", page / "index"], env)
     if built.returncode:
         return f"web build failed: {built.stderr[-600:]}"
     if engine and not (page / "index.wasm").is_file():
@@ -138,9 +140,10 @@ def check(work, name, kind, text, engine, answers, questions, output, shown):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="web-input-") as folder, ThreadPoolExecutor(3) as pool:
+    workers, env = web_workers(len(PROGRAMS), ENVIRONMENT)
+    with tempfile.TemporaryDirectory(prefix="web-input-") as folder, ThreadPoolExecutor(workers) as pool:
         work = Path(folder).resolve()
-        jobs = {name: pool.submit(check, work, name, *program) for name, program in PROGRAMS.items()}
+        jobs = {name: pool.submit(check, work, env, name, *program) for name, program in PROGRAMS.items()}
         failures = [(name, job.result()) for name, job in jobs.items() if job.result()]
     for name, failure in failures:
         print(f"FAIL {name}: {failure}", file=sys.stderr)

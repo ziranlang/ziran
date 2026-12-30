@@ -17,6 +17,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from web_budget import web_workers
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_web_engines import outdated  # noqa: E402
@@ -88,9 +90,10 @@ def main():
         # Between releases the recorded engines are older than their sources.
         if record.exists() and any(outdated(json.loads(record.read_text(encoding='utf-8')))):
             record.unlink()
+        _, build_env = web_workers(1, os.environ)
         subprocess.run(['node', '--experimental-transform-types', '--no-warnings',
                         root / WEB / 'engines.ts',
-                        '--build' if record.exists() else '--write', published], check=True)
+                        '--build' if record.exists() else '--write', published], env=build_env, check=True)
     server = http.server.ThreadingHTTPServer(
         ('127.0.0.1', 0), functools.partial(Registry, directory=str(published)))
     threading.Thread(target=server.serve_forever, daemon=True).start()

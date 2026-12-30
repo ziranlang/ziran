@@ -108,7 +108,7 @@ def export(commit, folder, moved):
         path, revision = item
         source = ROOT / path if path else ROOT
         names = [name for name in git(source, 'ls-tree', '-r', '--name-only', revision).splitlines()
-                 if name.endswith(('.c', '.h', '.inc', '.def', '.generic', '.java'))
+                 if name.endswith(('.c', '.h', '.inc', '.def', '.generic', '.glsl', '.java'))
                  and (path or name.startswith(('src/', 'android/')))
                  and not name.startswith(('tests/', 'examples/', 'node_modules/'))]
         if not names:
@@ -308,7 +308,7 @@ def broken(base, head, moved):
             print('FAIL the lists of the interface sources differ')
             return True
     java = any(name.endswith('.java') for name in files)
-    if not java and not any(name.endswith(('.c', '.h', '.inc', '.def')) for name in files):
+    if not java and not any(name.endswith(('.c', '.h', '.inc', '.def', '.glsl')) for name in files):
         print('PASS no committed C or Java changes')
         return False
     with tempfile.TemporaryDirectory(prefix='zx-committed-') as temp:

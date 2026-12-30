@@ -91,6 +91,22 @@ Set `ZIRAN_BUILD_JOBS=2` to limit C compilation to two jobs. An explicit
 `make -jN` also limits the build helpers. `ZIRAN_BUILD_TIMINGS=1` reports the
 number of compiled/reused C units and compilation/link times.
 
+### Use the GPU
+
+`--gpu` lets the stages of a ZX or native build that support it run on a Vulkan 1.3 GPU.
+It is experimental, off by default and for Linux only. The result is the same with and
+without it. Afterwards the compiler names the stages that ran on the GPU and their times.
+No stage does so yet, so a build only takes longer with it.
+
+```sh
+./ziran build examples/python-libs/main.c --gpu
+```
+
+Without a usable GPU the build stops and says why. `ZIRAN_GPU` picks a device by a part of
+its name, for example `ZIRAN_GPU=nvidia`. A compiler that FTLC built cannot load Vulkan;
+build it with `make FTLC=0` instead. The [notes on the GPU parts](https://git.waozi.xyz/ziran/ziran-compiler/src/branch/master/gpu)
+describe how they work.
+
 ## Runners
 
 [ZX Runner](https://github.com/ziranlang/zx-runner) includes the host packages

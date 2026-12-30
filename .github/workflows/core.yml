@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm run check:layout
+      - run: npm run check:all -- repositories
       - run: npm ci
       - name: Select frontend tests across the complete push
         id: scope

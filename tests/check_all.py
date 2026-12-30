@@ -8,6 +8,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
+    'repositories': [
+        'npm run check:layout',
+        'sh src/ui/tests/run.sh',
+        'sh src/platform/tests/run.sh',
+        'python3 -B zx-runner/tests/provider_sources.py',
+    ],
     'packages': [
         'python3 tools/packages/align.py check',
         'python3 tools/packages/tests/raise_pins.py',

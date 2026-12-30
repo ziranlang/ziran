@@ -8,8 +8,10 @@ writes and the production runtime reads.
 ## Shipped images
 
 [`production.py`](production.py) measures seven shipped images and compares
-them with the [saved record](../suites/zx01-production.json). It requires
-feature word `7`. It reads every function and instruction span from the
+them with the [saved record](../suites/zx01-production.json). It reads the
+Ziran examples from `website/` and the four apps from `../../kryon/website/`
+relative to the SDK. It requires compact encoding and allows the optional
+Parents and Lines tables. It reads every function and instruction span from the
 production inspector's `--graph` output. The [SDK wire suite](../../zx-image/wire-framing.md)
 checks that these spans tile each function exactly. The script then accounts
 for every function byte. The check fails if any input hash or total changes.

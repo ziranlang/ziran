@@ -113,10 +113,11 @@ inside the SDK host. Per-block calls include register preservation, console
 I/O and ZX entry overhead. The PNG comparison measures this cost at two
 different call frequencies. These are hybrid workload measurements, not whole-browser ZX builds.
 
-The host times 100 HTML or CSS operations or three PNG decodes after one
+The host times 100 HTML or CSS operations or 11 PNG decodes after one
 warm-up per process. Input reads, host startup, CSS document preparation,
 output serialization and pixel release are outside the clock. Eleven measured
-rounds rotate process order after a warm-up round. Each process returns its
+rounds rotate process order after a warm-up round. All timed processes run on
+the lowest CPU in the allowed affinity set. Each process returns its
 last document’s node links, text, attributes, selected style fields and rule
 contents, or the complete 128 × 128 pixel buffer. The harness checks the
 reference digest, compares bytes across all runs and requires consistent,
@@ -160,7 +161,8 @@ python3 tests/benchmarks/assemblium/browser.py --png-only
 
 `png-row pixels` reads a filtered RGBA pixel and the pixel above it directly
 from the decoder buffers. ZX applies the upstream Paeth block independently
-to the four channels and returns one reconstructed pixel in place. The host
+to the four channels in an unrolled loop and returns one reconstructed pixel
+in place. The host
 checks the read/write order and bounds. The packed loop exchanges 384 data
 words per row instead of 1,536 individual bytes, plus one selector in both
 modes. All 62 Paeth rows still enter ZX. The remaining filters, inflate and
@@ -171,3 +173,18 @@ The reported pixel speedup is the median of paired whole-decode times for
 its warm-up buffer byte for byte outside the timer. The final buffer must
 also match direct NASM and the pinned digest. Add `--nasm-only` to measure
 the original assembly alone.
+
+### Typed PNG pixel I/O
+
+`png-row typed` runs the same packed ZX loop and uses the same checked pixel
+buffers as `png-row pixels`. The Linux x86-64 benchmark host links `typed.asm`
+to pass the two i32 stream calls directly to the pixel reader and writer.
+This avoids building runtime frames and boxing each word. The host checks the
+slot names, arities and i32 signatures at startup and rejects boxed calls in
+this mode. Other calls retain the normal runtime dispatch. The direct NASM
+executable has no ZX host or dispatch wrapper.
+
+For both packed modes, `x NASM time` is the median of 11 paired ratios of
+full decode time to direct NASM time. The target is at most 1.30× for each
+`typed` executable. Timing depends on machine load, so the script reports the
+ratio and treats output and call-count mismatches as errors.

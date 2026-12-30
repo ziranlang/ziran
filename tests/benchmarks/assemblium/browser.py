@@ -82,6 +82,21 @@ def split(files, abi):
     # Use a second copy of the extracted predictor with local labels scoped
     # to the packed loop. r12 and r13 carry the left and upper-left pixels.
     packed = re.sub(r'\.(\w+)', r'.rgba_\1', paeth)
+    # Unroll the four dependent channels, giving each predictor local labels.
+    channel = f'''    movzx r8d, r12b
+    movzx r9d, bl
+    movzx r10d, r13b
+{packed}
+.rgba_pa_add:
+    add r11d, r15d
+    shl r11d, 24
+    shr r12d, 8
+    or r12d, r11d
+    shr r13d, 8
+    shr ebx, 8
+    shr r15d, 8
+'''
+    channels = ''.join(channel.replace('.rgba_', f'.rgba{i}_') for i in range(4))
     program = f''' .text
 .globl main
 main:
@@ -115,23 +130,7 @@ packed:
     call getchar
     mov ebx, eax
     mov edx, eax
-    mov ecx, 4
-.channel:
-    movzx r8d, r12b
-    movzx r9d, bl
-    movzx r10d, r13b
-{packed}
-.rgba_pa_add:
-    add r11d, r15d
-    shl r11d, 24
-    shr r12d, 8
-    or r12d, r11d
-    shr r13d, 8
-    shr ebx, 8
-    shr r15d, 8
-    dec ecx
-    jnz .channel
-    mov r13d, edx
+{channels}    mov r13d, edx
     mov edi, r12d
     call putchar
     dec r14d
@@ -209,6 +208,7 @@ def build(work, nasm_only):
     if nasm_only:
         text(reference.name, subprocess.check_output(['size', '-A', reference], text=True))
         return [reference]
+    objects['typed'] = assemble('typed', (HERE / 'typed.asm').read_text())
     source = split(files, abi)
     for name in ('html', 'css', 'png'):
         objects[name] = assemble(name + '-zx', 'extern browser_scalar\n' + files[name])
@@ -242,7 +242,8 @@ def measure(paths, case):
     jobs = [reference] + [(path, mode, io) for mode in modes
                           for io in ('console', 'memory') for path in paths[1:]]
     if case == 'png':
-        jobs.extend((path, 'png-row', 'pixels') for path in paths[1:])
+        # Keep the two fastest paths adjacent to the reference as the order rotates.
+        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'pixels') for path in paths[1:]]
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
@@ -271,7 +272,9 @@ def measure(paths, case):
             # the replacement block itself as well as crossing the runtime.
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
-            if io == 'pixels':
+            if io in ('pixels', 'typed'):
+                relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
+                cost += f', {relative:.3f}x NASM time'
                 ratios = [a / b for a, b in zip(samples[path, mode, 'memory'], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs byte-stream rows'
             elif mode == 'png-row':
@@ -288,12 +291,16 @@ if __name__ == '__main__':
     parser.add_argument('--nasm-only', action='store_true',
                         help='run the original Assemblium code directly without building ZX')
     parser.add_argument('--png-only', action='store_true',
-                        help='time only PNG decoding, including both scanline transports')
+                        help='time only PNG decoding, including all scanline transports')
     args = parser.parse_args()
     for name, digest in INPUTS.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
             raise ValueError(name)
     with tempfile.TemporaryDirectory(dir=HERE) as tmp:
         paths = build(Path(tmp), args.nasm_only)
+        # All timed children inherit the same CPU from the allowed set.
+        cpu = min(os.sched_getaffinity(0))
+        os.sched_setaffinity(0, {cpu})
+        print('benchmark CPU', cpu, flush=True)
         for case in (('png',) if args.png_only else ('html', 'css', 'png')):
             measure(paths, case)

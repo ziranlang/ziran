@@ -1,0 +1,48 @@
+#!/bin/sh
+# Runs `ziran cc`, Ziran's own C compiler, with the given arguments. Make builds this SDK's
+# self-contained tools with it when asked: make SELF=1, or ZIRAN_SELF=1 in the environment
+# or in ~/.config/ziran/build.mk.
+#
+# That takes a ziran-compile from before: the one that ZIRAN_FIRST names, or one that CC
+# builds here once, for all checkouts. It stays while the sources change, so a mistake in
+# them cannot stop the next build. Count `first` up when the sources need a newer one.
+# `tools/ziran-cc.sh --check` builds nothing. It prints why this host cannot run it, or
+# nothing when it can.
+first=1
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd) || exit
+
+if [ "$(uname -s)/$(uname -m)" != Linux/x86_64 ]; then
+  reason="ziran cc runs only on x86-64 Linux"
+fi
+if [ "${1:-}" = --check ]; then
+  echo "${reason:-}"
+  exit
+fi
+
+fail() {
+  echo "$1. Build with SELF=0 to use another compiler." >&2
+  exit 1
+}
+
+[ -z "${reason:-}" ] || fail "$reason"
+tool=${ZIRAN_FIRST:-}
+if [ -z "$tool" ]; then
+  cache=${XDG_CACHE_HOME:-${HOME:?ziran cc: HOME is not set}/.cache}/ziran/first
+  tool=$cache/ziran-compile-$first
+  if [ ! -x "$tool" ]; then
+    mkdir -p "$cache" && exec 9>"$cache/.lock" && flock 9 || fail "cannot write to $cache"
+  fi
+  # Another build may have made it meanwhile.
+  if [ ! -x "$tool" ]; then
+    folder=$(mktemp -d "$cache/.build.XXXXXXXX") || fail "cannot write to $cache"
+    trap 'rm -rf "$folder"' EXIT
+    echo "Building the first ziran-compile with ${CC:-cc}, once" >&2
+    env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s -j 4 -C "$root" SELF=0 FTLC=0 TCC=0 CC="${CC:-cc}" \
+      BUILD_DIR="$folder" "$folder/ziran-compile" >&2 9>&- &&
+      mv -f "$folder/ziran-compile" "$tool" || fail "cannot build the first ziran-compile with ${CC:-cc}"
+    rm -rf "$folder"
+    trap - EXIT
+  fi
+  exec 9>&-
+fi
+ZIRAN_ROOT=$root exec "$tool" cc "$@"

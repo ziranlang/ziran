@@ -18,7 +18,18 @@ CC ?= cc
 # ZIRAN_FTLC=1 in the environment or in build.mk does so unless a CC is given. FTLC=0
 # turns it off. FTLC links no system libraries.
 FTLC ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_FTLC))
-HOST_FTLC := $(if $(filter-out 0 no off false,$(FTLC)),sh tools/ftlc.sh)
+# SELF=1 builds the same tools with Ziran itself, and comes before FTLC. CC then only
+# builds the first ziran-compile, see tools/ziran-cc.sh. ZIRAN_SELF=1 is the setting for a
+# computer.
+SELF ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_SELF))
+HOST_SELF := $(if $(filter-out 0 no off false,$(SELF)),sh tools/ziran-cc.sh)
+ifneq ($(HOST_SELF),)
+SELF_MISSING := $(shell sh tools/ziran-cc.sh --check)
+ifneq ($(SELF_MISSING),)
+$(error $(SELF_MISSING). Build with SELF=0 to use $(CC))
+endif
+endif
+HOST_FTLC := $(if $(HOST_SELF),,$(if $(filter-out 0 no off false,$(FTLC)),sh tools/ftlc.sh))
 ifneq ($(HOST_FTLC),)
 FTLC_MISSING := $(shell sh tools/ftlc.sh --check)
 ifneq ($(FTLC_MISSING),)
@@ -38,6 +49,8 @@ endif
 # The compiler of finished tools for other people, where their own speed counts most.
 PRODUCTION_CC ?= $(or $(ZIRAN_CLANG),clang)
 FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
+# The compiler that takes all files of a tool at once, if one is on.
+HOST_WHOLE := $(if $(HOST_SELF),$(HOST_SELF) -j 4,$(if $(HOST_FTLC),$(HOST_FTLC) $(FTLC_FLAGS)))
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
@@ -66,7 +79,7 @@ all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $
 # Every tool again, from the start, so that nothing of a development build stays.
 .PHONY: production
 production:
-	$(MAKE) -B FTLC=0 TCC=0 CC="$(PRODUCTION_CC)" all
+	$(MAKE) -B SELF=0 FTLC=0 TCC=0 CC="$(PRODUCTION_CC)" all
 
 check:
 	npm run check
@@ -88,7 +101,7 @@ $(BUILD_DIR)/ziran-cache: Makefile src/compiler/tools/cache-retain.c src/compile
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(if $(HOST_FTLC),$(HOST_FTLC) $(FTLC_FLAGS),$(CC)) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
+	$(or $(HOST_WHOLE),$(CC)) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 .PHONY: all check android android-install android-run clean
@@ -123,7 +136,7 @@ HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/str
 COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX) $(ZX_JSON_HOST)
 # `ziran cc` links Linux programs with these.
 COMPILER_SRCS += modules/elf/ziran_elf.c modules/elf/ziran_elf_link.c modules/elf/ziran_elf_read.c
-COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h modules/javascript/regexp_*.h
+COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/gpu/shaders/*.glsl src/compiler/frontends/c99/include/*.h modules/javascript/regexp_*.h
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) src/compiler/frontends/typescript/library.inc src/compiler/frontends/typescript/dom.inc src/elements.h src/zx/run_config.h modules/elf/bytes.h modules/elf/ziran_elf.h modules/elf/ziran_elf_link.h modules/elf/ziran_elf_read.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
@@ -162,16 +175,17 @@ $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
 # Only this host utility is self-contained. The NDK builds the target libraries.
-ANDROID_PROFILE_CC = $(if $(HOST_FTLC),$(HOST_FTLC) -j 1,$(CC))
+ANDROID_PROFILE_CC = $(or $(HOST_SELF),$(if $(HOST_FTLC),$(HOST_FTLC) -j 1),$(CC))
 $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ftlc.sh src/platform/posix/ftlc.h $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
-# FTLC compiles every source at once, faster than the archives and the cache can help.
-CLI_ARCHIVES := $(if $(HOST_FTLC),,$(FRONTEND_ARCHIVES))
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ziran-cc.sh tools/ftlc.sh src/platform/posix/ftlc.h $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
+# Ziran and FTLC compile every source at once, faster than the archives and the cache can
+# help.
+CLI_ARCHIVES := $(if $(HOST_WHOLE),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
-$(if $(HOST_FTLC),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode,$^) -- $(HOST_FTLC) $(COMPILER_FLAGS) $(FTLC_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
+$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode,$^) -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
 endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.

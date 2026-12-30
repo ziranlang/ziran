@@ -20,6 +20,8 @@ TCC does not optimize: `ziran-run` interprets about three times slower. Without 
 `tcc` on `PATH`, that first build fetches it with `git`. `ZIRAN_TCC ?= 1` is its setting.
 Native applications (`--target native`), Android and `--aot` still need Clang. For
 tools that you give to others, `make production` rebuilds all of them with Clang.
+On x86-64 Linux, `make SELF=1` builds the compiler with Ziran itself, faster than FTLC.
+See [Compile C to a Linux program](docs/cli.md#compile-c-to-a-linux-program).
 Initialize the pinned dependencies from the repository root. Use a checkout
 with symbolic links enabled. These three repositories define the toolchain.
 

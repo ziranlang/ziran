@@ -463,7 +463,7 @@ export function freezeCompiler(
         `${suite} imported sources changed during measurement`
       );
       return {
-        capture: after,
+        capture: before,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: {
           ...artifacts,

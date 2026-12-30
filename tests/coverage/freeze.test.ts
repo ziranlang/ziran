@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { compilerOnly, freezeTools } from "./freeze.ts";
+import { compilerOnly, freezeCompiler, freezeTools } from "./freeze.ts";
 
 test("a change during Make rebuilds before the compiler is sealed", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-tools-"));
@@ -60,4 +60,27 @@ test("unstable inputs stop, and driver edits and build failures stop immediately
   assert.equal(compilerOnly("src/compiler/frontends/c99/include/math.h"), false);
   assert.equal(compilerOnly("src/compiler/shared/jvm/tables.bin"), false);
   assert.equal(compilerOnly("src/compiler/frontends/java/archives.c"), false);
+});
+
+test("compiler-only measurements return the capture they verified", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-compiler-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const snapshot = { inputs: [], commit: "captured" };
+  fs.mkdirSync(path.join(dir, "frozen"));
+  const tools = freezeCompiler(
+    "xml",
+    dir,
+    path.join(dir, "frozen"),
+    (command, args) => {
+      if (command === "python3") {
+        fs.writeFileSync(args.at(-1)!, JSON.stringify(snapshot));
+      } else {
+        const target = args.at(-1)!;
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, "compiler");
+      }
+      return "";
+    }
+  );
+  assert.deepEqual(tools.finish([]).capture, snapshot);
 });

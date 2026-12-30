@@ -87,6 +87,23 @@ def count(name, number, label='', **filters):
     return link(name, text, **filters) if number else text
 
 
+GPU_APIS = {'webgpu': 'WebGPU', 'webgl': 'WebGL'}
+
+
+def gpu_groups(features):
+    groups = {key: {'title': f'{label} API entries', 'indices': []} for key, label in GPU_APIS.items()}
+    for index, feature in enumerate(features):
+        source, _, member = feature['id'].partition('/')
+        if source != 'library':
+            continue
+        interface = member.partition('.')[0]
+        if interface.startswith('GPU') or interface in ('NavigatorGPU', 'WGSLLanguageFeatures'):
+            groups['webgpu']['indices'].append(index)
+        elif interface.startswith('WebGL'):
+            groups['webgl']['indices'].append(index)
+    return {key: group for key, group in groups.items() if group['indices']}
+
+
 def groups(name, suite, measured):
     groups = {}
     features = suite['features']
@@ -106,6 +123,7 @@ def groups(name, suite, measured):
     if name == 'three':
         select('constants', 'constant exports', lambda f: f['category'] == 'Constants')
     if name == 'javascript':
+        groups.update(gpu_groups(features))
         unresolved = {r['feature'] for r in suite['results'] if r['status'] == 'unresolved'}
         no_assertion = {r['feature'] for r in suite['results'] if str(r.get('expected')) == '0'}
         select('unresolved', 'without a reference result', lambda f: f['id'] in unresolved)

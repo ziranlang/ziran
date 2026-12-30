@@ -200,11 +200,32 @@ class CoverageCatalog(unittest.TestCase):
         self.assertEqual(catalog['react-dom'], 'updated')
         self.assertEqual(export.call_args.args[3]['name'], 'react')
 
+    def test_gpu_cards(self):
+        data = site.read_snapshot('javascript')
+        suite = data['javascript']
+        cards = site.gpu_cards(suite)
+        groups = site.evidence_ui.groups('javascript', suite, data['measurements']['javascript'])
+        explorer = site.explorer('javascript', suite, data['measurements']['javascript'])
+        self.assertIn('Receiver-only', explorer)
+        for key, pattern in [('webgpu', r'library/(GPU\w*|NavigatorGPU|WGSLLanguageFeatures)(?:\.|$)'),
+                             ('webgl', r'library/WebGL')]:
+            indices = [i for i, row in enumerate(suite['features']) if re.match(pattern, row['id'])]
+            self.assertTrue(indices)
+            self.assertEqual(groups[key]['indices'], indices)
+            self.assertIn(f'value="{key}"', explorer)
+            counts = Counter(suite['features'][i]['status'] for i in indices)
+            self.assertEqual(numbers(RING.search(cards[key]).groups()),
+                             tuple(counts[state] for state in ('pass', 'fail', 'untested')))
+            for state in counts:
+                self.assertIn(f'?depth={key}&amp;state={state}#javascript-features', cards[key])
+
     def test_details_match_all_cards(self):
         text = (site.SITE / 'coverage.html').read_text()
         cards = re.findall(r'<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card"(.*?)</article>',
                            text, re.S)
-        expected = [key for _, keys in site.GROUPS.values() for key in keys]
+        expected = [key for group, (_, keys) in site.GROUPS.items() if group != 'gpu' for key in keys]
+        javascript = (site.SITE / 'coverage/javascript.html').read_text()
+        expected.extend(key for key in site.evidence_ui.GPU_APIS if f'value="{key}"' in javascript)
         self.assertCountEqual([key for key, _ in cards], expected)
         compression = site.read_snapshot('compression')['compression']['features']
         for key, card in cards:
@@ -221,7 +242,11 @@ class CoverageCatalog(unittest.TestCase):
                     continue
                 link, = re.findall(r'<a\s+[^>]*href="([^"]+)"[^>]*>\s*Details\s*</a\s*>', card)
                 url = urlsplit(unescape(link))
-                if key in site.COMPRESSION:
+                if key in site.evidence_ui.GPU_APIS:
+                    self.assertEqual(url.geturl(), f'/coverage/javascript?depth={key}#javascript-features')
+                    expected_card = site.gpu_cards(site.read_snapshot('javascript')['javascript'])[key]
+                    self.assertEqual(numbers(RING.search(expected_card).groups()), counts)
+                elif key in site.COMPRESSION:
                     category = site.COMPRESSION[key][0]
                     self.assertFalse(url.netloc or url.scheme)
                     self.assertEqual(url.path, '/coverage/compression')

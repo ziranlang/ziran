@@ -331,8 +331,8 @@ def inventory(bits, measure):
                 utc=datetime.datetime.now(datetime.UTC).date().isoformat())
 
 
-def check_saved(key, bits):
-    """Audit recorded results without rebuilding, downloading or publishing."""
+def check_saved(key, bits, *, replay=False):
+    """Audit recorded results and optionally reassemble each source against its reference."""
     suite = site.read_snapshot(key)[key]
     site_assembly.validate(suite)
     if suite['bits'] != bits or suite['vectors'] != VECTORS[bits]:
@@ -362,9 +362,15 @@ def check_saved(key, bits):
             mode, data = method.rsplit(' ', 1)
             data = bytes.fromhex(data)
             actual = bytes.fromhex(output.removeprefix('output '))
+            if replay:
+                directive = f'.code{bits}\n' if bits != 64 else ''
+                dialect = '.intel_syntax noprefix\n' if case.endswith('/Intel') else ''
+                current, error = assemble(f'.text\n{directive}{dialect}{source}\n')
+                if not current:
+                    raise ValueError(f'Failed to assemble {key}/{case}: {error}')
             if mode == 'encoder':
                 _, generated, _ = encoder_sample(bits, name, x86.OpCodeInfo(code))
-                valid = data == generated == actual
+                valid = data == generated == actual and (not replay or current == generated)
             else:
                 match = re.fullmatch(r'decoder(?: flags (0x[0-9a-f]+))?', mode)
                 if not match:
@@ -375,9 +381,13 @@ def check_saved(key, bits):
                 valid = (not flags & x86.DecoderOptions.NO_INVALID_CHECK and
                          operand.code == code and operand.len == len(data) and
                          result.len == len(actual) and result == operand)
+                if replay:
+                    rebuilt = x86.Decoder(bits, current, flags).decode()
+                    valid = valid and rebuilt.len == len(current) and rebuilt == operand
             if not valid:
-                raise ValueError(f'Incorrect saved encoding for {key}/{case}')
-    print(f'{key}: verified {len(rows)} forms and {len(results)} saved encodings')
+                raise ValueError(f'Incorrect encoding for {key}/{case}')
+    action = 'saved and rebuilt' if replay else 'saved'
+    print(f'{key}: verified {len(rows)} forms and {len(results)} {action} encodings')
 
 
 def main():
@@ -385,6 +395,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--inventory-only', action='store_true')
     mode.add_argument('--check-decorators', action='store_true', help='Check 64-bit EVEX rounding and SAE bytes offline')
+    mode.add_argument('--check-current', action='store_true', help='Reassemble and verify every saved source offline')
     mode.add_argument('--check-saved', action='store_true', help='Verify the complete saved inventory offline')
     parser.add_argument('--require-complete', action='store_true')
     args = parser.parse_args()
@@ -400,8 +411,12 @@ def main():
             raise ValueError('Assembler smoke test failed')
     binary = ROOT / 'build/ziran-asm'
     digest = sha256(binary.read_bytes()).hexdigest() if not args.inventory_only else None
-    if args.check_decorators:
-        check_decorators()
+    if args.check_current or args.check_decorators:
+        if args.check_current:
+            for key, bits in site_assembly.MODES.items():
+                check_saved(key, bits, replay=True)
+        else:
+            check_decorators()
         if sha256(binary.read_bytes()).hexdigest() != digest:
             raise ValueError('Assembler changed during measurement')
         return

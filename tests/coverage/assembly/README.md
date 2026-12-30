@@ -1,6 +1,44 @@
 # x86 instruction coverage
 
-## Execution through ZX
+## Per-form ZX execution
+
+The execution denominator is every x86-64 instruction form in iced-x86 1.21.0.
+Run on Linux x86-64 from the SDK root with `cc`, GNU `as` and `uv`.
+
+```sh
+uv run --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 python -B tests/coverage/assembly/forms.py --require-complete
+```
+
+`--require-complete` fails if any form lacks execution evidence. Without it,
+failures still exit nonzero, and untested forms stay in the report. Use
+`--publish` to write the measured report and catalog. Use `--check-saved` to
+recheck the inventory, rebuild the lowering checks, regenerate the programs,
+assemble and decode the targets again, and audit the saved observations. Omit
+`--check-saved` to run GNU, ZX and native executables again.
+
+Every form has a frontend check in each syntax. `forms.py` builds the current
+`ziran_asm_lower_x86_64` API and feeds it the exact source from the verified
+encoding inventory in a `main` wrapper. Some samples require addressing modes
+or branch targets outside the portable subset. These are diagnostics for those
+operands only. Never execute the general encoding corpus. It includes privileged
+operations, arbitrary memory references and uncontrolled jumps.
+
+`scalar.py` generates controlled inputs and expected output bytes independently
+of the implementation. Up to twelve tests share one program. Each marked target
+has a separate output position. GNU local symbols delimit the instruction, and
+iced must decode exactly one instruction between those labels. Both dialects
+must give the same opcode ID and bytes. Setup, observation, padding and helper
+instructions receive no credit. The tests cover selected data results, carry,
+sign, condition outcomes, short and near branches, stack and local control flow.
+They do not assert equivalence of all registers, flags or possible operands.
+
+The GNU executable must match the expected bytes before we compare the saved
+ZX and native runs. A missing byte, unexpected length, failed stage or wrong
+status cannot pass. The catalog counts one form once across all vectors and
+both syntaxes. A source accepted by the frontend with no controlled test stays
+untested. The separate example score below is a program regression suite.
+
+## Example programs through ZX
 
 From the SDK root on Linux x86-64 with GNU `as` and `cc`, run
 
@@ -49,7 +87,9 @@ Run from the SDK root with `uv` and a C99 compiler.
 uv run --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 python -B tests/coverage/assembly/run.py --require-complete
 ```
 
-Use `--check-saved` to audit the saved evidence without changing the reports.
+Use `--check-current` to reassemble all saved sources offline and compare the
+current objects and saved objects with the independent references. Use
+`--check-saved` to audit just the saved evidence without changing the reports.
 With the dependencies cached, add `--offline` after `uv run`. This verifies
 all three instruction inventories against iced, checks that both syntaxes used
 the same reference sample, and decodes the saved output or compares it with

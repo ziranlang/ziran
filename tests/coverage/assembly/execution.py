@@ -31,10 +31,10 @@ def probe(source, expected, console):
         subprocess.run(['cc', '-Wl,-z,noexecstack', work / 'main.o', '-o', reference], check=True, timeout=30)
         stdin = console['stdin'].encode('ascii')
         result = run(reference, stdin=stdin)
-        if result.returncode != expected or result.stdout != console['stdout'].encode('ascii') or result.stderr:
+        if result.returncode != expected or result.stdout != console['stdout'].encode('latin-1') or result.stderr:
             raise ValueError(f'Unexpected system reference result {result} for {source}')
         evidence = {'source': source, 'reference': result.returncode, 'stdin': console['stdin'],
-                    'reference_output': result.stdout.decode('ascii')}
+                    'reference_output': result.stdout.decode('latin-1')}
         for stage, command in (
             ('build', ['./ziran', 'build', path, '--target', 'zx', '-o', image]),
             ('zx', ['./ziran', 'run', image]),

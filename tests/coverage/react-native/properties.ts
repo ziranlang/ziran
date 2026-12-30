@@ -60,6 +60,8 @@ const needs: Record<string, string> = {
   ellipsizeMode: "numberOfLines: 1",
   numberOfLines: "multiline: true",
   rows: "multiline: true",
+  textBreakStrategy: "multiline: true",
+  dataDetectorType: "children: 'See www.example.com, a@b.org or +1 555 010 9999'",
   showsHorizontalScrollIndicator: "horizontal: true",
   onPressMove: "onPressIn: () => {}",
   onPressIn: "onPress: () => {}",

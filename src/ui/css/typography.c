@@ -1,10 +1,27 @@
 #include "internal.h"
+#include "supports.h"
 #include "../bidi.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+
+/* Of the ways to wrap, only `balance` differs from the usual one here. */
+int css_text_wrap(const char *p, const char *v, Style *s, const Style *parent) {
+  if (strcasecmp(p, "text-wrap") && strcasecmp(p, "text-wrap-style")) {
+    return 0;
+  }
+  if (!css_property_grammar(p, v)) {
+    return -1;
+  }
+  const size_t length = strlen(v), word = strlen("balance");
+  s->balanced = !strcasecmp(v, "inherit") || !strcasecmp(v, "unset")
+                    ? parent && parent->balanced
+                    : length >= word && (!strncasecmp(v, "balance", word) ||
+                                         !strcasecmp(v + length - word, "balance"));
+  return 1;
+}
 
 /* Both ways to clamp lines set the same values, so the later one counts. */
 int css_clamp_property(const char *p, const char *v, Style *s, const Style *parent) {

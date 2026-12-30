@@ -71,10 +71,14 @@ typedef enum {
   TEXT_WRAP,
   TEXT_KEEP_WORDS = 4, /* A word that is too long sticks out of the line. */
   TEXT_BREAK_ALL = 8,  /* word-break: break-all */
-  TEXT_KEEP_ALL = 16   /* word-break: keep-all */
+  TEXT_KEEP_ALL = 16,  /* word-break: keep-all */
+  TEXT_BALANCE = 32    /* text-wrap-style: balance */
 } TextBreakMode;
 
 /* Reuses line offsets for identical rendered text, metrics and wrap width. */
+/* Breaks LAYOUT, which has WIDTH, again so that its lines are about as long as each
+ * other. It keeps their number. */
+void text_layout_balance(TextLayout *, int width, TextBreakMode mode);
 void text_layout_init_cached(TextLayout *, const char *, int width, TextBreakMode mode,
                              TextFont, const TextRun *, size_t run_count);
 void text_layout_init_flow(TextLayout *, const char *, int width, TextBreakMode mode,

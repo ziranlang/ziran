@@ -483,6 +483,8 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode,
   }
 }
 
+enum { BALANCED_BYTES = 4096 };
+
 static void init_layout(TextLayout *layout, const char *text, TextFont font,
                         const TextRun *runs, size_t run_count) {
   *layout = (TextLayout){.text = text,
@@ -505,6 +507,38 @@ void text_layout_init_runs(TextLayout *layout, const char *text, int width,
   init_layout(layout, text, font, runs, run_count);
   layout_lines(layout, width, multiline ? TEXT_WRAP : TEXT_SINGLE_LINE,
                multiline && layout->length >= 32);
+}
+
+/* The narrowest width that needs no more lines gives lines of similar lengths. */
+void text_layout_balance(TextLayout *layout, int width, TextBreakMode mode) {
+  if (layout->count < 2 || layout->length > BALANCED_BYTES) {
+    return;
+  }
+  int least = 0, most = width;
+  while (most - least > 1) {
+    const int middle = least + (most - least) / 2;
+    TextLayout trial;
+    init_layout(&trial, layout->text, layout->font, layout->runs, layout->run_count);
+    trial.first_advance = layout->first_advance;
+    layout_lines(&trial, middle, mode, 0);
+    int fits = trial.count <= layout->count;
+    /* A word that sticks out of the narrower lines may still leave its box. */
+    for (size_t i = 0; fits && i < trial.count; i++) {
+      size_t end = trial.lines[i].end;
+      while (end > trial.lines[i].start && layout->text[end - 1] == ' ') {
+        end--;
+      }
+      fits = text_layout_width(&trial, trial.lines[i].start, end) <= middle;
+    }
+    if (fits) {
+      memcpy(layout->lines, trial.lines, trial.count * sizeof *trial.lines);
+      layout->count = trial.count;
+      most = middle;
+    } else {
+      least = middle;
+    }
+    text_layout_dispose(&trial);
+  }
 }
 
 enum {
@@ -616,6 +650,9 @@ static void flow_lines(TextLayout *layout, const char *text, int width,
     }
   }
   layout_lines(layout, width, mode, 0);
+  if (mode & TEXT_BALANCE) {
+    text_layout_balance(layout, width, mode);
+  }
   if (layout->count <= WRAP_CACHE_LINES) {
     wrap_dispose(wrap);
     *wrap = (CachedWrap){

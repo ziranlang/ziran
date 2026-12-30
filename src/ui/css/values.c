@@ -1692,6 +1692,7 @@ int css_property_inherits(const char *p) {
          !strcasecmp(p, "text-align") || !strcasecmp(p, "white-space") ||
          !strcasecmp(p, "overflow-wrap") || !strcasecmp(p, "word-wrap") ||
          !strcasecmp(p, "word-break") || !strcasecmp(p, "text-overflow") ||
+         !strcasecmp(p, "text-wrap") || !strcasecmp(p, "text-wrap-style") ||
          !strcasecmp(p, "cursor") || !strcasecmp(p, "pointer-events") ||
          !strcasecmp(p, "visibility") || !strcasecmp(p, "color-scheme") ||
          !strcasecmp(p, "text-transform") || !strcasecmp(p, "list-style") ||
@@ -1839,6 +1840,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->overflow_wrap = from->overflow_wrap;
   } else if (!strcasecmp(p, "word-break")) {
     style->word_break = from->word_break;
+  } else if (!strcasecmp(p, "text-wrap") || !strcasecmp(p, "text-wrap-style")) {
+    style->balanced = from->balanced;
   } else if (!strcasecmp(p, "text-overflow")) {
     style->text_overflow = from->text_overflow;
   } else if (!strcasecmp(p, "cursor")) {
@@ -3994,6 +3997,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   }
   case PROP_GENERAL:
     result = css_effect_declaration(p, v, style, parent, &image_context);
+    if (!result) {
+      result = css_text_wrap(p, v, style, parent);
+    }
     break;
   }
   if (result) {

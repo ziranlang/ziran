@@ -379,6 +379,7 @@ typedef struct {
    * that the computed style makes a fixed height. */
   unsigned char line_height_relative, text_align; /* TEXT_ALIGN_* */
   unsigned char white_space, text_overflow, overflow_wrap, word_break;
+  unsigned char balanced; /* text-wrap-style: balance */
   short min_height, max_height;
   BoxShadows shadows;
   unsigned long accent;

@@ -26,6 +26,9 @@ void text_field_layout(const AppEditor *e, const char *text, TextLayout *layout)
       layout, text ? text : e->text, room_width(e), e->multiline,
       (TextFont){e->font, e->size, e->weight, e->italic, e->letter_spacing}, e->runs,
       e->run_count);
+  if (e->multiline && e->balanced) {
+    text_layout_balance(layout, room_width(e), TEXT_WRAP);
+  }
   text_layout_direct(layout, e->direction, NULL, 0);
 }
 

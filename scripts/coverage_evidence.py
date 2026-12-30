@@ -113,6 +113,11 @@ def groups(name, suite, measured):
         if indices:
             groups[key] = {'title': title, 'indices': indices}
 
+    if name == 'go':
+        select('grammar', 'grammar productions', lambda f: f['category'] == 'grammar')
+        select('stdlib', 'standard library entries', lambda f: f['category'] != 'grammar')
+    if name == 'go-stdlib':
+        select('external', 'third-party entries', lambda f: '.' in f['category'].partition('/')[0])
     if name == 'css':
         select('supports', 'properties checked by query in this inventory',
                lambda f: f['category'] == 'properties' and f['cases']
@@ -153,7 +158,8 @@ def profiles():
 def overview(name, suite, measured):
     targets = ', '.join(escape(k) for k in suite['summary'].get('backends', {})) or 'No target breakdown'
     delta = behavior.change_text(measured.get('comparison'), lambda text,key: link(name, text, depth=key))
-    return f'<p>Targets · {targets}</p><p>Changes · {delta}</p>'
+    label = 'Grammar changes' if name == 'go' else 'Changes'
+    return f'<p>Targets · {targets}</p><p>{label} · {delta}</p>'
 
 
 def record_comparison(name, data, suite, measured):
@@ -185,6 +191,6 @@ def previous_run(name, suite, measured, git):
         stamp = old['measurements'][name]['generated_at']
         if datetime.fromisoformat(stamp) >= datetime.fromisoformat(measured['generated_at']):
             continue
-        coverage_shards.restore(old[name], lambda path: git('show', f'{commit}:site/{path}').encode())
+        coverage_shards.restore_measurement(old, name, lambda path: git('show', f'{commit}:site/{path}').encode())
         record_comparison(name, old, suite, measured)
         return

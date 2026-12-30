@@ -172,11 +172,12 @@ class CoverageCatalog(unittest.TestCase):
 
     def test_refresh_reads_only_the_selected_reports(self):
         saved = site.saved_cards()
-        names = ['x-charts', 'go-stdlib', 'pdf', 'xlsx']
+        names = ['x-charts', 'go', 'pdf', 'xlsx']
         with patch.object(site, 'read_snapshot', wraps=site.read_snapshot) as read, \
                 patch.object(site, 'write_catalog') as write, patch.object(site.subprocess, 'run') as run:
             site.refresh_catalog(names)
-        self.assertEqual([call.args[0] for call in read.call_args_list], names)
+        self.assertEqual([call.args[0] for call in read.call_args_list],
+                         ['x-charts', 'go', 'go-stdlib', 'pdf', 'xlsx'])
         catalog, = write.call_args.args
         self.assertEqual(catalog.keys(), saved.keys())
         for key in saved.keys() - set(names):
@@ -185,6 +186,51 @@ class CoverageCatalog(unittest.TestCase):
             self.assertEqual(numbers(RING.search(catalog[name]).groups()), report_counts(name))
         self.assertEqual(run.call_args.args[0][2:], [site.SITE / 'coverage.html', *(
             site.SITE / 'coverage' / f'{name}.html' for name in names)])
+
+    def test_go_library_refresh_updates_the_language(self):
+        with patch.object(site, 'write_suite') as write, patch.object(site, 'format_catalog') as fmt:
+            site.refresh_catalog(['go-stdlib'])
+        write.assert_called_once()
+        self.assertEqual(write.call_args.args[0], 'go')
+        cards, pages = fmt.call_args.args
+        self.assertEqual(pages, ['go-stdlib', 'go'])
+        self.assertNotIn('go-stdlib', cards)
+        self.assertEqual(cards['go'], site.saved_catalog(['go'])['go'])
+        self.assertEqual(numbers(RING.search(cards['go']).groups()), report_counts('go'))
+
+    def test_go_inventory_and_explorer(self):
+        grammar = site.read_snapshot('go')['go']
+        packages = site.read_snapshot('go-stdlib')
+        libraries = packages['go-stdlib']
+        standard = {s['name'] for s in libraries['sources'] if s['version'] == grammar['inventory_version']}
+        api = [f for f in libraries['features'] if f['category'] in standard]
+        outside = [i for i, f in enumerate(libraries['features']) if f['category'] not in standard]
+        self.assertTrue(outside)
+        self.assertEqual(packages['groups']['external']['indices'], outside)
+        page = (site.SITE / 'coverage/go.html').read_text()
+        data = json.loads(page.split('id="snapshot-data">')[1].split('</script>')[0])
+        shown = site.coverage_shards.restore(data['go'])
+        self.assertEqual(shown['features'], grammar['features'] + api)
+        self.assertEqual(len({f['id'] for f in shown['features']}), len(shown['features']))
+        cases = {case for f in shown['features'] for case in f['cases']}
+        self.assertEqual(shown['results'], grammar['results'] + [r for r in libraries['results'] if r['id'] in cases])
+        self.assertEqual(shown['summary']['backends'], site.validation.backends(shown))
+        self.assertEqual(site.catalog_counts('go', shown), report_counts('go'))
+        for group, entries in [('grammar', grammar['features']), ('stdlib', api)]:
+            indices = data['groups'][group]['indices']
+            self.assertEqual([shown['features'][i] for i in indices], entries)
+            self.assertIn(f'/coverage/go?depth={group}#go-features', page)
+        self.assertIn('/coverage/go-stdlib?depth=external#go-stdlib-features', page)
+        self.assertNotIn('go-stdlib', site.saved_cards())
+        for report in (site.SITE / 'coverage').glob('*.html'):
+            with report.open() as stream:
+                nav = stream.read(24000).split('</nav>')
+            for block in nav:
+                if 'class="section-nav"' in block:
+                    self.assertNotIn('href="/coverage/go-stdlib"', block, report.name)
+        libraries['inventory_version'] = 'different'
+        with self.assertRaisesRegex(ValueError, 'versions differ'):
+            site.coverage_go.combine(grammar, libraries)
 
     def test_refresh_includes_dependent_cards(self):
         saved = site.saved_cards()

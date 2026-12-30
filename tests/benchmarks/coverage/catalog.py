@@ -27,5 +27,5 @@ def compare(name):
 
 
 if __name__ == '__main__':
-    for suite in ('go-stdlib', 'typescript', 'javascript'):
+    for suite in ('go', 'typescript', 'javascript'):
         compare(suite)

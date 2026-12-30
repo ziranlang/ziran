@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
 import json
+import re
 import subprocess
 from datetime import datetime, timezone
 
@@ -337,9 +338,11 @@ class CoverageEvidenceTest(unittest.TestCase):
                 snapshot = site.read_snapshot(name)
                 suite, measured = snapshot[name], snapshot['measurements'][name]
                 card = index.split(f'id="{name}-card"', 1)[1].split('</article>', 1)[0]
+                if name == 'go':
+                    suite, _ = site.go_inventory(suite)
                 passed, failed, untested = site.catalog_counts(name, suite)
                 self.assertIn(f'{passed:,} passed, {failed:,} failing, {untested:,} untested', card)
-                scope = card.split('<small>', 1)[1].split('</small', 1)[0]
+                scope, = re.findall(r'<small\s*>([^<]*)</small\s*>', card)
                 if suite.get('previous_inventory'):
                     self.assertIn('Inventory only', scope)
                 else:

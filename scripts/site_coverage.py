@@ -20,6 +20,7 @@ from urllib.parse import urlencode, urljoin
 import coverage_evidence as evidence_ui
 import coverage_validation as validation
 import coverage_shards
+import coverage_go
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_assembly
@@ -51,7 +52,7 @@ SUITES = {
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
     "pascalscript": ("Pascal Script", "Pascal Script tokens", "Each named token in the pinned RemObjects TPSPasToken declaration counts once, excluding the end-of-file sentinel. Hand-written programs exercise selected behaviors through both .ps and .script. Each assigned program must build and print the expected output from both source and the saved ZX image. One program may exercise several tokens. Unassigned tokens remain untested. This measures examples of language behavior, not full grammar or library compatibility."),
-    "go": ("Go", "Go grammar", "Each named production in the Go specification counts once. Programs must match Go 1.27.4 stdout on the ZX interpreter, portable JavaScript interpreter and native executable. This samples syntax and behavior. Standard library coverage and exhaustive conformance are separate."),
+    "go": ("Go", "Go grammar and standard library", "Each named grammar production and each selected standard library function or method counts once. All assigned examples must match Go on ZX, portable JavaScript and native execution. Untested entries stay in the total. Third-party packages are listed in the package evidence and excluded from this score."),
     "go-stdlib": ("Go libraries", "Go functions and methods in 59 packages", "Each exported function counts once, and so does each exported method of an exported type. The inventory includes the 16 public packages most imported by Go 1.27.4 standard library and command packages on Linux amd64, plus context, encoding/json, path, cmp and every other library that the Waozi server imports. Four of those are third-party: zeroconf, zstd, go-sqlite3 and chacha20poly1305. Every assigned program must match Go stdout on ZX, portable JavaScript and native execution. Untested entries stay in the total. Interface methods, types and other packages are outside this inventory."),
     "kotlin": ("Kotlin", "Kotlin grammar", "Each named parser rule counts once. A rule passes when its assigned programs match Kotlin/JVM 2.2.0 on the ZX interpreter, portable JavaScript interpreter and native executable. Multiple rules can share a program. This measures examples of syntax, not every alternative or standard library API."),
     "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. Exported JDK types and their public and protected declarations count separately. libGDX has its own inventory."),
@@ -200,7 +201,7 @@ GROUPS = {
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', tuple(json.loads((ROOT / 'tests/coverage/ui.json').read_text()))),
     'gpu': ('GPU', tuple(evidence_ui.GPU_APIS)),
-    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'go-stdlib', 'kotlin', 'lua', 'pascalscript')),
+    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'kotlin', 'lua', 'pascalscript')),
     'assembly': ('Assembly', tuple(site_assembly.MODES)),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
@@ -209,7 +210,7 @@ if len(set(ui_cards)) != len(ui_cards) or set(ui_cards) != validation.UI_REPORTS
     raise ValueError('UI categories and measured reports disagree')
 REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
            for name in ((group,) if group == 'compression' else names) if name in SUITES}
-if REPORTS.keys() != SUITES.keys():
+if REPORTS.keys() | {'go-stdlib'} != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
 REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
 
@@ -330,24 +331,35 @@ def read_snapshot(name):
     data = page.read_text().split('<script type="application/json" id="snapshot-data">', 1)[1]
     snapshot = json.loads(data.split('</script>', 1)[0], object_hook=original_input)
     if name in snapshot:
-        coverage_shards.restore(snapshot[name])
+        coverage_shards.restore_measurement(snapshot, name)
     return snapshot
+
+
+def go_inventory(grammar):
+    packages = read_snapshot('go-stdlib')
+    return coverage_go.combine(grammar, packages['go-stdlib']), packages
 
 
 def write_suite(name, suite, measured):
     label = SUITES[name][0]
-    content = section(name, suite, measured)
+    display = suite
+    packages = None
+    if name == 'go':
+        display, packages = go_inventory(suite)
+    content = section(name, display, measured, grammar=suite, packages=packages)
     if 'inputs' in measured:
         measured = dict(measured, inputs=published_inputs(measured['inputs']))
     if suite.get('measurement'):
         capture = suite['measurement']['capture']
         published = dict(capture, inputs=published_inputs(capture['inputs']))
         suite = dict(suite, measurement=dict(suite['measurement'], capture=published))
+    snapshot = {name: suite}
+    if name == 'go':
+        snapshot = {'raw_suite': coverage_shards.publish('go-grammar', suite), 'go': display}
+    snapshot.update(measurements={name: measured}, groups=evidence_ui.groups(name, display, measured))
     write_page(name, f'{label} coverage',
                f'Ziran {label} test results, searchable inventory, case evidence and pinned sources.',
-               content,
-               {name: suite, 'measurements': {name: measured},
-                'groups': evidence_ui.groups(name, suite, measured)})
+               content, snapshot)
 
 
 def saved_cards():
@@ -363,7 +375,7 @@ def saved_cards():
 def saved_catalog(names=GROUPS['languages'][1]):
     """Refresh only cards backed by the selected measurements."""
     catalog = saved_cards()
-    for name in names:
+    for name in dict.fromkeys('go' if n == 'go-stdlib' else n for n in names):
         snapshot = read_snapshot(name)
         suite = snapshot[name]
         if name == 'javascript':
@@ -384,6 +396,10 @@ def update_export_cards(catalog, react):
 
 
 def refresh_catalog(names):
+    if 'go-stdlib' in names and 'go' not in names:
+        grammar = read_snapshot('go')
+        write_suite('go', grammar['go'], grammar['measurements']['go'])
+        names = [*names, 'go']
     format_catalog(saved_catalog(names), names)
 
 
@@ -418,7 +434,7 @@ def expand_for_render(suite, measured, previous, catalog):
         if not site_evidence.keep_stale:
             raise
         name = suite['name']
-        keys = COMPRESSION if name == 'compression' else (name,)
+        keys = COMPRESSION if name == 'compression' else ('go' if name == 'go-stdlib' else name,)
         if name == 'javascript':
             keys = (name, *previous.keys().intersection(evidence_ui.GPU_APIS))
         catalog.update({key: previous[key] for key in keys})
@@ -485,7 +501,9 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
                 catalog[key] = previous[key]
                 kept[key] = str(error)
 
-    for name in SUITES:
+    # Render Go after the package report so both use its latest saved rows.
+    packages_changed = False
+    for name in sorted(SUITES, key=lambda key: key == 'go'):
         if not (SITE / 'coverage' / f'{name}.html').is_file():
             continue
         data = read_snapshot(name)
@@ -499,9 +517,11 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
             catalog.update(gpu_cards(suite))
         if name == 'compression':
             catalog.update(compression_cards(suite))
-        else:
+        elif name != 'go-stdlib':
             catalog[name] = catalog_suite_card(name, suite, measured)
-        if refresh_all or len(suite['features']) != saved_count:
+        if name == 'go-stdlib':
+            packages_changed = len(suite['features']) != saved_count
+        if refresh_all or len(suite['features']) != saved_count or (name == 'go' and packages_changed):
             write_suite(name, suite, measured)
     for platform in site_compatibility.platform_inventories():
         section([platform[0]], partial(render_platform, catalog, *platform))
@@ -539,7 +559,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         entries = ''.join(f'  <url><loc>https://ziran.run/coverage/{name}</loc></url>\n'
                           for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
                                              site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() | site_databases.TAGS.keys() |
-                                             {'android-ndk', 'windows'}))
+                                             {'android-ndk', 'windows', 'go-stdlib'}))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran.run/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran.run/examples</loc></url>\n'
@@ -1744,6 +1764,8 @@ def lua_breakdown(suite):
 
 
 def catalog_suite_card(name, suite, measured=None):
+    if name == 'go':
+        suite, packages = go_inventory(suite)
     label = SUITES[name][0]
     category = next(key for key, (_, names) in GROUPS.items() if name in names)
     url, version = suite_reference_target(name, suite)
@@ -1769,10 +1791,19 @@ def catalog_suite_card(name, suite, measured=None):
             kind = 'Archived' if measured.get('archived_toolchain') else 'Measured'
             scope += f" · {kind} {measured['generated_at'][:10]}"
 
+    if name == 'go':
+        scope = 'Grammar + standard library · ' + scope
+        if measured:
+            library_date = packages['measurements']['go-stdlib']['generated_at'][:10]
+            if library_date != measured['generated_at'][:10]:
+                scope += ' / ' + library_date
+
     def result_link(state, text):
         return evidence_ui.link(name, text, state=state)
 
     blob = ' '.join((name, label, GROUPS[category][0], REFERENCE_TAGS[name], scope))
+    if name == 'go':
+        blob += ' go-stdlib go libraries'
     return catalog_card(name, label, counts, tag_anchor=tag_anchor,
                         category=GROUPS[category][0], scope=scope,
                         url=f'/coverage/{name}', examples=examples_link(name),
@@ -1861,7 +1892,7 @@ def catalog_page(catalog):
     return (f'<header class="catalog-hero">\n'
             f'  <div>\n    <p class="eyebrow">Ziran SDK</p>\n'
             f'    <h1>Compatibility coverage</h1>\n'
-            f'    <p class="catalog-lead">Each language has its own measurement date. Package checks are reported separately. '
+            f'    <p class="catalog-lead">Each language shows its measurement dates. See Details for the tested syntax and APIs. '
             f'Legacy runtimes can pass these checks. Portable frontend and module support '
             f'remains unverified. <a href="/coverage/method">How to read results</a></p>\n  </div>\n'
             f'  <div class="catalog-panel">\n    <div class="catalog-stats">\n'
@@ -2202,7 +2233,7 @@ def css_limits():
             f'<ul>{rows}</ul></details>')
 
 
-def section(name, suite, measured):
+def section(name, suite, measured, *, grammar=None, packages=None):
     label, title, description = SUITES[name]
     if name == 'lua':
         manual, _, jit = lua_references(suite)
@@ -2354,6 +2385,17 @@ def section(name, suite, measured):
     if name == "java":
         units = "JLS sections and JDK declarations"
     gallery = ''
+    breakdown = ''
+    if name == 'go':
+        library_run = packages['measurements']['go-stdlib']
+        breakdown = coverage_go.breakdown(suite, measured, library_run)
+        gallery = ('<a href="/coverage/go-stdlib">Package evidence</a>'
+                   '<a href="/coverage/go-stdlib?depth=external#go-stdlib-features">Third-party packages</a>')
+        sampling = ('<h3>Grammar measurement</h3>' + validation.provenance(grammar, measured) + sampling
+                    + '<h3>Package measurement</h3>' + validation.provenance(packages['go-stdlib'], library_run)
+                    + '<a href="/coverage/go-stdlib#go-stdlib-inputs">Package inputs and source hashes</a>')
+    if name == 'go-stdlib':
+        gallery = '<a href="/coverage/go">Go grammar and standard library</a>'
     if name == "python":
         programs = len({r['id'].split('.py-')[0] for r in suite['results']})
         gallery = f'<a href="#python-benchmark">Core benchmark</a><a href="#tk-benchmark">Tk benchmark</a><a href="/docs/python">Python language guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
@@ -2404,7 +2446,7 @@ def section(name, suite, measured):
       <div class="suite-overview">
         <div>
           <h1 id="{name}-title">{title}</h1>
-          {validation.provenance(suite, measured)}
+          {breakdown if name == "go" else validation.provenance(suite, measured)}
           <p><strong>{passed:,} / {s['features']:,} {units} passed.</strong> {failed:,} failing · {untested:,} untested.</p>
           {lua_breakdown(suite) if name == 'lua' else ''}
           <nav class="report-links" aria-label="{label} evidence">
@@ -2424,7 +2466,7 @@ def section(name, suite, measured):
             {javascript_assertions(suite)}{reference_comparison(suite)}
             {evidence_ui.depth(name, suite, measured)}{evidence_ui.overview(name, suite, measured)}
             {sampling}
-            <p class="measurement"><time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time> · {reference_link(name, suite)}</p>
+            <p class="measurement">{"Grammar · " if name == "go" else ""}<time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time> · {reference_link(name, suite)}</p>
           </details>
         </div>
         {card(name, suite, detail=True)}
@@ -2438,7 +2480,7 @@ def section(name, suite, measured):
       {unresolved_details}{explorer(name, suite, measured)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}
-      <p class="muted">Measured checkout base <code>{measured['commit']}</code>. Local source changes, where present, are identified by exact input hashes below. This is a saved local measurement, not a CI result.</p>
+      <p class="muted">{"Grammar · " if name == "go" else ""}Measured checkout base <code>{measured['commit']}</code>. Local source changes, where present, are identified by exact input hashes below. This is a saved local measurement, not a CI result.</p>
       {inputs}
     </section>'''
 

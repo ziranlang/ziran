@@ -145,6 +145,26 @@ export function main() {
   if (!(m.gtk_tree_selection_count_selected_rows(s) == 1)) {
     throw new Error("m.gtk_tree_selection_count_selected_rows(s)");
   }
+  const col = m.gtk_tree_view_column_new();
+  if (!(m.gtk_tree_view_append_column(t, col) == 1)) {
+    throw new Error("m.gtk_tree_view_append_column(t, col)");
+  }
+  m.gtk_tree_view_column_set_title(col, "Name");
+  if (!(m.gtk_tree_view_column_get_title(m.gtk_tree_view_get_column(t, 0)) == "Name")) {
+    throw new Error(
+      "m.gtk_tree_view_column_get_title(m.gtk_tree_view_get_column(t, 0))"
+    );
+  }
+  m.gtk_tree_view_set_cursor(t, 0, col, false);
+  if (!(m.gtk_tree_view_get_cursor(t).path == 0)) {
+    throw new Error("m.gtk_tree_view_get_cursor(t).path");
+  }
+  if (!(m.gtk_tree_selection_path_is_selected(s, 0) == true)) {
+    throw new Error("m.gtk_tree_selection_path_is_selected(s, 0)");
+  }
+  if (!(m.gtk_tree_view_remove_column(t, col) == 0)) {
+    throw new Error("m.gtk_tree_view_remove_column(t, col)");
+  }
   m.gtk3_clear_rows(t);
   if (!(m.gtk_tree_selection_count_selected_rows(s) == 0)) {
     throw new Error("m.gtk_tree_selection_count_selected_rows(s)");

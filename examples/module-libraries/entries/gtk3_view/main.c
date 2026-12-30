@@ -252,6 +252,44 @@ int main(void) {
     zxv_print(zx("FAIL gtk3/view: assertion"));
     return 1;
   };
+  Value col = zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_column_new"));
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_append_column"), t, col),
+          1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_column_set_title"), col, "Name");
+  if (!zx_equal(
+          zx_call(
+              zx_import("ziran/gtk3/view", "gtk_tree_view_column_get_title"),
+              zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_get_column"), t, 0)),
+          "Name")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_set_cursor"), t, 0, col,
+          zx_bool(0));
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_get_cursor"), t),
+                 "path"),
+          0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_selection_path_is_selected"),
+                  s, 0),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/gtk3/view", "gtk_tree_view_remove_column"), t, col),
+          0)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   zx_call(zx_import("ziran/gtk3/view", "gtk3_clear_rows"), t);
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/view",
                                   "gtk_tree_selection_count_selected_rows"),

@@ -1,7 +1,8 @@
 {
-  "codegen/link.c": {
+  "codegen/link_source.h": {
     "ending .c": 1,
     "include c99/c99.h": 1,
+    "symbol c99_function_index": 2,
     "symbol python_module": 3
   },
   "codegen/lower.c": {
@@ -15,18 +16,13 @@
     "symbol frontend_jsx_runtime": 1,
     "symbol frontend_jsx_text_control": 1,
     "symbol lex_next": 2,
-    "symbol parse_assignment_operator": 3,
     "symbol parse_class_receiver": 1,
     "symbol python_module": 6,
     "symbol token_take": 1
   },
   "codegen/operand_kinds.h": {
     "symbol frontend_jsx_components": 1,
-    "symbol frontend_jsx_runtime": 1,
-    "symbol parse_assignment_operator": 7
-  },
-  "codegen/value_parents.h": {
-    "symbol c99_function_index": 2
+    "symbol frontend_jsx_runtime": 1
   },
   "core/frontend.h": {
     "symbol frontend_jsx_alias": 1,
@@ -86,20 +82,14 @@
     "field javascript_regexp": 1,
     "field javascript_tables": 1,
     "field javascript_temporal": 1,
-    "field lua": 1,
     "field lua_bridge_scheduled": 1,
-    "field lua_depth": 1,
-    "field lua_files": 1,
-    "field lua_skipped": 1,
     "field lua_tables": 1,
-    "field lua_texts": 1,
     "field python_maps": 1,
     "field python_parser": 1,
     "field python_without_maps": 1,
     "symbol lex_identifier_part": 1,
     "symbol lex_next": 1,
     "symbol source_braced_escape": 1,
-    "symbol source_enum_number": 1,
     "symbol source_parse": 1,
     "symbol source_parse_unit": 1,
     "symbol source_reexports": 1,
@@ -127,10 +117,18 @@
     "symbol c99_text_reader": 1
   },
   "core/without_typescript.c": {
+    "symbol compiler_parse_type": 1,
+    "symbol frontend_jsx_alias": 1,
+    "symbol frontend_jsx_components": 1,
+    "symbol frontend_jsx_form_event": 1,
+    "symbol frontend_jsx_ignored": 1,
     "symbol frontend_jsx_runtime": 1,
+    "symbol frontend_jsx_text_control": 1,
+    "symbol frontend_library_type": 1,
     "symbol lex_next": 1,
-    "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 1,
+    "symbol parse_class_receiver": 1,
+    "symbol parse_pair_computed_accessors": 1,
     "symbol source_parse": 1,
     "symbol source_reexports": 1,
     "symbol token_is": 2,
@@ -176,15 +174,10 @@
     "ending .c": 1,
     "ending .h": 2
   },
-  "semantics/binding/annex_b.h": {
-    "symbol parse_assignment_operator": 1
-  },
   "semantics/binding/bind.c": {
     "ending .mjs": 1,
     "ending .py": 1,
     "include typescript/namespace.h": 1,
-    "symbol parse_append": 2,
-    "symbol parse_assignment_operator": 4,
     "symbol parse_class_factory": 7,
     "symbol parse_class_receiver": 1
   },
@@ -211,7 +204,6 @@
     "ending .cjs": 2,
     "ending .js": 7,
     "ending .jsx": 4,
-    "ending .lua": 1,
     "ending .mjs": 5,
     "ending .ts": 8,
     "ending .tsx": 7,
@@ -230,19 +222,12 @@
     "symbol c99_text_reader": 1,
     "symbol frontend_jsx_runtime": 1,
     "symbol lex_next": 11,
-    "symbol parse_assignment_operator": 1,
     "symbol parse_class_factory": 2,
     "symbol source_parse": 1,
     "symbol source_reexports": 1,
     "symbol token_is": 11,
     "symbol token_take": 14,
     "symbol typescript_predefined_type": 1
-  },
-  "semantics/binding/source_text.h": {
-    "symbol parse_append": 1
-  },
-  "semantics/binding/with_names.h": {
-    "symbol parse_assignment_operator": 1
   },
   "semantics/checking/check.c": {
     "include typescript/parser.h": 1
@@ -258,20 +243,14 @@
     "symbol frontend_jsx_text_control": 1,
     "symbol frontend_library_type": 1,
     "symbol parse_class_factory": 2,
-    "symbol parse_pair_computed_accessors": 1,
-    "symbol source_enum_number": 1
+    "symbol parse_pair_computed_accessors": 1
   },
   "semantics/checking/check_flow.c": {
     "include c99/c99.h": 1,
-    "include typescript/parser.h": 1,
-    "symbol parse_assignment_operator": 1
+    "include typescript/parser.h": 1
   },
   "semantics/checking/flow_effects.h": {
-    "symbol c99_only_reads": 1,
-    "symbol parse_assignment_operator": 2
-  },
-  "semantics/checking/held_types.h": {
-    "symbol parse_assignment_operator": 1
+    "symbol c99_only_reads": 1
   },
   "semantics/types/intl_types.h": {
     "symbol compiler_parse_type": 2,

@@ -57,6 +57,21 @@ export function logCases(R: any, watch: () => Logs): Case[] {
       stack,
       ...more
     });
+  /** What RUN returns and the errors that reach the handler. */
+  const guarded = (run: (E: any, seen: any[]) => any) => {
+    const E = R.ErrorUtils,
+      seen: any[] = [],
+      before = E.getGlobalHandler();
+    E.setGlobalHandler((error: any, fatal: boolean) =>
+      seen.push([error?.message ?? error, fatal])
+    );
+    try {
+      const result = run(E, seen);
+      return [result, seen];
+    } finally {
+      E.setGlobalHandler(before);
+    }
+  };
   const texts = async (look: () => Promise<any>) =>
     (await look())[0].map(({ level, text, total }: any) => [level, text, total]);
   return [
@@ -186,6 +201,79 @@ export function logCases(R: any, watch: () => Logs): Case[] {
           L.install();
           L.clearAllLogs();
           return [...seen, await texts(look)];
+        })
+    },
+    {
+      id: "ErrorUtils gives errors to the handler that a program sets",
+      covers: all(
+        "ErrorUtils",
+        "getGlobalHandler setGlobalHandler reportError reportFatalError"
+      ).concat("ErrorUtils"),
+      run: () =>
+        guarded((E, seen) => {
+          const own = E.getGlobalHandler();
+          E.reportError("plain");
+          E.reportFatalError(new Error("worse"));
+          E.setGlobalHandler((error: any) => seen.push(["other", error]));
+          E.reportError("later");
+          return [typeof own, E.getGlobalHandler() === own];
+        })
+    },
+    {
+      id: "ErrorUtils.applyWithGuard keeps what a function throws",
+      covers: all("ErrorUtils", "applyWithGuard applyWithGuardIfNeeded inGuard"),
+      run: () =>
+        guarded((E) => {
+          function sum(this: any, a: number, b: number) {
+            return [this.base + a + b, E.inGuard()];
+          }
+          const fail = () => {
+            throw new Error("inside");
+          };
+          const own = { base: 10 };
+          const results: any[] = [
+            E.inGuard(),
+            E.applyWithGuard(sum, own, [1, 2]),
+            E.applyWithGuard(() => "alone"),
+            E.applyWithGuard(fail, null, []),
+            E.applyWithGuardIfNeeded(sum, own, [3, 4]),
+            E.applyWithGuard(() => E.applyWithGuardIfNeeded(sum, own, [5, 6])),
+            E.applyWithGuard(() => [E.applyWithGuardIfNeeded(fail), "not reached"]),
+            E.inGuard()
+          ];
+          E.setGlobalHandler((error: any) => {
+            throw new Error(`again ${error.message}`);
+          });
+          try {
+            E.applyWithGuard(fail);
+          } catch (error: any) {
+            results.push(error.message, E.inGuard());
+          }
+          return results;
+        })
+    },
+    {
+      id: "ErrorUtils.guard makes a function that never throws",
+      covers: ["ErrorUtils.guard"],
+      run: () =>
+        guarded((E) => {
+          function told(this: any, ...args: any[]) {
+            if (!args.length) {
+              throw new Error("nothing given");
+            }
+            return [this?.name ?? null, ...args];
+          }
+          const free = E.guard(told, "free"),
+            bound = E.guard(told, null, { name: "bound" }),
+            holder = { name: "holder", free, bound };
+          return [
+            free("a"),
+            holder.free("b", 1),
+            holder.bound("c"),
+            free(),
+            holder.bound(),
+            E.inGuard()
+          ];
         })
     }
   ];

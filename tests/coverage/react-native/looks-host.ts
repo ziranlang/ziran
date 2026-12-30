@@ -50,7 +50,9 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
   const pair = (text: string) => parts(text, / /).map(length);
   return async (element, look) => {
     const page = await mount(() => element);
-    const { props } = page.nodes().find((node) => node.props.id === "own")!;
+    const nodes = page.nodes(),
+      own = nodes.find((node) => node.props.id === "own")!,
+      { props } = own;
     page.close();
     const style = (name: string): string | undefined =>
       [...String(props.style ?? "").matchAll(/([^:;]+):([^;]*)/g)]
@@ -103,6 +105,12 @@ export function lookHost(R: any, mount: ReturnType<typeof listHost>): ReadLook {
         }
         return [name === "hue-rotate" ? "hueRotate" : name, parseFloat(value)];
       });
+    } else if (look === "even") {
+      return style("text-wrap-style") === "balance";
+    } else if (look === "links") {
+      return nodes
+        .filter((node) => node !== own && typeof node.props.onClick === "function")
+        .map((node) => node.text());
     } else if (look === "blend") {
       return style("mix-blend-mode") ?? "normal";
     } else if (look === "isolated") {

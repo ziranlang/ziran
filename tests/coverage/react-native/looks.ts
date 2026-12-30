@@ -24,7 +24,9 @@ export type Look =
   | "filter"
   | "blend"
   | "isolated"
-  | "back";
+  | "back"
+  | "even"
+  | "links";
 /** The facts of LOOK for the view named "own" of ELEMENT. */
 export type ReadLook = (element: any, look: Look) => Promise<any>;
 
@@ -144,6 +146,12 @@ const phoneColors = (R: any): any[] => {
 };
 const fields = ["blurRadius", "color", "inset", "offsetX", "offsetY", "spreadDistance"];
 
+/** What Android's Linkify finds in the text above, by the kinds of dataDetectorType. */
+export const found: Record<string, string> = {
+  link: "www.example.com",
+  email: "a@example.org",
+  phoneNumber: "+1 555 010 9999"
+};
 const filterNames = [
   "FilterFunction",
   ...["", ".color", ".offsetX", ".offsetY", ".standardDeviation"].map(
@@ -176,6 +184,49 @@ export function lookCases(R: any, create: any, read: ReadLook): Case[] {
         for (const color of [undefined, "red", "rgba(0, 0, 255, 0.5)"]) {
           const element = view({ underlineColorAndroid: color }, "TextInput");
           seen.push(await read(element, "under"));
+        }
+        return seen;
+      }
+    },
+    ...["Text", "TextInput"].map((name) => ({
+      id: `${name} breaks its lines evenly`,
+      covers: (name === "Text"
+        ? ["TextProps", "unstable_NativeTextProps"]
+        : ["TextInputProps", "TextInputAndroidProps"]
+      ).map((owner) => `${owner}.textBreakStrategy`),
+      run: async () => {
+        const seen: any[] = [];
+        for (const textBreakStrategy of [
+          undefined,
+          "simple",
+          "highQuality",
+          "balanced"
+        ]) {
+          const props = { nativeID: "own", multiline: true, textBreakStrategy };
+          const child = name === "Text" ? "some words" : null;
+          seen.push(await read(create(R[name], props, child), "even"));
+        }
+        return seen;
+      }
+    })),
+    {
+      id: "Text finds addresses",
+      covers: ["TextProps", "unstable_NativeTextProps"].map(
+        (owner) => `${owner}.dataDetectorType`
+      ),
+      run: async () => {
+        const seen: any[] = [];
+        for (const dataDetectorType of [
+          undefined,
+          "none",
+          "link",
+          "email",
+          "phoneNumber",
+          "all"
+        ]) {
+          const text = `See ${found.link}, ${found.email} or ${found.phoneNumber}.`;
+          const props = { nativeID: "own", dataDetectorType };
+          seen.push(await read(create(R.Text, props, text), "links"));
         }
         return seen;
       }

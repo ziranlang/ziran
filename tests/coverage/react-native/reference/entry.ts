@@ -17,7 +17,7 @@ import { tapCases } from "../taps.ts";
 import { tap } from "./taps.ts";
 import { noticePage } from "./notices.ts";
 import { logCases } from "../logs.ts";
-import { watchLogs } from "./logs.ts";
+import { guards, watchLogs } from "./logs.ts";
 import { appearCases } from "../appear.ts";
 import { appear } from "./appear.ts";
 import { move } from "./moving.ts";
@@ -346,7 +346,7 @@ measure(
     ...feedbackCases(native, createElement, hold),
     ...movingCases(native, createElement, move),
     ...noticeCases(native, noticePage),
-    ...logCases(native, watchLogs),
+    ...logCases({ LogBox: native.LogBox, ErrorUtils: guards }, watchLogs),
     ...appearCases(native, createElement, imageOrigin, appear),
     ...surroundCases(native, createElement, () => trees, launch, drawn),
     ...phoneCases(

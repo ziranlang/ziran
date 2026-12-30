@@ -2,6 +2,11 @@ import type { Logs, Notice } from "../logs.ts";
 
 /* The state of React Native's own LogBox, in the words that its screens show. */
 declare const require: (name: string) => any;
+/* React Native loads this one before its own code, which here gets that of host.cjs. */
+const waiting = (globalThis as any).ErrorUtils;
+require("@react-native/js-polyfills/error-guard");
+export const guards = (globalThis as any).ErrorUtils;
+(globalThis as any).ErrorUtils = waiting;
 const data = require("react-native/Libraries/LogBox/Data/LogBoxData");
 
 const titles: Record<string, string> = {

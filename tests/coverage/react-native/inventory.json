@@ -13056,12 +13056,6 @@
       "category": "Declarations"
     },
     {
-      "id": "PublicRootInstance",
-      "name": "PublicRootInstance",
-      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
-      "category": "Declarations"
-    },
-    {
       "id": "PublicTextInstance",
       "name": "PublicTextInstance",
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
@@ -28307,6 +28301,13 @@
       "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
       "category": "Declarations",
       "reason": "Its name in React Native says that it is for iOS alone"
+    },
+    {
+      "id": "PublicRootInstance",
+      "name": "PublicRootInstance",
+      "url": "https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts",
+      "category": "Declarations",
+      "reason": "Nothing that a program can call gives or takes it"
     },
     {
       "id": "PushNotificationIOS.FetchResult",

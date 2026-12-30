@@ -100,6 +100,8 @@ export const dormant: [property: string, file: string, says: RegExp][] = [
     /RoundingParams\.fromCornersRadius\(0f\)/
   ]
 ];
+/* No function of the public types gives or takes these. refresh.ts looks through them. */
+export const unreachable = ["PublicRootInstance"];
 /* Only a plain view has a back. No other Kotlin file than this one has the word. */
 export const backed = "views/view/ReactViewManager.kt";
 export const backless = ["TextStyle", "ImageStyle"].map(

@@ -10,6 +10,7 @@ import {
   unasked,
   unfilled,
   undrawn,
+  unreachable,
   unsent,
   unsentEvents
 } from "./idle.ts";
@@ -107,6 +108,10 @@ export function unused(types: string, ids: string[]): Map<string, string> {
     }
     if (dormant.some(([property]) => property === member)) {
       found.set(id, "It has no effect in React Native on Android");
+      continue;
+    }
+    if (unreachable.includes(id)) {
+      found.set(id, "Nothing that a program can call gives or takes it");
       continue;
     }
     if (backless.includes(id)) {

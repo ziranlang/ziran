@@ -1,4 +1,4 @@
-import type { Look, ReadLook } from "../looks.ts";
+import { found, type Look, type ReadLook } from "../looks.ts";
 import { nodes, show } from "./lists.ts";
 
 declare const require: (name: string) => any;
@@ -86,6 +86,10 @@ const facts: Record<Look, (props: any) => any> = {
         : [name, value];
     }),
   blend: ({ mixBlendMode }) => mixBlendMode ?? "normal",
+  // Android's other two ways only differ in how much they look for good places.
+  even: ({ textBreakStrategy }) => textBreakStrategy === "balanced",
+  links: ({ dataDetectorType: kind }) =>
+    kind === "all" ? Object.values(found) : found[kind] ? [found[kind]] : [],
   isolated: ({ isolation }) => isolation === "isolate",
   /* setBackfaceVisibilityDependantOpacity in ReactViewGroup.kt. */
   back: ({ backfaceVisibility, transform, opacity }) => {

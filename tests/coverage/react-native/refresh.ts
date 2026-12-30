@@ -9,13 +9,13 @@ import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
 import { aliases } from "./aliases.ts";
 import { unused } from "./platforms.ts";
-import { backed, childless, dormant, unfilled } from "./idle.ts";
+import { backed, childless, dormant, unfilled, unreachable } from "./idle.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
  * engine also needs g++:
  *   npm install --ignore-scripts react-native@0.88.1 react@19.3.1 react-test-renderer@19.3.1 \
- *     @react-native/babel-preset@0.88.1 @babel/core@7 babel-plugin-transform-flow-enums
+ *     @react-native/js-polyfills@0.88.1 @react-native/babel-preset@0.88.1 @babel/core@7 babel-plugin-transform-flow-enums
  *   node tests/coverage/react-native/refresh.ts FOLDER
  * Append --js to refresh only JavaScript cases, retaining the recorded Yoga scenes. */
 const here = import.meta.dirname;
@@ -81,6 +81,25 @@ const sources = fs
 for (const id of unfilled) {
   if (sources.some((text) => text.includes(`"${id.split(".")[1]}"`))) {
     throw Error(`Android sends ${id} after all`);
+  }
+}
+const typed = path.join(path.dirname(kotlin.split("ReactAndroid")[0]), "react-native");
+for (const name of unreachable) {
+  const users = fs
+    .readdirSync(path.join(typed, "types_generated"), {
+      recursive: true,
+      encoding: "utf8"
+    })
+    .filter(
+      (file) =>
+        file.endsWith(".d.ts") &&
+        !/ReactPrivate|ReactFabricPublicInstance|Renderer|react-private/.test(file)
+    )
+    .filter((file) =>
+      fs.readFileSync(path.join(typed, "types_generated", file), "utf8").includes(name)
+    );
+  if (users.join() !== "index.d.ts") {
+    throw Error(`${name} is of use after all: ${users}`);
   }
 }
 const turning = sources.filter((text) => text.includes('"backfaceVisibility"')).length;

@@ -18,6 +18,8 @@ import { feedbackCases } from "./feedback.ts";
 import { movingCases } from "./moving.ts";
 import { noticeCases } from "./notices.ts";
 import { surroundCases } from "./surround.ts";
+import { askOf, phoneCases } from "./phone.ts";
+import { structureCases } from "./structure.ts";
 import { tapCases } from "./taps.ts";
 import { witnessed } from "./witnesses.ts";
 import { retention } from "./retention.ts";
@@ -342,6 +344,18 @@ export async function reactNative(
       () => {
         throw Error("No host");
       }
+    ),
+    ...phoneCases(
+      {},
+      askOf({}),
+      () => null,
+      () => ({})
+    ),
+    ...structureCases(
+      {},
+      () => null,
+      () => ({}),
+      () => null
     ),
     ...tapCases(() => {
       throw Error("No host");

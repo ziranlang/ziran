@@ -12,6 +12,9 @@ export type Controls = (
 
 const flag = [true, false];
 const colors = ["red", "rgba(0, 128, 255, 0.5)", undefined];
+const big = { style: { fontSize: 10 } };
+const submits = ["submit", "newline", "blurAndSubmit", undefined];
+const rowed = { children: "rows" };
 type Row = [property: string, values: any[], facts: string[], base?: any];
 
 const complete = `
@@ -82,6 +85,18 @@ const rows: Record<string, Row[]> = {
     ["showSoftInputOnFocus", flag, ["keyboard"]],
     ["secureTextEntry", flag, ["secret"]],
     ["selectTextOnFocus", flag, ["selects"]],
+    [
+      "selection",
+      [{ start: 1, end: 3 }, { start: 2 }],
+      ["chosen"],
+      { defaultValue: "sample" }
+    ],
+    ["allowFontScaling", [...flag, undefined], ["scaled"], big],
+    ["maxFontSizeMultiplier", [1.5, 0.5, 0, 3, undefined], ["scaled"], big],
+    ["submitBehavior", submits, ["submits"]],
+    ["submitBehavior", submits, ["submits"], { multiline: true }],
+    ["blurOnSubmit", [...flag, undefined], ["submits"]],
+    ["blurOnSubmit", [...flag, undefined], ["submits"], { multiline: true }],
     ["contextMenuHidden", [...flag, undefined], ["menu"]],
     ["disableFullscreenUI", [...flag, undefined], ["whole"]],
     [
@@ -133,6 +148,7 @@ const rows: Record<string, Row[]> = {
       { accessibilityState: { [name]: true } }
     ]),
     ["accessibilityLabel", ["sample"], ["label"]],
+    ["accessible", [...flag, undefined], ["grouped"]],
     ["aria-label", ["sample"], ["label"], { accessibilityLabel: "other" }],
     ["accessibilityHint", ["sample"], ["hint"]],
     ["accessibilityActions", [[{ name: "activate", label: "a" }]], ["actions"]],
@@ -192,17 +208,34 @@ const rows: Record<string, Row[]> = {
       { horizontal: true }
     ],
     ["contentContainerStyle", [{ opacity: 0.5 }, undefined], ["opacity"]],
+    ["stickyHeaderIndices", [[0], [0, 2], [], undefined], ["sticky"], rowed],
     ["persistentScrollbar", [...flag, undefined], ["barStays"]],
     ["scrollsChildToFocus", [...flag, undefined], ["follows"]]
   ],
   Image: [
     ["tintColor", colors, ["tint"], { style: { tintColor: "lime" } }],
+    ["blurRadius", [8, 0, undefined], ["blur"]],
     ["style", [{ tintColor: "blue" }, {}], ["tint"]]
   ],
-  ImageBackground: [["tintColor", colors, ["tint"]]],
+  ImageBackground: [
+    ["tintColor", colors, ["tint"]],
+    ["blurRadius", [8, 0, undefined], ["blur"]]
+  ],
   Text: [
     ["numberOfLines", [1, 3, 0, undefined], ["lines"]],
     ["selectable", flag, ["selectable"]],
+    ["ellipsizeMode", ["clip", "tail", undefined], ["ends"], { numberOfLines: 1 }],
+    ["ellipsizeMode", ["clip", "tail", undefined], ["ends"], { numberOfLines: 2 }],
+    ["adjustsFontSizeToFit", [...flag, undefined], ["fits"]],
+    [
+      "minimumFontScale",
+      [0.5, 0.01, undefined],
+      ["fits"],
+      { adjustsFontSizeToFit: true, style: { fontSize: 20 } }
+    ],
+    ["selectionColor", ["red", "rgba(0, 128, 255, 0.5)", undefined], ["marks"]],
+    ["allowFontScaling", [...flag, undefined], ["scaled"], big],
+    ["maxFontSizeMultiplier", [1.5, 0.5, 0, 3, undefined], ["scaled"], big],
     ["children", ["words", ["a", 1, "b"], undefined], ["text"]]
   ]
 };
@@ -220,16 +253,46 @@ export function controlCases(R: any, create: any, mount: Controls): Case[] {
     if (name === "RefreshControl") {
       return create(R.ScrollView, { refreshControl: create(R.RefreshControl, props) });
     }
+    if (props.children === "rows") {
+      const rows = [0, 1, 2].map((key) => create(R.View, { key }));
+      return create(R[name], { ...props, children: rows });
+    }
     return name === "Modal"
       ? create(R.Modal, { visible: true, ...props }, create(R.View, {}))
       : create(R[name], props);
   };
-  return Object.entries(rows).flatMap(([name, list]) =>
+  const methods: Case = {
+    id: "TextInput clears and selects through its reference",
+    covers: ["TextInputInstance.clear", "TextInputInstance.setSelection"],
+    run: async () => {
+      const ref: any = { current: null };
+      const page = await mount(
+        () => create(R.TextInput, { ref, defaultValue: "sample" }),
+        "TextInput"
+      );
+      try {
+        ref.current.setSelection(1, 4);
+        const { chosen, text } = page.facts();
+        ref.current.clear();
+        return [chosen, text, page.facts().text];
+      } finally {
+        page.close();
+      }
+    }
+  };
+  const options = Object.entries(rows).flatMap(([name, list]) =>
     list.map(([property, values, facts, more], i) => ({
       id: `${name}.${property} on the control ${i}`,
       covers: [`${name}Props.${property}`],
       run: async () => {
         const result: any[] = [];
+        const window = R.Dimensions.get("window"),
+          screen = R.Dimensions.get("screen"),
+          larger = facts.includes("scaled");
+        if (larger) {
+          // The reader wants texts twice as large.
+          R.Dimensions.set({ window: { ...window, fontScale: 2 }, screen });
+        }
         for (const value of values) {
           const props = { ...base[name], ...more };
           if (value === undefined) {
@@ -242,8 +305,12 @@ export function controlCases(R: any, create: any, mount: Controls): Case[] {
           result.push([value, ...facts.map((fact) => seen[fact])]);
           page.close();
         }
+        if (larger) {
+          R.Dimensions.set({ window, screen });
+        }
         return result;
       }
     }))
   );
+  return [...options, methods];
 }

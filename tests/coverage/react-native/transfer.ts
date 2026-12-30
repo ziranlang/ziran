@@ -24,6 +24,8 @@ export const transfers = [
     name: child,
     key: "onResponderTerminationRequest"
   })),
+  // Pressable answers for itself, and asks its own property.
+  { child: "Pressable", parent: "View", name: "Pressable", key: "cancelable" },
   ...parents.map((parent) => ({
     child: "View",
     parent,
@@ -61,7 +63,8 @@ export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
   const inner = controlTree(R, create, test.child, {
     ...handlers("inner"),
     onStartShouldSetResponder: listener("inner", "start", true),
-    onResponderTerminationRequest: listener("inner", "request", test.allow)
+    onResponderTerminationRequest: listener("inner", "request", test.allow),
+    ...(test.key === "cancelable" ? { cancelable: test.allow } : {})
   });
   return controlTree(R, create, test.parent, {
     ...handlers("outer"),
@@ -84,13 +87,15 @@ export function transferCases(run: (test: Transfer) => any[]): Case[] {
     run: () => {
       const log = run(test);
       if (
-        !log.some((row) => row[1] === "request") ||
-        !log.some((row) => row[1] === (test.allow ? "terminate" : "reject")) ||
-        // Pressable takes the release itself.
-        (!(test.allow && test.parent === "Pressable") &&
-          !log.some(
-            (row) => row[0] === (test.allow ? "outer" : "inner") && row[1] === "release"
-          ))
+        test.key !== "cancelable" &&
+        (!log.some((row) => row[1] === "request") ||
+          !log.some((row) => row[1] === (test.allow ? "terminate" : "reject")) ||
+          // Pressable takes the release itself.
+          (!(test.allow && test.parent === "Pressable") &&
+            !log.some(
+              (row) =>
+                row[0] === (test.allow ? "outer" : "inner") && row[1] === "release"
+            )))
       ) {
         throw Error(`Incomplete handoff ${JSON.stringify(log)}`);
       }

@@ -161,7 +161,7 @@ const manager = {
   },
   dispatchCommand(node, name, args) {
     // React Native keeps this function, so whoever listens has to do it here.
-    globalThis.commandSent?.(name);
+    globalThis.commandSent?.(name, args);
     commands[name]?.(node, args);
   },
   setNativeProps(node, props) {

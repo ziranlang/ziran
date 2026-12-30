@@ -117,6 +117,8 @@ const services = {
     }
   }
 };
+// A case can replace a method and see what React Native calls it with.
+globalThis.phoneServices = services;
 
 const nativeModule = (name) =>
   new Proxy(
@@ -164,6 +166,7 @@ const timers = {
   setInterval,
   clearInterval,
   setImmediate,
+  clearImmediate,
   queueMicrotask,
   Promise,
   requestAnimationFrame: (run) => setTimeout(() => run(performance.now()), 16),

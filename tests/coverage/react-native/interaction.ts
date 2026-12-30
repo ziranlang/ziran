@@ -48,6 +48,8 @@ export function interactionTree(R: any, create: any, name: string, variant: numb
     if (variant < 6) {
       props.importantForAccessibility = active ? "auto" : "no-hide-descendants";
     } else {
+      // What can be pressed is a stop for the reader anyway.
+      props.accessible = false;
       props.screenReaderFocusable = active;
     }
     return controlTree(R, create, name, props);

@@ -11,6 +11,8 @@
 #include <string.h>
 #include <time.h>
 
+/* A resource has a picture for each way to show it. The lowest bit of MASK is set for
+ * one that shows a tint, and the others have the radius of its blur. */
 typedef struct Picture {
   int resource, mask;
   GpuImage *pixels; /* NULL for one that is far away or failed */
@@ -326,13 +328,70 @@ static GpuImage *coverage(const GpuPixels *p) {
   return gpu_image_take(alpha, p->width, p->height, GPU_MASK);
 }
 
-/* OWNED is P's memory if the image may have it. */
-static GpuImage *image_of(const GpuPixels *p, int mask, unsigned char *owned) {
-  GpuImage *image;
-  if (!mask && owned == p->pixels && p->stride == (size_t)p->width * 4) {
-    image = gpu_image_take(owned, p->width, p->height, 0);
+/* The mean of the pixels up to RADIUS away along each line of COUNT pixels, STEP bytes
+ * apart. The pixels at both ends count for what lies behind them. */
+static void blur_lines(unsigned char *out, const unsigned char *in, int lines,
+                       size_t next, int count, size_t step, int radius) {
+  const int width = 2 * radius + 1;
+  for (int line = 0; line < lines; line++) {
+    const unsigned char *from = in + line * next;
+    unsigned char *to = out + line * next;
+    for (int part = 0; part < 4; part++) {
+      unsigned sum = 0;
+      for (int i = -radius; i <= radius; i++) {
+        int at = i < 0 ? 0 : i < count ? i : count - 1;
+        sum += from[at * step + part];
+      }
+      for (int i = 0; i < count; i++) {
+        to[i * step + part] = (unsigned char)((sum + width / 2) / width);
+        int left = i - radius, enters = i + radius + 1;
+        sum += from[(enters < count ? enters : count - 1) * step + part];
+        sum -= from[(left > 0 ? left : 0) * step + part];
+      }
+    }
+  }
+}
+
+/* A copy of P without gaps between its rows, blurred twice in both directions as
+ * Android does for React Native. */
+static unsigned char *blurred(const GpuPixels *p, int radius) {
+  size_t row = (size_t)p->width * 4, bytes = row * p->height;
+  unsigned char *pixels = malloc(bytes), *other = malloc(bytes);
+  if (pixels && other) {
+    for (int y = 0; y < p->height; y++) {
+      memcpy(pixels + y * row, p->pixels + y * p->stride, row);
+    }
+    for (int i = 0; i < 2; i++) {
+      blur_lines(other, pixels, p->height, row, p->width, 4, radius);
+      blur_lines(pixels, other, p->width, 4, p->height, row, radius);
+    }
   } else {
-    image = mask ? coverage(p) : gpu_image_create(p);
+    free(pixels);
+    pixels = NULL;
+  }
+  free(other);
+  return pixels;
+}
+
+/* OWNED is P's memory if the image may have it. SHRUNK pixels became one across. */
+static GpuImage *image_of(const GpuPixels *p, int mask, float shrunk,
+                          unsigned char *owned) {
+  GpuPixels own = *p;
+  GpuImage *image;
+  int radius = (int)lroundf((mask >> 1) / fmaxf(shrunk, 1));
+  if (radius) {
+    unsigned char *pixels = blurred(p, radius);
+    free(owned);
+    if (!pixels) {
+      return NULL;
+    }
+    own.pixels = owned = pixels;
+    own.stride = (size_t)p->width * 4;
+  }
+  if (!(mask & 1) && owned == own.pixels && own.stride == (size_t)own.width * 4) {
+    image = gpu_image_take(owned, own.width, own.height, 0);
+  } else {
+    image = mask & 1 ? coverage(&own) : gpu_image_create(&own);
     free(owned);
   }
   gpu_image_renewable(image);
@@ -604,14 +663,14 @@ static void done(int id, const GpuPixels *p, unsigned char *owned) {
   GpuImage *image = NULL;
   if (p && p->width > 0 && p->height > 0 && job->w > 0) {
     int rect[4] = {0, 0, p->width, p->height};
-    if (job->paged && (int64_t)job->w * job->h >= 512 * 512) {
+    if (job->paged && !job->mask && (int64_t)job->w * job->h >= 512 * 512) {
       filled(p->pixels, p->width, p->height, p->stride, rect);
     }
     GpuPixels part = {p->pixels + (size_t)rect[1] * p->stride + (size_t)rect[0] * 4,
                       rect[2], rect[3], p->stride, 0};
-    image = image_of(&part, job->mask, owned);
-    owned = NULL;
     float across = (float)job->w / p->width, down = (float)job->h / p->height;
+    image = image_of(&part, job->mask, across, owned);
+    owned = NULL;
     job->part[0] = rect[0] * across;
     job->part[1] = rect[1] * down;
     job->part[2] = rect[2] * across;
@@ -950,9 +1009,25 @@ static int later(const AppImage *source, int mask, int awaited, int prepared, in
   return 1;
 }
 
+/* Any picture of RESOURCE, and any job for one, however it is shown. */
+static Picture *any_picture(int resource) {
+  Picture *p = *bucket(resource);
+  while (p && p->resource != resource) {
+    p = p->next;
+  }
+  return p;
+}
+
+static Job *any_job(int resource) {
+  Job *job = *job_bucket(resource);
+  while (job && job->source.resource != resource) {
+    job = job->same_bucket;
+  }
+  return job;
+}
+
 int gpu_picture_known(int resource) {
-  return find(resource, 0) || find(resource, 1) || job_for(resource, 0) ||
-         job_for(resource, 1);
+  return any_picture(resource) || any_job(resource);
 }
 
 int gpu_picture_prepare(const AppImage *source) {
@@ -978,7 +1053,7 @@ static Picture *tinted(const AppImage *source) {
   const GpuImage *from = p->pixels;
   mask->pixels = image_of(
       &(GpuPixels){from->pixels, from->width, from->height, (size_t)from->width * 4, 0},
-      1, NULL);
+      1, 1, NULL);
   mask->w = p->w;
   mask->h = p->h;
   mask->reduction = p->reduction;
@@ -1020,7 +1095,8 @@ static Picture *raw(const AppImage *source, int mask) {
     return p;
   }
   int rect[4] = {0, 0, (int)w, (int)h};
-  if (!fragment && source->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
+  if (!fragment && mask < 2 && source->resource < 0 && w * h >= 4096 &&
+      w * h <= 512 * 512) {
     filled(source->bytes + 8, (int)w, (int)h, (size_t)w * 4, rect);
   }
   size_t stride = (size_t)rect[2] * 4;
@@ -1037,7 +1113,8 @@ static Picture *raw(const AppImage *source, int mask) {
                       rect[2]);
     }
   }
-  p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask, pixels);
+  p->pixels =
+      image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask, 1, pixels);
   if (fragment && p->pixels) {
     p->pixels->fragment = malloc(extra);
     if (!p->pixels->fragment) {
@@ -1078,6 +1155,12 @@ static int at_once(const AppImage *source, int mask, double *spent) {
   return 1;
 }
 
+/* React Native halves the radius on Android, to look like other platforms. */
+static int way_to_show(const AppImage *image) {
+  int radius = (int)(image->blur * store.scale) / 2;
+  return (image->tinted != 0) | (radius < 1024 ? radius : 1024) << 1;
+}
+
 static AppImage on_display(const AppImage *source, float zoom) {
   AppImage image = *source;
   float scale = store.scale * (app_page_image(source) ? 1 : fmaxf(1, zoom));
@@ -1102,7 +1185,7 @@ static Picture *load(const AppImage *source, int mask, const Place *at) {
   if (rgba(source) || fragment_image(source)) {
     return raw(source, mask);
   }
-  if (!p && mask && packaged && !store.host.waits && (p = tinted(source))) {
+  if (!p && mask == 1 && packaged && !store.host.waits && (p = tinted(source))) {
     return p;
   }
   /* What the program brings along is there from the first picture on, and one that was
@@ -1226,7 +1309,7 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
   if (!image->bytes || !image->length) {
     return 1;
   }
-  int mask = image->tinted != 0;
+  int mask = way_to_show(image);
   AppImage shown = on_display(image, gpu_builder_scale(b));
   const Place place = place_of(b, image);
   const float near = fminf(place.now, place.soon);
@@ -1259,13 +1342,14 @@ int gpu_picture_capture(GpuBuilder *b, const AppImage *image) {
 }
 
 void gpu_picture_gone(int resource) {
-  for (int mask = 0; mask < 2; mask++) {
-    Picture *p = find(resource, mask);
-    if (p) {
-      forget(p);
-    }
-    Job *job = job_for(resource, mask);
-    if (job) {
+  Picture *p;
+  while ((p = any_picture(resource))) {
+    forget(p);
+  }
+  /* A worker keeps what it has begun until it is done. */
+  for (Job *job = *job_bucket(resource), *next; job; job = next) {
+    next = job->same_bucket;
+    if (job->source.resource == resource) {
       job_cancel(job);
     }
   }
@@ -1275,7 +1359,7 @@ int gpu_picture_missing(GpuBuilder *b, const AppImage *image) {
   gpu_picture_gone(image->resource);
   const Place at = place_of(b, image);
   if (image->fade && !store.ahead && fminf(at.now, at.soon) <= 0) {
-    Picture *p = insert(image->resource, image->tinted != 0);
+    Picture *p = insert(image->resource, way_to_show(image));
     if (!p) {
       return 0;
     }
@@ -1422,7 +1506,7 @@ static void limit_idle(size_t limit) {
 void gpu_pictures_end(const App *app) {
   for (int i = 0; !store.ahead && i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
-    int mask = image->tinted != 0;
+    int mask = way_to_show(image);
     if (app_page_image(image) && !find(image->resource, mask)) {
       AppImage source = on_display(image, 1);
       later(&source, mask, 1, 0, 0, &(Place){0});

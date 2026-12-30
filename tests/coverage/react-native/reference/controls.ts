@@ -48,6 +48,10 @@ const places: Record<string, string> = {
   bottom: "end"
 };
 
+/* TextAttributeProps.kt: how large a text is for a reader who wants all twice as large. */
+const scaled = ({ fontSize, allowFontScaling, maxFontSizeMultiplier: most }: any) =>
+  fontSize * (allowFontScaling === false ? 1 : most >= 1 ? Math.min(2, most) : 2);
+
 /* What ReactProgressBarViewManager.kt does with these. */
 const spinner = (page: Node[]): Facts => {
   const { props } = find(page, "AndroidProgressBar");
@@ -61,14 +65,15 @@ const spinner = (page: Node[]): Facts => {
 };
 
 const picture = (page: Node[]): Facts => ({
-  tint: color(find(page, "RCTImageView").props.tintColor)
+  tint: color(find(page, "RCTImageView").props.tintColor),
+  blur: find(page, "RCTImageView").props.blurRadius ?? 0
 });
 
 const readers: Record<string, (page: Node[]) => Facts> = {
   TextInput: (page) => {
     const { props } = find(page, "AndroidTextInput");
     return {
-      text: props.text ?? "",
+      text: written ?? props.text ?? "",
       placeholder: props.placeholder,
       placeholderColor: color(props.placeholderTextColor),
       editable: props.editable !== false,
@@ -88,7 +93,11 @@ const readers: Record<string, (page: Node[]) => Facts> = {
           ? "none"
           : (keyboards[props.keyboardType] ?? "text"),
       secret: props.secureTextEntry === true,
+      // Whether Enter also takes the focus away shows only in a window.
+      submits: props.submitBehavior !== "newline",
       selects: props.selectTextOnFocus === true,
+      chosen: chosen ?? undefined,
+      scaled: scaled(props),
       menu: props.contextMenuHidden !== true,
       whole: props.disableFullscreenUI !== true,
       fills: props.importantForAutofill ?? "auto",
@@ -120,6 +129,7 @@ const readers: Record<string, (page: Node[]) => Facts> = {
       ),
       label: props.accessibilityLabel,
       hint: props.accessibilityHint,
+      grouped: props.accessible !== false,
       actions: props.accessibilityActions,
       hidden: props.importantForAccessibility === "no-hide-descendants",
       test: props.testID
@@ -171,6 +181,10 @@ const readers: Record<string, (page: Node[]) => Facts> = {
           ? props.showsHorizontalScrollIndicator
           : props.showsVerticalScrollIndicator) !== false,
       opacity: node.children[0].props.opacity ?? 1,
+      // The box around a header lies above the other rows.
+      sticky: node.children[0].children.flatMap((row, i) =>
+        row.props.zIndex === 10 ? [i] : []
+      ),
       barStays: props.persistentScrollbar === true,
       follows: props.scrollsChildToFocus !== false
     };
@@ -182,12 +196,38 @@ const readers: Record<string, (page: Node[]) => Facts> = {
     return {
       text: words(page),
       lines: props.numberOfLines ?? 0,
-      selectable: props.selectable === true
+      selectable: props.selectable === true,
+      ends: props.ellipsizeMode ?? "tail",
+      // TextLayoutManager.kt: a text gets no smaller than 4, or than the given share.
+      fits: props.adjustsFontSizeToFit === true && [
+        props.minimumFontScale == null
+          ? 4
+          : Math.max(props.minimumFontScale * (props.fontSize ?? 14), 1)
+      ],
+      marks: color(props.selectionColor),
+      scaled: scaled(props)
     };
   }
 };
 
+let chosen: number[] | null = null;
+let written: string | null = null;
+
 export const mountControl: Controls = async (draw, name) => {
+  // A field hears of its selection with a command.
+  const heard = globalThis as any;
+  chosen = written = null;
+  heard.commandSent = (command: string, [, text, start, end]: any[]) => {
+    if (command === "setTextAndSelection") {
+      chosen = [start, end];
+      written = text ?? written;
+    }
+  };
   const rootTag = await show(createElement(draw));
-  return { facts: () => readers[name](nodes(rootTag)), close: () => {} };
+  return {
+    facts: () => readers[name](nodes(rootTag)),
+    close: () => {
+      heard.commandSent = undefined;
+    }
+  };
 };

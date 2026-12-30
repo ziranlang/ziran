@@ -11,6 +11,8 @@ import { movingCases } from "../moving.ts";
 import { noticeCases } from "../notices.ts";
 import { surroundCases } from "../surround.ts";
 import { drawn, launch } from "./surround.ts";
+import { askOf, phoneCases } from "../phone.ts";
+import { structureCases } from "../structure.ts";
 import { tapCases } from "../taps.ts";
 import { tap } from "./taps.ts";
 import { noticePage } from "./notices.ts";
@@ -68,7 +70,7 @@ import { values } from "../values.ts";
 
 declare const require: (name: string) => any;
 const native = require("react-native");
-const { act, createElement, useEffect, useState } = require("react");
+const { act, createElement, useContext, useEffect, useState } = require("react");
 const { create } = require("react-test-renderer");
 const {
   renderElement
@@ -337,6 +339,25 @@ measure(
     ...movingCases(native, createElement, move),
     ...noticeCases(native, noticePage),
     ...surroundCases(native, createElement, () => trees, launch, drawn),
+    ...phoneCases(
+      native,
+      askOf((globalThis as any).phoneServices),
+      createElement,
+      mountList
+    ),
+    ...structureCases(native, createElement, mountList, useContext, async (run) => {
+      // An error of a component only goes to the console, and leaves the page empty.
+      const report = console.error;
+      let said: any;
+      console.error = (error: any) => (said ??= error);
+      try {
+        return await run();
+      } catch (error) {
+        return String(said?.message ?? error);
+      } finally {
+        console.error = report;
+      }
+    }),
     ...tapCases(tap),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(

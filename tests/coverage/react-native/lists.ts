@@ -236,12 +236,17 @@ export function listCases(
     })),
     ...["ScrollView", ...lists].map((name) => ({
       id: `${name} own sticky header`,
-      covers: ["StickyHeaderComponent"].map((key) => `ScrollViewProps.${key}`),
+      covers: [
+        "StickyHeaderComponent",
+        "invertStickyHeaders",
+        "stickyHeaderHiddenOnScroll"
+      ].map((key) => `ScrollViewProps.${key}`),
       run: async () => {
         const seen: any[] = [];
         for (const more of [
           {},
-          { invertStickyHeaders: false, stickyHeaderHiddenOnScroll: true }
+          { invertStickyHeaders: false, stickyHeaderHiddenOnScroll: true },
+          { stickyHeaderHiddenOnScroll: false }
         ]) {
           const told: any[] = [],
             headers: Record<string, any> = {};

@@ -34,6 +34,8 @@ export function editor(R: any, create: any, name: string, log: any[]) {
         data.contentOffset,
         data.contentSize,
         data.layoutMeasurement,
+        data.contentInset,
+        data.responderIgnoreScroll,
         ...(action === "Scroll" ? [] : [data.velocity])
       ]);
     }
@@ -78,6 +80,8 @@ export function editing(read: (name: string) => any[]): Case[] {
           : [
               ...scrolling.map((k) => "ScrollViewProps.on" + k),
               ...fields("ScrollEvent"),
+              "NativeScrollEvent.contentInset",
+              "NativeScrollEvent.responderIgnoreScroll",
               "NativeScrollEvent.contentOffset",
               "NativeScrollEvent.contentSize",
               "NativeScrollEvent.layoutMeasurement",

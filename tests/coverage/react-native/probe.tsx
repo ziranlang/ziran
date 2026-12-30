@@ -23,6 +23,8 @@ import { feedbackCases } from "./feedback.ts";
 import { movingCases } from "./moving.ts";
 import { noticeCases } from "./notices.ts";
 import { surroundCases } from "./surround.ts";
+import { askOf, phoneCases } from "./phone.ts";
+import { structureCases } from "./structure.ts";
 import { tapCases } from "./taps.ts";
 import { tapHost } from "./taps-host.ts";
 import { drawnHost, launchHost } from "./surround-host.ts";
@@ -54,6 +56,7 @@ import {
   createRoot,
   useEffect,
   useRef,
+  useContext,
   useState
 } from "ziran/react";
 import {
@@ -130,6 +133,11 @@ import {
   unstable_NativeText,
   unstable_VirtualArray,
   unstable_VirtualColumnGenerator,
+  experimental_LayoutConformance,
+  RootTagContext,
+  unstable_NativeView,
+  unstable_TextAncestorContext,
+  VirtualizedSectionList,
   useAnimatedColor,
   useAnimatedValue,
   useAnimatedValueXY,
@@ -221,6 +229,11 @@ const native: any = {
   unstable_NativeText,
   unstable_VirtualArray,
   unstable_VirtualColumnGenerator,
+  experimental_LayoutConformance,
+  RootTagContext,
+  unstable_NativeView,
+  unstable_TextAncestorContext,
+  VirtualizedSectionList,
   useAnimatedColor,
   useAnimatedValue,
   useAnimatedValueXY,
@@ -350,6 +363,18 @@ const Main = component(() => {
         () => trees,
         launchHost(native, renderApplication),
         drawnHost(listHost(native, createElement, renderApplication, useState))
+      ),
+      ...phoneCases(
+        native,
+        askOf(native.NativeModules),
+        createElement,
+        listHost(native, createElement, renderApplication, useState)
+      ),
+      ...structureCases(
+        native,
+        createElement,
+        listHost(native, createElement, renderApplication, useState),
+        useContext
       ),
       ...tapCases(
         tapHost(

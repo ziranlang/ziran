@@ -7,6 +7,17 @@ const style = (node: Node | undefined, name: string) =>
     .filter((match) => match[1].trim() === name)
     .at(-1)?.[2];
 
+/** The font size, which can depend on the wish of the reader. */
+const scaled = (node: Node) => {
+  const size = String(style(node, "font-size")),
+    [, base] = /([\d.]+)px/.exec(size) ?? [];
+  if (!size.startsWith("calc")) {
+    return Number(base);
+  }
+  const wish = style(node, "--rn-font") ?? style(node, "--rn-system");
+  return Number(base) * Number(wish);
+};
+
 /** The facts of controls.ts from the elements of a page. */
 export function controlHost(R: any, mount: ReturnType<typeof listHost>): Controls {
   const color = (value: any) => {
@@ -25,6 +36,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
       const option = (name: string) =>
         new RegExp(`${name}=([^;]*);`).exec(options)?.[1];
       return {
+        submits: props.onKeyDown({ key: "Enter" }) === true,
         text: props.value ?? props.defaultValue ?? "",
         placeholder: props.placeholder ?? "",
         placeholderColor: color(style(node, "--rn-placeholder-color")),
@@ -42,6 +54,11 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         keyboard: props.inputMode ?? "text",
         secret: props.type === "password",
         selects: / 1$/.test(props.textSelection ?? ""),
+        chosen: /^\d+ (\d+) (\d+)/
+          .exec(props.textSelection ?? "")
+          ?.slice(1)
+          .map(Number),
+        scaled: scaled(node),
         menu: option("menu") !== "off",
         whole: option("fullscreen") !== "off",
         fills: option("autofill") ?? "auto",
@@ -78,6 +95,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         color: color(style(text, "color")),
         state,
         label: props["aria-label"],
+        grouped: props.accessible === true,
         hint: props["aria-description"] ?? props.accessibilityHint,
         actions: props.accessibilityActions?.items,
         hidden: !!props["aria-hidden"],
@@ -133,6 +151,9 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         fill: color(style(node.children[1], "background-color")),
         bar: style(node, "scrollbar-width") !== "none",
         opacity: Number(style(nodes[at + 1], "opacity") ?? 1),
+        sticky: nodes[at + 1].children.flatMap((row, i) =>
+          row.props.stickyPushed === undefined ? [] : [i]
+        ),
         barStays: !!rules.barStays,
         follows: !rules.focusRests
       };
@@ -149,7 +170,15 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
           style(node, "white-space") === "nowrap"
             ? 1
             : parseInt(style(node, "line-clamp") ?? "0"),
-        selectable: style(node, "user-select") === "contain"
+        selectable: style(node, "user-select") === "contain",
+        ends:
+          style(node, "text-overflow") === "clip" ||
+          /no-ellipsis/.test(style(node, "line-clamp") ?? "")
+            ? "clip"
+            : "tail",
+        fits: node.props.textFit !== undefined && [node.props.textFit],
+        marks: color(node.props.selectionColor),
+        scaled: scaled(node)
       };
     }
   };
@@ -168,7 +197,7 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
   };
   const picture = (nodes: Node[]): Facts => {
     const node = nodes.find(({ props }) => /rn-picture/.test(props.className ?? ""))!;
-    return { tint: color(style(node, "color")) };
+    return { tint: color(style(node, "color")), blur: node.props.imageBlur ?? 0 };
   };
   return async (draw, name) => {
     const page = await mount(draw);

@@ -21,7 +21,10 @@ module.exports = (tag, id, name) => {
   } else if (name === "Switch") {
     send("Change", { value: true });
   } else {
+    // ScrollEvent.kt always has these two.
     const motion = {
+      contentInset: { top: 0, bottom: 0, left: 0, right: 0 },
+      responderIgnoreScroll: true,
       contentSize: { width: 360, height: 800 },
       layoutMeasurement: { width: 180, height: 190 },
       contentOffset: { x: 5, y: 14 }

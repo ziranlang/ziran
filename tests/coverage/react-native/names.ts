@@ -16,7 +16,6 @@ const ours = new Set([
   "react_android_sync",
   "react_resource",
   // The compiler reads them for JSX.
-  "IgnoredView",
   "JSXIgnored",
   "JSXRoot",
   // An image has no mark yet for types that only its own declarations use.

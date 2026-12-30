@@ -1,0 +1,241 @@
+import { wait, type Case } from "./case.ts";
+
+/* What programs reach through a reference, a context or a component made by name. MOUNT
+ * is the page of lists.ts. */
+export function structureCases(
+  R: any,
+  create: any,
+  mount: any,
+  useContext: (context: any) => any,
+  /** The error that ends the page of RUN, or what it gives. */
+  broken = async (run: () => Promise<any>): Promise<any> => {
+    try {
+      return await run();
+    } catch (error: any) {
+      return String(error.message);
+    }
+  }
+): Case[] {
+  const shown = async (draw: (turn: number) => any, act?: (page: any) => any) => {
+    const page = await mount(draw);
+    try {
+      await wait(60);
+      const said = await act?.(page);
+      return [page.ids(), said ?? null];
+    } finally {
+      page.close();
+    }
+  };
+  const inner = (id = "inner") => create(R.View, { nativeID: id, key: id });
+  const named = (id: string, covers: string[], component: () => any): Case => ({
+    id,
+    covers,
+    run: () => shown(() => create(component(), { nativeID: "own" }, inner()))
+  });
+  /** What components inside ELEMENTS read from the context of KIND. */
+  const contexts = async (kind: () => any, wrap: (reader: any) => any) => {
+    const seen: any[] = [];
+    const Reader = () => {
+      const value = useContext(kind());
+      seen.push(typeof value === "number" ? "number" : value);
+      return null;
+    };
+    await shown(() => wrap(create(Reader, { key: "reader" })));
+    return seen[0];
+  };
+  const rows = [3, 4, 5];
+  const virtual = {
+    data: rows,
+    getItem: (data: any[], index: number) => data[index],
+    getItemCount: (data: any[]) => data.length,
+    keyExtractor: (item: any) => `k${item}`,
+    renderItem: ({ item }: any) => inner(`row ${item}`)
+  };
+  const instance = (name: string) => [name, `${name}Instance`];
+  return [
+    named(
+      "unstable_NativeView shows its children",
+      ["unstable_NativeView"],
+      () => R.unstable_NativeView
+    ),
+    {
+      id: "experimental_LayoutConformance shows its children",
+      covers: [
+        "experimental_LayoutConformance",
+        "LayoutConformanceProps.children",
+        "LayoutConformanceProps.mode"
+      ],
+      run: async () => {
+        const seen: any[] = [];
+        for (const mode of ["strict", "compatibility"]) {
+          seen.push(
+            await shown(() =>
+              create(R.experimental_LayoutConformance, { mode }, inner())
+            )
+          );
+        }
+        return seen;
+      }
+    },
+    {
+      id: "The contexts of React Native",
+      covers: ["RootTagContext", "ScrollView.Context", "unstable_TextAncestorContext"],
+      run: async () => [
+        await contexts(
+          () => R.RootTagContext,
+          (reader) => create(R.View, {}, reader)
+        ),
+        await contexts(
+          () => R.ScrollView.Context,
+          (reader) => create(R.View, {}, reader)
+        ),
+        await contexts(
+          () => R.ScrollView.Context,
+          (reader) => create(R.ScrollView, {}, reader)
+        ),
+        await contexts(
+          () => R.ScrollView.Context,
+          (reader) => create(R.ScrollView, { horizontal: true }, reader)
+        ),
+        await contexts(
+          () => R.unstable_TextAncestorContext,
+          (reader) => create(R.View, {}, reader)
+        ),
+        await contexts(
+          () => R.unstable_TextAncestorContext,
+          (reader) => create(R.Text, {}, reader)
+        )
+      ]
+    },
+    {
+      id: "VirtualizedList reads its rows through getItem",
+      covers: [...instance("VirtualizedList"), "VirtualizedListProps"],
+      run: () => {
+        const ref: any = { current: null };
+        return shown(
+          () => create(R.VirtualizedList, { ...virtual, ref }),
+          () =>
+            ["scrollToEnd", "scrollToIndex", "scrollToItem", "scrollToOffset"].map(
+              (name) => typeof ref.current[name]
+            )
+        );
+      }
+    },
+    {
+      id: "VirtualizedSectionList reads its rows through getItem",
+      covers: [...instance("VirtualizedSectionList"), "VirtualizedSectionListProps"],
+      run: () => {
+        const ref: any = { current: null };
+        return shown(
+          () =>
+            create(R.VirtualizedSectionList, {
+              ...virtual,
+              ref,
+              data: undefined,
+              sections: [
+                { key: "a", data: [3, 4] },
+                { key: "b", data: [5] }
+              ],
+              renderSectionHeader: ({ section }: any) => inner(`head ${section.key}`),
+              stickySectionHeadersEnabled: false
+            }),
+          () => typeof ref.current.scrollToLocation
+        );
+      }
+    },
+    {
+      id: "SectionList keeps its properties at its reference",
+      covers: ["SectionList.props", "SectionListInstance.props"],
+      run: () => {
+        const ref: any = { current: null };
+        return shown(
+          () =>
+            create(R.SectionList, {
+              ref,
+              sections: [{ key: "a", data: rows }],
+              renderItem: ({ item }: any) => inner(`row ${item}`),
+              keyExtractor: (item: any) => `k${item}`,
+              initialNumToRender: 7
+            }),
+          () => [ref.current.props.initialNumToRender, ref.current.props.sections]
+        );
+      }
+    },
+    {
+      id: "setNativeProps of ImageBackground moves its box",
+      covers: [
+        "ImageBackground.setNativeProps",
+        "ImageBackgroundInstance.setNativeProps"
+      ],
+      run: () => {
+        const ref: any = { current: null };
+        return shown(
+          () => create(R.ImageBackground, { ref, source: { uri: "a.png" } }, inner()),
+          (page) => {
+            const before = page.marks().spaced;
+            ref.current.setNativeProps({ style: { marginTop: 7 } });
+            return [before, page.marks().spaced];
+          }
+        );
+      }
+    },
+    ...["Image", "ImageBackground"].map((name) => ({
+      id: `${name} refuses properties that exclude each other`,
+      covers: ["defaultSource", "loadingIndicatorSource"].map(
+        (property) => `${name}Props.${property}`
+      ),
+      run: async () => {
+        const source = { uri: "a.png" },
+          other = { uri: "b.png" };
+        const seen: any[] = [];
+        for (const props of [
+          { source, defaultSource: other },
+          { source, loadingIndicatorSource: other },
+          { source, defaultSource: other, loadingIndicatorSource: other }
+        ]) {
+          seen.push(
+            await broken(() =>
+              shown(() => create(R[name], { nativeID: "own", ...props }))
+            )
+          );
+        }
+        return seen;
+      }
+    })),
+    {
+      id: "Image refuses children",
+      covers: ["ImageProps.children", "ImagePropsBase.children"],
+      run: () =>
+        broken(() =>
+          shown(() => create(R.Image, { source: { uri: "a.png" } }, inner()))
+        )
+    },
+    {
+      id: "Keyboard.scheduleLayoutAnimation asks for the next layout",
+      covers: [
+        "Keyboard.scheduleLayoutAnimation",
+        "LayoutAnimationAnim.duration",
+        "LayoutAnimationAnim.type"
+      ],
+      run: () => {
+        const own = R.LayoutAnimation.configureNext,
+          seen: any[] = [];
+        R.LayoutAnimation.configureNext = (config: any) => seen.push(config);
+        try {
+          for (const [duration, easing] of [
+            [250, "easeIn"],
+            [120, "keyboard"],
+            [90, undefined],
+            [70, "nonsense"],
+            [0, "linear"]
+          ]) {
+            R.Keyboard.scheduleLayoutAnimation({ duration, easing });
+          }
+          return seen;
+        } finally {
+          R.LayoutAnimation.configureNext = own;
+        }
+      }
+    }
+  ];
+}

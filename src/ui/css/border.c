@@ -617,28 +617,36 @@ void css_border_scale(CssBorderPaint *p, CssGradient *g, float s) {
   }
 }
 
-static int inside(float x, float y, float w, float h, const float r[8],
-                  const float shape[4]) {
-  if (x < 0 || y < 0 || x >= w || y >= h) {
-    return 0;
-  }
+/* How much of the quarter pixel around X, Y lies in the box of W by H with corners
+ * R, from its distance to the edge: a curve shades its pixels smoothly, as browsers
+ * draw it, while an edge on whole pixels still gives 0 or 1. */
+static float cover(float x, float y, float w, float h, const float r[8],
+                   const float shape[4]) {
+  float d = fmaxf(fmaxf(-x, x - w), fmaxf(-y, y - h));
   for (int c = 0; c < 4; c++) {
     float rx = r[2 * c], ry = r[2 * c + 1];
     float dx = (c == 0 || c == 3) ? rx - x : x - (w - rx);
     float dy = c < 2 ? ry - y : y - (h - ry);
     if (dx > 0 && dy > 0 && rx > 0 && ry > 0 && shape[c] < 24) {
-      float u = dx / rx, v = dy / ry;
-      float sum = u * u + v * v;
-      if (shape[c] != 1) {
-        float exponent = exp2f(shape[c]);
-        sum = powf(u, exponent) + powf(v, exponent);
-      }
-      if (sum > 1) {
-        return 0;
+      float u = dx / rx, v = dy / ry, e = shape[c] == 1 ? 2 : exp2f(shape[c]);
+      float f = e == 2 ? u * u + v * v : powf(u, e) + powf(v, e);
+      float slope = e == 2 ? 2 * hypotf(u / rx, v / ry)
+                           : e * hypotf(powf(u, e - 1) / rx, powf(v, e - 1) / ry);
+      if (slope > 0 && slope < 1e30f) {
+        d = fmaxf(d, (f - 1) / slope);
       }
     }
   }
-  return 1;
+  return fminf(1, fmaxf(0, .5f - 2 * d));
+}
+
+/* Adds COLOR to SUMS for WEIGHT 64ths of a sample. */
+static void add(unsigned sums[4], uint32_t color, unsigned weight) {
+  unsigned alpha = (color >> 24) * weight;
+  sums[3] += alpha;
+  for (int i = 0; i < 3; i++) {
+    sums[i] += ((color >> (8 * i)) & 255) * alpha;
+  }
 }
 
 static uint32_t shade(uint32_t c, int light) {
@@ -704,16 +712,23 @@ static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interi
   for (int sy = 0; sy < 2; sy++) {
     for (int sx = 0; sx < 2; sx++) {
       float px = x + (sx + .5f) / 2, py = y + (sy + .5f) / 2;
-      if (!inside(px, py, r->w, r->h, b->radius, b->shape)) {
+      float outer = cover(px, py, r->w, r->h, b->radius, b->shape);
+      if (!outer) {
         continue;
       }
-      int filled =
-          inside(px - bgpaint->clip[3], py - bgpaint->clip[0],
-                 r->w - bgpaint->clip[1] - bgpaint->clip[3],
-                 r->h - bgpaint->clip[0] - bgpaint->clip[2], e->clipped, b->shape);
-      uint32_t color = filled ? bg : 0;
-      if (!inside(px - b->width[3], py - b->width[0], r->w - b->width[1] - b->width[3],
-                  r->h - b->width[0] - b->width[2], e->inner, b->shape)) {
+      float fill = fminf(outer, cover(px - bgpaint->clip[3], py - bgpaint->clip[0],
+                                      r->w - bgpaint->clip[1] - bgpaint->clip[3],
+                                      r->h - bgpaint->clip[0] - bgpaint->clip[2],
+                                      e->clipped, b->shape));
+      float hole =
+          fminf(outer, cover(px - b->width[3], py - b->width[0],
+                             r->w - b->width[1] - b->width[3],
+                             r->h - b->width[0] - b->width[2], e->inner, b->shape));
+      /* The sample's part on the border, then the part inside it. */
+      unsigned part = (unsigned)lroundf((outer - hole) * 64),
+               whole = (unsigned)lroundf(outer * 64);
+      uint32_t color = fill >= outer ? bg : 0;
+      if (part) {
         float distances[] = {py, r->w - px, r->h - py, px};
         int side = -1;
         float ratio = 1e30f;
@@ -756,21 +771,22 @@ static uint32_t edge_pixel(const Edge *e, int x, int y, uint32_t bg, int *interi
             }
           }
         }
-      } else {
-        *interior += filled;
-        color = e->inset >> 24 ? over(e->inset, color) : color;
+        add(sums, color, part);
       }
-      unsigned alpha = color >> 24;
-      sums[3] += alpha;
-      for (int i = 0; i < 3; i++) {
-        sums[i] += ((color >> (8 * i)) & 255) * alpha;
+      if (whole > part) {
+        /* The background shows where its clip covers the hole. */
+        unsigned shown = (unsigned)lroundf(fminf(hole, fill) * 64);
+        shown = shown < whole - part ? shown : whole - part;
+        *interior += hole == 1 && fill == 1;
+        add(sums, e->inset >> 24 ? over(e->inset, bg) : bg, shown);
+        add(sums, e->inset, whole - part - shown);
       }
     }
   }
-  unsigned alpha = (sums[3] + 2) / 4;
+  unsigned alpha = (sums[3] + 128) / 256;
   uint32_t value = alpha << 24;
   for (int i = 0; i < 3; i++) {
-    value |= (e->premultiplied ? (sums[i] + 510) / 1020
+    value |= (e->premultiplied ? (sums[i] + 32640) / 65280
               : sums[3]        ? (sums[i] + sums[3] / 2) / sums[3]
                                : 0)
              << (8 * i);

@@ -3884,6 +3884,34 @@ static void snapped_gradient_test(void) {
   }
 }
 
+/* A curved edge shades each pixel by how much of it the box covers, as browsers
+ * antialias it, not in the five steps of four samples. Edges on whole pixels stay
+ * sharp. */
+static void round_edge_test(void) {
+  enum { S = 56 };
+
+  static uint32_t image[S * S];
+  AppRect r = {.w = S, .h = S, .color = STYLE_TRANSPARENT};
+  r.css_box.active = 1;
+  for (int i = 0; i < 4; i++) {
+    r.css_box.radius[2 * i] = r.css_box.radius[2 * i + 1] = S / 2;
+    r.css_box.shape[i] = 1;
+    r.css_box.width[i] = 2;
+    r.css_box.style[i] = CSS_BORDER_SOLID;
+    r.css_box.color[i] = 0xff2563ebu;
+  }
+  assert(css_border_raster(&r, 0, 0, S, S, image, S, 0));
+  unsigned char seen[256] = {0};
+  int steps = 0;
+  for (int i = 0; i < S * S; i++) {
+    steps += !seen[image[i] >> 24];
+    seen[image[i] >> 24] = 1;
+  }
+  assert(steps > 16);
+  assert(image[S / 2] == 0xff2563ebu && image[S / 2 * S] == 0xff2563ebu);
+  assert(!image[0] && !image[S / 2 * S + S / 2]);
+}
+
 /* A box drawn at once has the pixels of the same box drawn in small tiles. */
 static void border_tile_test(void) {
   enum { W = 90, H = 60 };
@@ -4114,6 +4142,7 @@ int main(void) {
   shadow_test();
   snapped_gradient_test();
   border_tile_test();
+  round_edge_test();
   figure_test(renderer);
   move_test(renderer);
   slide_test(renderer);

@@ -1900,7 +1900,7 @@ void bundle_layout_all(Bundle *b) {
     if (node->scroll) {
       ScrollBox *scroll = node->scroll;
       scroll->retained = scroll->slides = 0;
-      scroll->clip_count = scroll->paint_clips = 0;
+      scroll->clip_count = scroll->paint_clips = scroll->shaped_count = 0;
     }
   }
   for (int i = first_sticky; i <= last_sticky; i++) {

@@ -404,9 +404,55 @@ export function freezeUICompiler(
   dir: string,
   env: NodeJS.ProcessEnv
 ) {
-  return freezeCompiler(suite, root, dir, (command, args) =>
-    execFileSync(command, args, { cwd: root, env, encoding: "utf8", timeout: 180000 })
+  const run: Run = (command, args) =>
+    execFileSync(command, args, { cwd: root, env, encoding: "utf8", timeout: 180000 });
+  return freezeCompiler(suite, root, dir, run);
+}
+
+// Direct ZX execution needs the same React value service as the CLI driver.
+// Build it once from the package's native service declaration.
+function reactService(root: string, dir: string, run: Run) {
+  const folder = path.join(root, "modules/react");
+  const service = JSON.parse(
+    fs.readFileSync(path.join(folder, "service.json"), "utf8")
   );
+  const provider = path.join(dir, "react.so");
+  const config = path.join(dir, "react.json");
+  const flags = run("sh", [
+    "tools/native-env",
+    "pkg-config",
+    "--cflags",
+    "--libs",
+    ...service.native.packages
+  ]);
+  run("cc", [
+    "-std=gnu11",
+    "-O2",
+    "-DZIRAN_NATIVE",
+    "-fPIC",
+    "-shared",
+    "-Isrc",
+    "-Imodules/host",
+    "src/zx/provider_abi.c",
+    ...service.native.sources.map((file: string) => path.join(folder, file)),
+    ...flags.trim().split(/\s+/),
+    "-o",
+    provider
+  ]);
+  fs.writeFileSync(
+    config,
+    JSON.stringify({
+      libraries: [
+        {
+          path: path.basename(provider),
+          name: "react",
+          entry: service.prepare,
+          html: service.html
+        }
+      ]
+    })
+  );
+  return { react_provider: provider, react_config: config };
 }
 
 // Snapshot the programs actually used by each comparison. HTML also runs
@@ -442,6 +488,9 @@ export function freezeCompiler(
         ...Object.values(targets).map((name) => path.join(build, name))
       ]);
       Object.assign(files, probes?.());
+      if (suite === "react") {
+        Object.assign(files, reactService(root, dir, run));
+      }
       for (const [key, name] of Object.entries(targets)) {
         const file = path.join(dir, name);
         fs.copyFileSync(path.join(build, name), file);

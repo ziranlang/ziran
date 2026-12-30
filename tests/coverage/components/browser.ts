@@ -114,7 +114,11 @@ export function runNative(
     timeout: 120000
   };
   execFileSync(files.compiler, ["build", input, "-o", image], options);
-  return execFileSync(files.runner, [image], options).replace(/\r?\n$/, "");
+  return execFileSync(
+    files.runner,
+    ["--config", files.react_config, image],
+    options
+  ).replace(/\r?\n$/, "");
 }
 
 // A run owns its bundle URLs. Serve just the immutable bytes in this map,

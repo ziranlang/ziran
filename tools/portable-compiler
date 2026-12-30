@@ -23,12 +23,35 @@ complete=$images/all.zx
 cache=${XDG_CACHE_HOME:-${HOME:-}/.cache}/ziran/compilers
 key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" | sha256sum)
 marker=$cache/${key%% *}
+# Only the SDK supplies executable code. A custom image directory cannot
+# nominate files for the machine code cache. The runner checks both identities.
+seed_code() (
+    set -e
+    case ${XDG_CACHE_HOME:-${HOME:-}} in /*) ;; *) exit 1 ;; esac
+    umask 077
+    native=${cache%/*}/native
+    read -r name expected < "$BUILD_DIR/compilers/c99.sha256" || exit 1
+    case $name$expected in *[!0-9a-f]*) exit 1 ;; esac
+    [ "${#name}" = 64 ] && [ "${#expected}" = 64 ] || exit 1
+    [ ! -e "$native/$name.code" ] || exit 0
+    mkdir -p "$native" || exit 1
+    stage=$(mktemp "$native/.seed.XXXXXXXX") || exit 1
+    trap 'rm -f "$stage"' EXIT
+    cat "$BUILD_DIR/compilers/c99.code" > "$stage" || exit 1
+    actual=$(sha256sum < "$stage") || exit 1
+    [ "${actual%% *}" = "$expected" ] || exit 1
+    ln "$stage" "$native/$name.code"
+)
 run_compiler() {
     image=$1
     shift
     if [ ! -f "$image" ]; then
         printf 'ziran: missing portable compiler %s\n' "$image" >&2
         return 1
+    fi
+    if [ "$image" = "$BUILD_DIR/compilers/c99.zx" ] && [ "${ZIRAN_KEEP_CODE:-1}" != 0 ] &&
+       [ -f "$BUILD_DIR/compilers/c99.sha256" ]; then
+        seed_code 2>/dev/null || true
     fi
     "$BUILD_DIR/ziran-compile" run "$image" -- "$command" "$source" --sdk-version "$version" "$@"
 }

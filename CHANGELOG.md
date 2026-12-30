@@ -1,6 +1,7 @@
 # Changelog
 ## [Unreleased]
 - On web pages, a function read from `window`, such as `window.alert` or `window.setTimeout`, is the same value each time.
+- On web pages, `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - Typed Go programs can use `maps.Clone`, `crypto/rand.Read` and `math/rand/v2.ChaCha8`.
 - Go supports directory listings, `os.Root`, `os.RemoveAll`, `syscall.Unlinkat`, file locks, offset reads and checks for file identity and free space.
 - Go programs can capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.

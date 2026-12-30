@@ -1,6 +1,7 @@
 // The methods that an image registers for its plain values (METHOD_DEFINE), as
 // zx-runtime's methods.h keeps them. The browser's own values already have them, so
-// a call never comes here. METHODS lists them for the functions that make parents.
+// a call only comes here for the methods of texts that make a RegExp, which has to be
+// the image's. METHODS lists them for the functions that make parents.
 type Method = (this: unknown, ...args: unknown[]) => unknown;
 type Other = (receiver: unknown, args: unknown[], method: Method) => unknown;
 
@@ -63,6 +64,21 @@ export class Methods {
         name,
         typeof other === "function" ? (other as Other) : undefined
       );
+    }
+  }
+
+  // The image's functions for match, matchAll and search.
+  *patterns(): Iterable<[string, Method]> {
+    for (const name of ["match", "matchAll", "search"]) {
+      const other = this.entries.get(`1 ${name}`)?.other;
+      if (other) {
+        const method = {
+          [name](this: unknown, _pattern: unknown) {
+            return other(this, [...arguments], method);
+          }
+        }[name] as Method;
+        yield [name, method];
+      }
     }
   }
 

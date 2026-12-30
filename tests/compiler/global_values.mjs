@@ -175,3 +175,35 @@ console.log(
     .join(),
   Object.getOwnPropertyDescriptor(page, "alert").value === page.alert
 );
+// Reading a member through a proxy asks its handler for that member only.
+log.length = 0;
+const known = new Proxy({ size: 1, next: () => 2 }, h);
+console.log(known.size, typeof known.next, log.join());
+// An object used as a pattern becomes a RegExp of this program.
+const find = RegExp.prototype[Symbol.search];
+RegExp.prototype[Symbol.search] = function () {
+  return this instanceof RegExp;
+};
+console.log("abc".search({ toString: () => "b" }), "abc".search("c"));
+RegExp.prototype[Symbol.search] = find;
+console.log("abc".match("b").index, [..."abab".matchAll("b")].length);
+// Error.prototype.stack belongs to every object without a trace of its own.
+const { get: trace, set: retrace } = Object.getOwnPropertyDescriptor(
+  Error.prototype,
+  "stack"
+);
+const plain = {};
+retrace.call(plain, "mine");
+console.log(trace.call({}), typeof trace.call(new Error("m")), plain.stack);
+for (const [it, value] of [
+  [1, "x"],
+  [Error.prototype, "x"],
+  [{}, 5]
+]) {
+  try {
+    retrace.call(it, value);
+    console.log("no error");
+  } catch (error) {
+    console.log(error instanceof TypeError);
+  }
+}

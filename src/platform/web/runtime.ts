@@ -408,7 +408,7 @@ export class Runtime extends PageHost<ZxProgram> {
   private arrayConstructor: Function;
   private errorPrototype = Object.create(this.objectPrototype, {
     ...Object.getOwnPropertyDescriptors(Error.prototype),
-    ...(stackAccessor?.get && { stack: stackAccessor })
+    stack: this.errorStack()
   });
   private resourcesAPI: ReturnType<typeof resourceIntrinsics>;
   private errors = new Map<string, Function>();
@@ -779,6 +779,48 @@ export class Runtime extends PageHost<ZxProgram> {
       this.pageGlobals.get(key) === value
       ? (document as any)["[[language]]"]?.(key)
       : undefined;
+  }
+  // Error.prototype.stack: errors tell their trace, and a write gives an object its own.
+  private errorStack(): PropertyDescriptor {
+    const parent = () => this.errorPrototype;
+    const checked = (value: unknown) => {
+      if (Object(value) !== value) {
+        throw new TypeError("Error.prototype.stack needs an object");
+      }
+      return value as object;
+    };
+    const refuse = () => {
+      throw new TypeError("Cannot set the stack of this object");
+    };
+    const { get, set } = Object.getOwnPropertyDescriptor(
+      {
+        get stack(): unknown {
+          const it = checked(this);
+          if (!isError(it)) {
+            return undefined;
+          }
+          return stackAccessor?.get
+            ? Reflect.apply(stackAccessor.get, it, [])
+            : Reflect.getOwnPropertyDescriptor(it, "stack")?.value;
+        },
+        set stack(value: unknown) {
+          const it = checked(this);
+          if (typeof value !== "string" || it === parent()) {
+            refuse();
+          }
+          const fresh = { value, writable: true, enumerable: true, configurable: true };
+          if (
+            !(Reflect.getOwnPropertyDescriptor(it, "stack")
+              ? Reflect.set(it, "stack", value, it)
+              : Reflect.defineProperty(it, "stack", fresh))
+          ) {
+            refuse();
+          }
+        }
+      },
+      "stack"
+    )!;
+    return { get, set, configurable: true, enumerable: false };
   }
   private hasPrototype(value: unknown, prototype: object) {
     for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
@@ -1510,7 +1552,14 @@ export class Runtime extends PageHost<ZxProgram> {
           }
           return Function.prototype.bind.call(args[0], args[1], ...args[2]);
         case VALUE_BUILTIN.METHOD_DEFINE:
-          return this.methods.define(args);
+          this.methods.define(args);
+          for (const [name, value] of this.methods.patterns()) {
+            if (this.stringPrototype[name] === stringDescriptors[name].value) {
+              keepFacts(value, { name });
+              Object.defineProperty(this.stringPrototype, name, { value });
+            }
+          }
+          return;
         case VALUE_BUILTIN.METHODS:
           return this.normalizeResult(
             this.methods.of(args[0], args.length === 1 && this.ownParent(args[0]))
@@ -3888,7 +3937,9 @@ function getProperty(obj, key) {
 }
 
 function adaptProperty(obj, key, value) {
-  const extension = iteratorExtension(obj, key, value);
+  // A proxy's traps see every further look at it, so only its value counts.
+  const proxy = typeof obj === "object" && delegates.has(obj);
+  const extension = iteratorExtension(proxy ? null : obj, key, value);
   if (extension) {
     return extension;
   }
@@ -3909,8 +3960,8 @@ function adaptProperty(obj, key, value) {
   if (
     obj &&
     typeof obj === "object" &&
-    Object.getPrototypeOf(obj) === null &&
-    value === Object.prototype[key]
+    value === Object.prototype[key] &&
+    Object.getPrototypeOf(obj) === null
   ) {
     return value;
   }
@@ -3938,7 +3989,11 @@ function adaptProperty(obj, key, value) {
       ? member.bind(obj)
       : member;
   }
-  if ((key === "getOrInsert" || key === "getOrInsertComputed") && value === undefined) {
+  if (
+    !proxy &&
+    (key === "getOrInsert" || key === "getOrInsertComputed") &&
+    value === undefined
+  ) {
     if (
       mapInsertions[key] &&
       (obj === Map.prototype || obj instanceof Map) &&
@@ -4016,8 +4071,8 @@ function adaptProperty(obj, key, value) {
   // window use it when they get none, and each of them is one function.
   return typeof member === "function" &&
     key !== "constructor" &&
+    !proxy &&
     !obj[realmPrototype] &&
-    !delegates.has(obj) &&
     (obj instanceof Promise ||
       obj instanceof Error ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||

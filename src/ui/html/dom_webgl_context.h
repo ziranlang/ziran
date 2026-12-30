@@ -128,8 +128,8 @@ static ZxValue webgl_context(ZxRuntime *r, Canvas *c, ZxValue surface, int mode,
   ZxValue realm = doc && doc->window.type == ZX_USERDATA
                       ? doc->window.heap->items[0]
                       : zx_array(r, empty, WINDOW_CAPTURE_COUNT);
-  ZxValue entries[] = {surface, realm, zx_void()};
-  ZxValue state = zx_array(r, entries, 3);
+  ZxValue entries[] = {surface, realm, zx_void(), zx_void()};
+  ZxValue state = zx_array(r, entries, 4);
   ZxRoots roots = {r->roots, &state, 1};
   r->roots = &roots;
   ZxValue value =
@@ -580,7 +580,8 @@ static ZxValue webgl_lose(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   } else {
     d->lost = 1;
     d->error = 0x9242;
-    while (state.heap->length > 3) {
+    state.heap->items[3] = zx_void();
+    while (state.heap->length > 4) {
       remove_index(state, state.heap->length - 1);
     }
   }
@@ -612,9 +613,28 @@ static ZxValue webgl_restore(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
-static ZxValue webgl_extension(ZxRuntime *r, ZxValue state, ZxValue key) {
+static ZxValue webgl_extension(ZxRuntime *r, WebGLDevice *d, ZxValue state,
+                               ZxValue key) {
   char name[64];
   member_name(zx_text(r, key), name);
+  if (d->has_norm16 && !d->lost && !strcasecmp(name, "EXT_texture_norm16")) {
+    ZxValue ext = state.heap->items[3];
+    if (ext.type == ZX_VOID) {
+      ext = zx_object(r, NULL, NULL, 0);
+      state.heap->items[3] = ext;
+      ZxValue desc = property_of(r, zx_void(), 0, 1);
+      ZxRoots roots = {r->roots, &desc, 1};
+      r->roots = &roots;
+      put(r, desc, "configurable", zx_boolean(0));
+      for (size_t i = 0; i < sizeof webgl_norm16 / sizeof *webgl_norm16; i++) {
+        put(r, desc, "value", zx_number(webgl_norm16[i].internal));
+        define_with(r, ext, zx_utf8(r, webgl_norm16[i].name), desc);
+      }
+      r->roots = roots.parent;
+    }
+    d->norm16 = 1;
+    return ext;
+  }
   if (strcasecmp(name, "WEBGL_lose_context")) {
     return zx_null();
   }
@@ -651,13 +671,20 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     if (d->lost) {
       return zx_null();
     }
-    ZxValue name = zx_utf8(r, "WEBGL_lose_context");
-    return zx_array(r, &name, 1);
+    ZxValue names[] = {zx_utf8(r, "WEBGL_lose_context"), zx_void()};
+    ZxRoots roots = {r->roots, names, 2};
+    r->roots = &roots;
+    if (d->has_norm16) {
+      names[1] = zx_utf8(r, "EXT_texture_norm16");
+    }
+    ZxValue result = zx_array(r, names, 1 + d->has_norm16);
+    r->roots = roots.parent;
+    return result;
   }
   case W_EXTENSION:
     need_arguments(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext",
                    "getExtension", n, 1);
-    return d->lost ? zx_null() : webgl_extension(r, state, call[1]);
+    return d->lost ? zx_null() : webgl_extension(r, d, state, call[1]);
   case W_UNPACK_SPACE:
     return zx_utf8(r, d->unpack_p3 ? "display-p3" : "srgb");
   case W_COLOR_SPACE:

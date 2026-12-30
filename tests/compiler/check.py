@@ -24,7 +24,7 @@ def select(base=None, head=None):
         else:
             base, head = 'HEAD^', 'HEAD'
             paths = changes(ROOT, base, head)
-    if paths != ['src/compiler']:
+    if set(paths) - {'CHANGELOG.md'} != {'src/compiler'}:
         return None
     previous = git(ROOT, 'rev-parse', f'{base}:src/compiler')
     current = git(ROOT, 'rev-parse', f'{head}:src/compiler') if head else None
@@ -63,11 +63,13 @@ def main():
     choice.add_argument('--regressions', action='store_true', help='all SDK regression scripts')
     parser.add_argument('--list', action='store_true')
     args = parser.parse_args()
+    if args.regressions and args.list:
+        parser.error('--list needs a change range or a frontend')
     if args.regressions:
         for name in FRONTENDS:
             regressions(name)
         return
-    names = args.frontend or select(args.base, 'HEAD' if args.base else None)
+    names = sorted(set(args.frontend)) if args.frontend else select(args.base, 'HEAD' if args.base else None)
     if args.list:
         print(' '.join(names or ['all']))
     elif names:

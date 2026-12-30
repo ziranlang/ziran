@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Compiler tests now run by language. A C-only change skips Python and the other frontend suites.
 - Typed Go reports caller names, source lines and goroutine stacks, and supports changing the working directory.
 - Typed Go supports `runtime/cgo.Incomplete`, `runtime.Goexit`, generic field offsets and multi-result builtin arguments.
 - Go reflection supports calls, callbacks and building array and struct types, and distinguishes local types in generic functions.

@@ -43,7 +43,7 @@ Habits, and UI components use the optional UI host.
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `elf/` | Write x86-64 ELF64 relocatable objects with [C99 section, symbol and relocation arrays](elf/ziran_elf.h) or [a single function from machine code](../examples/core/elf). |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
-| `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
+| `graphics/` | Portable C99 WGSL and GLSL shader validation, image handles and optional Cairo X11 SVG painting |
 | `gnumeric/` | Native CSV, ODS, XLSX and Gnumeric import, CSV, ODS and Gnumeric save, plus the portable editing model using `csv` and `formula` |
 | `spreadsheet/` | Portable workbook engine with formulas, looks, undo, charts and file I/O of its own, using `csv`, `formula` and `zip` |
 | `host/` | Optional host-service registry and provider contract |

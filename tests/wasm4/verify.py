@@ -42,7 +42,10 @@ def private_audio():
             try:
                 time.sleep(.2)
                 assert monitor.poll() is None, 'Private audio monitor did not start'
-                yield dict(os.environ, PULSE_SINK=sink), pcm
+                # Keep the test stream independent of the desktop player's saved
+                # volume and mute settings without changing those preferences.
+                props = f'application.name={sink} module-stream-restore.id={sink}'
+                yield dict(os.environ, PULSE_SINK=sink, PULSE_PROP=props), pcm
             finally:
                 monitor.terminate()
                 monitor.wait(timeout=5)

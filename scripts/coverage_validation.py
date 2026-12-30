@@ -175,8 +175,10 @@ def validate_script_rejection(row, codes, *, resolution=False):
                      or re.fullmatch('JSON ' + path + r'json at \d+', detail)
                      or (diagnostic and diagnostic[1] != row['id'] and int(diagnostic[2]) in codes))
         else:
+            # syntaxDiagnostic in javascript/syntax.ts reports these two only for an
+            # undeclared private name and a static member named prototype.
             diagnostic = re.fullmatch(syntax, detail)
-            valid = diagnostic and int(diagnostic[1]) in codes
+            valid = diagnostic and int(diagnostic[1]) in {*codes, 2339, 2699}
         valid = valid and states == {'reference': 'reject', 'compiler': 'reject'}
     elif row['status'] == 'fail':
         valid = states == {'reference': 'reject', 'compiler': 'fail'}

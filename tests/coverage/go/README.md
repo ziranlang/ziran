@@ -11,9 +11,9 @@ Third-party packages remain in the [package evidence](https://ziran.run/coverage
 Run `python3 tests/coverage/go-stdlib/check.py --typed` from the SDK root to
 compare the shared standard library examples through the typed compiler and
 C99 frontend on ZX. This also runs typed examples for JSON, Ed25519, atomics,
-binary encoding, base32, base64, regular expressions and URLs. Append example
-names such as `files json_stream` for a focused check. The totals count distinct calls
-in the pinned standard library inventory. A failing example takes precedence
+binary encoding, base32, base64, regular expressions, URLs, pixel formats, PNG,
+JPEG and gzip. Append example names such as `files json_stream` for a focused
+check. The totals count distinct calls in the pinned standard library inventory. A failing example takes precedence
 when several programs exercise the same API. The script uses the same Go reference
 output, input fixtures, exit statuses and debugger checks in both modes.
 Without `--typed` it checks the default SDK frontend and the C99 modules its

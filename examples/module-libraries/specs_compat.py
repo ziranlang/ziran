@@ -19,6 +19,8 @@ UNEXERCISED = {
     'gdx/rendering': 'Draws 3D models through a graphics driver; tested by tests/coverage/libgdx/model_draw_cases.py.',
     'gdx/pixmaps': 'Decodes images and hands them to a graphics driver; tested by tests/coverage/libgdx/pixmap_cases.py.',
     'gdx/textures': 'Loads cubemaps, texture arrays and 3D textures through a graphics driver; tested by tests/coverage/libgdx/pixmap_cases.py.',
+    'gdx/framebuffers': 'Draws to textures through a graphics driver; tested by tests/coverage/libgdx/frame_cases.py.',
+    'gdx/pixmap_packer': 'Packs images on pages for a graphics driver; tested by tests/coverage/libgdx/frame_cases.py.',
     'terminal/terminal': 'Requires a real PTY session and asynchronous polling; no bounded session example is authored yet.',
 }
 

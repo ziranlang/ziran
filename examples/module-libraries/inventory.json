@@ -632,6 +632,22 @@
     "unexercised": "Loads cubemaps, texture arrays and 3D textures through a graphics driver; tested by tests/coverage/libgdx/pixmap_cases.py."
   },
   {
+    "module": "gdx/framebuffers",
+    "source": "gdx/framebuffers.c",
+    "package": "ziran/gdx",
+    "entry": "framebuffers",
+    "example": false,
+    "unexercised": "Draws to framebuffers through a graphics driver; tested by tests/coverage/libgdx/frame_cases.py."
+  },
+  {
+    "module": "gdx/pixmap_packer",
+    "source": "gdx/pixmap_packer.c",
+    "package": "ziran/gdx",
+    "entry": "pixmap_packer",
+    "example": false,
+    "unexercised": "Packs images on pages for a graphics driver; tested by tests/coverage/libgdx/frame_cases.py."
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",
@@ -807,7 +823,7 @@
     "package": "ziran/javascript",
     "entry": "date-locale",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/js_library.py."
   },
   {
     "module": "javascript/date",
@@ -883,7 +899,7 @@
     "package": "ziran/javascript",
     "entry": "arguments",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_functions.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/js_functions.py."
   },
   {
     "module": "javascript/collection-source",
@@ -992,7 +1008,7 @@
     "package": "ziran/javascript",
     "entry": "operands",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/operands.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/operands.py."
   },
   {
     "module": "javascript/operators",
@@ -1000,7 +1016,7 @@
     "package": "ziran/javascript",
     "entry": "operators",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/operators.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/operators.py."
   },
   {
     "module": "javascript/async-disposable",
@@ -1015,7 +1031,7 @@
     "package": "ziran/javascript",
     "entry": "escape",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/js_library.py."
   },
   {
     "module": "javascript/encoding",
@@ -1023,7 +1039,7 @@
     "package": "ziran/javascript",
     "entry": "encoding",
     "example": false,
-    "unexercised": "Linked by the compiler for the language feature; tested by tests/compiler/js_library.py."
+    "unexercised": "Linked by the compiler for the language feature; tested by src/compiler/frontends/typescript/tests/sdk/js_library.py."
   },
   {
     "module": "json/json",
@@ -1758,7 +1774,7 @@
     "package": "ziran/python",
     "entry": "awaiting",
     "example": false,
-    "unexercised": "Python only, linked for await; tested by tests/compiler/python_async.py."
+    "unexercised": "Python only, linked for await; tested by src/compiler/frontends/python/tests/sdk/python_async.py."
   },
   {
     "module": "python/asyncio",
@@ -1766,7 +1782,7 @@
     "package": "ziran/python",
     "entry": "asyncio",
     "example": false,
-    "unexercised": "Python only; tested by tests/compiler/python_async.py."
+    "unexercised": "Python only; tested by src/compiler/frontends/python/tests/sdk/python_async.py."
   },
   {
     "module": "python/asyncio_sync",
@@ -1798,7 +1814,7 @@
     "package": "ziran/python",
     "entry": "strings",
     "example": false,
-    "unexercised": "Linked for texts in a Python program; tested by tests/compiler/python_values.py."
+    "unexercised": "Linked for texts in a Python program; tested by src/compiler/frontends/python/tests/sdk/python_values.py."
   },
   {
     "module": "python/frames",

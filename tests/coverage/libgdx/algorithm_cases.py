@@ -285,7 +285,7 @@ TYPES = {
     TIME: 'new TimeUtils()', SCREEN: 'new ScreenUtils()',
 }
 WHERE = {EXACT: 'geometry', MESH: 'geometry', HIT: 'vector3', TREE: 'vector3', COLLIDER: 'vector3', ANIM: 'contracts', PERF: 'math',
-         PERFS: 'records', LOG: 'contracts', TIME: 'math', SCREEN: 'records'}
+         PERFS: 'records', LOG: 'contracts', TIME: 'math', SCREEN: 'framebuffers'}
 
 
 def simple(owner):

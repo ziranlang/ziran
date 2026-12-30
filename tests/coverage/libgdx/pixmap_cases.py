@@ -447,7 +447,7 @@ KINDS = {
         (FILE, SIXES, 'f0'), (f'{FILE},boolean', SIXES, 'f1,true'), (f'{FILE},{FMT},boolean', SIXES, 'f2,Format.RGBA4444,false'), (DATA, SIXES, 'new FileTextureData(f3,null,null,true)')]),
     'Cubemap': ('clearAllCubemaps', 'invalidateAllCubemaps', 'getNumManagedCubemaps', [row for row in CUBES if row[0]]+[(CUBE, SIXES, f'new FacedCubemapData({NAMES})')]),
     'TextureArray': ('clearAllTextureArrays', 'invalidateAllTextureArrays', 'getNumManagedTextureArrays', [
-        (f'{FILE}[]', SIXES, 'g.files(f0,f1)'), (f'boolean,{FILE}[]', SIXES, 'true,g.files(f0,f1,f3)'), (f'boolean,{FMT},{FILE}[]', SIXES, 'false,Format.RGB565,g.files(f0)'), (f'{S}[]', '', 'g.names("no.png")'),
+        (f'{FILE}[]', SIXES, 'g.files(f0,f1)'), (f'boolean,{FILE}[]', SIXES, 'true,g.files(f0,f1,f3)'), (f'boolean,{FMT},{FILE}[]', SIXES, 'false,Format.RGB565,g.files(f0)'), (f'{S}[]', '', 'g.texts("no.png")'),
         (ARRAY, SAMPLE, 'new FileTextureArrayData(Format.RGBA8888,true,g.datas(p,2))')]),
     'Texture3D': ('clearAllTextureArrays', 'invalidateAllTextureArrays', 'getNumManagedTextures3D', [('int,int,int,int,int,int', '', '2,3,2,6408,32856,5121'), (VOLUME, '', 'new CustomTexture3DData(2,2,2,1,6407,6407,5121)')]),
 }
@@ -571,17 +571,17 @@ import java.io.*;
 import java.lang.reflect.Proxy;
 import java.nio.*;
 import java.util.zip.*;
-public final class PixTrace extends GlTrace {
+public class PixTrace extends GlTrace {
     public String extensions = "GL_ARB_framebuffer_object", kind = "Desktop";
     public boolean modern = true;
     public int align = 4;
     private int next = 5;
-    private Application app; private Graphics graphics; private Net net; private FileHandle root;
+    private int[] answers = {};
+    private Application app; private Graphics graphics; private Net net; private Files service; private FileHandle root;
     private static <T> T fake(Class<T> type, java.lang.reflect.InvocationHandler run) { return type.cast(Proxy.newProxyInstance(PixTrace.class.getClassLoader(), new Class<?>[] {type}, run)); }
-    @Override public void begin() {
-        super.begin();
-        app = Gdx.app; graphics = Gdx.graphics; net = Gdx.net;
-        Gdx.app = fake(Application.class, (p, m, a) -> {
+    /** One more application, equal only to itself. */
+    public Application other() {
+        return fake(Application.class, (p, m, a) -> {
             switch (m.getName()) {
             case "getType": return Application.ApplicationType.valueOf(kind);
             case "log": case "error": log += a[0] + ":" + a[1] + ";"; return null;
@@ -591,22 +591,33 @@ public final class PixTrace extends GlTrace {
             default: return null;
             }
         });
+    }
+    @Override public void begin() {
+        super.begin();
+        app = Gdx.app; graphics = Gdx.graphics; net = Gdx.net; service = Gdx.files;
+        Gdx.app = other();
         Gdx.graphics = fake(Graphics.class, (p, m, a) -> {
             switch (m.getName()) {
             case "supportsExtension": return (" " + extensions + " ").contains(" " + a[0] + " ");
             case "isGL30Available": return modern;
+            case "getBackBufferWidth": return 5;
+            case "getBackBufferHeight": return 4;
             case "getGLVersion": return new GLVersion(Application.ApplicationType.valueOf(kind), "3.0", "v", "r");
             default: return null;
             }
         });
     }
-    @Override public void end() { super.end(); Gdx.app = app; Gdx.graphics = graphics; Gdx.net = net; if (root != null) root.deleteDirectory(); }
+    @Override public void end() { super.end(); Gdx.app = app; Gdx.graphics = graphics; Gdx.net = net; Gdx.files = service; if (root != null) root.deleteDirectory(); }
     public void lose() { Gdx.gl30 = null; }
+    public void answer(int... values) { answers = values; }
+    public void serve() { Gdx.files = fake(Files.class, (p, m, a) -> { log += m.getName() + "/" + a[0] + ";"; return file((String)a[0], null); }); }
     @Override protected Object call(String name, Object[] a) {
         Object value = super.call(name, a);
         switch (name) {
-        case "glGenTexture": return next++;
+        case "glGenTexture": case "glGenFramebuffer": case "glGenRenderbuffer": return next++;
         case "glGetError": return 0;
+        case "glCheckFramebufferStatus": { int first = 36053; if (answers.length > 0) { first = answers[0]; answers = java.util.Arrays.copyOfRange(answers, 1, answers.length); } return first; }
+        case "glDrawBuffers": { IntBuffer list = (IntBuffer)a[1]; for (int i = 0; i < list.limit(); i++) log += list.get(i) + ","; log += list.position() + ";"; return null; }
         case "glGetIntegerv": ((IntBuffer)a[1]).put(0, align); return null;
         case "glReadPixels": ByteBuffer b = (ByteBuffer)a[6]; for (int i = 0; i < b.capacity(); i++) b.put(i, (byte)(i * 7)); return null;
         default: return value;
@@ -661,7 +672,7 @@ public final class PixTrace extends GlTrace {
             public void downloadFailed(Throwable t) { log += "failed" + t.getMessage(); }
         };
     }
-    public String[] names(String... names) { return names; }
+    public String[] texts(String... names) { return names; }
     /** The hash behind a plain object differs between runs. */
     public String named(String text) { return clean(text).replaceAll("@[0-9a-f]+", "@"); }
     public GLTexture bare(int target) { return new Bare(target); }
@@ -679,21 +690,29 @@ public final class PixTrace extends GlTrace {
 TS = r"""
 export class PixTrace extends GlTrace {
     extensions="GL_ARB_framebuffer_object"; kind="Desktop"; modern=true; align=4; made=5;
-    app:any=null; graphics:any=null; net0:any=null; root:any=null;
+    app:any=null; graphics:any=null; net0:any=null; service:any=null; root:any=null; answers:number[]=[];
+    other():any {
+        const self=this;
+        return {getType(){ return ApplicationType.valueOf(self.kind); },log(tag:string,text:string){ self.log+=tag+":"+text+";"; },error(tag:string,text:string){ self.log+=tag+":"+text+";"; },postRunnable(task:any){ task.run(); }};
+    }
     begin():void {
         super.begin();
-        this.app=Gdx.app; this.graphics=Gdx.graphics; this.net0=(Gdx as any).net;
+        this.app=Gdx.app; this.graphics=Gdx.graphics; this.net0=(Gdx as any).net; this.service=Gdx.files;
         const self=this;
-        Gdx.app={getType(){ return ApplicationType.valueOf(self.kind); },log(tag:string,text:string){ self.log+=tag+":"+text+";"; },error(tag:string,text:string){ self.log+=tag+":"+text+";"; },postRunnable(task:any){ task.run(); }} as any;
-        Gdx.graphics={supportsExtension(name:string){ return (" "+self.extensions+" ").includes(" "+name+" "); },isGL30Available(){ return self.modern; },getGLVersion(){ return new GLVersion(ApplicationType.valueOf(self.kind),"3.0","v","r"); }} as any;
+        Gdx.app=this.other();
+        Gdx.graphics={supportsExtension(name:string){ return (" "+self.extensions+" ").includes(" "+name+" "); },isGL30Available(){ return self.modern; },getBackBufferWidth(){ return 5; },getBackBufferHeight(){ return 4; },getGLVersion(){ return new GLVersion(ApplicationType.valueOf(self.kind),"3.0","v","r"); }} as any;
     }
-    end():void { super.end(); Gdx.app=this.app; Gdx.graphics=this.graphics; (Gdx as any).net=this.net0; if(this.root!==null) this.root.deleteDirectory(); }
+    end():void { super.end(); Gdx.app=this.app; Gdx.graphics=this.graphics; (Gdx as any).net=this.net0; Gdx.files=this.service; if(this.root!==null) this.root.deleteDirectory(); }
     lose():void { Gdx.gl30=null as any; }
+    answer(...values:number[]):void { this.answers=values; }
+    serve():void { Gdx.files={internal:(name:string)=>{ this.log+="internal/"+name+";"; return this.file(name,null); }} as any; }
     call(name:string,a:any[]):any {
         const value=super.call(name,a);
         switch(name) {
-        case "glGenTexture": return this.made++;
+        case "glGenTexture": case "glGenFramebuffer": case "glGenRenderbuffer": return this.made++;
         case "glGetError": return 0;
+        case "glCheckFramebufferStatus": return this.answers.length>0 ? this.answers.shift() : 36053;
+        case "glDrawBuffers": for(let i=0;i<a[1].limit();i++) this.log+=a[1].get(i)+","; this.log+=a[1].position()+";"; return;
         case "glGetIntegerv": a[1].put(0,this.align); return;
         case "glReadPixels": for(let i=0;i<a[6].capacity();i++) a[6].put(i,this.byte(i*7)); return;
         default: return value;
@@ -702,7 +721,7 @@ export class PixTrace extends GlTrace {
     byte(v:number):number { return ((v&255)^128)-128; }
     out():string { return this.log.split("\n").join("|"); }
     clean(text:string):string { return this.root===null ? text : text.split(this.root.path()).join("D"); }
-    fault(e:any):string { return ["GdxRuntimeException","IllegalArgumentException","IOException"].includes(e.name) ? this.clean(""+e.message) : e.name==="TypeError" ? "NullPointerException" : ""+e.name; }
+    fault(e:any):string { return ["GdxRuntimeException","IllegalArgumentException","IOException","NumberFormatException"].includes(e.name) ? this.clean(""+e.message) : e.name==="TypeError" ? "NullPointerException" : ""+e.name; }
     hex(value:number):string { return (value>>>0).toString(16); }
     pix(p:any):string { return p===null ? "none" : p.getWidth()+"x"+p.getHeight()+p.getFormat()+this.text(p.getPixels()); }
     image(w:number,h:number,format:any):Pixmap {
@@ -739,7 +758,7 @@ export class PixTrace extends GlTrace {
         }} as any;
     }
     listener():DownloadPixmapResponseListener { const self=this, out:any={downloadComplete(p:any){ self.log+="done"+self.pix(p); },downloadFailed(e:any){ self.log+="failed"+e.message; }}; return out; }
-    names(...names:string[]):string[] { return names; }
+    texts(...names:string[]):string[] { return names; }
     named(text:string):string { return this.clean(text).replace(/@[0-9a-f]+/,"@"); }
     bare(target:number,handle?:number):GLTexture { return handle===undefined ? new GLTexture(target) : new GLTexture(target,handle); }
     factory(kind:number):boolean { return (kind===0 ? new TextureData.Factory() as any : new TextureArrayData.Factory())!==null; }

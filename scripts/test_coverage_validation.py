@@ -296,7 +296,7 @@ class CoverageEvidenceTest(unittest.TestCase):
                 self.assertIn(f'{counts[0]:,} passed, {counts[1]:,} failing, {counts[2]:,} untested', card)
                 self.assertNotIn('>100%<', card)
             if name == 'javascript':
-                self.assertEqual(evidence.corpus_counts(suite), (6633, 47660))
+                self.assertEqual(evidence.corpus_counts(suite), (53999, 294))
                 self.assertEqual(len(rows), 54293 + len(api))
             else:
                 self.assertEqual(suite['categories']['Conformance files']['total'], 5908)
@@ -539,6 +539,8 @@ class CoverageEvidenceTest(unittest.TestCase):
                    detail='TS1005 at 3:7', backends={'reference': 'reject', 'compiler': 'reject'})
         codes = set(json.loads((site.ROOT / 'tests/coverage/javascript/syntax.json').read_text()))
         evidence.validate_script_rejection(row, codes)
+        for detail in ('TS2339 at 3:7', 'TS2699 at 3:7'):
+            evidence.validate_script_rejection(dict(row, detail=detail), codes)
         for change in [dict(assertions={}), dict(detail='TS2307 at 1:2'), dict(detail='timeout'),
                        dict(expected='TypeError'), dict(backends={'compiler': 'reject'}),
                        dict(backends={'reference': 'reject', 'compiler': 'fail'}),

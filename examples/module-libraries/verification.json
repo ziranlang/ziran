@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 348,
+  "library_entries": 349,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -23,6 +23,7 @@
     "elf",
     "extended",
     "gestures",
+    "gtk3",
     "host_files",
     "host_media",
     "html_format",
@@ -45,26 +46,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 301,
+  "example_entries": 302,
   "unexercised_entries": 47,
   "matrix": {
     "python": {
-      "passed": 301
+      "passed": 302
     },
     "ts": {
-      "passed": 301
+      "passed": 302
     },
     "js": {
-      "passed": 301
+      "passed": 302
     },
     "lua": {
-      "passed": 301
+      "passed": 302
     },
     "c99": {
-      "passed": 301
+      "passed": 302
     },
     "java": {
-      "passed": 301
+      "passed": 302
     }
   },
   "modules": [
@@ -27270,6 +27271,234 @@
         "m.appendRecordImage(invalid, \"89504e470d0a1a0a0000000d49484452000000940000009401000000005d473d790000012349444154789ced96b17143310c431f73eec10dbcff587f037002a4f8be144e5c38fca5a94212ee880345915285679baf5f107cb0975855757515d555d56b3e257038a573b9d65c8db9234cf592ef764e1dcaeaf7b5bcc08cd5e36bf8623475e85ceef82a14e8b11b9057f541922458464a9278196fd7943960dc33bd8b974424024c00edf491602972901496f192283651929cbb6d3e14226194b5be2f80491da64d935ed7dbcc9d94c3fc47cbb325911c4722c117e4c3961559b6aec807491c22c55ef2dda045a54d4309efcf0fac20cb46fb782d215b02a47d3e1efd25e7d8dfe7aa6adddd0ccdbce7fb17a684a1b030daf3518d1d4f4f5117f0015d336d82fa123ee5aec0d84b7d24fa6981c4dbfabdc1142ad98ce62ddf17efe5b37dfe936f60dfba8cddbd9878d15b0000000049454e44ae426082\")",
         "m.finishImage(invalid)",
         "m.pollImage(invalid)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/main.c",
+      "source_sha256": "199a478327b041815f111b3bfdf4a30e47c8bed1e02e96db41628f73a392d85b",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/main.c",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/main.c": "199a478327b041815f111b3bfdf4a30e47c8bed1e02e96db41628f73a392d85b",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.651757+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/Main.java",
+      "source_sha256": "1d3e2b3e74177f2f6d01dff673e680d067774393f6dd3c3686929a76ba5646b9",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/Main.java",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/Main.java": "1d3e2b3e74177f2f6d01dff673e680d067774393f6dd3c3686929a76ba5646b9",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.652022+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/main.js",
+      "source_sha256": "a5d6f930a601dbf6671b350178e9229bd2f5cd93dbd870c6c6d29837f778c317",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/main.js",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/main.js": "a5d6f930a601dbf6671b350178e9229bd2f5cd93dbd870c6c6d29837f778c317",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.652089+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/main.lua",
+      "source_sha256": "efd4c13ea50bf76d865bb0d107ffd2a15c91be91f4f8d0f43c56c89b6cfefbbf",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/main.lua",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/main.lua": "efd4c13ea50bf76d865bb0d107ffd2a15c91be91f4f8d0f43c56c89b6cfefbbf",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.652149+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/main.py",
+      "source_sha256": "85a115940f64cd85d94f55feeeb71965b6e4f89fad35a25d8518580a7c5fae4b",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/main.py",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/main.py": "85a115940f64cd85d94f55feeeb71965b6e4f89fad35a25d8518580a7c5fae4b",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.271,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.652207+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
+      ]
+    },
+    {
+      "module": "gtk3/view",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/gtk3_view/main.ts",
+      "source_sha256": "9b36c71356c4b127349d026c3af1a3a70a59c635fe6d1bffa582db718b056bab",
+      "runner_entry": "examples/module-libraries/entries/gtk3_view/main.ts",
+      "module_sha256": "5fc78d1eed9fe05437773e2796d7505147d13953c2a06bafb48964b861676b48",
+      "inputs": {
+        "examples/module-libraries/entries/gtk3_view/main.ts": "9b36c71356c4b127349d026c3af1a3a70a59c635fe6d1bffa582db718b056bab",
+        "examples/module-libraries/entries/gtk3_view/binding.c": "42c887973ff58b1f215b665ddf4e7d378658d185963f310ac1c740ee2ab3831d",
+        "examples/module-libraries/entries/gtk3_view/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "58bd0a6193dde5d15eeabce7c57f82e23fb5336a0394d52cd446afddac08271b",
+      "runner_sha256": "c150c100eb5d491243adee3827de7a1abfc94d7c059fdf978866599ff71b3ede",
+      "prepared_fixture": {},
+      "seconds": 0.12,
+      "diagnostic": "",
+      "verified_at": "2026-12-30T15:52:47.652262+00:00",
+      "package": "ziran/gtk3",
+      "entry": "view",
+      "module_source": "modules/gtk3/view.c",
+      "assertions": 7,
+      "operations": [
+        "v = m.gtk_icon_view_new()",
+        "r = m.gtk3_rectangle(1, 2, 5, 6)",
+        "m.gtk3_append_row(v, [r])",
+        "m.gtk_icon_view_get_item_at_pos(v, 1, 2).cell",
+        "m.gtk_icon_view_select_path(v, 0)",
+        "m.gtk_icon_view_path_is_selected(v, 0)",
+        "m.gtk3_cell_intersects(3,3,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(4,4,2,2,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(7,7,1,1,0,0,4,4,0,6,8,2)",
+        "m.gtk3_cell_intersects(1,1,0,1,0,0,4,4,0,6,8,2)"
       ]
     },
     {
@@ -75586,9 +75815,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-30T01:47:38.550307+00:00",
+  "updated_at": "2026-12-30T15:52:47.659325+00:00",
   "refreshed_modules": [
-    "mysql/mysql"
+    "gtk3/view"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

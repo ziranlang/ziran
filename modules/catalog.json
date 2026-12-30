@@ -67,6 +67,7 @@
     "direct2d",
     "duckdb",
     "gdx",
+    "gtk3",
     "javascript",
     "libpq",
     "love",

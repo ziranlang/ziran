@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- GTK 3 icon and tree views support renderer hit testing and selection in portable apps.
 - Go coverage combines grammar and standard library APIs in one searchable report. Compiler tests now run by language.
 - Typed Go supports mapped files, page protection, positional writes, working directory changes, `runtime/cgo.Incomplete`, `runtime.Goexit`, stack traces and caller locations.
 - Go reflection adds calls, callbacks, array and struct constructors and local types in generic functions. Finalizers and cancelable cleanups honor `runtime.KeepAlive` and variadic pointer lifetimes.
@@ -12,8 +13,7 @@
 - On web pages, `Error.prototype.stack` can be read and set as in current engines, and reading through a `Proxy` calls only the handlers it should.
 - On web pages that run in the C engine, `globalThis` lists the values of the language that a program names, such as `Array` and `Float16Array`.
 - Linux apps have Web Crypto: `crypto.subtle` encrypts, signs, hashes, derives, wraps, imports and exports keys with AES, HMAC, RSA, elliptic curves, HKDF and PBKDF2. It uses the system's OpenSSL 3.
-- WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again.
-- WebGL has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
+- WebGL 1 answers `getParameter` for depth, stencil, blend, limits and other state again and has 30 more extensions, such as `WEBGL_draw_buffers`, `OES_vertex_array_object`, `OES_texture_float` and the compressed texture formats. Textures also take the other pixel formats and types of WebGL 1 and 2.
 - Apps have the Streams standard: `ReadableStream`, `WritableStream`, `TransformStream`, their readers, writers, controllers and queuing strategies, `TextEncoderStream` and `TextDecoderStream`. `CompressionStream` and `DecompressionStream` use the system's zlib.
 - Apps have IndexedDB, with indexes, cursors, key ranges and version upgrades. The databases last as long as the session, like `localStorage`.
 - Apps have `URLPattern`, `IntersectionObserver`, `ResizeObserver`, `scheduler` with `TaskController`, `cookieStore` and `caches`. Cookies and caches last as long as the session.
@@ -38,8 +38,7 @@
 - Go programs can signal children, receive signals inside images, capture child output, update the environment and read the working directory, symlink targets and kernel version. C and Go can read child resource usage with `wait4` on Linux.
 - Go supports nonblocking pipes, `sendfile`, `splice`, Unix socket pairs, abstract listeners, batched datagrams and network interface queries. Goroutines can wait for descriptor readiness, deadlines and close.
 - Java lambdas using `Comparator<String>` and other generic functional interfaces compile again with the Android SDK.
-- Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts.
-- Rounded corners now stay with grid items as they scroll.
+- Text fields respect page borders and align their first line with nearby labels, including in nested flex and grid layouts. Rounded corners stay with grid items as they scroll.
 - Views with more than 65,536 elements keep running and show omitted content when space becomes available.
 - CSS now applies nested `@media` and `@supports` rules in order and skips unsupported rules without losing the rest of the stylesheet.
 - Windows apps follow the system theme and reduced motion settings, stay maximized across redraws and can offer a maximize button.

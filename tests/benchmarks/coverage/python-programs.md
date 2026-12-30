@@ -506,7 +506,7 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
 [This supplement](python-transport.json) adds five programs at SDK `e7fafe03aff6`.
 The five programs exercise connection reuse, request headers, local dispatch,
 compression and streamed XML-RPC replies. The separate loopback HTTP test
-in `tests/compiler/python_xmlrpc.py` is outside these timings.
+in `src/compiler/frontends/python/tests/sdk/python_xmlrpc.py` is outside these timings.
 
 All 40 timed launches matched both CPython 3.13.5 output streams. Each
 median includes process startup and uses four samples on Linux.

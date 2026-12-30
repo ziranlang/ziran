@@ -1,5 +1,0 @@
-procedure OnPulse;
-begin
-  Actions.SignalBeacon(7)
-end;
-begin OnPulse end.

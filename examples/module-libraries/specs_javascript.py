@@ -130,25 +130,25 @@ UNEXERCISED = {
         'array-methods': 'tests/zx-image/array_methods.py',
         'typed-array-methods': 'tests/zx-image/typed_array_methods.py',
         'object-statics': 'tests/zx-image/object_statics.py',
-        'operands': 'tests/compiler/operands.py',
-        'operators': 'tests/compiler/operators.py',
-        'arguments': 'tests/compiler/js_functions.py',
-        'date-locale': 'tests/compiler/js_library.py',
-        'encoding': 'tests/compiler/js_library.py',
-        'escape': 'tests/compiler/js_library.py',
+        'operands': 'src/compiler/frontends/typescript/tests/sdk/operands.py',
+        'operators': 'src/compiler/frontends/typescript/tests/sdk/operators.py',
+        'arguments': 'src/compiler/frontends/typescript/tests/sdk/js_functions.py',
+        'date-locale': 'src/compiler/frontends/typescript/tests/sdk/js_library.py',
+        'encoding': 'src/compiler/frontends/typescript/tests/sdk/js_library.py',
+        'escape': 'src/compiler/frontends/typescript/tests/sdk/js_library.py',
     }.items()
 }
-UNEXERCISED['python/asyncio'] = 'Python only; tested by tests/compiler/python_async.py.'
-UNEXERCISED['python/awaiting'] = 'Python only, linked for await; tested by tests/compiler/python_async.py.'
+UNEXERCISED['python/asyncio'] = 'Python only; tested by src/compiler/frontends/python/tests/sdk/python_async.py.'
+UNEXERCISED['python/awaiting'] = 'Python only, linked for await; tested by src/compiler/frontends/python/tests/sdk/python_async.py.'
 UNEXERCISED['files/photos'] = 'Opens the system picker; tested by modules/files/tests/photos.py.'
 UNEXERCISED['python/asyncio_sync'] = ('Python only, linked for locks, events and queues; '
                                       'tested by tests/compiler/program_end/waiting.py.')
 UNEXERCISED['python/format'] = ("Linked for format(), f-strings and %; "
                                 'tested by the programs in tests/coverage/python.')
 UNEXERCISED['python/strings'] = ('Linked for texts in a Python program; '
-                                 'tested by tests/compiler/python_values.py.')
+                                 'tested by src/compiler/frontends/python/tests/sdk/python_values.py.')
 UNEXERCISED['python/json_errors'] = ("Linked for the errors of Python's json; "
                                      'tested by the programs in tests/coverage/python.')
 UNEXERCISED['lua/json'] = ('Lua only; reading a value is tested by '
-                           'tests/compiler/lua_number_sharing.py.')
+                           'src/compiler/frontends/lua/tests/sdk/lua_number_sharing.py.')
 UNEXERCISED['python/frames'] = 'Python stack inspection, tested by tests/coverage/python/programs/tracebacks.py.'

@@ -31,7 +31,9 @@ on:
       - tools/check-repository-layout.py
       - tools/vscode
       - tests/repository-layout/**
-      - tests/compiler/c99_*.py
+      - tests/compiler/check.py
+      - tests/compiler/languages.py
+      - tests/compiler/test_selection.py
       - tools/packages/tests/all_images.py
       - package.json
       - tools/core_modules.py
@@ -81,22 +83,53 @@ jobs:
           node-version: 22
       - run: npm run check:layout
       - run: npm ci
+      - name: Select frontend tests across the complete push
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          selection=all
+          if test -n "$BEFORE" && test "$BEFORE" != 0000000000000000000000000000000000000000; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            if test "$(git diff --name-only --no-renames "$BEFORE" HEAD)" = src/compiler; then
+              old=$(git rev-parse "$BEFORE:src/compiler")
+              git -C src/compiler fetch --no-tags --depth=1 origin "$old"
+              selection=$(python3 -B tests/compiler/check.py --base "$BEFORE" --list)
+            fi
+          fi
+          echo "selection=$selection" >> "$GITHUB_OUTPUT"
+      - name: Run the changed frontend suites
+        if: steps.scope.outputs.selection != 'all'
+        env:
+          BEFORE: ${{ github.event.before }}
+          SELECTED: ${{ steps.scope.outputs.selection }}
+        run: |
+          case " $SELECTED " in *" lua "*) sudo apt-get install -y lua5.1 ;; esac
+          npm run check -- --base "$BEFORE"
       - name: Check what the compiler makes of C
+        if: steps.scope.outputs.selection == 'all'
         run: |
           make -s -j4 build/ziran-compile build/ziran-run build/zx-core
           make -s -C spec/zx-spec
-          for test in tests/compiler/c99_*.py; do python3 "$test"; done
+          python3 -B tests/compiler/test_selection.py
+          python3 -B src/compiler/tools/test_frontend_selection.py
+          for test in src/compiler/frontends/c99/tests/sdk/c99_*.py; do python3 -B "$test"; done
       - name: Link every package image into one program
+        if: steps.scope.outputs.selection == 'all'
         run: |
           sh modules/oqs/prepare.sh
           npm run check:package-images
       - name: Check dependencies, shared algorithms, output and performance budgets
+        if: steps.scope.outputs.selection == 'all'
         run: npm run check:core
       # The ocr example links UI-backed providers, so its first run would
       # build the graphical runner inside check-examples' per-example timeout.
       - name: Build the graphical runner the UI-backed examples use
+        if: steps.scope.outputs.selection == 'all'
         run: make -s build/ziran-ui
       - name: Install the app example's locked packages
+        if: steps.scope.outputs.selection == 'all'
         # Modules are checked out at their pins alone. The example may lock older commits.
         run: |
           cd examples/core/app
@@ -109,6 +142,7 @@ jobs:
       # The pages name every module's commit, so each new pin changes them.
       # scripts/site_deploy.py refuses outdated pages; here they only have to build.
       - name: Build the core pages and run their examples
+        if: steps.scope.outputs.selection == 'all'
         run: |
           npm run site:core
           npm run site:core -- --check-examples --offline

@@ -1,6 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ziran.healthprobe">
-    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
-    <queries><package android:name="com.google.android.apps.healthdata" /></queries>
-    <application android:debuggable="true" />
-    <instrumentation android:name=".HealthProbe" android:targetPackage="com.ziran.healthprobe" />
-</manifest>

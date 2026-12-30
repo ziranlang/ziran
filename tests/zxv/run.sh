@@ -17,7 +17,7 @@ make -s -C spec/zx-spec build/zx01-check
 
 compiler() {
 python3 -B tests/compiler/accessor_signatures.py
-python3 -B tests/compiler/c99_reachability.py
+python3 -B src/compiler/frontends/c99/tests/sdk/c99_reachability.py
 python3 -B tests/compiler/descriptor_merge.py
 python3 -B tests/compiler/promise_types.py
 }

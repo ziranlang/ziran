@@ -120,7 +120,7 @@ cases.push(
     "box-webkit-line-clamp",
     "properties/-webkit-line-clamp",
     "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3",
-    { line_clamp: 3, clamp_kind: 2, old_box: 1, old_vertical: 1 }
+    { display: 1, line_clamp: 3, clamp_kind: 2, old_box: 1, old_vertical: 1 }
   ],
   [
     "box-webkit-line-clamp-display",

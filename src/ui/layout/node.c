@@ -818,10 +818,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   content->from = layout_scene_mark(b);
   int marker_width = layout_list_marker(b, idx, cw, &box);
   box.first_line_advance = marker_width;
-  /* Clamped inline content needs the line builder, even with display:-webkit-box. */
-  int clamped_box = st->old_box && st->old_vertical && st->line_clamp;
-  if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
-      !clamped_box) {
+  if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
     int column = st->direction == FLEX_COLUMN || st->direction == FLEX_COLUMN_REVERSE;
     if (!n->nkids && n->text && *n->text) {
       /* A flex container's direct text is one anonymous flex item. */

@@ -267,6 +267,9 @@ def main():
             if not wine:
                 from errorbox import run_error_box_tests
                 run_error_box_tests(args.build_dir, work, cc, path, env, wine)
+                # Menus are checked on Windows only, with keys posted to them.
+                from menu import run_menu_tests
+                run_menu_tests(compiler, args.build_dir, work, cc, path, run)
             # Both invocations use a Windows compiler, not the Linux cross compiler.
             native = source_dir / 'native.exe'
             run(compiler, 'build', path(source), '--target', 'native', '-o', path(native))

@@ -316,10 +316,29 @@ void zx_ui_context_menu(int x, int y) {
   }
   int lx, ly;
   AppButton *b = click_target(x, y, &lx, &ly);
-  if (b && !click_disabled(b)) {
-    zx_ui_dispatch_context_menu(b->arg, x, y, 0);
+  int usable = b && !click_disabled(b);
+#ifdef PLATFORM_MENUS
+  /* As in browsers, a field takes the focus, and the caret unless it holds a selection.
+   * Then the menu shows, unless a handler took the click. */
+  int field = usable && b->kind == 3;
+  if (field && (zx_ui_input_node() != &zx_ui.bundle->node[b->arg] ||
+                zx_ui.editor.anchor == zx_ui.editor.cursor)) {
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, press_focus(x, y, b->arg), 0);
+    zx_ui_input_position(b, lx, ly, 0, 1);
   }
+  int control = b && ui_form_control(&zx_ui.bundle->node[b->arg]);
+#endif
+  int consumed = usable && zx_ui_dispatch_context_menu(b->arg, x, y, 0);
   zx_ui_update();
+#ifdef PLATFORM_MENUS
+  if (!consumed && field) {
+    zx_ui_input_menu(x, y);
+  } else if (!consumed && !control) {
+    zx_ui_text_menu(ui_pointer_hit(zx_ui.bundle, x, y), x, y);
+  }
+#else
+  (void)consumed;
+#endif
 }
 
 int zx_ui_touch_menu(int x, int y) {

@@ -404,6 +404,45 @@ static void input_beside(int left, int word, int extend) {
   zx_ui.editor_upstream = 0;
 }
 
+/* What Ctrl and the letter LOWER do in the field of NODE, which its menu offers too: a
+ * selects all, c copies, x cuts, v pastes, z undoes and y, or z with SHIFT, redoes. The
+ * menu's Delete is d. Returns 0 where the letter does nothing, and -1 where a password
+ * keeps its text from the clipboard. */
+static int input_command(Node *node, unsigned long lower, int shift) {
+  int editable = !zx_ui_node_flag(node, SEM_READONLY);
+  if (lower == 'a') {
+    zx_ui.editor.anchor = 0;
+    zx_ui.editor.cursor = strlen(zx_ui.editor.value);
+  } else if (lower == 'c' || lower == 'x') {
+    if (!strcmp(zx_ui_node_string(node, SEM_TYPE), "password")) {
+      return -1;
+    }
+    char *selected = text_input_selected(&zx_ui.editor);
+    if (*selected) {
+      platform_clipboard_write(selected);
+    }
+    free(selected);
+    if (lower == 'x' && editable) {
+      text_input_replace(&zx_ui.editor, "", SIZE_MAX);
+      input_publish(node);
+    }
+  } else if (lower == 'v' && editable) {
+    free(zx_ui.paste_target);
+    zx_ui.paste_target = strdup(zx_ui.focused_input);
+    platform_clipboard_read();
+  } else if ((lower == 'z' || lower == 'y') && editable) {
+    text_input_undo(&zx_ui.editor, lower == 'y' || shift);
+    zx_ui.editor_upstream = 0;
+    input_publish(node);
+  } else if (lower == 'd' && editable) {
+    text_input_replace(&zx_ui.editor, "", SIZE_MAX);
+    input_publish(node);
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
 /* Returns 1 when the change is already on screen and needs no build now. */
 int zx_ui_input_key(unsigned long key, const char *typed) {
   zx_ui.editor_text_only = 0;
@@ -433,30 +472,12 @@ int zx_ui_input_key(unsigned long key, const char *typed) {
     zx_ui.editor_preferred_x = -1;
   }
   unsigned long lower = key >= 'A' && key <= 'Z' ? key + 32 : key;
-  if (control && lower == 'a') {
-    zx_ui.editor.anchor = 0;
-    zx_ui.editor.cursor = strlen(zx_ui.editor.value);
-  } else if (control && (lower == 'c' || lower == 'x')) {
-    if (!strcmp(zx_ui_node_string(node, SEM_TYPE), "password")) {
-      return 0;
-    }
-    char *selected = text_input_selected(&zx_ui.editor);
-    if (*selected) {
-      platform_clipboard_write(selected);
-    }
-    free(selected);
-    if (lower == 'x' && editable) {
-      text_input_replace(&zx_ui.editor, "", SIZE_MAX);
-      input_publish(node);
-    }
-  } else if (control && lower == 'v' && editable) {
-    free(zx_ui.paste_target);
-    zx_ui.paste_target = strdup(zx_ui.focused_input);
-    platform_clipboard_read();
-  } else if (control && (lower == 'z' || lower == 'y') && editable) {
-    text_input_undo(&zx_ui.editor, lower == 'y' || shift);
-    zx_ui.editor_upstream = 0;
-    input_publish(node);
+  int command = control && lower != 'd' ? input_command(node, lower, shift) : 0;
+  if (command < 0) {
+    return 0;
+  }
+  if (command) {
+    /* The letter's command is done. */
   } else if (key == 0xff51 || key == 0xff53) {
     input_beside(key == 0xff51, control, shift);
   } else if (key == 0xff50 || key == 0xff57 || key == 0xff52 || key == 0xff54) {
@@ -501,6 +522,41 @@ int zx_ui_input_key(unsigned long key, const char *typed) {
   zx_ui_input_selection(node);
   return input_defer(node);
 }
+
+#ifdef PLATFORM_MENUS
+void zx_ui_input_menu(int x, int y) {
+  Node *node = zx_ui_input_node();
+  if (!node || zx_ui_node_flag(node, SEM_DISABLED) || !zx_ui.editor.value) {
+    return;
+  }
+  if (!zx_ui.editor_refresh_at) {
+    text_input_sync(&zx_ui.editor, zx_ui_node_string(node, SEM_VALUE));
+  }
+  int editable = !zx_ui_node_flag(node, SEM_READONLY);
+  int hidden = !strcmp(zx_ui_node_string(node, SEM_TYPE), "password");
+  int none = zx_ui.editor.anchor == zx_ui.editor.cursor;
+  const PlatformMenuItem items[] = {
+      {"Undo", "Ctrl+Z", !editable || !zx_ui.editor.undo},
+      {NULL, NULL, 0},
+      {"Cut", "Ctrl+X", !editable || hidden || none},
+      {"Copy", "Ctrl+C", hidden || none},
+      {"Paste", "Ctrl+V", !editable || !platform_clipboard_has_text()},
+      {"Delete", NULL, !editable || none},
+      {NULL, NULL, 0},
+      {"Select all", "Ctrl+A", !*zx_ui.editor.value},
+  };
+  static const char commands[] = {'z', 0, 'x', 'c', 'v', 'd', 0, 'a'};
+  int chosen = platform_menu(x, y, items, (int)(sizeof items / sizeof *items));
+  if (chosen >= 0 && (size_t)chosen < sizeof commands && commands[chosen] &&
+      zx_ui_input_node() == node) {
+    zx_ui.editor_text_only = 0;
+    input_command(node, (unsigned char)commands[chosen], 0);
+    zx_ui_input_selection(node);
+    zx_ui.reveal_focus = 1;
+  }
+  zx_ui_update();
+}
+#endif
 
 /* Until the page is built again its styled runs end where the old text put them.
  * Move the ends after the edit along with their letters. */

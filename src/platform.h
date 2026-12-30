@@ -107,6 +107,22 @@ int platform_composition_caret(int *caret, int *start, int *end);
 void platform_clipboard_write(const char *text);
 void platform_clipboard_read(void);
 const char *platform_clipboard_text(void);
+#ifdef _WIN32
+/* The platform shows menus of its own, such as the one that browsers give text. */
+#define PLATFORM_MENUS 1
+
+/* LABEL is NULL for a separator. KEYS, or NULL, tell the keys that do the same. */
+typedef struct {
+  const char *label, *keys;
+  int disabled; /* Shown greyed out. */
+} PlatformMenuItem;
+
+/* Shows COUNT ITEMS at the window's X and Y the way the desktop draws its menus, and
+ * waits until the menu closes. Returns the chosen item, or -1. */
+int platform_menu(int x, int y, const PlatformMenuItem *items, int count);
+/* Whether the clipboard holds text, without reading it. */
+int platform_clipboard_has_text(void);
+#endif
 /* Returns file paths dropped on the window since the last call and frees
    the queue entries; the caller copies before the next platform poll. */
 int platform_dropped(const char *out[], int max);

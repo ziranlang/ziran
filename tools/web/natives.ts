@@ -542,35 +542,37 @@ export function buildNatives(
         inputs.generated.set(file, fs.statSync(file, { bigint: true }).ctimeNs);
       }
     }
+    const identity = {
+      compiler,
+      version,
+      arguments: arguments_.map((arg) =>
+        arg.replaceAll(scratch, "<scratch>").replaceAll(output, "<output>")
+      ),
+      registration: fs.readFileSync(register, "utf8"),
+      flags: process.env.EMCC_CFLAGS,
+      natives
+    };
+    const hostSources = [
+      ...core,
+      path.join(root, "src/platform/web/native.c"),
+      ...(fileSystem ? [] : [inputLibrary]),
+      fileURLToPath(import.meta.url),
+      ...["host-cache.ts", "parts.ts", "zoneinfo.ts"].map((name) =>
+        fileURLToPath(new URL(`./${name}`, import.meta.url))
+      ),
+      ...natives.sources,
+      ...(natives.libraries ?? []),
+      ...(usesDeriveWorker
+        ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
+        : []),
+      ...[...files.values()],
+      ...libraryFiles
+    ];
     const cache = hostCache(
       root,
       output,
-      {
-        compiler,
-        version,
-        arguments: arguments_.map((arg) =>
-          arg.replaceAll(scratch, "<scratch>").replaceAll(output, "<output>")
-        ),
-        registration: fs.readFileSync(register, "utf8"),
-        flags: process.env.EMCC_CFLAGS,
-        natives
-      },
-      [
-        ...core,
-        path.join(root, "src/platform/web/native.c"),
-        ...(fileSystem ? [] : [inputLibrary]),
-        fileURLToPath(import.meta.url),
-        ...["host-cache.ts", "parts.ts", "zoneinfo.ts"].map((name) =>
-          fileURLToPath(new URL(`./${name}`, import.meta.url))
-        ),
-        ...natives.sources,
-        ...(natives.libraries ?? []),
-        ...(usesDeriveWorker
-          ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
-          : []),
-        ...[...files.values()],
-        ...libraryFiles
-      ],
+      identity,
+      hostSources,
       natives.includes,
       assets,
       inputs,
@@ -594,10 +596,40 @@ export function buildNatives(
         maxBuffer: 16 * 1024 * 1024
       });
     let dependencies: string;
-    if (parts) {
+    if (parts || (compiled.length && !ahead)) {
       const objects = path.join(scratch, "engine.o");
-      dependencies = run(...noting, ...compiling, ...sources, "-r", "-o", objects);
-      linkParts(run, [...compiling, objects, ...linking], script, scratch);
+      // Selective LLVM units include the image digest. Keep them out of the
+      // reusable C object, then link and optimize each page with its own units.
+      const engine = compiled.length
+        ? hostCache(
+            root,
+            scratch,
+            { ...identity, stage: "engine" },
+            hostSources,
+            natives.includes,
+            assets,
+            inputs
+          )
+        : undefined;
+      const rules = path.join(scratch, "engine.d");
+      if (engine?.restore()) {
+        // Only the generated registration unit moves with the scratch directory.
+        dependencies = fs
+          .readFileSync(rules, "utf8")
+          .replaceAll("<register.c>", () => register);
+      } else {
+        dependencies = run(...noting, ...compiling, ...sources, "-r", "-o", objects);
+        if (engine) {
+          fs.writeFileSync(rules, dependencies.replaceAll(register, "<register.c>"));
+          engine.save(["engine.o", "engine.d"], dependencies, sources);
+        }
+      }
+      const link = [...compiling, objects, ...linking];
+      if (parts) {
+        linkParts(run, link, script, scratch);
+      } else {
+        run(...link, "-o", script);
+      }
     } else {
       dependencies = run(...arguments_, "-o", script);
     }

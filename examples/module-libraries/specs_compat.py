@@ -25,6 +25,7 @@ UNEXERCISED = {
     'gdx/i18n': 'Reads translated texts from files; tested by tests/coverage/libgdx/manager_cases.py.',
     'gdx/assets': 'Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py.',
     'gdx/json': 'Writes and reads the objects of an app; tested by tests/coverage/libgdx/json_object_cases.py.',
+    'gdx/devices': 'Base classes for hosts; tested by tests/coverage/libgdx/device_cases.py.',
     'gdx/maps': 'Loads map files through a graphics driver; tested by tests/coverage/libgdx/map_file_cases.py.',
     'gdx/maprenderers': 'Draws through a graphics driver; tested by tests/coverage/libgdx/map_file_cases.py.',
     'gdx/particlebatches': 'Draws through a graphics driver; tested by tests/coverage/libgdx/particle_batch_cases.py.',

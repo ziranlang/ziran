@@ -680,6 +680,14 @@
     "unexercised": "Loads game files through a graphics driver; tested by tests/coverage/libgdx/manager_cases.py."
   },
   {
+    "module": "gdx/devices",
+    "source": "gdx/devices.c",
+    "package": "ziran/gdx",
+    "entry": "devices",
+    "example": false,
+    "unexercised": "Base classes for hosts; tested by tests/coverage/libgdx/device_cases.py."
+  },
+  {
     "module": "gdx/maps",
     "source": "gdx/maps.c",
     "package": "ziran/gdx",

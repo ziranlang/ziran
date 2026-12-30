@@ -5,6 +5,24 @@ import * as m from "ziran/gtk3/view";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const events: any = m.gtk_list_store_newv(1, ["int"]);
+  const trigger: any = m.gtk_button_new();
+  const handler: any = m.g_signal_connect(
+    trigger,
+    "clicked",
+    (source: any, target: any) => m.gtk_list_store_append(target),
+    events
+  );
+  m.gtk_button_clicked(trigger);
+  m.g_signal_handler_disconnect(trigger, handler);
+  m.gtk_button_clicked(trigger);
+  if (!(m.gtk_tree_model_iter_n_children(events, null) == 1)) {
+    throw new Error("m.gtk_tree_model_iter_n_children(events, None)");
+  }
+  m.gtk_tree_sortable_set_sort_column_id(events, 0, 1);
+  if (!((m.gtk_tree_sortable_get_sort_column_id(events) as any).order == 1)) {
+    throw new Error("m.gtk_tree_sortable_get_sort_column_id(events).order");
+  }
   const store: any = m.gtk_list_store_newv(2, ["string", "int"]);
   const first: any = m.gtk_list_store_append(store);
   m.gtk_list_store_set_value(store, first, 0, "café 😀");

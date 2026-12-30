@@ -7,7 +7,40 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
+static Value _callback_0(Value context, Value arguments) {
+  (void)context;
+  (void)arguments;
+  Value source = zx_get(arguments, 0);
+  Value target = zx_get(arguments, 1);
+  return zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_append"), target);
+}
+
 int main(void) {
+  Value events =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_newv"), 1, zx_list("int"));
+  Value trigger = zx_call(zx_import("ziran/gtk3/view", "gtk_button_new"));
+  Value handler = zx_call(zx_import("ziran/gtk3/view", "g_signal_connect"), trigger,
+                          "clicked", zxv_bind(_callback_0, zx_object()), events);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_button_clicked"), trigger);
+  zx_call(zx_import("ziran/gtk3/view", "g_signal_handler_disconnect"), trigger,
+          handler);
+  zx_call(zx_import("ziran/gtk3/view", "gtk_button_clicked"), trigger);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_tree_model_iter_n_children"),
+                        events, zx_null()),
+                1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
+  zx_call(zx_import("ziran/gtk3/view", "gtk_tree_sortable_set_sort_column_id"), events,
+          0, 1);
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/gtk3/view",
+                                         "gtk_tree_sortable_get_sort_column_id"),
+                               events),
+                       "order"),
+                1)) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   Value store = zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_newv"), 2,
                         zx_list("string", "int"));
   Value first = zx_call(zx_import("ziran/gtk3/view", "gtk_list_store_append"), store);

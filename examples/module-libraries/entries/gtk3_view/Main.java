@@ -2,8 +2,32 @@
 // modules/gtk3/view.c.
 import examples.Library;
 import examples.Values;
+interface ExampleCallback2 {
+    Object apply(Object arg0, Object arg1);
+}
 public class Main {
     public static void main(String[] args) {
+        var events = Library.gtk_list_store_newv(1, Values.array("int"));
+        var trigger = Library.gtk_button_new();
+        ExampleCallback2 _callback_0 = (source, target) -> {
+            return Library.gtk_list_store_append(target);
+        };
+
+        var handler = Library.g_signal_connect(
+            trigger, "clicked", Values.get(_callback_0, "apply"), events);
+        Library.gtk_button_clicked(trigger);
+        Library.g_signal_handler_disconnect(trigger, handler);
+        Library.gtk_button_clicked(trigger);
+        if (!(Values.equal(Library.gtk_tree_model_iter_n_children(events, null), 1))) {
+            throw new RuntimeException(("m.gtk_tree_model_iter_n_childr"
+                + "en(events, None)"));
+        };
+        Library.gtk_tree_sortable_set_sort_column_id(events, 0, 1);
+        if (!(Values.equal(
+                Library.gtk_tree_sortable_get_sort_column_id(events).order, 1))) {
+            throw new RuntimeException(("m.gtk_tree_sortable_get_sort_c"
+                + "olumn_id(events).order"));
+        };
         var store = Library.gtk_list_store_newv(2, Values.array("string", "int"));
         var first = Library.gtk_list_store_append(store);
         Library.gtk_list_store_set_value(store, first, 0, "café 😀");

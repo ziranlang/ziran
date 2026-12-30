@@ -48,8 +48,19 @@ static void gpu_append_pass(ZxRuntime *r, ZxValue encoder, ZxValue state) {
   ZxValue list = field(r, encoder, "commands"), commands = field(r, state, "commands"),
           query = field(r, state, "timestampQuery");
   gpu_timestamp(r, list, query, field(r, state, "timestampStart"));
+  size_t draws = 0;
   for (size_t i = 0; i < commands.heap->length; i++) {
-    zx_array_push(r, list, commands.heap->items[i]);
+    ZxValue cmd = commands.heap->items[i];
+    if (cmd.heap->length == 5) {
+      ZxValue target = field(r, state, "target");
+      if (target.type != ZX_ARRAY || ++draws > field(r, state, "maxDrawCount").number) {
+        put(r, encoder, "invalid", zx_boolean(1));
+        continue;
+      }
+      zx_array_push(r, cmd, target);
+      zx_array_push(r, cmd, zx_void());
+    }
+    zx_array_push(r, list, cmd);
   }
   gpu_timestamp(r, list, query, field(r, state, "timestampEnd"));
   put(r, state, "commands", zx_void());

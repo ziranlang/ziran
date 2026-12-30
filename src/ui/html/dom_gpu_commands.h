@@ -201,10 +201,15 @@ static void gc_record(ZxRuntime *r, ZxValue s, GpuEndpoint a, GpuEndpoint b,
 
 static void gpu_render_execute(ZxRuntime *r, ZxValue *v);
 static void gpu_dispatch_execute(ZxRuntime *, ZxValue *);
+static void gpu_draw_execute(ZxRuntime *, ZxValue *);
 static int gpu_dispatch_available(ZxRuntime *, ZxValue *);
 
 static void gc_execute(ZxRuntime *r, ZxValue cmd) {
   ZxValue *v = cmd.heap->items;
+  if (cmd.heap->length == 7) {
+    gpu_draw_execute(r, v);
+    return;
+  }
   if (cmd.heap->length == 6) {
     gpu_dispatch_execute(r, v);
     return;

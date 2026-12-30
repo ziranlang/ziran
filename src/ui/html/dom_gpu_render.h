@@ -242,6 +242,9 @@ static int gp_attachment(ZxRuntime *r, GpuRender *p, ZxValue d, int depth) {
     }
   } else {
     zx_array_push(r, field(r, p->state, "formats"), field(r, view, "format"));
+    ZxValue surface[] = {a.resource, zx_number(a.offset), zx_number(p->width),
+                         zx_number(p->height)};
+    put(r, p->state, "target", zx_array(r, surface, 4));
     double c[4] = {0};
     ZxValue clear = field(r, d, "clearValue");
     if (clear.type != ZX_VOID) {
@@ -319,7 +322,8 @@ static ZxValue gp_begin(ZxRuntime *r, ZxValue encoder, ZxValue d) {
   if (depth.type != ZX_VOID) {
     valid &= gp_attachment(r, &p, depth, 1);
   }
-  (void)gr_uint(r, field(r, d, "maxDrawCount"), 50000000, 0x1p53);
+  put(r, p.state, "maxDrawCount",
+      zx_number(gr_uint(r, field(r, d, "maxDrawCount"), 50000000, 0x1p53)));
   ZxValue q = field(r, d, "occlusionQuerySet");
   if (q.type != ZX_VOID) {
     ZxValue query = gc_require(r, q, "GPUQuerySet");
@@ -387,6 +391,13 @@ static ZxValue gpu_render_call(ZxRuntime *r, ZxValue state, const char *method,
             v[0] + v[2] <= field(r, state, "width").number &&
             v[1] + v[3] <= field(r, state, "height").number &&
             (!viewport || (v[4] >= 0 && v[4] <= v[5] && v[5] <= 1));
+    if (valid) {
+      ZxValue coords[6];
+      for (unsigned i = 0; i < n; i++) {
+        coords[i] = zx_number(v[i]);
+      }
+      put(r, state, viewport ? "viewport" : "scissor", zx_array(r, coords, n));
+    }
   } else if (!strcmp(method, "setBlendConstant")) {
     double c[4];
     gp_color(r, count ? args[0] : zx_void(), c);

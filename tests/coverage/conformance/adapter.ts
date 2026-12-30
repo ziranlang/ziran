@@ -13,9 +13,9 @@ import {
   rawCompletion,
   rawEvalErrorMessage,
   rawEvalErrorProgram,
+  referenceScript,
   test262Count,
   scriptHarness,
-  scriptBody,
   scriptProgram,
   type ScriptCase
 } from "./scripts.ts";
@@ -324,7 +324,7 @@ export function runtimeAdapter({
       : JSON.stringify(
           helpers
             ? {
-                source: item.resource ? source : scriptBody(item),
+                source: item.resource ? source : referenceScript(item),
                 resource: item.resource,
                 specGraph: item.specGraph,
                 moduleSourceIntrinsic: item.moduleSourceIntrinsic,
@@ -388,7 +388,7 @@ export function runtimeAdapter({
     // as well as direct uses of $262, including aliases and computed members.
     const host =
       source.includes("$262") || source.includes("\\u")
-        ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
+        ? "const $262 = {evalScript: runScript, createRealm() {return {global: createRealm()};}};"
         : "";
     const body = evaluationError
       ? `${errorImport}${countedAssertions(corpus.harness["harness/assert.js"])}
@@ -428,7 +428,7 @@ export function runtimeAdapter({
       file,
       item.raw && !rawNegative
         ? body
-        : `import { print, createRealm } from "ziran";\n` +
+        : `import { print, createRealm, runScript } from "ziran";\n` +
             collectorImport +
             (item.module ? body : `export function main() {\n${body}\n}\n`)
     );

@@ -181,6 +181,27 @@ export const checkWindowAgent = `if (document.defaultView !== window ||
 const directive =
   /^(?:\s|\/\/.*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*["']use strict["']/;
 
+// A script's own variables and functions belong to the global object. Indirect evals,
+// functions of the Function constructor and the global this can see them there.
+// A directive of sloppy source needs its place at the start of a function.
+function needsScript({ source, strict, module, throws }: ScriptCase) {
+  const code = source.replace(/\/\*[^]*?\*\/|\/\/.*/g, "");
+  return (
+    !module &&
+    !throws &&
+    (strict !== false || !directive.test(source)) &&
+    /\b(?:eval|evalScript|Function|this|globalThis)\b/.test(code)
+  );
+}
+
+// The reference engines run the same tests as scripts and the others in a function.
+export function referenceScript(item: ScriptCase) {
+  if (!needsScript(item)) {
+    return scriptBody(item);
+  }
+  return (item.strict === false ? "" : '"use strict";\n') + item.source;
+}
+
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
   // atomicsHelper binds getReport at setup. Fail closed if a test actually
@@ -206,7 +227,7 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
     ${agent}${collector}${moduleSource}${item.htmlDDA ? "IsHTMLDDA: document.all," : ""}
-    evalScript: eval,
+    evalScript: runScript,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
     ${realms ? "createRealm() {return {global: createRealm()};}," : ""}
     detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); }
@@ -229,20 +250,12 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
     : "";
-  // A script's own variables and functions belong to the global object. Indirect evals,
-  // functions of the Function constructor and the global this can see them there.
-  // A directive of the source needs its place at the start of a function.
-  const script =
-    item.strict === false &&
-    !item.module &&
-    !item.throws &&
-    !directive.test(item.source) &&
-    /\b(?:eval|evalScript|Function|this|globalThis)\b/.test(item.source);
+  const script = needsScript(item);
   const program = `${before}${host}\n${item.workerAgent ? targetAgentHost : ""}${documentCheck}${done}\n${helpers}\n${script ? item.source : scriptBody(item)}\n${after}${item.async ? "" : finish + "print(__checks);"}`;
   // A module entry would impose strict grammar on every nested function.
   // Compile the complete noStrict program as a literal Function with its own
   // directive prologue. The compiler links the files that import() names in the text.
-  if (item.strict !== false || item.module) {
+  if (item.module || (item.strict !== false && !script)) {
     return program;
   }
   // Even a reference passed as an unused argument retains the realm library.
@@ -255,8 +268,9 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
     bindings.push("__collectHeap");
   }
   if (script) {
+    const text = (item.strict === false ? "" : '"use strict";\n') + program;
     return `Object.assign(globalThis, { ${bindings.join(", ")} });
-(0, eval)(${JSON.stringify(program)});`;
+runScript(${JSON.stringify(text)});`;
   }
   const parameters = bindings.map((name) => JSON.stringify(name));
   return `Function(${parameters.join(", ")}, ${JSON.stringify(program)})(${bindings.join(", ")});`;

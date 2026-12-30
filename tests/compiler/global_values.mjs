@@ -167,3 +167,11 @@ console.log(log.join());
 log.length = 0;
 r.z;
 console.log(log.join());
+// A function of the window is one value, however often a program reads it.
+const page = globalThis;
+console.log(
+  ["eval", "alert", "fetch", "setTimeout"]
+    .map((name) => page[name] === page[name])
+    .join(),
+  Object.getOwnPropertyDescriptor(page, "alert").value === page.alert
+);

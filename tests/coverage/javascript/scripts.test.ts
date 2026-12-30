@@ -21,7 +21,7 @@ function run(body: string) {
     const image = path.join(directory, "script.zx");
     writeFileSync(
       file,
-      `import { print, createRealm } from "ziran";\nexport function main(){\n${body}\n}`
+      `import { print, createRealm, runScript } from "ziran";\nexport function main(){\n${body}\n}`
     );
     requireCommand("build/ziran-compile", ["source", file, "-o", image]);
     return requireCommand("build/ziran-run", [image]);
@@ -69,7 +69,10 @@ test("noStrict Test262 scripts retain bindings, directives and completion checks
     scriptProgram({ source: body, strict: false }, helpers);
   assert.equal(run(script(source)), "1\n");
   assert.throws(() => run(script(`"use strict";\n${source}`)), /SyntaxError/);
-  assert.throws(() => run(scriptProgram({ source, strict: true }, helpers)), /TS1100/);
+  assert.throws(
+    () => run(scriptProgram({ source, strict: true }, helpers)),
+    /SyntaxError/
+  );
   assert.throws(
     () => run(script(`${source} throw Error("after the check");`)),
     /after the check/
@@ -87,6 +90,12 @@ test("noStrict scripts share their variables with indirect evals", () => {
     __checks += __more + (this === globalThis);`;
   const program = scriptProgram({ source, strict: false }, "var __checks = 0;");
   assert.equal(run(program), "4\n");
+  // Strict scripts do too, and nothing can delete the variables.
+  const strict = `var __seen = 1;
+    (0, eval)("__checks += __seen;");
+    try { delete this.__seen; } catch (error) { __checks += error.name === "TypeError"; }
+    __checks += (function () { return this; })() === undefined;`;
+  assert.equal(run(scriptProgram({ source: strict }, "var __checks = 0;")), "3\n");
 });
 
 test("noStrict programs link realm support only when the host is exposed", () => {

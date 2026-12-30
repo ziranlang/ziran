@@ -33,7 +33,7 @@ import corpus
 
 ROOT = Path(__file__).resolve().parents[3]
 KNOWN = Path(__file__).with_name('test262-failures.txt')
-HOST = '''import { print, createRealm } from "ziran";
+HOST = '''import { print, createRealm, runScript } from "ziran";
 '''
 SETUP = '''
 const $262 = {

@@ -70,6 +70,34 @@ def check(work):
     (work / 'kotlin.zx').unlink()
     build('kotlin-java-remembered')
     source = previous
+    # A local file URI exercises the actual transfer and hash checks offline.
+    catalog = work / 'sdk/images.sha256'
+    subprocess.run(['python3', '-B', ROOT / 'tools/compiler-catalog.py', '--base', work.as_uri(),
+                    '-o', catalog, work / 'typescript.zx', work / 'all.zx'], env=env, check=True)
+    env['ZIRAN_COMPILER_IMAGES'] = str(catalog.parent)
+    env['XDG_CACHE_HOME'] = str(work / 'download-cache')
+    downloads = work / 'download-cache/ziran/compilers/images'
+    source.write_text('console.log(42)\n')
+    assert 'downloading typescript' in build('download')
+    cached, = downloads.glob('*.zx')
+    cached.write_bytes(b'broken')
+    assert 'downloading typescript' in build('repaired')
+    source.write_text('import {sum} from "./sum.c"; console.log(sum(3,4))\n')
+    assert 'downloading all' in build('download-mixed')
+    assert len(list(downloads.glob('*.zx'))) == 2
+    (work / 'typescript.zx').rename(work / 'disabled.zx')
+    (work / 'all.zx').rename(work / 'complete.zx')
+    assert 'downloading' not in build('offline-mixed')
+    source.write_text('console.log(9)\n')
+    assert 'downloading' not in build('offline')
+    cached.unlink()
+    (work / 'typescript.zx').write_bytes(b'wrong digest')
+    assert 'digest mismatch' in build('bad-download', False)
+    assert not cached.exists() and not list(downloads.glob('.download.*'))
+    (work / 'disabled.zx').replace(work / 'typescript.zx')
+    (work / 'complete.zx').rename(work / 'all.zx')
+    env['ZIRAN_COMPILER_IMAGES'] = str(work)
+    env['XDG_CACHE_HOME'] = str(work / 'cache')
     source.write_text('console.log(7)\n')
     (work / 'all.zx').write_bytes(b'invalid image')
     build('edited')

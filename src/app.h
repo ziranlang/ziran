@@ -137,6 +137,7 @@ typedef struct {
   AppClip clip;
   unsigned char shape_count;
   unsigned char fixed; /* Paint belongs to a viewport-fixed subtree. */
+  unsigned char stuck; /* Paint belongs to a sticky element held at its box's edge. */
   /* For baseline alignment: 0 where the command paints what it aligns by, -1 where it
    * paints nothing to align by, or how far below the top of a field's rectangle the
    * letters of its first line stand, even while it is empty. */
@@ -394,6 +395,20 @@ typedef struct {
   int first, end, dy;
 } AppScrollPaint;
 
+/* The contents of a scrolled box: the paints FROM up to END stand X and Y units left
+ * of and above their unscrolled places, inside the box BOX, which clips them to CLIP.
+ * The capture snaps them to the display grid of their unscrolled places, moved by the
+ * whole display pixels nearest the scroll, so that a scroll moves every one of them
+ * by the same pixels; the frame can then be moved instead of drawn again, and
+ * nothing shimmers. A stuck paint stands on the box; a fixed one on the window. The
+ * macro lets src/platform and src/ui build with or without this table. */
+#define APP_SCROLLED 32
+
+typedef struct {
+  int from, end, x, y;
+  AppClip clip, box;
+} AppScrolled;
+
 /* Light at an end of scrolled contents, part of a circle that reaches into BOX from
  * SIDE: 0 top, 1 right, 2 bottom, 3 left. It is painted after the first AFTER paints.
  */
@@ -600,6 +615,8 @@ typedef struct App {
   AppGlow glow[2];
   AppScrollbar bar[APP_SCROLLBARS];
   int nbar;
+  AppScrolled scrolled[APP_SCROLLED];
+  int nscrolled;
   AppStretch stretch;
   AppFade fade[APP_FADES];
   int nfade;

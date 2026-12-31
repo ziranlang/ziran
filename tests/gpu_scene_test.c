@@ -2127,6 +2127,95 @@ static unsigned char *draw_scaled(GpuRenderer *renderer, App *a, float scale,
 
 /* At a fractional scale a 1px border is one whole row of display pixels, wherever
  * the box starts, and boxes that touch leave neither a gap nor an overlap. */
+/* The top of quad I of scene S on draw_quad()'s 1/256 pixel grid at SCALE. */
+static long quad_top(const GpuScene *s, size_t i, float scale) {
+  return lroundf(s->quads[i].bounds[1] * scale * 256);
+}
+
+static long quad_height(const GpuScene *s, size_t i, float scale) {
+  return lroundf((s->quads[i].bounds[3] - s->quads[i].bounds[1]) * scale * 256);
+}
+
+/* The box clipping quad I of scene S: its top and bottom in pixels at SCALE. */
+static void quad_clip(const GpuScene *s, size_t i, float scale, long *top, long *bottom) {
+  const GpuBatch *b = NULL;
+  for (size_t k = 0; k < s->batch_count; k++) {
+    if (s->batches[k].first <= (int)(6 * i) &&
+        (int)(6 * i) < s->batches[k].first + s->batches[k].count) {
+      b = &s->batches[k];
+    }
+  }
+  assert(b && b->clip_count == 1);
+  const GpuClip *c = &b->clips[0];
+  *top = lroundf((c->box[1] - c->inverse[5]) * scale * 256);
+  *bottom = lroundf((c->box[1] - c->inverse[5] + c->box[3]) * scale * 256);
+}
+
+/* At 125 % a scroll of a unit moves some rows by one pixel and others by two, and
+ * changes the heights of boxes by a pixel, as each is snapped to the display on its
+ * own. The contents of a scrolled box (App.scrolled) are snapped as if they stood at
+ * their unscrolled places, moved by the whole pixels nearest the scroll: every row
+ * moves by the same pixels and keeps its height, the box itself and its clip stand
+ * still, and so does a stuck row. */
+static void scrolled_grid_test(void) {
+  const float scale = 1.25f;
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 64;
+  enum { ROWS = 6 };
+  long top[8][ROWS + 3], height[8][ROWS + 3], clip_top[8], clip_bottom[8];
+  for (int scroll = 0; scroll < 8; scroll++) {
+    a->nrect = a->npaint = 0;
+    rect(a, 4, 4, 56, 56, 0, 0xffffff); /* the box, with a border of a unit */
+    a->rect[0].border = 1;
+    a->rect[0].border_color = 0;
+    AppClip clip = {5, 5, 54, 54};
+    for (int i = 0; i < ROWS; i++) {
+      rect(a, 8, 7 + 7 * i - scroll, 40, 7, 0, 0x2040ff);
+      a->paint[a->npaint - 1].clipped = 1;
+      a->paint[a->npaint - 1].clip = clip;
+    }
+    /* A stuck header stands at the top of the box whatever the scroll. */
+    rect(a, 8, 5, 40, 5, 0, 0xff4020);
+    a->paint[a->npaint - 1].clipped = 1;
+    a->paint[a->npaint - 1].clip = clip;
+    a->paint[a->npaint - 1].stuck = 1;
+    a->nscrolled = 1;
+    a->scrolled[0] = (AppScrolled){1, a->npaint, 0, scroll, clip, {4, 4, 56, 56}};
+    GpuCapture capture = {.scale = scale};
+    char error[256];
+    GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+    assert(s);
+    /* The box's fill and border, the rows, then the stuck row. */
+    assert(s->vertex_count == 6 * (size_t)(ROWS + 3));
+    for (int i = 0; i < ROWS + 3; i++) {
+      top[scroll][i] = quad_top(s, (size_t)i, scale);
+      height[scroll][i] = quad_height(s, (size_t)i, scale);
+    }
+    quad_clip(s, 2, scale, &clip_top[scroll], &clip_bottom[scroll]);
+    gpu_scene_destroy(s);
+  }
+  for (int scroll = 1; scroll < 8; scroll++) {
+    long moved = -256 * lroundf(scroll * scale);
+    for (int i = 0; i < 2; i++) {
+      assert(top[scroll][i] == top[0][i] && height[scroll][i] == height[0][i]);
+    }
+    for (int i = 2; i < ROWS + 2; i++) {
+      if (top[scroll][i] - top[0][i] != moved || height[scroll][i] != height[0][i]) {
+        fprintf(stderr, "row %d at scroll %d: top %ld from %ld (%ld wanted), height %ld "
+                        "from %ld\n",
+                i - 2, scroll, top[scroll][i], top[0][i], top[0][i] + moved,
+                height[scroll][i], height[0][i]);
+        abort();
+      }
+    }
+    assert(top[scroll][ROWS + 2] == top[0][ROWS + 2]);
+    assert(clip_top[scroll] == clip_top[0] && clip_bottom[scroll] == clip_bottom[0]);
+    assert(clip_top[0] == 256 * lroundf(5 * scale) && top[0][ROWS + 2] == clip_top[0]);
+  }
+  free(a);
+}
+
 static void border_scale_test(GpuRenderer *renderer) {
   static const float scales[] = {1.25f, 1.5f, 1.75f, 2};
   App *a = calloc(1, sizeof *a);
@@ -4081,6 +4170,7 @@ int main(void) {
   test_gradient_rows();
   snapshot_test();
   failure_test();
+  scrolled_grid_test();
   EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   EGLint major, minor;
   assert(eglInitialize(display, &major, &minor));

@@ -338,10 +338,43 @@ static void shift_scene(Bundle *bundle, int dy) {
   }
 }
 
+/* The paints of the document, which zx_ui.scroll_y moves; those of dialogs and
+ * popovers come after them. */
+static int document_paints;
+
+/* Tells the capture where the contents of each scrolled box stand, see App.scrolled. A
+ * dialog or popover over a scrolled document stands still on the window, so the
+ * document is left out while one is open. */
+static void place_scrolled(App *scene) {
+  const Bundle *bundle = zx_ui.bundle;
+  scene->nscrolled = 0;
+  if (zx_ui.scroll_max > 0 && document_paints > 0 && !zx_ui.dialogs.count &&
+      !zx_ui.popovers.count) {
+    AppClip window = {0, 0, scene->w, scene->h};
+    scene->scrolled[scene->nscrolled++] =
+        (AppScrolled){0, document_paints, 0, zx_ui.scroll_y, window, window};
+  }
+  for (const ScrollBox *box = zx_ui.scrolling.first;
+       box && scene->nscrolled < APP_SCROLLED; box = box->next) {
+    if (box->paints[0] >= box->paints[1]) {
+      continue;
+    }
+    const Node *n = &bundle->node[box->index];
+    AppClip clip = layout_content_clip(bundle, box->index);
+    if (n->clipped) {
+      clip = app_clip_intersect(clip, n->clip);
+    }
+    scene->scrolled[scene->nscrolled++] =
+        (AppScrolled){box->paints[0], box->paints[1], box->layout_x - box->begin_x,
+                      box->layout_y, clip, {n->x, n->y, n->w, n->h}};
+  }
+}
+
 void zx_ui_redraw(void) {
   App *scene = &zx_ui.bundle->scene;
   zx_ui_ahead_publish(scene);
   zx_ui_place_bars(scene);
+  place_scrolled(scene);
   zx_ui_place_fades(scene);
   zx_ui_place_glow(scene);
   double start = zx_ui.frame_timing ? zx_frame_clock() : 0;
@@ -638,6 +671,7 @@ static void update_frame(double time, enum Refresh refresh) {
     }
   }
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
+  document_paints = zx_ui.bundle->scene.npaint;
   zx_ui_input_paint();
   if (publish_field_scroll()) {
     update_frame(time, REBUILD);

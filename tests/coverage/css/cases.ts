@@ -1126,10 +1126,30 @@ export const cases = [
     "text-underline-offset:6px;text-underline-offset:auto",
     { underline_offset: [0, 0] }
   ],
-  ["rotate-angle", "properties/rotate", "rotate:20deg", { individual: [2, 0, 0, 20, 0, 0] }],
-  ["rotate-axis-ignored", "properties/rotate", "rotate:x 20deg", { individual: [0, 0, 0, 0, 0, 0] }],
-  ["scale-one", "properties/scale", "scale:1.25", { individual: [4, 0, 0, 0, 1.25, 1.25] }],
-  ["scale-two", "properties/scale", "scale:2 50%", { individual: [4, 0, 0, 0, 2, 0.5] }],
+  [
+    "rotate-angle",
+    "properties/rotate",
+    "rotate:20deg",
+    { individual: [2, 0, 0, 20, 0, 0] }
+  ],
+  [
+    "rotate-axis-ignored",
+    "properties/rotate",
+    "rotate:x 20deg",
+    { individual: [0, 0, 0, 0, 0, 0] }
+  ],
+  [
+    "scale-one",
+    "properties/scale",
+    "scale:1.25",
+    { individual: [4, 0, 0, 0, 1.25, 1.25] }
+  ],
+  [
+    "scale-two",
+    "properties/scale",
+    "scale:2 50%",
+    { individual: [4, 0, 0, 0, 2, 0.5] }
+  ],
   [
     "translate-lengths",
     "properties/translate",

@@ -99,6 +99,17 @@ export function main() {
   }
   const panel = m.gtk_box_new(1, 7);
   const label = m.gtk_label_new("café 😀");
+  const caption = m.gtk_widget_get_accessible(label);
+  const field = m.gtk_widget_get_accessible(m.gtk_entry_new());
+  const links = m.atk_object_ref_relation_set(field);
+  m.atk_relation_set_add(links, m.atk_relation_new([caption], 1, 4));
+  const link = m.atk_relation_set_get_relation_by_type(
+    m.atk_object_ref_relation_set(field),
+    4
+  );
+  if (!(m.atk_object_get_name(m.atk_relation_get_target(link)[0]) == "café 😀")) {
+    throw new Error("m.atk_object_get_name(m.atk_relation_get_target(link)[0])");
+  }
   m.gtk_container_add(panel, label);
   m.gtk_widget_show_all(panel);
   if (!(m.gtk_widget_is_visible(label) == true)) {

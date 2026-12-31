@@ -191,6 +191,27 @@ int main(void) {
   };
   Value panel = zx_call(zx_import("ziran/gtk3/view", "gtk_box_new"), 1, 7);
   Value label = zx_call(zx_import("ziran/gtk3/view", "gtk_label_new"), "café 😀");
+  Value caption =
+      zx_call(zx_import("ziran/gtk3/view", "gtk_widget_get_accessible"), label);
+  Value field = zx_call(zx_import("ziran/gtk3/view", "gtk_widget_get_accessible"),
+                        zx_call(zx_import("ziran/gtk3/view", "gtk_entry_new")));
+  Value links =
+      zx_call(zx_import("ziran/gtk3/view", "atk_object_ref_relation_set"), field);
+  zx_call(zx_import("ziran/gtk3/view", "atk_relation_set_add"), links,
+          zx_call(zx_import("ziran/gtk3/view", "atk_relation_new"), zx_list(caption), 1,
+                  4));
+  Value link = zx_call(
+      zx_import("ziran/gtk3/view", "atk_relation_set_get_relation_by_type"),
+      zx_call(zx_import("ziran/gtk3/view", "atk_object_ref_relation_set"), field), 4);
+  if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "atk_object_get_name"),
+                        zx_get(zx_call(zx_import("ziran/gtk3/view",
+                                                 "atk_relation_get_target"),
+                                       link),
+                               0)),
+                "café 😀")) {
+    zxv_print(zx("FAIL gtk3/view: assertion"));
+    return 1;
+  };
   zx_call(zx_import("ziran/gtk3/view", "gtk_container_add"), panel, label);
   zx_call(zx_import("ziran/gtk3/view", "gtk_widget_show_all"), panel);
   if (!zx_equal(zx_call(zx_import("ziran/gtk3/view", "gtk_widget_is_visible"), label),

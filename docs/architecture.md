@@ -48,6 +48,8 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
   `ziran run` picks them itself: after a second of computing it compiles the busiest
   functions in the background, eight at a time, and uses them at once. When nothing new is
   busy it makes one library of them all, which the native cache keeps for later runs.
+  Shorter launches add up in a record beside that library. After a second of them it
+  compiles every function they used, and the launches after that start with the result.
   See [LLVM lowering and measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md).
 
 ### Functions compiled for the browser

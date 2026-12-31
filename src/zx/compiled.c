@@ -52,6 +52,21 @@ extern const Leaf zx_leaves[];
 extern const uint32_t zx_leaf_count;
 extern const char zx_image_digest[];
 
+/* Registers and locals of each body, so that entering one does not decode its function.
+   Objects made before this table do not have it. */
+typedef struct {
+  uint32_t registers, locals;
+} FrameSize;
+
+#if defined(__ELF__) && defined(__GNUC__) && !defined(ZIRAN_GUEST_LLVM) &&             \
+    !defined(ZX_LIVE_CODE)
+extern const FrameSize zx_frame_sizes[] __attribute__((weak, visibility("hidden")));
+#define KNOWN_FRAME_SIZES (zx_frame_sizes != NULL)
+#else
+static const FrameSize zx_frame_sizes[1];
+#define KNOWN_FRAME_SIZES 0
+#endif
+
 /* The decoded graph is immutable for the lifetime of a call. Arguments for
    each operation are constants in the object, including debug scopes. */
 #define frame (ctx->native.frame)
@@ -315,11 +330,22 @@ void zx_ir_typed_failure(ZxMemory *memory, const TypedSite *site, uint32_t code,
   typed_trap(memory, code, line, id, direct);
 }
 
+enum { BATCH_TURNS = 32 };
+
 /* The frame uses the graph's original slots, so the runtime's checked loop
    batches can consume them directly. Recheck a declined site periodically. */
 void zx_ir_backedge(Invocation *ctx, uint32_t top, uint32_t tail) {
   uint64_t bit = UINT64_C(1) << (tail & 63);
   zx_ir_poll(ctx);
+  uint32_t id = ctx->native.frame.closure.heap->function;
+  if (ctx->runtime->program.functions[id].body) {
+    /* Batches read the decoded loop. A short one is over before that pays. */
+    if (++ctx->misses < BATCH_TURNS) {
+      return;
+    }
+    ctx->misses = 0;
+    zx_lazy_function(ctx->runtime, id);
+  }
   /* A batch that leaves its final iteration to the body needs no new plan
      on the following jump. A collision just skips one optimization. */
   if (ctx->final_iterations & bit) {
@@ -371,56 +397,138 @@ static inline int takes_arguments(const ZxFunction *fn, const ZxValue *arguments
   return 1;
 }
 
+/* Enters a synchronous closure with all its arguments, without the checks for the
+   other callable kinds. Returns 0 when the ordinary call has to do it. */
+static inline int call_closure(Invocation *ctx, ZxValue *result, const ZxValue *callee,
+                               const ZxValue *arguments, uint32_t count) {
+  ZxRuntime *r = ctx->runtime;
+  uint32_t id = callee->heap->function;
+  ZxFunction *fn = &r->program.functions[id];
+  if (!fn->native || fn->result == ZX_RESULT_ASYNC || count < fn->arity) {
+    return 0;
+  }
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  if (zx_execution_profile) {
+    return 0;
+  }
+#endif
+#ifdef ZX_GUARDED_ENTRY
+  /* The caller already polled and checked arity and profiling. A body with a
+   * known frame size can return directly into the caller's slot. On a miss, enter
+   * the managed frame once without repeating the private attempt. */
+  if (fn->native == enter_guarded && (KNOWN_FRAME_SIZES || !fn->body) &&
+      r->depth < ZX_CALL_DEPTH && zx_stack_fits(r, &id) && zx_stack_spare(r, 2048)) {
+    if (try_guarded(id, arguments, count, result)) {
+      count_frameless(r, id);
+    } else {
+      *result = enter_any(r, *callee, arguments, count);
+    }
+    return 1;
+  }
+#endif
+  if (fn->native != enter) {
+    if (fn->native == zx_interpret) {
+      return 0;
+    }
+    *result = fn->native(r, *callee, arguments, count);
+#ifdef ZX_GUARDED_ENTRY
+  } else if (zx_frameless[id] == 2) {
+    /* x86_object marks private bodies accepting any argument tags.
+     * Only their return writes the result, after the last input read.
+     * Matching enter above also excludes a replacement from another image. */
+    count_frameless(r, id);
+    zx_bodies[id](ctx, result, arguments, NULL, count);
+#endif
+  } else if (zx_frameless[id] && takes_arguments(fn, arguments, count)) {
+    ZxValue value;
+    count_frameless(r, id);
+    zx_bodies[id](ctx, &value, arguments, NULL, count);
+    *result = value;
+  } else {
+    *result = enter(r, *callee, arguments, count);
+  }
+  return 1;
+}
+
+#ifdef ZX_RESUMABLE
+#define call_wrapped(...) 0 /* A suspended call goes on through its wrapper. */
+#else
+enum { WRAPPED_ARGUMENTS = 8 };
+
+/* Calls the closure of a public function without its wrapper in between. That puts
+   the receiver before the named arguments and the others in an array after them.
+   Returns 0 when the ordinary call has to do it. */
+static int call_wrapped(Invocation *ctx, ZxValue *result, const ZxValue *callee,
+                        const ZxValue *receiver, const ZxValue *arguments,
+                        uint32_t count) {
+  ZxRuntime *r = ctx->runtime;
+  const ZxValue *saved = zx_wrapped_function(r, *callee);
+  if (!saved) {
+    return 0;
+  }
+  const ZxFunction *fn = &r->program.functions[saved[0].heap->function];
+  uint32_t arity = fn->arity, first = zx_truth(saved[1]);
+  uint32_t last = arity - zx_truth(saved[2]);
+  ZxValue values[WRAPPED_ARGUMENTS];
+  ZxRoots roots = {r->roots, values, arity};
+  if (!fn->native || fn->result == ZX_RESULT_ASYNC || (first && saved[1].number >= 2)) {
+    return 0;
+  }
+  int reordered = first || last < arity || count < arity;
+  if (reordered) {
+    if (arity > WRAPPED_ARGUMENTS) {
+      return 0;
+    }
+    if (first) {
+      values[0] = receiver ? zx_read_value(receiver) : zx_void();
+    }
+    uint32_t fixed = last - first, provided = fixed < count ? fixed : count;
+    for (uint32_t i = 0; i < provided; i++) {
+      values[first + i] = zx_read_value(arguments + i);
+    }
+    for (uint32_t i = first + provided; i < arity; i++) {
+      values[i] = zx_void();
+    }
+    r->roots = &roots;
+    if (last < arity) {
+      uint32_t skip =
+          saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST ? provided : 0;
+      values[last] = zx_array(r, count > skip ? arguments + skip : NULL, count - skip);
+    }
+    arguments = values;
+  }
+  /* The wrapper is a native on the caller's frame, see invoke_native. */
+  ZxFrame *caller = r->frame;
+  if (caller) {
+    caller->native++;
+  }
+  ZxValue closure = saved[0];
+  if (!call_closure(ctx, result, &closure, arguments, arity)) {
+    *result = zx_call_values(r, closure, arguments, arity);
+  }
+  if (caller) {
+    caller->native--;
+  }
+  if (reordered) {
+    r->roots = roots.parent;
+  }
+  return 1;
+}
+
+#endif
+
 /* A call with its arguments already in order. The caller's registers keep
-   the callee and the arguments alive until it returns. A synchronous closure
-   with all its arguments enters its body without the checks for the other
-   callable kinds. */
+   the callee and the arguments alive until it returns. */
 void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
                 const ZxValue *arguments, uint32_t count) {
   ZxRuntime *r = ctx->runtime;
   zx_heap_safepoint(r);
-  if (callee->type == ZX_FUNCTION && callee->heap->builtin == ZX_HEAP_CLOSURE) {
-    ZxFunction *fn = &r->program.functions[callee->heap->function];
-    if (fn->native && fn->result != ZX_RESULT_ASYNC && count >= fn->arity
-#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
-        && !zx_execution_profile
-#endif
-    ) {
-      uint32_t id = callee->heap->function;
-#ifdef ZX_GUARDED_ENTRY
-      /* The caller already polled and checked arity and profiling. A decoded
-       * body can return directly into the caller's slot. On a miss, enter
-       * the managed frame once without repeating the private attempt. */
-      if (fn->native == enter_guarded && !fn->body && r->depth < ZX_CALL_DEPTH &&
-          zx_stack_fits(r, &id) && zx_stack_spare(r, 2048)) {
-        if (try_guarded(id, arguments, count, result)) {
-          count_frameless(r, id);
-        } else {
-          *result = enter_any(r, *callee, arguments, count);
-        }
-        return;
-      }
-#endif
-      if (fn->native != enter) {
-        *result = fn->native(r, *callee, arguments, count);
-#ifdef ZX_GUARDED_ENTRY
-      } else if (zx_frameless[id] == 2) {
-        /* x86_object marks private bodies accepting any argument tags.
-         * Only their return writes the result, after the last input read.
-         * Matching enter above also excludes a replacement from another image. */
-        count_frameless(r, id);
-        zx_bodies[id](ctx, result, arguments, NULL, count);
-#endif
-      } else if (zx_frameless[id] && takes_arguments(fn, arguments, count)) {
-        ZxValue value;
-        count_frameless(r, id);
-        zx_bodies[id](ctx, &value, arguments, NULL, count);
-        *result = value;
-      } else {
-        *result = enter(r, *callee, arguments, count);
-      }
-      return;
-    }
+  if (callee->type == ZX_FUNCTION &&
+      (callee->heap->builtin == ZX_HEAP_CLOSURE
+           ? call_closure(ctx, result, callee, arguments, count)
+           : callee->heap->builtin == ZX_HEAP_NATIVE &&
+                 call_wrapped(ctx, result, callee, NULL, arguments, count))) {
+    return;
   }
   *result = zx_call_values(r, *callee, arguments, count);
 }
@@ -431,6 +539,10 @@ void zx_ir_call_this(Invocation *ctx, ZxValue *result, const ZxValue *callee,
                      const ZxValue *receiver, const ZxValue *arguments,
                      uint32_t count) {
   zx_heap_safepoint(ctx->runtime);
+  if (callee->type == ZX_FUNCTION && callee->heap->builtin == ZX_HEAP_NATIVE &&
+      call_wrapped(ctx, result, callee, receiver, arguments, count)) {
+    return;
+  }
   *result = zx_call_this(ctx->runtime, *callee, *receiver, arguments, count);
 }
 
@@ -713,11 +825,14 @@ static inline void invocation_start(Invocation *ctx, ZxRuntime *r,
 #endif
 }
 
-/* The function behind a compiled body. A resident image reads its frame size
-   from the checked body, which it decodes on the first call. Only native guest
+/* The frame size of a compiled body. Without a table a resident image reads it from
+   the checked body, which it decodes on the first call. Only native guest
    code runs on several threads; elsewhere a plain read avoids a barrier on
    every direct call. */
-static const ZxFunction *entered_function(ZxRuntime *r, uint32_t id) {
+static FrameSize entered_size(ZxRuntime *r, uint32_t id) {
+  if (KNOWN_FRAME_SIZES && zx_frame_sizes[id].registers) {
+    return zx_frame_sizes[id];
+  }
   const ZxFunction *fn = &r->program.functions[id];
 #ifdef ZIRAN_GUEST_LLVM
   zx_ready_function(r, id);
@@ -726,14 +841,15 @@ static const ZxFunction *entered_function(ZxRuntime *r, uint32_t id) {
     zx_lazy_function(r, id);
   }
 #endif
-  return fn;
+  return (FrameSize){fn->registers, fn->locals};
 }
 
 void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *closure,
                         ZxValue **registers, ZxValue **locals, const ZxValue *arguments,
                         uint32_t id) {
   ZxRuntime *r = parent->runtime;
-  const ZxFunction *fn = entered_function(r, id);
+  const ZxFunction *fn = &r->program.functions[id];
+  const FrameSize size = entered_size(r, id);
   invocation_start(ctx, r, arguments, fn->arity);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
@@ -754,8 +870,8 @@ void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *clos
   /* The emitter proved exact Number arguments and the live identity check
    * established this synchronous capture-free target. Keep checked chunk
    * growth and depth errors in the same shared entry used by the executor. */
-  zx_enter_untyped(r, &ctx->native.frame, *closure, arguments, fn->arity, fn->registers,
-                   fn->locals, fn->arity);
+  zx_enter_untyped(r, &ctx->native.frame, *closure, arguments, fn->arity,
+                   size.registers, size.locals, fn->arity);
   *registers = ctx->native.frame.registers;
   *locals = ctx->native.frame.locals;
   r->frame = &ctx->native.frame;
@@ -778,7 +894,8 @@ static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
                          const ZxValue *arguments, uint32_t count, uint32_t id,
                          ZxValue **registers, ZxValue **locals) {
   ZxRuntime *r = parent->runtime;
-  const ZxFunction *fn = entered_function(r, id);
+  const ZxFunction *fn = &r->program.functions[id];
+  const FrameSize size = entered_size(r, id);
   invocation_start(ctx, r, arguments, count);
 #ifdef ZIRAN_GUEST_LLVM
   ctx->guest = parent->guest;
@@ -798,8 +915,8 @@ static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
 #endif
   /* The emitter proved the capture-free target. Checked chunk growth and
      depth errors stay in the same shared entry the executor uses. */
-  zx_enter_untyped(r, &ctx->native.frame, closure, arguments, count, fn->registers,
-                   fn->locals, fn->arity);
+  zx_enter_untyped(r, &ctx->native.frame, closure, arguments, count, size.registers,
+                   size.locals, fn->arity);
   *registers = ctx->native.frame.registers;
   *locals = ctx->native.frame.locals;
   r->frame = &ctx->native.frame;
@@ -832,6 +949,17 @@ void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
 #endif
 }
 
+/* Whether each argument has its declared type. Missing ones are for the entry. */
+static inline int arguments_match(const ZxFunction *fn, const ZxValue *args,
+                                  size_t argc) {
+  for (uint32_t i = 0; argc >= fn->arity && i < fn->arity; i++) {
+    if (!zx_parameter_matches(fn->parameters[i], args + i)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 enum EntryKind { CHECKED_ENTRY, UNTYPED_ENTRY, GUEST_ENTRY };
 
 /* Specialize each entry before laying out its frame. Passing the entry kind
@@ -858,7 +986,8 @@ invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t arg
 #else
   Invocation own, *ctx = &own;
 #endif
-  const ZxFunction *fn = entered_function(r, id);
+  const ZxFunction *fn = &r->program.functions[id];
+  const FrameSize size = entered_size(r, id);
   invocation_start(ctx, r, args, argc);
 #ifdef ZIRAN_GUEST_LLVM
   if (entry == GUEST_ENTRY) {
@@ -867,10 +996,10 @@ invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t arg
   }
 #endif
   ZxFrame *f = &ctx->native.frame;
-  if (entry == UNTYPED_ENTRY) {
-    zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, fn->arity);
+  if (entry == UNTYPED_ENTRY || arguments_match(fn, args, argc)) {
+    zx_enter_untyped(r, f, closure, args, argc, size.registers, size.locals, fn->arity);
   } else {
-    zx_enter_checked(r, f, closure, args, argc, fn);
+    *f = zx_native_frame(r, closure, args, argc, size.registers); /* Reports it. */
   }
 #ifdef ZX_RESUMABLE
   f->stack = stack;
@@ -929,7 +1058,7 @@ __attribute__((noinline)) static int try_guarded(uint32_t id, const ZxValue *arg
 static ZxValue enter_guarded(ZxRuntime *r, ZxValue closure, const ZxValue *args,
                              size_t argc) {
   uint32_t id = closure.heap->function;
-  const ZxFunction *fn = entered_function(r, id);
+  const ZxFunction *fn = &r->program.functions[id];
   ZxValue result;
   if (argc >= fn->arity && argc <= UINT32_MAX && r->depth < ZX_CALL_DEPTH &&
       zx_stack_fits(r, &result) && zx_stack_spare(r, 2048) && !collection_due(r)

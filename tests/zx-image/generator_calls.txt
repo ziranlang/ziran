@@ -4,3 +4,13 @@ caught boom true
 finally
 9
 1,2,3
+0,1,2,3,10,11,12,10,11,7012
+closed
+0 11 caught22
+2
+0
+for 3
+for 4
+item 0
+item 1
+item 2

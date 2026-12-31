@@ -119,7 +119,10 @@ def split(files, abi):
     program = f''' .text
 .globl main
 main:
+    xor r12d, r12d
     call getchar
+    cmp eax, 6
+    jae scalar_word
     cmp eax, 1
     je color
     cmp eax, 2
@@ -132,12 +135,28 @@ main:
     je fused
     call getchar
     mov edx, eax
+tag_test:
 {tags}
     xor eax, eax
     ret
 .yes:
     mov eax, 1
     ret
+scalar_word:
+    mov r12d, 1
+    movzx ecx, al
+    shr eax, 8
+    cmp ecx, 7
+    je hex_nibble
+    movzx edx, al
+    jb tag_test
+    xor r14d, r14d
+    mov r8d, edx
+    shr eax, 8
+    movzx r9d, al
+    shr eax, 8
+    mov r10d, eax
+    jmp choose
 color:
     call getchar
 {hex_body}
@@ -214,10 +233,13 @@ choose:
     jmp finished
 '''
     return program.replace('    ret\n', '    jmp emit\n') + '''emit:
+    test r12d, r12d
+    jnz scalar_result
     mov edi, eax
     call putchar
 finished:
     xor eax, eax
+scalar_result:
     ret
 '''
 
@@ -290,6 +312,7 @@ def measure(paths, case):
     modes = [case, 'png-row'] if case == 'png' else [case]
     jobs = [reference] + [(path, mode, io) for mode in modes
                           for io in ('entry', 'bytes', 'memory', 'console') for path in paths[1:]]
+    jobs[1:1] = [(path, case, 'word') for path in paths[1:]]
     if case == 'png':
         for path in paths[1:]:
             subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
@@ -336,11 +359,11 @@ def measure(paths, case):
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
-            if io in ('memory', 'bytes', 'entry'):
-                baseline = {'entry': 'bytes', 'bytes': 'memory', 'memory': 'console'}[io]
+            if io in ('memory', 'bytes', 'entry', 'word'):
+                baseline = {'word': 'entry', 'entry': 'bytes', 'bytes': 'memory', 'memory': 'console'}[io]
                 ratios = [a / b for a, b in zip(samples[path, mode, baseline], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs {baseline}'
-                if io in ('entry', 'bytes'):
+                if io in ('word', 'entry', 'bytes'):
                     relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                     cost += f', {relative:.3f}x NASM time'
         print(mode, path.name, io, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
@@ -362,5 +385,10 @@ if __name__ == '__main__':
         cpu = min(os.sched_getaffinity(0))
         os.sched_setaffinity(0, {cpu})
         print('benchmark CPU', cpu, flush=True)
+        for path in paths[1:]:
+            subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
+                           env=dict(os.environ, BROWSER_CASE='html', BROWSER_IO='check-word'))
+            print(path.name, 'verified scalar words for all tag bytes, hex bytes and Paeth triples',
+                  flush=True)
         for case in (('png',) if args.png_only else ('html', 'css', 'png')):
             measure(paths, case)

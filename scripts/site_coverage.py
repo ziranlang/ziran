@@ -49,31 +49,31 @@ def digest(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def javascript_inputs():
-    # Query the compiler's existing dependency target and preprocess the exact
-    # runner and its dynamically loaded HTML provider with their production flags.
-    runner_rule = ("coverage-javascript-inputs:\n"
-                   "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) "
-                   "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
-                   "-DZX_DIRECT_CLIB modules/host/clib.c $(ZX_RUN_SRCS) $(ZX_POSIX_HOST)\n"
-                   "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared "
-                   "$(shell pkg-config --cflags libxml-2.0) -MM -MG -MT coverage-javascript-html "
-                   "$(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS)\n"
-                   "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
-                   "$(ZX_CORE) src/zx/execute.c src/zx/compiled.c src/zx/compiled_main.c $(ZX_POSIX_HOST)\n")
-    def dependencies(*args):
-        text = subprocess.check_output(["make", "-s", *args], cwd=ROOT, text=True)
-        files = set()
-        for rule in text.replace("\\\n", " ").splitlines():
-            files.update(os.path.normpath(p) for p in shlex.split(rule.split(":", 1)[1]))
-        return files
+def make_dependencies(*args, expected_target=None):
+    text = subprocess.check_output(["make", "-s", "--no-print-directory", *args], cwd=ROOT, text=True)
+    files = set()
+    for rule in text.replace("\\\n", " ").splitlines():
+        target, separator, sources = rule.partition(":")
+        if not separator or not target or (expected_target is not None and target != expected_target):
+            raise ValueError(f"Invalid coverage dependency: {rule}")
+        files.update(os.path.normpath(p) for p in shlex.split(sources))
+    return files
 
-    compiler = dependencies("ziran-compiler-inputs")
-    paths = dependencies("--eval=" + runner_rule, "coverage-javascript-inputs")
-    # The build makes this header of the page engine from JavaScript.
+
+def runner_inputs(*, python=False):
+    # Follow the builds used by both coverage drivers. In particular a new
+    # provider header must be staged even before its repository tracks it.
+    makefile = "tests/coverage/inputs.mk"
+    target = "coverage-python-inputs" if python else "coverage-runner-inputs"
+    paths = make_dependencies("-f", "Makefile", "-f", makefile, target)
     paths.remove("web-library.inc")
-    paths.update(str(path.relative_to(ROOT)) for path in (ROOT / "src/ui/html/library").glob("*.js"))
-    paths.add("tools/web-library.py")
+    paths.update({makefile, "tools/web-library.py"})
+    return paths
+
+
+def javascript_inputs():
+    compiler = make_dependencies("ziran-compiler-inputs", expected_target="ziran-compile")
+    paths = runner_inputs()
     # Read esbuild's actual input graph, including the pinned installed reference
     # modules. No generated bundle or metafile is written to the checkout.
     script = r"""
@@ -93,18 +93,11 @@ def javascript_inputs():
 def compiler_sources(name):
     # Use the same preprocessor inputs as the package publisher. The compiler
     # also opens the selected language's SDK files at program compile time.
-    rules = subprocess.check_output(["make", "-s", "--no-print-directory", "ziran-compiler-inputs"],
-                                    cwd=ROOT, text=True)
-    paths = set()
-    for rule in rules.replace("\\\n", " ").splitlines():
-        target, separator, sources = rule.partition(":")
-        if not separator or target != "ziran-compile":
-            raise ValueError(f"Invalid compiler dependency: {rule}")
-        paths.update(os.path.normpath(file) for file in shlex.split(sources))
+    paths = make_dependencies("ziran-compiler-inputs", expected_target="ziran-compile")
     # Headless drivers link the SDK HTML parser. Follow the actual
     # includes, including the shared text implementation, without pulling in
     # the separate DOM provider, host Go compiler or unrelated test programs.
-    if name in {'go', 'go-stdlib', 'java'} or name in PY_LIB_SUITES:
+    if name in {'go', 'go-stdlib', 'java', 'python'} or name in PY_LIB_SUITES:
         paths = {p for p in paths if p.startswith(('src/', 'modules/'))}
     else:
         paths = {p for p in paths if p.startswith("src/compiler/")}
@@ -120,7 +113,7 @@ def compiler_sources(name):
     return paths
 
 
-def python_library_sources(compiler):
+def python_library_sources(compiler, *, sdk_headers_only=False):
     # Imports resolve to packages, so freeze whole packages: those the compiler
     # names itself and everything their manifests depend on. The compiler reads
     # the same manifests, so there is no separate import list to maintain.
@@ -134,8 +127,10 @@ def python_library_sources(compiler):
         if file.suffix in {".c", ".h"}:
             text = file.read_text()
             named.update(re.findall(r'"([\w-]+)/[\w./-]+"', text))
-            # SDK headers also include module headers by relative path.
-            named.update(re.findall(r'#include\s+"(?:\.\./)+modules/([\w-]+)/', text))
+            # C99 SDK headers can import other modules at program compile time.
+            # Host #includes belong to the compiler's own dependency graph.
+            if not sdk_headers_only or path.startswith('src/compiler/frontends/c99/include/'):
+                named.update(re.findall(r'#include\s+"(?:\.\./)+modules/([\w-]+)/', text))
     pending = [name for name in named if (modules / name / "zx-package.json").is_file()]
     if "python" not in pending:
         raise ValueError("The compiler sources name no Python library package")
@@ -347,6 +342,9 @@ def capture(name):
         paths.update("modules/math/" + header for header in (
             "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
     if name == "python":
+        build_inputs = {p for p in compiler if p.startswith('modules/')}
+        compiler = compiler - build_inputs
+        paths.update(runner_inputs(python=True))
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/runner/register.c", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.
         directories.extend(["tools/web", "modules/pcre2/ziran", "modules/pcre2/src"])
@@ -362,7 +360,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         paths.update("modules/process/" + source for source in (
             "arguments.h", "command-host.c", "command-web.ts", "file-host.h", "service.json"))
-        paths.update(python_library_sources(compiler))
+        paths.update(python_library_sources(compiler, sdk_headers_only=True))
     if name == "javascript":
         directories += ["tests/coverage/conformance", "modules/javascript"]
         # JavaScript consumes the shared behavior tables and the independent
@@ -548,7 +546,7 @@ def capture(name):
         if compiler is None or directory != "src/compiler":
             paths.update(directory_inputs(ROOT, directory))
     if compiler is not None:
-        paths = {p for p in paths if not p.startswith("src/compiler/")} | compiler
+        paths.update(compiler)
     if name in {"mui", "x-charts"}:
         # The browser probes import React and React DOM. The separate native
         # entry and its private headers are compiled only for React Native.
@@ -564,7 +562,7 @@ def capture(name):
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
         if name == "lua":
             paths.add("src/zx/ui/timers.c")
-    if name == "javascript":
+    if name in {"javascript", "python"}:
         # Keep the entire compiler graph in the capture. Once the compiler and
         # SDK import tree have been sealed, only the modules used by another
         # target or probe must still match the checkout. Subtract those after

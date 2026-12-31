@@ -18,6 +18,7 @@ import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import {
   compilerOnly,
+  stagedInputs,
   freezeTools,
   freezeImageReader,
   freezeSdkImports,
@@ -108,13 +109,14 @@ export async function javascript(
   ) {
     throw Error("Coverage driver changed before JavaScript capture");
   }
-  const imports = freezeSdkImports(root, scratch, captured.inputs, "JavaScript");
+  const staged = stagedInputs(captured);
+  const imports = freezeSdkImports(root, scratch, staged, "JavaScript");
   // Native cases link in a per-worker directory. Dynamic worker scripts must
   // resolve the same frozen compiler as the interpreter in the parent folder.
   const executionEnv = { ...env, ZIRAN_ROOT: imports.sdk, BUILD_DIR: scratch };
   // The PCRE2 wrapper headers keep repo-relative module includes, so the
   // frozen tree mirrors the modules/ roots they reach.
-  const headers = captured.inputs.filter(
+  const headers = staged.filter(
     (item: { path: string }) =>
       !compilerOnly(item.path) &&
       (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
@@ -375,7 +377,7 @@ export async function javascript(
   function checkInputs() {
     checkTest262Inputs(
       root,
-      captured.inputs,
+      staged,
       (file) => (loaded && !lateInput(file)) || frozenInput(file)
     );
   }

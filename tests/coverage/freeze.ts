@@ -50,6 +50,18 @@ export function compilerOnly(file: string) {
   );
 }
 
+// Only drop a module from staging if the compiler is its sole consumer.
+// Re-evaluate the list on each capture so new runtime dependencies are visible.
+export function stagedInputs(snapshot: {
+  inputs: { path: string; sha256: string }[];
+  compiler_modules?: string[];
+}) {
+  const built = new Set(snapshot.compiler_modules);
+  return snapshot.inputs.filter(
+    (item) => !item.path.startsWith("modules/") || !built.has(item.path)
+  );
+}
+
 // Make decides which targets need rebuilding. Never rerun a measurement or
 // swallow a failed build. Only source drift during staging starts another round.
 export function freezeTools<T extends { inputs: { path: string; sha256: string }[] }>(
@@ -643,20 +655,15 @@ export function freeze(
     compiler
   );
   const before = tools.capture;
+  const staged = stagedInputs(before);
   const frozenImports = options.androidSdk
-    ? freezeSdkImports(
-        root,
-        dir,
-        before.inputs,
-        "Android",
-        options.androidSdk === "archives"
-      )
+    ? freezeSdkImports(root, dir, staged, "Android", options.androidSdk === "archives")
     : suite === "python" || options.pythonLibrary
-      ? freezePythonImports(root, dir, before.inputs)
+      ? freezePythonImports(root, dir, staged)
       : suite === "typescript"
-        ? freezeSdkImports(root, dir, before.inputs, "TypeScript")
+        ? freezeSdkImports(root, dir, staged, "TypeScript")
         : suite === "java"
-          ? freezeSdkImports(root, dir, before.inputs, "Java")
+          ? freezeSdkImports(root, dir, staged, "Java")
           : undefined;
   freezeWorker(
     root,
@@ -680,9 +687,9 @@ export function freeze(
       .filter((file) => file.endsWith(".h"))
       .map((file) => "src/ui/" + file)
   );
-  const captured = new Map(before.inputs.map((item) => [item.path, item.sha256]));
+  const captured = new Map(staged.map((item) => [item.path, item.sha256]));
   const headers = [
-    ...before.inputs.filter(
+    ...staged.filter(
       (item) =>
         !compilerOnly(item.path) &&
         (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
@@ -837,7 +844,7 @@ export function freeze(
     ]
   );
   const hashes = (snapshot: typeof before): InputHashes =>
-    snapshot.inputs
+    stagedInputs(snapshot)
       .filter((item) => !compilerOnly(item.path))
       .map((item) => [item.path, item.sha256]);
   function verifyInputs(phase: string) {
@@ -848,7 +855,7 @@ export function freeze(
       `${suite} inputs changed while ${phase}`
     );
   }
-  const verifyStaged = options.stageInputs?.(frozenImports?.sdk ?? root, before.inputs);
+  const verifyStaged = options.stageInputs?.(frozenImports?.sdk ?? root, staged);
   verifyInputs("freezing the compiler and runtimes");
   const runtime = buildRuntime();
   const standalone = nativeLinker(

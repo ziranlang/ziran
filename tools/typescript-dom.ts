@@ -125,12 +125,16 @@ for (const node of statements) {
   }
 }
 
-// Both bitmap overloads belong to the shared window and worker mixin.
+// These members belong to the shared window and worker mixin.
 record(
   "WindowOrWorkerGlobalScope",
   interfaces
     .get("WindowOrWorkerGlobalScope")!
-    .members.filter((member) => member.name?.getText() === "createImageBitmap")
+    .members.filter(
+      (member) =>
+        member.name?.getText() === "createImageBitmap" ||
+        member.name?.getText() === "scheduler"
+    )
     .map((member) => member.getText())
 );
 
@@ -389,6 +393,17 @@ lines.push(
 // Keep the type parameters in the declaration so each read retains its chunk type.
 for (const name of [
   "Body",
+  "GeolocationPositionError",
+  "MediaError",
+  "ResizeObserverEntry",
+  "ResizeObserverSize",
+  "IntersectionObserverEntry",
+  "PaintTimingMixin",
+  "Scheduler",
+  "SchedulerPostTaskCallback",
+  "FileSystemHandle",
+  "NonElementParentNode",
+  "LinkStyle",
   "Credential",
   "MediaDeviceInfo",
   "InputDeviceInfo",
@@ -496,18 +511,29 @@ for (const name of ["Node", "ChildNode", "ParentNode"]) {
   const own = name === "Node" ? [] : listMembers(name);
   record(name, [...nodeMembers, ...own].map(mediaMember), "LIBRARY_ALIAS");
 }
-// Event timing redeclares PerformanceEntry.toJSON. Keep one signature and
-// inherit the timing fields from the same pinned DOM declarations.
-const timing = listMembers("PerformanceEventTiming");
-record("PerformanceEventTiming", [
-  ...listMembers("PerformanceEntry")
-    .filter(
-      (base) =>
-        !timing.some((member) => member.name?.getText() === base.name?.getText())
-    )
-    .map(mediaMember),
-  ...timing.map(mediaMember)
-]);
+// Performance entries redeclare toJSON. Keep the derived signature and
+// include every inherited field, including the paint timing mixin.
+for (const name of [
+  "PerformanceEventTiming",
+  "PerformancePaintTiming",
+  "LargestContentfulPaint"
+]) {
+  const own = listMembers(name);
+  const inherited = interfaces
+    .get(name)!
+    .heritageClauses!.flatMap((clause) =>
+      clause.types.flatMap((base) => listMembers(base.expression.getText()))
+    );
+  record(
+    name,
+    [
+      ...inherited.filter(
+        (base) => !own.some((member) => member.name?.getText() === base.name?.getText())
+      ),
+      ...own
+    ].map(mediaMember)
+  );
+}
 // The legacy cell interfaces specialize the listener receiver. Keep the
 // inherited cell fields without duplicating the base listener overloads.
 for (const name of ["HTMLTableHeaderCellElement", "HTMLTableDataCellElement"]) {
@@ -763,7 +789,19 @@ for (const node of statements) {
   const dictionary =
     algorithmDictionary(type) ||
     node.name.text.startsWith("GPU") ||
-    node.name.text === "FileSystemFlags" ||
+    [
+      "FileSystemFlags",
+      "IntersectionObserverInit",
+      "MediaDecodingConfiguration",
+      "MediaConfiguration",
+      "MediaCapabilitiesKeySystemConfiguration",
+      "MediaMetadataInit",
+      "VideoEncoderEncodeOptions",
+      "MediaElementAudioSourceOptions",
+      "SchedulerPostTaskOptions",
+      "TaskSignalAnyInit",
+      "ImportNodeOptions"
+    ].includes(node.name.text) ||
     node.name.text === "RTCConfiguration" ||
     node.name.text === "RTCOutboundRtpStreamStats" ||
     node.name.text === "URLPatternComponentResult" ||

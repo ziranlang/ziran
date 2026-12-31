@@ -251,8 +251,12 @@ callees. An empty selection or a single unsupported entry rejects the group.
 For stock engines, synchronous lists of supported numeric functions compile
 directly by default. A matching image-specific provider pack takes precedence.
 To reuse an engine across numeric edits, prepare it without a function list.
-Other lists retain the LLVM source build or require an image-specific pack. Use `@selected` to
-require direct compilation and reject an unsupported list.
+For other synchronous lists, set `ZIRAN_WEB_PREPARE_PROVIDER` during a source
+build, even for an app without providers. The pack matches that exact image and
+selection. When `ZIRAN_WEB_STOCK` explicitly selects a directory, an unsupported
+list without a matching pack stops before launching Node. Use `ZIRAN_WEB_ENGINE=build`
+for the LLVM source build or `@selected` to require direct compilation. Run
+`python3 -B tests/zx-image/web_compiled_list.py` to check both kinds of lists.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
 Hosted consoles can use these functions alongside browser services. The

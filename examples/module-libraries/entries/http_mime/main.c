@@ -8,6 +8,31 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/http/mime", "preferredMimeType"), "PNG"),
+                "image/png")) {
+    zxv_print(zx("FAIL http/mime: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/mime", "preferredMimeType"), "cſs"),
+                "text/css")) {
+    zxv_print(zx("FAIL http/mime: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_call(zx_import("ziran/http/mime", "preferredMimeType"), ".txt"),
+                    zx_null())),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL http/mime: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/http/mime", "preferredMimeType"),
+                                   "unknown-suffix"),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL http/mime: assertion"));
+    return 1;
+  };
   Value db = zx_call(zx_import("ziran/http/mime", "createMimeDatabase"));
   if (!zx_equal(zx_bool(zx_equal(zx_get(zx_method(db, "resolve", "a.txt"), "type"),
                                  zx_null())),

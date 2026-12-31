@@ -2,6 +2,10 @@
 local m = require("ziran/http/mime")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.preferredMimeType("PNG") == "image/png", "m.preferredMimeType(\"PNG\")")
+assert(m.preferredMimeType("cſs") == "text/css", "m.preferredMimeType(\"cſs\")")
+assert((m.preferredMimeType(".txt") == values.nullValue) == true, "equal(m.preferredMimeType(\".txt\"), None)")
+assert((m.preferredMimeType("unknown-suffix") == values.nullValue) == true, "equal(m.preferredMimeType(\"unknown-suffix\"), None)")
 local db = m.createMimeDatabase()
 assert((db.resolve("a.txt").type == values.nullValue) == true, "equal(db.resolve(\"a.txt\").type, None)")
 db.read("text/café😀 café😀 alt alt # skip\r\napplication/x-tar tar\ntext/plain txt")

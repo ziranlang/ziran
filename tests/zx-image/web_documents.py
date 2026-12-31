@@ -41,6 +41,22 @@ import image from '{os.path.relpath(image, work)}';
 const result = decode(image);
 if (result?.width !== 148 || result?.height !== 148) throw Error('decode');
 """ + body
+        elif hosted == 'system':
+            native = 'terminal' if label == 'first page' else 'scheduler'
+            (work / 'system.c').write_text(f'''#include <zx.h>
+static zx_value send(zx_value active) {{
+  if (!zxv_as_number(active)) return zxv_number(17);
+  return zxv_call1(zxv_native("host.{native}"), zxv_bytes_from("x", 1));
+}}
+static void zx_module_init(void) {{
+  zxv_type_source("export declare const send: (active: number) => number;");
+  zxv_export("send", zxv_callback(send));
+}}
+''')
+            body = '''import 'ziran/host';
+import {send} from './system.c';
+if (send(0) !== 17) throw Error('system callback');
+''' + body
         elif hosted == 'clock':
             body = '''import {monotonicMilliseconds} from 'ziran/time/clock';
 if (!(monotonicMilliseconds() >= 0)) throw Error('clock');
@@ -92,7 +108,7 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        counts = {'storage': 5, 'paint': 6, 'pinch': 5, 'clock': 5, 'avif': 6, 'avif-scroll': 6}
+        counts = {'system': 5, 'storage': 5, 'paint': 6, 'pinch': 5, 'clock': 5, 'avif': 6, 'avif-scroll': 6}
         expected = artifacts(reference)
         assert len(actual) == counts.get(hosted, 3) and actual == expected, (
             hosted, label, [k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k)])
@@ -111,6 +127,20 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
                     (page / 'index-web.zx').write_bytes(image)
         if label == 'first page':
             initial = actual
+            if hosted == 'system' and (runtime or preview):
+                # A byte operation in another function still needs the C engine.
+                system = work / 'system.c'
+                original = system.read_text()
+                system.write_text(original.replace('static void zx_module_init(void) {', '''static zx_value data(void) {
+  return zxv_bytes_from("bytes", 5);
+}
+static void zx_module_init(void) {
+  zxv_export("data", zxv_callback(data));'''))
+                result = subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                                         '-o', trace, *args, page / 'index'], env=offline, capture_output=True)
+                assert result.returncode and b'incompatible web SDK document' in result.stderr, result.stderr
+                assert len(trace.read_text().splitlines()) == 1 and artifacts(page) == initial
+                system.write_text(original)
             if runtime and not hosted:
                 for invalid in [dict(ZIRAN_WEB_PREVIEW='1'), dict(ZIRAN_WEB_DOCUMENT='unknown'),
                                 dict(ZIRAN_WEB_AOT='1'), dict(ZIRAN_WEB_RUNNER='1')]:
@@ -151,7 +181,7 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         elif preview and label == 'edited tree':
             assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
             command = ['node', BROWSER, work / 'initial', 'first page', page / 'index-web.zx', 'edited tree']
-            if hosted == 'apps':
+            if hosted in ('apps', 'system'):
                 result = subprocess.run(command, capture_output=True, text=True)
                 assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
             else:
@@ -166,5 +196,5 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
 if __name__ == '__main__':
     for preview, runtime in [(False, False), (True, False), (False, True)]:
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
-            for host in [False, 'pinch', 'clock', 'avif', 'avif-scroll', 'apps', 'scroll', 'storage', 'paint']:
+            for host in [False, 'pinch', 'clock', 'avif', 'avif-scroll', 'apps', 'scroll', 'storage', 'paint', 'system']:
                 check(Path(folder), preview, host, runtime)

@@ -28,7 +28,35 @@ EXPORTS = {'arm32': 'arm32', 'thumb2': 'arm32', 'aarch64': 'aarch64', 'x86_64': 
 CONTROL = {bytes([x]): status for x, status in (
     (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
 )}
+# Compare every byte of the returned register pair or x0 through separate
+# process exits. Input 128 crosses both the low-word and 64-bit boundaries.
+def result_bytes(expression):
+    cases = {}
+    for operand in (0, 127, 128, 255):
+        result = expression(operand) % (1 << 64)
+        for offset, byte in enumerate(result.to_bytes(8, 'little')):
+            cases[bytes([operand, offset])] = byte
+    return cases
+
+
+def arm_sum(x):
+    return (0x89ABCDEFFFFFFF80 + 0x7654321000000000 + x) ^ 0x7152CD936DA4B827
+
+
+def aarch64_sum(x):
+    carry, low = divmod((1 << 64) - 128 + x, 1 << 64)
+    mask = bytes([0, 3 + 5, 7 + 11, 13 + 17, 23 + 29 + carry, 0, 0, 0])
+    return low ^ int.from_bytes(mask, 'little')
+
+
+INTERWORK_INPUTS = (0, 1, 73, 128, 255)
 CASES = (
+    ('interwork.arm.s', 'arm32',
+     {bytes([x]): (((x + 13) * 5 - 7) ^ 91) & 255 for x in INTERWORK_INPUTS}),
+    ('interwork-thumb.arm.s', 'arm32',
+     {bytes([x]): ((x ^ 165) * 3 + 20) & 255 for x in INTERWORK_INPUTS}),
+    ('carry.arm.s', 'arm32', result_bytes(arm_sum)),
+    ('carry.aarch64.s', 'aarch64', result_bytes(aarch64_sum)),
     ('writable.arm.s', 'arm32', {b"\x00": 93, b"\x7f": 156, b"\x80": 29, b"\xff": 92}),
     ('writable.aarch64.s', 'aarch64', {b"\x00": 93, b"\x7f": 156, b"\x80": 29, b"\xff": 92}),
     ('transfer.arm.s', 'arm32', 106),

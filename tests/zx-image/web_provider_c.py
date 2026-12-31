@@ -11,6 +11,8 @@ from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
 def check(work, preview, document=False):
+    work = work / 'project'
+    work.mkdir()
     provider = work / 'provider'
     provider.mkdir()
     adapter = work / 'adapter'
@@ -64,6 +66,17 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
         actual = artifacts(page)
         assert len(actual) == (5 if document else 7) and actual == artifacts(reference), actual
         assert actual['index-service-probe.wasm'] == actual['index-service-alias.wasm']
+        if label == 'first':
+            moved = work.rename(work.parent / 'relocated"project')
+            subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                            '-o', moved / 'trace', COMPILER, 'build', 'main.ts', '--target', 'web',
+                            '-o', 'moved/index'], cwd=moved, check=True,
+                           env=dict(offline, ZIRAN_WEB_STOCK=str(moved / 'packs')))
+            moved.rename(work)
+            lines = trace.read_text().splitlines()
+            assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+            assert artifacts(work / 'moved') == actual
+            print('PASS relocated project and offline packs', flush=True)
         if preview and label == 'first':
             initial = actual
             page = work / 'changed'

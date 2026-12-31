@@ -235,6 +235,10 @@ provider directory or SDK. Prepare again when those inputs change. An explicit
 sharing a provider alongside a project-local browser adapter. The driver also
 checks the adapter manifest and its bundled imports under the selected provider
 directory. Changing an imported file requires preparing a new pack.
+Projects outside the SDK can move with their prepared packs. Keep provider
+paths relative to the project unchanged and point `ZIRAN_WEB_STOCK` at the
+new pack directory. Prepare older project-local service packs once more to
+replace keys that included the original absolute directory.
 
 The SDK key derivation worker ships with its
 verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`

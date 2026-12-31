@@ -13,6 +13,13 @@
 #endif
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
 #include "execution_profile.h"
+#if defined(ZIRAN_AOT) && defined(__linux__) && defined(__ELF__) && defined(__GNUC__)
+/* The Linux runner exports this slot from the main executable. Its offset
+   is fixed before program.so loads, so checking for a profile on every call
+   needs no dynamic TLS lookup. The sidecar defines no new static TLS. */
+extern _Thread_local ZxExecutionProfile *zx_execution_profile
+    __attribute__((tls_model("initial-exec")));
+#endif
 #endif
 
 typedef struct {

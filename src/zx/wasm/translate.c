@@ -170,6 +170,7 @@ int zx_wasm_adapter(ZxRuntime *r, uint32_t id, uint32_t target, uint32_t first,
            finish_module(&m, &body, 1, 1, first, out);
   }
   body_free(&body);
+  free(m.typed_index);
   free(m.typed);
   free(m.signatures);
   free(m.imports);
@@ -249,6 +250,7 @@ int zx_wasm_translate(ZxRuntime *r, ZxWasmRequest *requests, uint32_t count,
   free(bodies);
   free(m.signatures);
   free(m.imports);
+  free(m.typed_index);
   free(m.typed);
   out->places = m.places;
   if (!good || m.failed) {

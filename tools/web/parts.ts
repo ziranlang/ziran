@@ -435,6 +435,9 @@ export class Engine {
       }
       // Added to the place of a function here, or kept for that in a local.
       const next = this.bytes[reader.at];
+      if (next === Op.I32Add) {
+        continue;
+      }
       if (![Op.LocalSet, Op.LocalTee, Op.LocalGet, Op.I32Const].includes(next)) {
         throw Error(`cannot tell which functions ${this.name(index)} calls`);
       }
@@ -781,6 +784,13 @@ export class Engine {
           if (this.addresses.has(start)) {
             const target = this.elements[value - TABLE_BASE];
             const next = bytes[reader.at];
+            // The offset can be computed before the base, including by a select.
+            if (value === TABLE_BASE && next === Op.I32Add) {
+              for (let slot = 1; slot < elements; slot++) {
+                makes.push(address(this.elements[slot]));
+                calls.push(this.elements[slot]);
+              }
+            }
             if (top && (next === Op.I32Eq || next === Op.I32Ne)) {
               if (!holds(address(target))) {
                 reader.at++;

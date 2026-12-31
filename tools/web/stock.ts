@@ -98,7 +98,15 @@ export async function saveProvider(
   const glue = path.join(output, "native-module.mjs");
   const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
   const worker = "native-derive-worker.js";
+  const notices = new Map<string, Buffer>();
   for (const entry of nativeArtifacts) {
+    if (entry === "native-avif-licenses.txt" || entry === "native-cairo-licenses.txt") {
+      const file = path.join(output, entry);
+      if (fs.existsSync(file)) {
+        notices.set(entry, fs.readFileSync(file));
+      }
+      continue;
+    }
     if (
       entry !== "native-module.mjs" &&
       entry !== "native-module.wasm" &&
@@ -115,8 +123,25 @@ export async function saveProvider(
   if (name.includes("-zones-")) {
     files.push(zoneRoot + "tzdata.zi");
   }
+  // Generated port archives and headers are build inputs only. Their code is
+  // already linked into the checked Wasm. Keep the pinned recipes in the SDK.
+  for (const [file, stamp] of inputs.generated) {
+    if (fs.statSync(file, { bigint: true }).ctimeNs !== stamp) {
+      throw Error(`Port input changed during preparation: ${file}`);
+    }
+    if (path.basename(file) === "licenses.txt") {
+      const port = path.basename(path.dirname(file)).split("-")[0];
+      const notice = notices.get(`native-${port}-licenses.txt`);
+      if (!notice?.length || !notice.equals(fs.readFileSync(file))) {
+        throw Error(`Missing or mismatched license for ${port}`);
+      }
+      if (port === "avif") {
+        files.push(path.join(root, "tools/avif-sources.sh"));
+      }
+    }
+  }
   for (const file of inputs) {
-    if (inputs.tools.has(file)) {
+    if (inputs.tools.has(file) || inputs.generated.has(file)) {
       continue;
     }
     const stat = fs.statSync(file);
@@ -153,6 +178,9 @@ export async function saveProvider(
     files.push(...inputs, path.join(root, "package-lock.json"));
     const hosted = services.some((s) => !s.native);
     payload.push(Buffer.concat([Buffer.of(Number(hosted)), ...page.map(chunk)]));
+  }
+  for (const [entry, notice] of notices) {
+    payload.push(Buffer.from(entry), notice);
   }
   pack(directory, name, files, payload);
 }

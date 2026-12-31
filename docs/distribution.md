@@ -67,6 +67,15 @@ the exclusion. `ZIRAN_DISTRIBUTION_TEST_WEB=1` additionally builds a WebZX host
 for browser verification. It does not publish, test payment, activate a merchant,
 or verify a released APK or device installation.
 
+## Static HTML websites
+
+For websites without scripts the compiler writes the linked HTML and assets
+from the ZX image directly. This requires neither Node nor SDK engine packs.
+A renamed entry keeps its original URL. The driver checks all routes before
+writing and removes an obsolete file only when its contents match the last
+build. Scripted pages still use the script bundler. Run
+`python3 -B tests/zx-image/web_static_site.py` to check transitions both ways.
+
 ## Stock web builds without child tools
 
 From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`

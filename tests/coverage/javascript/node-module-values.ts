@@ -9,6 +9,18 @@ export function moduleValues(p: Probes) {
     "ImportMeta.resolve",
     `const meta:ImportMeta=import.meta;print(meta.resolve('./sibling.js')===new URL('sibling.js',meta.url).href,meta.resolve('node:path'));`
   );
+  // Modern hosts ignore the deprecated assertion getter. Only `with` can
+  // authorize the JSON import, even when both spellings are present.
+  p.run(
+    "ImportCallOptions.assert",
+    `const url='data:application/json,%7B%22value%22%3A7%7D';let reads=0;
+    const options:ImportCallOptions={get assert():ImportAssertions{reads++;return {type:'json'};}};
+    try{await import(url,options);print('unexpected success');}catch(e){print(e instanceof TypeError,reads);}
+    options.with={type:'json'};const m=await import(url,options);print(m.default.value,reads);`,
+    "true 0\n7 0",
+    "",
+    true
+  );
   p.run(
     "ImportCallOptions.with",
     `const url='data:application/json,%7B%22amount%22%3A19%7D';let read=false;const options:ImportCallOptions={get with(){read=true;return {type:'json'};}};const m=await import(url,options);print(read,m.default.amount);`,

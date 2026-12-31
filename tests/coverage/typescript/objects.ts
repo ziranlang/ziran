@@ -154,6 +154,16 @@ export function functions(p: Probes) {
     "true",
     "function read() { return arguments.callee; }"
   );
+  p.field("ImportCallOptions", "assert", '{type: "json"}', "{type: 42}");
+  // The pinned Node does not expose Symbol.metadata at runtime. Check the
+  // nullable declaration without reading an ordinary property named undefined.
+  p.result(
+    "Function.[Symbol.metadata]",
+    "fn[Symbol.metadata]",
+    "DecoratorMetadata | null",
+    "fn: Function",
+    "DecoratorMetadata"
+  );
   p.field("ImportCallOptions", "with", '{type: "json"}', "false");
 }
 

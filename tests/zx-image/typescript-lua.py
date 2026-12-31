@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 LUA = r'''
 local t = {10, 20, [0] = 7, ["0"] = 30, ["1"] = 40,
            ["café"] = "\195\169\000\240\159\152\128", nested = {3, length = false}}
+t.record = {alpha = 42, ok = true, inner = {text = "abc"}, list = {4, 5}}
+t.loop = {}
+t.loop.self = t.loop
 function t.verify()
   assert(t[0] == 7 and t[1] == 11 and t[2] == 20 and t[3] == 50)
   assert(t["0"] == 31 and t["1"] == 40 and t["café"] == 42)
@@ -36,6 +39,16 @@ export function main() {
   print(table.length, table.verify());
   const { length } = table;
   print(length, table[1], table[2]);
+  print(Object.keys(table.record).join(","));
+  print(Object.keys(table.record.list).join(","));
+  print(Object.keys(...[table.record]).join(","));
+  print(JSON.stringify({wrap: table.record}));
+  print(JSON.stringify([table.record.inner, table.record.inner]));
+  try {
+    print(JSON.stringify(table.loop));
+  } catch (error) {
+    print(error instanceof TypeError);
+  }
   const ordinary = [4, 5];
   ordinary[0]++;
   print(ordinary.length, ordinary[0]);
@@ -57,8 +70,46 @@ false true true false
 3 11 31 9
 0 true
 3 22 50
+ok,list,alpha,inner
+0,1
+ok,list,alpha,inner
+{"wrap":{"ok":true,"list":[4,5],"alpha":42,"inner":{"text":"abc"}}}
+[{"text":"abc"},{"text":"abc"}]
+true
 2 5
 """
+
+
+ENUMERATE = r'''
+import value from "./record.zx";
+const keys = Object.keys;
+console.log(keys(value).join(","), JSON.stringify(Object.entries(value)));
+console.log(JSON.stringify(Object.values(value)), JSON.stringify(value));
+console.log(JSON.stringify({a: value}, null, 2));
+console.log(keys([1,2]).join(","), JSON.stringify({plain: true}));
+'''
+
+
+def check_saved_table(work, env, compiler):
+    source = work / "record.lua"
+    source.write_text("return {ok=true, x=3}\n")
+    subprocess.run([compiler, "encode", source, "-o", work / "record.zx"],
+                   env=env, check=True, timeout=120)
+    source.unlink()
+    reference = ENUMERATE.replace('import value from "./record.zx";',
+                                  'const value = {x:3, ok:true};')
+    expected = subprocess.check_output(['node', '--input-type=module', '-e', reference],
+                                       env=env, text=True, timeout=15)
+    for extension in ['ts', 'mjs']:
+        entry = work / ('enumerate.' + extension)
+        entry.write_text(ENUMERATE)
+        image = work / 'enumerate.zx'
+        subprocess.run([compiler, 'build', entry, '-o', image],
+                       env=env, check=True, timeout=120)
+        actual = subprocess.check_output([ROOT / 'build/ziran-run', image],
+                                         text=True, env=env, timeout=30)
+        if actual != expected:
+            raise AssertionError((extension, expected, actual))
 
 
 def main():
@@ -70,6 +121,7 @@ def main():
         image = work / "interop.zx"
         native = work / "interop"
         compiler = ROOT / "build/ziran-compile"
+        check_saved_table(work, env, compiler)
         subprocess.run([compiler, "build", work / "main.ts", "-o", image],
                        env=env, check=True, timeout=120)
         subprocess.run([compiler, "build", image, "--target", "native", "-o", native],

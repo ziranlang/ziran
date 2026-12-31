@@ -63,6 +63,10 @@ void windows_gpu_view_invalidate(WindowsGpuView *view, int display_changed) {
   invalidated++;
 }
 
+void windows_gpu_view_hover(WindowsGpuView *view, int inside) {
+  (void)view, (void)inside;
+}
+
 void windows_gpu_view_close(WindowsGpuView *view) {
   (void)view;
 }

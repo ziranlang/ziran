@@ -215,13 +215,26 @@ clang --target=armv7-linux-gnueabihf -c build/main-arm.s -o build/main-arm.o
 
 The saved image is portable. Select the output architecture independently with
 `--arch` on `zx2asm` or `build IMAGE.zx --target asm`. Omitting it uses the
-host. Cross-exports use Linux GNU targets with hard-float ARMv7 for `arm32`.
+host. Cross-exports use Linux GNU targets. For ARMv7, match the floating-point
+calling convention of the application, runtime and linked libraries.
 
-| Architecture | Other accepted names |
-| --- | --- |
-| `arm32` | `arm`, `armv7`, `armv7l`, `armhf` |
-| `aarch64` | `arm64` |
-| `x86_64` | `x86-64`, `amd64` |
+| Architecture | Other accepted names | Linux ABI |
+| --- | --- | --- |
+| `arm32` | `arm`, `armv7`, `armv7l`, `armhf` | ARMv7 hard-float |
+| `thumb2` | `thumb-2`, `thumbv7` | Thumb-2 hard-float |
+| `armel` | `arm32-soft`, `armv7-soft` | ARMv7 software floating point |
+| `thumb2-soft` | `thumbv7-soft` | Thumb-2 software floating point |
+| `aarch64` | `arm64` | AArch64 |
+| `x86_64` | `x86-64`, `amd64` | x86-64 |
+
+The two software targets pass floating-point arguments in core registers or
+on the stack. Link against GNU EABI libraries with the `__aeabi_*` arithmetic
+helpers. For example, reassemble a Thumb-2 export of the same image with
+
+```sh
+./ziran zx2asm build/main.zx --arch thumb2-soft -o build/main-thumb.s
+clang --target=armv7-linux-gnueabi -mfloat-abi=soft -mthumb -c build/main-thumb.s -o build/main-thumb.o
+```
 
 ## Compile to native code
 

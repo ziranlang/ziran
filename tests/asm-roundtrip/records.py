@@ -6,7 +6,8 @@ from pathlib import Path
 import struct
 import tempfile
 
-from verify import CLANG, EXPORTS, HERE, TARGETS, ZIRAN, run, runtime_objects, verify_exports
+from verify import (CLANG, EXPORTS, HERE, TARGETS, ZIRAN, arm_mode, run,
+                    runtime_objects, verify_exports)
 
 
 def expected(x):
@@ -19,7 +20,7 @@ def expected(x):
 
 
 def prepare_caller(work, target, arch, cases, flags):
-    mode = {'arm32': ['-marm'], 'thumb2': ['-mthumb', '-march=armv7-a']}.get(target, [])
+    mode = arm_mode(target)
     caller = work / (target + '.caller.o')
     run(CLANG, *flags, *mode, '-O2', '-Dmain=caller', '-c', HERE / 'records.caller.c',
         '-o', caller)

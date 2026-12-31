@@ -94,8 +94,56 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
     assert result.returncode and artifacts(page) == actual
 
 
+def check_waits(work):
+    packs = work / 'packs'
+    source = work / 'http.ts'
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    reference = work / 'reference'
+    page = work / 'offline'
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
+                   XDG_CACHE_HOME=str(work / 'cache'))
+    trace = work / 'trace'
+    request = json.dumps(dict(op='execute', url='http://127.0.0.1/reply.txt', method='GET',
+                              body='', timeout=5000, maxBytes=1000, headers=[]))
+    programs = [
+        ("http('{\"op\":\"caBundle\"}')", 'no_bundle'),
+        (f"http('{request}')", 'local-response'),
+        (f"http('{request}')", 'local-response'),
+        ("http('execute')", 'request'),
+        ("http('{\"op\":\"caBundle\"}')", 'no_bundle'),
+    ]
+    for i, (call, expected) in enumerate(programs):
+        source.write_text(f"""import {{ service }} from 'ziran';
+const http = service('http');
+console.log('version {i}', {call});
+""")
+        settings = dict(env, ZIRAN_WEB_ENGINE='build')
+        if i == 1:
+            # An edit that now needs a suspended stack cannot use the first pack.
+            result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+            assert result.returncode and artifacts(page) == actual
+        if i < 2:
+            settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
+        subprocess.run([*args, reference / 'index'], env=settings, check=True)
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        assert len(actual) == 5 and actual == artifacts(reference)
+        # The Chromium route serves this file locally without an external server.
+        reply = page / 'reply.txt'
+        reply.write_text('local-response')
+        subprocess.run(['node', BROWSER, page, expected], check=True)
+        reply.unlink()
+        print('PASS HTTP', i, expected, 'offline parity', flush=True)
+
+
 if __name__ == '__main__':
     for preview in [False, True]:
         for hosted, view in [(False, False), (True, False), (True, True)]:
             with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
                 check(Path(work), hosted, view, preview)
+    with tempfile.TemporaryDirectory(prefix='zx-http-') as work:
+        check_waits(Path(work))

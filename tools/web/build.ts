@@ -258,7 +258,8 @@ export async function buildWeb(
           (hasC || (!preview && (view ? !hostedView : units.length)))) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
-        natives.features?.includes("host-suspension") ||
+        Boolean(natives.features?.includes("host-suspension")) !==
+          program.provider.includes("-suspend-") ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
         natives.ports.some((port) => port !== "crypto_worker") ||
         ahead ||
@@ -277,12 +278,6 @@ export async function buildWeb(
           throw Error(`Missing SDK service: ${service.name}`);
         }
         const manifest = path.join(directory, "service.json");
-        // A request-dependent wait changes the scheduler on a source edit.
-        if (JSON.parse(fs.readFileSync(manifest, "utf8")).web?.waits?.length) {
-          throw Error(
-            `Cannot prepare a service with conditional waits: ${service.name}`
-          );
-        }
         dependencies.add(manifest);
       }
       buildNatives(root, output, natives, dependencies, units);

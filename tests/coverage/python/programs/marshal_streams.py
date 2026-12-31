@@ -133,3 +133,15 @@ cycle = ([],)
 cycle[0].extend([1] * 17 + [cycle] + [False] * 20)
 values = marshal.loads(marshal.dumps(cycle))
 print(values[0][16], values[0][17] is values, values[0][18:])
+
+# Every singleton must leave the following shared object's slot unchanged.
+for version in range(5):
+    shared = [b'payload', -2**75, 'é']
+    row = (None, True, False, StopIteration, Ellipsis, shared, shared)
+    file = io.BytesIO()
+    marshal.dump(row, file, version)
+    end = file.tell()
+    file.write(b'T')
+    file.seek(0)
+    values = marshal.load(file)
+    print(version, values == row, values[5] is values[6], file.tell() == end, marshal.load(file))

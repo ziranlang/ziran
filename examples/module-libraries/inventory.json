@@ -1798,6 +1798,14 @@
     "example": true
   },
   {
+    "module": "process/children",
+    "source": "process/children.c",
+    "package": "ziran/process",
+    "entry": "children",
+    "example": true,
+    "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+  },
+  {
     "module": "process/command",
     "source": "process/command.ts",
     "package": "ziran/process",

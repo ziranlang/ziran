@@ -872,6 +872,10 @@ static ZxValue enter_any(ZxRuntime *r, ZxValue closure, const ZxValue *args,
     !defined(ZX_RESUMABLE)
 /* Only GPU objects with checked read-only paths supply this table. Keep the
    reference local to this image even if another AOT library is loaded. */
+/* The high bit is set only when every initial register value is dead.
+   Older objects contain just the slot count and still get a cleared frame. */
+enum { GUARDED_WRITTEN = 128 };
+
 extern const uint8_t zx_guarded_slots[] __attribute__((weak, visibility("hidden")));
 
 /* A null context tells the body to stop before a helper or call. Its only
@@ -880,8 +884,11 @@ extern const uint8_t zx_guarded_slots[] __attribute__((weak, visibility("hidden"
 __attribute__((noinline)) static int try_guarded(uint32_t id, const ZxValue *args,
                                                  uint32_t argc, ZxValue *result) {
   ZxValue values[32];
-  uint32_t slots = zx_guarded_slots[id];
-  zx_clear_values(values, slots);
+  uint32_t descriptor = zx_guarded_slots[id];
+  uint32_t slots = descriptor & (GUARDED_WRITTEN - 1);
+  if (!(descriptor & GUARDED_WRITTEN)) {
+    zx_clear_values(values, slots);
+  }
   uint32_t index = zx_bodies[id](NULL, values, args, NULL, argc);
   if (index >= slots) {
     return 0;
@@ -923,8 +930,11 @@ static ZxNative compiled_entry(const ZxFunction *fn, uint32_t id) {
   }
 #if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
     !defined(ZX_RESUMABLE)
-  if (zx_guarded_slots && zx_guarded_slots[id] && zx_guarded_slots[id] <= 32) {
-    return enter_guarded;
+  if (zx_guarded_slots) {
+    unsigned slots = zx_guarded_slots[id] & (GUARDED_WRITTEN - 1);
+    if (slots && slots <= 32) {
+      return enter_guarded;
+    }
   }
 #endif
   return enter_any;

@@ -81,19 +81,19 @@ export function audioWorklets({ run, group }: ReturnType<typeof secureBrowser>) 
   const failure =
     load +
     node.replace("broken:false", "broken:true") +
-    `const error=new Promise<ErrorEvent>(resolve=>{node.onprocessorerror=resolve;});`;
+    `const routes:string[]=[];const error=new Promise<ErrorEvent>(resolve=>{node.onprocessorerror=e=>{routes.push('property');resolve(e);};});`;
   const observe =
     render +
     `const event=await error;print(event.type,event.target===node,buffer.getChannelData(0)[0]);`;
-  const listen = `let calls=0;const handler=()=>calls++;node.addEventListener('processorerror',handler);node.addEventListener('error',handler);`;
+  const listen = `let calls=0;const handler=()=>{calls++;routes.push('processorerror');};const ordinary=()=>{calls++;routes.push('error');};node.addEventListener('processorerror',handler);node.addEventListener('error',ordinary);`;
   group(
     "AudioWorkletNode",
     failure,
     {
-      addEventListener: listen + observe + `print(calls);`,
+      addEventListener: listen + observe + `print(calls);print(routes.join(','));`,
       removeEventListener:
         listen +
-        `node.removeEventListener('processorerror',handler);node.removeEventListener('error',handler);` +
+        `node.removeEventListener('processorerror',handler);node.removeEventListener('error',ordinary);` +
         observe +
         `print(calls);`,
       onprocessorerror:
@@ -105,7 +105,7 @@ export function audioWorklets({ run, group }: ReturnType<typeof secureBrowser>) 
     "AudioWorkletNodeEventMap.processorerror",
     failure +
       render +
-      `const e:AudioWorkletNodeEventMap['processorerror']=await error;print(e.type,e.isTrusted,e.target===node);` +
+      `const e:AudioWorkletNodeEventMap['processorerror']=await error;print(e.type,e.isTrusted,e.target===node,e instanceof window.ErrorEvent);` +
       close
   );
 }

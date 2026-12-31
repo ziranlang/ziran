@@ -599,10 +599,15 @@ public class Click implements TransformFilter {
             root = Path(tmp)
             source = root / 'Functions.java'
             source.write_text("""import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 public class Functions {
     public static void main(String[] args) {
         java.util.Comparator<String> order = (a, b) -> b.length() - a.length();
         Function<String, Integer> length = s -> s.length();
+        IntUnaryOperator twice = n -> n * 2;
+        java.util.function.DoubleBinaryOperator delta = (a, b) -> a - b;
+        System.out.println(twice.applyAsInt(6));
+        System.out.println(delta.applyAsDouble(5.75, 2.5));
         System.out.println(order.compare("ki", "peach"));
         System.out.println(length.apply("lime"));
     }
@@ -610,7 +615,7 @@ public class Functions {
 """)
             subprocess.run(['javac', '--release', '21', '-d', root, source], check=True)
             expected = subprocess.check_output(['java', '-cp', root, source.stem], text=True)
-            self.assertEqual(expected.splitlines(), ['3', '4'])
+            self.assertEqual(expected.splitlines(), ['12', '3.25', '3', '4'])
             for profile in ('android-37.0', 'android-37.0-source', 'jdk-21'):
                 with self.subTest(profile=profile):
                     dispatch_reference.check_zx(root, source.stem, expected, profile)

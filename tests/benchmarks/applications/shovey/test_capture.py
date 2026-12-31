@@ -153,6 +153,19 @@ class EvidenceChecks(unittest.TestCase):
         report['campaign_replay']['levels'][-1]['level'] = 175
         self.reject_changed_report(report, 'campaign level order')
 
+    def test_preflight_keeps_both_manifests_when_sources_appear(self):
+        initial = {key: {} for key in ('files', 'tools', 'libraries', 'luajit', 'environment')}
+        changed = dict(initial, files={'generic_types.h': 'new'})
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            with patch.object(capture, 'snapshot', side_effect=[initial, changed]):
+                with self.assertRaisesRegex(ValueError, 'inputs changed.*generic_types.h'):
+                    capture.stable_inputs(folder)
+            self.assertEqual(json.loads((folder / 'preflight.json').read_text()), initial)
+            self.assertEqual(json.loads((folder / 'before.json').read_text()), changed)
+            with patch.object(capture, 'snapshot', return_value=changed):
+                self.assertEqual(capture.stable_inputs(folder), changed)
+
     def test_capture_rejects_source_drift_between_stages(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'generic_types.h'

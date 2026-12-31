@@ -358,7 +358,7 @@ public class GlTrace {
     }
     public void begin20() { begin(); Gdx.gl30 = null; }
     public ShaderProgram shader() { return new ShaderProgram("VERTEX", "uniform mat4 u_view;"); }
-    public void end() { Gdx.gl = gl; Gdx.gl20 = gl20; Gdx.gl30 = gl30; }
+    public void end() { Mesh.clearAllMeshes(Gdx.app); ShaderProgram.clearAllShaderPrograms(Gdx.app); Gdx.gl = gl; Gdx.gl20 = gl20; Gdx.gl30 = gl30; }
 }
 '''.replace('VERTEX"', VERTEX_SHADER.replace('\n', '\\n')+'"')
 
@@ -421,7 +421,7 @@ export class GlTrace {
     }
     begin20():void { this.begin(); Gdx.gl30=null as any; }
     shader():ShaderProgram { return new ShaderProgram("VERTEX","uniform mat4 u_view;"); }
-    end():void { Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
+    end():void { Mesh.clearAllMeshes(Gdx.app); ShaderProgram.clearAllShaderPrograms(Gdx.app); Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
 }
 '''.replace('VERTEX"', VERTEX_SHADER.replace('\n', '\\n')+'"')
 

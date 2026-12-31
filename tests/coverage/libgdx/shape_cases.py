@@ -206,6 +206,7 @@ import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.GL30;
+import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -309,7 +310,7 @@ public class ShapeTrace {
         install();
     }
     public void install() { Gdx.gl = driver; Gdx.gl20 = driver; Gdx.gl30 = null; }
-    public void end() { Gdx.graphics = graphics; Gdx.gl = gl; Gdx.gl20 = gl20; Gdx.gl30 = gl30; debugging(debug); }
+    public void end() { Mesh.clearAllMeshes(Gdx.app); ShaderProgram.clearAllShaderPrograms(Gdx.app); Gdx.graphics = graphics; Gdx.gl = gl; Gdx.gl20 = gl20; Gdx.gl30 = gl30; debugging(debug); }
 }
 '''
 TS = '''
@@ -365,7 +366,7 @@ METHODS
         this.install();
     }
     install(){ Gdx.gl=this.driver; Gdx.gl20=this.driver; Gdx.gl30=null as any; }
-    end(){ (Stage as any).debug=this.debug; Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
+    end(){ Mesh.clearAllMeshes(Gdx.app); ShaderProgram.clearAllShaderPrograms(Gdx.app); (Stage as any).debug=this.debug; Gdx.gl=this.gl; Gdx.gl20=this.gl20; Gdx.gl30=this.gl30; }
 }
 '''
 REPLIES = {
@@ -390,7 +391,7 @@ def imports(directory):
     methods = ''.join(f'            {name}(...a:any[]):any{{ g.record("{name}",a); {REPLIES.get(name, "")} }},\n' for name in (*REPLIES, *SILENT))
     source = TS.replace('METHODS\n', methods).replace('        createSize();\n', '')
     M = f'"{ROOT}/modules/gdx/'
-    (directory/'shapes.ts').write_text(f'import {{Stage}} from {M}scene.c";\nimport {{Gdx}} from {M}game.c";\nimport {{ShaderProgram}} from {M}contracts.c";\nimport {{NumberUtils}} from {M}color.c";\nimport {{ViewTrace}} from "./views.ts";\n' + source)
+    (directory/'shapes.ts').write_text(f'import {{Stage}} from {M}scene.c";\nimport {{Gdx}} from {M}game.c";\nimport {{Mesh}} from {M}records.c";\nimport {{ShaderProgram}} from {M}contracts.c";\nimport {{NumberUtils}} from {M}color.c";\nimport {{ViewTrace}} from "./views.ts";\n' + source)
     with (directory/'java.bindings').open('a') as bindings:
         bindings.write('probes.ShapeTrace shapes.ts\n')
     java = 'import probes.ShapeTrace;\n' + ''.join(f'import {owner};\n' for owner in IMPORTS)

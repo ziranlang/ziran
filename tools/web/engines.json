@@ -990,7 +990,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "3923a2415e607bdc831220fd599705e14c6d28e03a61ecd79525c5bc569fa784",
-      "fingerprint": "a0d25972e9b9f0c5c3d7f0751f8e43b7aaa574e11a73e856d9efce903662dcca"
+      "fingerprint": "4d5f5eff4dab47c6ddb626aab7c6a69e8d6c3d35f76ff8b7d43b1ba9edbed9cf"
     },
     "view": {
       "inputs": [
@@ -1317,7 +1317,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "92ed65fd3976245b4f73cad189ca1938a41f0ac8272f12c85f03da3705dbfed2",
-      "fingerprint": "791ddef85fe753c34d0ec2f5109e436de90559451864c856156584d3536ec199"
+      "fingerprint": "3106afea8fe7ba694a202214bd9ae21fdb20fd511adf87ca8b4a8fcf088e2d27"
     },
     "view-async-patterns": {
       "inputs": [
@@ -1695,7 +1695,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "9212df97e7630e969f56d9c2387dff9e6347c06cfaa37bc55fd5a182bb12a3e5",
-      "fingerprint": "7e550b8979c0ba8bd9f34e259c4cbe6416e032463f8ad3ef1a21844f7529eebd"
+      "fingerprint": "295ce429c53d7e1ea17d3bcbbac63f2bc2e69719075f6a7d4eec87b71b0af2ce"
     },
     "view-async": {
       "inputs": [
@@ -2027,7 +2027,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "96b09cab5eaebd082b82437f53edfce12581a4bfb1b76c1f90b725cd8f334565",
-      "fingerprint": "2f11c68fe4ebdbc8ea69d9c2b0ee8e6e7f6edf1ef032b988c60a7d10561ce76a"
+      "fingerprint": "e8a05209bbfd6a4f5d55fd0adbb3dc983321c0b8a3524cb48743386116f6477d"
     }
   },
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
@@ -2099,7 +2099,7 @@
     "src/numeric_text.h": "664ac8749f85f7730ad99abed57fe186697e21a318e4069c18f15112a387d589",
     "src/pcre2.c": "4b55ce1baf1542bef18238ac0480c06ee78c24bd4f0cce64e74f3e27758f958c",
     "src/pcre2.h": "ff8930622cf96f31b593e5951d7b13c4ecb50b7fd1f9e82ddb66e35674864514",
-    "src/platform.h": "76c90dc4963895ed7adc2208cae5a4c8cc4a11d8ad93dbe6a40bc53015034ca9",
+    "src/platform.h": "fe6503a10a8cbdb0096ca45b3cffd238bb721d3ff83ac72f73c8b0c48e0a3b2b",
     "src/platform/compat.h": "deec3a84f27746f5315ebcdd38cdb19b09e84199e4b9e312c7bd5e09aa7ca7a4",
     "src/platform/gpu/controls.h": "cef38f3d10f628f7d96bbb0032434ec04da95f49f3cf6574c453f1f0dfdac0f2",
     "src/platform/gpu/decoration.h": "8562dc873208e9407dba942b551415b56d867647b400f7e43d0e4261a243958a",
@@ -2360,12 +2360,12 @@
     "src/zx/ui/ahead.c": "e3c44fcdb6fce0736daa2596d3b16453f50fcdd872197446013306a0e834cffb",
     "src/zx/ui/builder.h": "40a086745da34c214b4bb64b97d09c7306b92a206f7904fd1142ab0b90a7efca",
     "src/zx/ui/click.c": "bcbc858dfcdad06e8d54c5bdb47905274b5c528a8364585231dc0d1a49c28d41",
-    "src/zx/ui/controls.c": "cd1fe1f49c2afd7c9f34c2c0860d5cee0abaf66f616a32f08ece92c7291a2924",
+    "src/zx/ui/controls.c": "9b1df67e59ad2a58b8fa2c5f8687a24b56bdf48da163f58476faf2dd389208e5",
     "src/zx/ui/document_handles.h": "8147aefac81f62d08770b9a01a217a614884cfe379e7001981e14ddd2431d2bf",
-    "src/zx/ui/host.c": "d045817750aa4af66a0eeb95314b31eac4a34ce6d3e9cd263f135ca66118f2c2",
+    "src/zx/ui/host.c": "009c208b34f43cd2656f503a0838538c8bf77b39a82329bebac8a4f4b180b454",
     "src/zx/ui/hover.c": "409dd9017bcf292b99ac60ffaf656f59ae1253a46ab47524bf897a8a44454aec",
-    "src/zx/ui/input.c": "c66c2feefd8a099208206481d925ffcf7fb030693106c1564c2dc410c50bfcf4",
-    "src/zx/ui/internal.h": "eb4e6b85e93d1fe4a51ad0e8252a3ac6caaad933b60650b04d975392440fea7c",
+    "src/zx/ui/input.c": "787a5f77e4053f312efdc3805a598a0cfad24765813f41b4987b74549b9e3441",
+    "src/zx/ui/internal.h": "4ff7efea15876c1467d21e437d1c97e421a537ec435f825cb32c483e31fa7023",
     "src/zx/ui/motion.c": "4ea7b053be9cb0989be0ca76560ce3f3f200c6d465cf0e4f853d1243fa3ce092",
     "src/zx/ui/pan.c": "dd549533cbf6a63d4ccae4997f17ecf7bf5eb375104ec9d05fe0fe63a092c1c4",
     "src/zx/ui/pointer.c": "72b4b2e64e11692ef58d6793df0c428c4f4ad27ed9063760d4b9b1b4cf51d83a",
@@ -2424,20 +2424,20 @@
       "native-module.wasm": "e7e276fd0092a761d2c1208ab804c49ce2d6845b781eedd3e1df8650c6d13635"
     },
     "view-patterns": {
-      "native-module.mjs": "4d0bef17677b60f5325831a7a67bc442873f4fbd4ea7a3747f412245523704a9",
-      "native-module.wasm": "be936b421f18cb15c84db8e8ace088b19fd62059d3f765f080d046c5573ba3e2"
+      "native-module.mjs": "4420c64b6a1db8112364bafde99fe0bce5fb8239bad11684bd7be2cd2ed60308",
+      "native-module.wasm": "8a85910bdf9b1bf95f2d40155b4271a22c455488e0ef64cedcb9a533314504d2"
     },
     "view": {
-      "native-module.mjs": "bb5fc71ece439ee163965c2e7277a02004145fbdf19d429986e98aec5f6f82c6",
-      "native-module.wasm": "b420574c9d4fcd8eb0ee1cd339b19c4897f45d829c05d8ae14c84f55946b53ef"
+      "native-module.mjs": "89ff834e71ee6e9788a06a8a0d11d7980080a56a78eb99e24f581d19d66e623e",
+      "native-module.wasm": "6fac4dd00df32d3a6971db325dcc7609839e1b85cfb6ef93dfd0de960dd2420a"
     },
     "view-async-patterns": {
-      "native-module.mjs": "67288a79efda6cf32496772587f106574fba7deea5cadd4c6d6d8b9d95caa285",
-      "native-module.wasm": "162d01d3c6d65b357c826e5b3b6fcfdd96d91095ba7ab5a7c3fd7ac2f937f519"
+      "native-module.mjs": "5cdbbc91b767ef3caa156b7c7a9a991a8783c88aa0c9d4daae012369a8f0ed80",
+      "native-module.wasm": "b185ae533f9477c22d29fbb03611371a511ef11c4630528f39e17fab915d906b"
     },
     "view-async": {
-      "native-module.mjs": "fdff63db07a30e5ee8c6933e0e7511a683f1e55fadfa9f717373f30bd80749ba",
-      "native-module.wasm": "17e5e5f9b8d2edeb86de4707d61406c30e67b2b2ccd1e6820413be540ce75e3a"
+      "native-module.mjs": "aabef0733e3c4149d76cd6f6b645615dc20ba4f02baf0326decd397c3ba296dc",
+      "native-module.wasm": "7621bb4ed8dd8d4f10d311b01c436e9001a240a299a929740aac3d55bf6b6866"
     }
   }
 }

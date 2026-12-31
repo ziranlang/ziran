@@ -29,31 +29,33 @@ static volatile int result;
 
 static double measure(TextInk (*scan)(const unsigned char *, size_t, int, int), int w) {
   clock_t start = clock();
-  for (int i = 0; i < 3000; i++) {
+  for (int i = 0; i < 1500; i++) {
     bitmap[1040 * 28 + 7] = (unsigned char)i;
     TextInk b = scan(bitmap, 1040, w, 64);
     result += b.left + b.top + b.right + b.bottom + b.mono;
   }
-  return (clock() - start) * 1e6 / CLOCKS_PER_SEC / 3000;
+  return (clock() - start) * 1e6 / CLOCKS_PER_SEC / 1500;
 }
 
 int main(void) {
   /* Isolate each lane of two vectors and both tails. The first row is
    * unaligned, and the following row has a different alignment. */
-  for (int x = 0; x < 47; x++) {
-    for (int channel = 0; channel < 4; channel++) {
-      unsigned char rows[2 * 191 + 1] = {0};
-      unsigned char *pixel = rows + 1 + 191 + x * 4;
-      pixel[0] = pixel[1] = pixel[2] = pixel[3] = 1;
-      if (channel < 3) {
-        pixel[channel] = 0;
+  for (int w = 16; w <= 47; w++) {
+    for (int x = 0; x < w; x++) {
+      for (int channel = 0; channel < 4; channel++) {
+        unsigned char rows[2 * 191 + 1] = {0};
+        unsigned char *pixel = rows + 1 + 191 + x * 4;
+        pixel[0] = pixel[1] = pixel[2] = pixel[3] = 1;
+        if (channel < 3) {
+          pixel[channel] = 0;
+        }
+        TextInk ink = text_ink(rows + 1, 191, w, 2);
+        assert(ink.left == x && ink.right == x + 1 && ink.top == 1 && ink.bottom == 2);
+        assert(ink.mono == (channel == 3));
       }
-      TextInk ink = text_ink(rows + 1, 191, 47, 2);
-      assert(ink.left == x && ink.right == x + 1 && ink.top == 1 && ink.bottom == 2);
-      assert(ink.mono == (channel == 3));
     }
   }
-  puts("188 isolated ink lanes match");
+  puts("4032 isolated ink lanes match");
   for (int w = 1; w <= 257; w++) {
     for (int mode = 0; mode < 5; mode++) {
       for (int y = 0; y < 64; y++) {
@@ -89,7 +91,9 @@ int main(void) {
     }
   }
   puts("1285 text masks match");
-  for (int w = 48; w <= 192; w *= 2) {
+  const int widths[] = {47, 48, 49, 95, 96, 103, 191, 192};
+  for (size_t k = 0; k < sizeof widths / sizeof widths[0]; k++) {
+    int w = widths[k];
     for (int i = 0; i < 3; i++) {
       double before = measure(reference, w);
       double after = measure(text_ink, w);

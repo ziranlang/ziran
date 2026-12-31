@@ -104,11 +104,14 @@ function respond(request: IncomingMessage, response: ServerResponse, isolate: bo
   response.end("<!doctype html><title>Test262</title>");
 }
 
-// Only a keydown request may consume the native program's pending key.
-export async function serveWindow(press: () => boolean) {
+// MIDI programs use a separate private origin. This route only acknowledges
+// the grant passed to the child process by the host. HTTP cannot grant access.
+export async function serveWindow(press: () => boolean, midi = false) {
   const server = createServer((request, response) => {
     if (request.method === "POST" && request.url!.startsWith("/probe/")) {
-      if (request.url === "/probe/keydown" && press()) {
+      if (midi && request.url === "/probe/midi") {
+        response.writeHead(204).end();
+      } else if (request.url === "/probe/keydown" && press()) {
         response.writeHead(204).end();
       } else {
         response.writeHead(501).end("The native host cannot do this");

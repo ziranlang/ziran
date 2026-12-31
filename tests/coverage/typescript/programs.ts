@@ -61,14 +61,25 @@ export async function runPrograms(
           new Promise<void>((resolve, reject) => {
             const batch = programs
               .filter((_, i) => i % count === index)
-              .map(({ id, feature, tsx, secureContext, securePage, marked }) => ({
-                id,
-                feature,
-                tsx,
-                secureContext,
-                securePage,
-                marked
-              }));
+              .map(
+                ({
+                  id,
+                  feature,
+                  tsx,
+                  secureContext,
+                  securePage,
+                  midiAccess,
+                  marked
+                }) => ({
+                  id,
+                  feature,
+                  tsx,
+                  secureContext,
+                  securePage,
+                  midiAccess,
+                  marked
+                })
+              );
             const task = new Worker(artifacts.program ?? new URL(import.meta.url), {
               // Native programs run in per-worker subdirectories. Dynamic scripts
               // must use the same captured compiler as the initial page image.
@@ -146,7 +157,7 @@ async function serve() {
     } finally {
       close();
     }
-  });
+  }, workerData.midi);
   port.on("message", (input: string | null) => {
     try {
       close();
@@ -258,9 +269,29 @@ async function work() {
   let server: Worker;
   const input = path.join(output, "input");
   let address = "";
-  async function host(file: string, secure: boolean, run: (env: object) => string) {
+  let midiAddress = "";
+  async function host(
+    file: string,
+    secure: boolean,
+    midiAccess: boolean,
+    run: (env: object) => string
+  ) {
     if (!secure) {
       return run({});
+    }
+    if (midiAccess) {
+      if (!midiAddress) {
+        const midi = new Worker(workerData.program ?? new URL(import.meta.url), {
+          workerData: { keyboard: true, midi: true }
+        });
+        [midiAddress] = await once(midi, "message");
+        midi.unref();
+      }
+      return run({
+        ZIRAN_HTML_ADDRESS: midiAddress,
+        ZIRAN_HTML_INPUT: "",
+        ZIRAN_HTML_MIDI_ORIGIN: new URL(midiAddress).origin
+      });
     }
     if (!address) {
       requireCommand("mkfifo", [input]);
@@ -272,7 +303,11 @@ async function work() {
     }
     const typed = fs.readFileSync(file, "utf8").includes("/probe/keydown");
     const execute = () =>
-      run({ ZIRAN_HTML_ADDRESS: address, ZIRAN_HTML_INPUT: typed ? input : "" });
+      run({
+        ZIRAN_HTML_ADDRESS: address,
+        ZIRAN_HTML_MIDI_ORIGIN: "",
+        ZIRAN_HTML_INPUT: typed ? input : ""
+      });
     return typed ? withKeyboard(server, input, execute) : execute();
   }
   const describe = (error: unknown) =>
@@ -282,7 +317,15 @@ async function work() {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  for (const { id, feature, tsx, secureContext, securePage, marked } of programs) {
+  for (const {
+    id,
+    feature,
+    tsx,
+    secureContext,
+    securePage,
+    midiAccess,
+    marked
+  } of programs) {
     const secure = secureContext || securePage;
     const source = javascript
       ? path.join(javascript.sources, id + ".js")
@@ -333,7 +376,7 @@ async function work() {
       }
     }
     const direct = (executable: string, args: string[]) =>
-      host(source, secure, (extra) =>
+      host(source, secure, midiAccess, (extra) =>
         requireCommand(executable, args, { ...process.env, ...extra }).replace(
           /\n$/,
           ""

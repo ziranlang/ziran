@@ -306,7 +306,11 @@ export function registerLibrary(probes: Probes) {
   gpuReceivers(secure);
   workerRegistration(secure);
   inputTiming(secure);
+  const firstMidi = probes.programs.length;
   midiPorts(secure);
+  for (const program of probes.programs.slice(firstMidi)) {
+    program.midiAccess = true;
+  }
   audioCapabilities(secure);
   gpuProperties(secure);
   rtpSources(secure);

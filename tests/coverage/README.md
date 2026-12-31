@@ -155,7 +155,10 @@ list in `python/refresh.py`, Tkinter and ttk `__all__` exports and four package
 examples. Each name list is hashed in sorted order with one line per name.
 The runner validates declared targets against the AST and compares exact
 stdout with CPython. Tk programs use the Linux host in separate private Xvfb
-sessions. All other cases additionally run on the portable interpreter.
+sessions. Programs with observed calls to both spawn a child and wait for it
+run on Linux ZX and native executables. Their results declare `linux-process`
+and omit the browser backend. Portable watcher operations run separately.
+Other programs also run in Chromium or the portable interpreter.
 A passing module row only covers the operations in its examples. Untested
 names remain in the denominator. See the [frontend guide](../../docs/python.md).
 

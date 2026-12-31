@@ -17,6 +17,7 @@ export type Result = {
   status: "pass" | "fail";
   backends: Record<string, string>;
   detail?: string;
+  requires?: "linux-process";
 };
 type Program = {
   source: string;
@@ -105,6 +106,7 @@ for (const {
   if (!expected) {
     throw Error(`No reference output for ${source}`);
   }
+  let childProcess = false;
   if (receiver) {
     // Attribute only calls executed by the reference. The normal run remains
     // the oracle, and every backend must reproduce its entire output.
@@ -119,7 +121,13 @@ for (const {
     if (monitored !== expected) {
       throw Error(`Call monitoring changed reference output for ${source}`);
     }
-    targets.push(...JSON.parse(fs.readFileSync(observed, "utf8")));
+    const calls: string[] = JSON.parse(fs.readFileSync(observed, "utf8"));
+    targets.push(...calls);
+    // Require both operations in the monitored CPython run. Merely importing
+    // os, validating arguments or using a watcher does not require a child.
+    childProcess =
+      calls.includes("stdlib.os.waitpid") &&
+      calls.some((name) => /^stdlib\.os\.(posix_spawnp?|spawn[lv]p?e?)$/.test(name));
   }
   const results: Result[] = [];
   const backends: Record<string, string> = {};
@@ -127,7 +135,7 @@ for (const {
   const stages = function* (): Generator<[string, () => string]> {
     yield ["compile", () => run(compiler, ["source", source, "-o", image])];
     yield ["zx", () => executeProgram(runner, [image])];
-    if (!gui) {
+    if (!gui && !childProcess) {
       // Use the engine that a web build picks for this image. The suite cannot
       // feed standard input to a page, so those programs run in Node.
       const program = decode(fs.readFileSync(image));
@@ -174,6 +182,7 @@ for (const {
       feature,
       status: errors.length ? "fail" : "pass",
       backends,
+      ...(childProcess ? { requires: "linux-process" as const } : {}),
       ...(errors.length ? { detail: errors.join("\n") } : {})
     });
   }

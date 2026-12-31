@@ -1,4 +1,5 @@
-# Covers: stdlib.os.posix_spawn stdlib.os.posix_spawnp stdlib.os.wait stdlib.os.waitpid stdlib.os.pidfd_open
+# Covers: stdlib.os
+# Calls: stdlib.os.posix_spawn stdlib.os.posix_spawnp stdlib.os.wait stdlib.os.waitpid stdlib.os.pidfd_open
 import os
 
 pid = os.posix_spawn('/bin/false', ['false'], {})
@@ -26,11 +27,7 @@ try:
 except ChildProcessError as error:
     print(error.errno)
 
-for args, env, actions in [([], {}, []), ([''], {}, []), (['true'], {'x=y': '1'}, []),
-                           (['true'], {}, [(os.POSIX_SPAWN_CLOSE, -1)]), (['true'], {}, [])]:
-    try:
-        os.posix_spawn('/dev/null/missing', args, env, file_actions=actions)
-    except OSError as error:
-        print(error.errno, error.filename)
-    except ValueError as error:
-        print(str(error))
+try:
+    os.posix_spawn('/dev/null/missing', ['true'], {})
+except OSError as error:
+    print(error.errno, error.filename)

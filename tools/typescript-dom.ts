@@ -264,6 +264,10 @@ for (const name of [
 // function so contextual typing also applies inside options dictionaries.
 for (const name of [
   "EventListener",
+  "ErrorCallback",
+  "FileCallback",
+  "FileSystemEntriesCallback",
+  "FileSystemEntryCallback",
   "OnErrorEventHandlerNonNull",
   "ViewTransitionUpdateCallback",
   "VideoFrameRequestCallback",
@@ -329,6 +333,11 @@ function listMembers(name: string) {
 for (const name of [
   "Body",
   "ImportMeta",
+  "FileSystem",
+  "FileSystemEntry",
+  "FileSystemDirectoryEntry",
+  "FileSystemFileEntry",
+  "FileSystemDirectoryReader",
   "Headers",
   "Response",
   "ReadableStream",
@@ -625,7 +634,16 @@ for (const node of statements) {
   ) {
     continue;
   }
-  const algorithm = algorithmDictionary(type);
+  const dictionary =
+    algorithmDictionary(type) ||
+    node.name.text.startsWith("GPU") ||
+    node.name.text === "FileSystemFlags" ||
+    /^PublicKeyCredential(CreationOptions|RequestOptions|Descriptor|UserEntity)(JSON)?$/.test(
+      node.name.text
+    ) ||
+    /^AuthenticationExtensions(ClientInputs|LargeBlobInputs|PRFInputs|PRFValues)(JSON)?$/.test(
+      node.name.text
+    );
   const fields: string[] = [];
   const complete = type.getProperties().every((member) => {
     const field = member.valueDeclaration;
@@ -641,7 +659,7 @@ for (const node of statements) {
     const value =
       render(checker.getTypeFromTypeNode(field.type)) ??
       // Preserve their declared types when a primitive expansion is incomplete.
-      (algorithm || initializers.has(node.name.text) || node.name.text.startsWith("GPU")
+      (dictionary || initializers.has(node.name.text)
         ? field.type.getText()
         : undefined);
     if (!value) {
@@ -656,11 +674,7 @@ for (const node of statements) {
   ) {
     // Dictionary literals have a closed set of keys. Use a structural alias so
     // the checker applies the same excess-property rules as for user types.
-    record(
-      node.name.text,
-      fields,
-      algorithm || node.name.text.startsWith("GPU") ? "LIBRARY_ALIAS" : "0"
-    );
+    record(node.name.text, fields, dictionary ? "LIBRARY_ALIAS" : "0");
   }
 }
 fs.writeFileSync(

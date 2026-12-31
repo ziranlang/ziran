@@ -19,6 +19,12 @@ export function dom(p: Probes) {
     RsaHashedImportParams: "hash"
   });
   fields("new Uint8Array(8)", '"invalid"', {
+    PublicKeyCredentialCreationOptions: "challenge",
+    PublicKeyCredentialRequestOptions: "challenge",
+    PublicKeyCredentialUserEntity: "id",
+    PublicKeyCredentialDescriptor: "id",
+    AuthenticationExtensionsLargeBlobInputs: "write",
+    AuthenticationExtensionsPRFValues: "first second",
     AesCbcParams: "iv",
     AesCtrParams: "counter",
     AesGcmParams: "iv additionalData",
@@ -26,6 +32,27 @@ export function dom(p: Probes) {
     Pbkdf2Params: "salt",
     RsaKeyAlgorithm: "publicExponent"
   });
+  p.result(
+    "FileSystem.root",
+    "fs.root",
+    "FileSystemDirectoryEntry",
+    "fs: FileSystem",
+    "string"
+  );
+  p.result(
+    "FileSystemDirectoryEntry.createReader",
+    "dir.createReader()",
+    "FileSystemDirectoryReader",
+    "dir: FileSystemDirectoryEntry",
+    "string"
+  );
+  p.result(
+    "FileSystemEntry.fullPath",
+    "file.fullPath",
+    "string",
+    "file: FileSystemFileEntry",
+    "number"
+  );
   p.result(
     "EcdhKeyDeriveParams.public",
     "params.public",
@@ -35,6 +62,9 @@ export function dom(p: Probes) {
   );
   fields('"aac"', '"invalid"', { AacEncoderConfig: "format" });
   fields('"sample"', "42", {
+    AuthenticationExtensionsClientInputs: "appid credentialProtectionPolicy",
+    PublicKeyCredentialCreationOptionsJSON: "challenge",
+    PublicKeyCredentialRequestOptionsJSON: "challenge",
     AddressErrors:
       "addressLine city country dependentLocality organization phone postalCode recipient region sortingCode",
     Algorithm: "name",
@@ -269,6 +299,8 @@ export function dom(p: Probes) {
   fields("true", '"invalid"', {
     AssignedNodesOptions: "flatten",
     AudioConfiguration: "spatialRendering",
+    AuthenticationExtensionsClientInputs:
+      "credProps enforceCredentialProtectionPolicy hmacCreateSecret minPinLength",
     AuthenticationExtensionsLargeBlobInputsJSON: "read",
     AuthenticationExtensionsLargeBlobOutputsJSON: "supported written",
     AuthenticatorSelectionCriteria: "requireResidentKey",

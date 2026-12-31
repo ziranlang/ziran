@@ -5,6 +5,30 @@ import * as m from "ziran/terminal/engine";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const metrics: any = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0];
+  const greedy: any = m.wrapEnds(metrics, 11, 6, false);
+  if (!(greedy.length == 5)) {
+    throw new Error("length(greedy)");
+  }
+  if (!((greedy as any)[0] == 1)) {
+    throw new Error("greedy[0]");
+  }
+  const balanced: any = m.wrapEnds(metrics, 11, 6, true);
+  if (!(balanced.length == 4)) {
+    throw new Error("length(balanced)");
+  }
+  if (!((balanced as any)[0] == 2)) {
+    throw new Error("balanced[0]");
+  }
+  if (!((balanced as any)[3] == 5)) {
+    throw new Error("balanced[3]");
+  }
+  if (!((m.wrapEnds([1, 1], 8, 8, true) === null) == true)) {
+    throw new Error("m.wrapEnds([1, 1], 8, 8, True) == None");
+  }
+  if (!((m.wrapEnds([1, -1, 0], 8, 8, true) === null) == true)) {
+    throw new Error("m.wrapEnds([1, -1, 0], 8, 8, True) == None");
+  }
   if (!(m.columns16("") == 0)) {
     throw new Error('m.columns16("")');
   }

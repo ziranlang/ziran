@@ -46,5 +46,8 @@ static void zx_module_init(void) {
   Value v_visibleText = zx_import("ziran/terminal/engine", "visibleText");
   zx_set(api, "visibleText", v_visibleText);
   zxv_export("visibleText", v_visibleText);
+  Value v_wrapEnds = zx_import("ziran/terminal/engine", "wrapEnds");
+  zx_set(api, "wrapEnds", v_wrapEnds);
+  zxv_export("wrapEnds", v_wrapEnds);
   zxv_export("Library", api);
 }

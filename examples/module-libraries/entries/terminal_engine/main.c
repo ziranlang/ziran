@@ -8,6 +8,45 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value metrics = zx_list(0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0);
+  Value greedy = zx_call(zx_import("ziran/terminal/engine", "wrapEnds"), metrics, 11, 6,
+                         zx_bool(0));
+  if (!zx_equal(zx_length(greedy), 5)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(greedy, 0), 1)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  Value balanced = zx_call(zx_import("ziran/terminal/engine", "wrapEnds"), metrics, 11,
+                           6, zx_bool(1));
+  if (!zx_equal(zx_length(balanced), 4)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(balanced, 0), 2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(balanced, 3), 5)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/terminal/engine", "wrapEnds"),
+                                         zx_list(1, 1), 8, 8, zx_bool(1)),
+                                 zx_null())),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_call(zx_import("ziran/terminal/engine", "wrapEnds"),
+                                         zx_list(1, -1, 0), 8, 8, zx_bool(1)),
+                                 zx_null())),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"), ""), 0)) {
     zxv_print(zx("FAIL terminal/engine: assertion"));
     return 1;

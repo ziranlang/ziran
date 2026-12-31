@@ -1,11 +1,14 @@
-// Opens a built program and waits until its page shows or prints the text. With
-// no text, the page only has to show something. Errors fail.
+// Open a directory or its HTML entry and wait for printed or visible text.
+// Without expected text, require some output. Errors fail.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const [directory, text, edit, updated] = process.argv.slice(2);
+const [target, text, edit, updated] = process.argv.slice(2);
+const fileTarget = fs.statSync(target).isFile();
+const directory = fileTarget ? path.dirname(target) : target;
+const entry = fileTarget ? path.basename(target) : "index.html";
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -31,7 +34,7 @@ try {
         })
       : route.fulfill({ status: 204 });
   });
-  await page.goto("http://127.0.0.1/index.html");
+  await page.goto(`http://127.0.0.1/${encodeURIComponent(entry)}`);
   async function expectOutput(expected) {
     const deadline = Date.now() + 30000;
     let shown = "";

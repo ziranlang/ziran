@@ -11,23 +11,46 @@ tests/coverage/python/programs/os_process_scheduler.py	A page cannot inspect the
 tests/coverage/python/programs/os_process_times.py	A page cannot read POSIX process and child CPU times.
 tests/coverage/python/programs/os_scheduler_params.py	A page cannot set POSIX scheduling policy or priority.
 tests/coverage/python/programs/os_system_name.py	A page cannot query the host with uname.
-tests/coverage/python/programs/os_terminal_dimensions.py	A page has no terminal.
 tests/coverage/python/programs/posix_clocks.py	A page has no POSIX clocks.
 tests/coverage/python/programs/resource_limits.py	A page has no resource limits.
 tests/coverage/python/programs/resource_usage.py	A page has no POSIX page size or process resource accounting.
-tests/coverage/python/programs/termios_errors.py	A page has no terminal.
 tests/coverage/python/programs/tk_base.py	A page has no Tk.
 tests/coverage/python/programs/tk_classic.py	A page has no Tk.
+tests/coverage/python/programs/tk_commands.py	A page has no Tk.
 tests/coverage/python/programs/tk_constants.py	A page has no Tk.
+tests/coverage/python/programs/tk_dialogs.py	A page has no Tk.
+tests/coverage/python/programs/tk_document.py	A page has no Tk.
+tests/coverage/python/programs/tk_drawing.py	A page has no Tk.
+tests/coverage/python/programs/tk_editing.py	A page has no Tk.
+tests/coverage/python/programs/tk_errors.py	A page has no Tk.
+tests/coverage/python/programs/tk_event_codes.py	A page has no Tk.
+tests/coverage/python/programs/tk_event_text.py	A page has no Tk.
 tests/coverage/python/programs/tk_extended.py	A page has no Tk.
 tests/coverage/python/programs/tk_image.py	A page has no Tk.
+tests/coverage/python/programs/tk_label_value.py	A page has no Tk.
+tests/coverage/python/programs/tk_layout.py	A page has no Tk.
+tests/coverage/python/programs/tk_menu.py	A page has no Tk.
 tests/coverage/python/programs/tk_menus.py	A page has no Tk.
+tests/coverage/python/programs/tk_misc.py	A page has no Tk.
+tests/coverage/python/programs/tk_panes.py	A page has no Tk.
+tests/coverage/python/programs/tk_photo_io.py	A page has no Tk.
+tests/coverage/python/programs/tk_pixels.py	A page has no Tk.
 tests/coverage/python/programs/tk_progress_scalar.py	A page has no Tk.
+tests/coverage/python/programs/tk_propagation_focus.py	A page has no Tk.
+tests/coverage/python/programs/tk_receivers.py	A page has no Tk.
+tests/coverage/python/programs/tk_registered_numbers.py	A page has no Tk.
+tests/coverage/python/programs/tk_scales.py	A page has no Tk.
+tests/coverage/python/programs/tk_style.py	A page has no Tk.
+tests/coverage/python/programs/tk_tabs.py	A page has no Tk.
 tests/coverage/python/programs/tk_tcl.py	A page has no Tk.
 tests/coverage/python/programs/tk_themes.py	A page has no Tk.
+tests/coverage/python/programs/tk_traces.py	A page has no Tk.
+tests/coverage/python/programs/tk_tree.py	A page has no Tk.
 tests/coverage/python/programs/tk_variables.py	A page has no Tk.
 tests/coverage/python/programs/tk_widgets.py	A page has no Tk.
 tests/coverage/python/programs/tk_window.py	A page has no Tk.
+tests/coverage/python/programs/tk_wm.py	A page has no Tk.
+tests/coverage/python/programs/tk_wm_mixins.py	A page has no Tk.
 tests/zx-image/page_events.ts	The page has the touch points and the secure context of its browser.
 tests/zx-image/view-coroutine/main.lua	A page has a view to scroll, a native command has none.
 tests/zx-image/web_audio_worklet.mjs	Chromium names the parameters of a worklet in another order.

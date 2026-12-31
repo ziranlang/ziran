@@ -3,6 +3,14 @@
 from js_json_adapter import ROOT, run
 from symbol_statics import DRIVER
 
+# The scripts share the global scope of a worker, which has no document.
+START = 'await new Runtime(program, { write }).start();'
+SCOPE = '''globalThis.self = globalThis;
+const runtime = new Runtime(program, { write });
+runtime.documentLookup = () => null;
+await runtime.start();'''
+assert START in DRIVER
+
 
 def main():
     source, base = 'tests/zx-image/script_values.js', ROOT / 'build/script-values'
@@ -14,7 +22,7 @@ def main():
     run('build/ziran-compile', 'build', source, '-o', str(image))
     run('node_modules/.bin/esbuild', '--bundle', '--platform=node', '--format=esm',
         '--target=es2022', '--loader:.wasm=binary', '--outfile=' + str(bundle),
-        input=DRIVER.replace('IMAGE', repr(str(image))))
+        input=DRIVER.replace(START, SCOPE).replace('IMAGE', repr(str(image))))
     for command in (['build/ziran-run', str(image)], ['node', str(bundle)]):
         output = run(*command)
         if output != expected:

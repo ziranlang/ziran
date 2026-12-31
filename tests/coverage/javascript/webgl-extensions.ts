@@ -188,9 +188,10 @@ export function webglExtensions(p: Probes) {
   const vertex = `#version 300 es
 #extension GL_OVR_multiview2 : require
 layout(num_views = 2) in;
+uniform highp uint bias;
 flat out highp uint view;
 void main(){
-  view = gl_ViewID_OVR;
+  view = gl_ViewID_OVR + bias;
   gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
 }`;
   const fragment = `#version 300 es
@@ -208,7 +209,8 @@ void main(){color = view == 0u ? vec4(1,0,0,1) : vec4(0,1,0,1);}`;
       `gl.bindFramebuffer(gl.READ_FRAMEBUFFER,gl.createFramebuffer());const sample=(i:number)=>{gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,i);read();print(px.join(','),gl.getError());};` +
       `gl.clearColor(0,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);sample(0);sample(1);sample(2);` +
       `const program=gl.createProgram()!;const compile=(kind:number,source:string)=>{const shader=gl.createShader(kind)!;gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader)!);print(gl.getShaderSource(shader)===source);gl.attachShader(program,shader);};` +
-      `compile(gl.VERTEX_SHADER,${JSON.stringify(vertex)});compile(gl.FRAGMENT_SHADER,${JSON.stringify(fragment)});gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)!);gl.useProgram(program);gl.drawArrays(gl.TRIANGLES,0,3);print(gl.getError(),gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS));sample(0);sample(1);sample(2);`
+      `compile(gl.VERTEX_SHADER,${JSON.stringify(vertex)});compile(gl.FRAGMENT_SHADER,${JSON.stringify(fragment)});gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)!);gl.useProgram(program);gl.drawArrays(gl.TRIANGLES,0,3);print(gl.getError(),gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS));` +
+      `print(gl.getActiveUniform(program,0)!.name,gl.getUniformIndices(program,['bias'])![0],gl.getActiveUniforms(program,[0],gl.UNIFORM_TYPE)[0]);sample(0);sample(1);sample(2);`
   );
   const indexed = "OES_draw_buffers_indexed";
   for (const [method, args] of Object.entries({

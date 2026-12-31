@@ -41,6 +41,29 @@ static void offsets(void) {
   }
 }
 
+/* Repeated four-byte leads fill a vector lane to 128 units. Shift them
+   across run boundaries and test both halves of each surrogate pair. */
+static void long_offsets(void) {
+  char field[4096 + 16];
+  for (int pad = 0; pad < 16; pad++) {
+    memset(field, 'a', pad);
+    for (int i = 0; i < 1024; i++) {
+      memcpy(field + pad + 4 * i, "😀", 4);
+    }
+    int size = pad + 4096;
+    for (int i = 0; i <= 4096; i++) {
+      assert(zx_cui_caret_position(field, pad + i) == pad + 2 * ((i + 3) / 4));
+    }
+    for (int i = 0; i <= 2048; i++) {
+      int j = 2048 - i, left, right;
+      zx_cui_selection(field, size, pad + i, pad + j, &left, &right);
+      assert(left == pad + 4 * ((i + 1) / 2));
+      assert(right == pad + 4 * ((j + 1) / 2));
+    }
+    assert(zx_cui_byte_offset(field, size, INT32_MAX) == size);
+  }
+}
+
 typedef struct {
   char clipboard[65536];
   cui_rect caret;
@@ -346,6 +369,7 @@ void editing(void) {
   source_editor();
   changes();
   offsets();
+  long_offsets();
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   Host host = {0};

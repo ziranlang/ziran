@@ -112,6 +112,11 @@ CASES = {
         ('plain[2]', 65), ('plain[3]', 66), ('plain[4]', 65), ('plain[5]', 66),
     ],
     'terminal/engine': [
+        ('m.columns16("")', 0),
+        ('m.columns16("a\\r\\n界")', 4),
+        ('m.columns16("é👩🏽‍🚀🇵🇾")', 5),
+        ('m.columns16("لَا")', 1),
+        ('m.columns16("#️⃣")', 2),
         ('m.visibleText("α\\r\\n中\\t👩🏽‍🚀")', 'α\n中\t👩🏽‍🚀'),
         ('m.visibleText("a\\u009b31mred\\u009b0m!")', 'ared!'),
         ('m.visibleText("b\\u009dtitle\\u009cend")', 'bend'),
@@ -162,3 +167,5 @@ CASES = {
         ('contains(m.languageCodes, language)', True),
     ],
 }
+
+FIXTURES = {'terminal/engine': ['modules/terminal/width16.h', 'modules/terminal/width16-data.h']}

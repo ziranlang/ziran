@@ -4,6 +4,21 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.columns16(""), 0))) {
+            throw new RuntimeException("m.columns16(\"\")");
+        };
+        if (!(Values.equal(Library.columns16("a\r\n界"), 4))) {
+            throw new RuntimeException("m.columns16(\"a\\r\\n界\")");
+        };
+        if (!(Values.equal(Library.columns16("é👩🏽‍🚀🇵🇾"), 5))) {
+            throw new RuntimeException("m.columns16(\"é👩🏽‍🚀🇵🇾\")");
+        };
+        if (!(Values.equal(Library.columns16("لَا"), 1))) {
+            throw new RuntimeException("m.columns16(\"لَا\")");
+        };
+        if (!(Values.equal(Library.columns16("#️⃣"), 2))) {
+            throw new RuntimeException("m.columns16(\"#️⃣\")");
+        };
         if (!(Values.equal(Library.visibleText("α\r\n中\t👩🏽‍🚀"),
                 "α\n中\t👩🏽‍🚀"))) {
             throw new RuntimeException(("m.visibleText(\"α\\r\\n中\\t👩🏽‍"

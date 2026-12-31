@@ -28,7 +28,7 @@ static ZxRuntime *runtime;
 /* The compiler exports this typed body with the saved image digest in its
  * name. Its only calls are the two checked byte-stream bindings below. */
 extern int browser_entry(unsigned, ZxMemory *, void *) __asm__(BROWSER_ENTRY);
-static int entry_io, initialized, word_io;
+static int entry_io, initialized, word_io, select_io;
 static uint32_t scalar_input;
 static int result;
 static int active;
@@ -220,7 +220,8 @@ void browser_row(unsigned char *current, const unsigned char *above, size_t size
 static int scalar_word(int kind, int a, int b, int c) {
   scalar_input = (unsigned)(6 + kind) | (uint32_t)(uint8_t)a << 8;
   if (kind == 2) {
-    scalar_input |= (uint32_t)(uint8_t)b << 16 | (uint32_t)(uint8_t)c << 24;
+    scalar_input |=
+        (uint32_t)select_io | (uint32_t)(uint8_t)b << 16 | (uint32_t)(uint8_t)c << 24;
   }
   int value = typed_entry();
   require(!scalar_input && !pending, "scalar input consumption");
@@ -287,6 +288,8 @@ static void check_words(void) {
       require(scalar_word(kind, i, 0, 0) == expected, "scalar tag or hex check");
     }
   }
+  check_paeth();
+  select_io = 1;
   check_paeth();
 }
 #endif
@@ -432,7 +435,9 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   const char *io = getenv("BROWSER_IO");
   int row_entry = !strcmp(io, "fused-entry") || !strcmp(io, "check-row-entry");
   fused_io = row_entry || !strcmp(io, "fused") || !strcmp(io, "check-paeth");
-  word_io = !strcmp(io, "word") || !strcmp(io, "check-word");
+  select_io = !strcmp(io, "word-select");
+  require(!select_io || active == 2, "scalar selection requires PNG byte mode");
+  word_io = select_io || !strcmp(io, "word") || !strcmp(io, "check-word");
   entry_io = row_entry || word_io || !strcmp(io, "entry");
   if (entry_io) {
     require(BROWSER_INDEX < r->program.function_count, "typed entry index");

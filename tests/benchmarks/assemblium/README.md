@@ -155,6 +155,11 @@ Each ZX executable supports the same byte I/O modes and PNG-specific pixel modes
   timing either executable, the host checks all 256 tag and hex bytes against
   the byte path and all 16,777,216 Paeth triples against a separate predictor.
   The paired speedup compares `word` with `entry` at identical call counts.
+- `word-select` uses the same packed operands and one ZX entry per PNG byte.
+  It runs the selection logic from `fused` for one channel at a time. The
+  ordinary `word` path retains the extracted NASM branches. Both paths are
+  checked exhaustively, then compared over 31,744 calls per decode. This
+  separates the effect of the predictor from the effect of batching rows.
 - `pixels` binds those same two i32 slots to a benchmark-specific RGBA
   transport. This mode requires the memory host and runs only on PNG rows.
 

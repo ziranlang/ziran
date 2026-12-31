@@ -1,0 +1,52 @@
+# Covers: stdlib.marshal
+import io
+import marshal
+
+
+class Stream:
+    def __init__(self, data):
+        self.file = io.BytesIO(data)
+
+    def read(self, size):
+        print('probe', size)
+        return b''
+
+    def readinto(self, view):
+        print(type(view).__name__, view.format, view.readonly, len(view))
+        return self.file.readinto(view)
+
+
+for data in (b'i\1\0\0\0', b'i\1', b'', b's\0\0\0\0', b'z\0'):
+    try:
+        print(marshal.load(Stream(data)))
+    except EOFError as error:
+        print(str(error))
+
+
+class Invalid(Stream):
+    def readinto(self, view):
+        return self.count
+
+
+for count in (None, -1, 2, 0, 1.2, 2**70):
+    stream = Invalid(b'')
+    stream.count = count
+    try:
+        marshal.load(stream)
+    except (EOFError, ValueError, TypeError) as error:
+        print(type(error).__name__, str(error))
+
+
+# Instance overrides on a concrete BytesIO must also see scalar requests.
+file = io.BytesIO(marshal.dumps(list(range(20)), 2) + b'end')
+readinto = file.readinto
+sizes = []
+
+
+def record(view):
+    sizes.append(len(view))
+    return readinto(view)
+
+
+file.readinto = record
+print(marshal.load(file), sizes, file.read())

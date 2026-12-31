@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--direct-producer", action="store_true",
+                        help="compare the C-only producer and consume its image without source or sidecars")
     args = parser.parse_args()
     build = args.build_dir.resolve()
     if not build.is_relative_to(ROOT / "build"):
@@ -32,10 +34,13 @@ def main():
             assert result.returncode == 0, result.stdout + result.stderr
             return target
 
-        def erase(source, target):
-            source.unlink()
+        def erase_views(target):
             for suffix in (".d.ts", ".h", ".pyi", ".lua"):
                 Path(str(target) + suffix).unlink(missing_ok=True)
+
+        def erase(source, target):
+            source.unlink()
+            erase_views(target)
 
         api = work / "api.c"
         api.write_text('''#include <ziran_value.h>
@@ -165,6 +170,16 @@ export function main() {
             assert result.returncode != 0 and "TS2531" in result.stdout + result.stderr, (result.stdout, result.stderr)
 
         verify("c")
+        if args.direct_producer:
+            reference = saved.read_bytes()
+            saved.unlink()
+            erase_views(saved)
+            subprocess.run([build / "ziran-compile-c99", "source", api, "-o", saved],
+                           cwd=ROOT, env=env, check=True, timeout=120)
+            if saved.read_bytes() != reference:
+                raise AssertionError("C-only generic descriptors differ from the full compiler")
+            subprocess.run([ROOT / "spec/zx-spec/build/zx01-check", saved],
+                           cwd=ROOT, check=True, timeout=30)
         erase(api, saved)
         verify("zx")
         facade = work / "facade.ts"

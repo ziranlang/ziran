@@ -62,9 +62,10 @@ typedef struct {
   int preparing;    /* a page is built that nobody sees yet */
   int interrupted;  /* somebody touched the window meanwhile: leave that page */
   double frame_interval, visible_rebuild_ms;
-  double paint_at;   /* most recent retained animation update */
-  double pointer_at; /* the latest press or release */
-  int html_input;    /* web pages: focus, Escape and touch scrolling follow HTML */
+  double frame_phase; /* when the display last took a picture, or 0: see zx_ui_run */
+  double paint_at;    /* most recent retained animation update */
+  double pointer_at;  /* the latest press or release */
+  int html_input;     /* web pages: focus, Escape and touch scrolling follow HTML */
   unsigned form_submission;
   unsigned selection_request_token;
   int selection_asked;
@@ -281,6 +282,7 @@ int zx_ui_bindings_frame(int index, ZxValue result);
 /* Moves or fades one element in the finished scene, without layout if possible. */
 int zx_ui_transform_frame(int index, ZxValue result);
 /* Read a transform and an opacity. Returns 0 without either. */
+double zx_ui_display_frame(double after, double tick);
 int zx_ui_frame_style(ZxValue source, FrameStyle *out);
 
 /* Where moving elements will be next. SOURCE gives all places in "ahead" or adds

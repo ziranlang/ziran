@@ -671,7 +671,14 @@ static void update_frame(double time, enum Refresh refresh) {
 }
 
 void zx_ui_frame_interval(double milliseconds) {
+  if (milliseconds != zx_ui.frame_interval) {
+    zx_ui.frame_phase = 0;
+  }
   zx_ui.frame_interval = milliseconds;
+}
+
+void zx_ui_frame_phase(double time) {
+  zx_ui.frame_phase = isfinite(time) && time > 0 ? time : 0;
 }
 
 void (*zx_ui_prepared)(const App *);

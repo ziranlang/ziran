@@ -4,6 +4,7 @@
 Run python3 -B tests/asm-roundtrip/exposure.py from the built SDK root.
 Requires llvm-mc-19, clang-19, ld.lld-19, qemu-arm, qemu-aarch64 and zx01-check.
 Use --exports to execute native exports on all four targets too.
+Use --matrix to include unoptimized and size-optimized sources.
 Every generated case must match the reference. --smoke runs just the raw
 x86 linear program and requires it to return 5, 82,
 140 and 254 for inputs 0, 11, 129 and 255 respectively.
@@ -54,7 +55,12 @@ def sdk(*command, data=b''):
 
 
 # Guard against accidentally shrinking the generated instruction set.
-MIN_FORMS = {'x86_64': 39, 'armv7': 35, 'thumb2': 43, 'aarch64': 41}
+MIN_FORMS = {
+    'x86_64': {'O0': 40, 'Os': 40, 'O2': 39},
+    'armv7': {'O0': 31, 'Os': 35, 'O2': 35},
+    'thumb2': {'O0': 40, 'Os': 43, 'O2': 43},
+    'aarch64': {'O0': 36, 'Os': 42, 'O2': 41},
+}
 
 
 def inventory(src, triple):
@@ -99,14 +105,18 @@ def compare(src, instructions, expected, work):
     return 'matched', ''
 
 
-def measure(work, mode, name, body, oracle, runtimes):
+def measure(work, mode, name, body, oracle, runtimes, level):
     arch, suffix, flags = MODES[mode]
     triple = TARGETS[arch][0]
     src = work / (name + suffix)
     c = work / 'case.c'
     c.write_text('extern int getchar(void);\nint main(void) { unsigned x=getchar(); '
                  + body + ' }\n')
-    run('clang-19', '--target=' + triple, *flags, '-ffreestanding', '-O2',
+    # The freestanding reference has no ARM EABI library. Select the ARMv7
+    # integer divide extension for -O0 instead of emitting __aeabi_uidiv.
+    if arch == 'arm32' and level == 'O0':
+        flags = [*flags, '-mcpu=cortex-a15']
+    run('clang-19', '--target=' + triple, *flags, '-ffreestanding', '-' + level,
         '-fno-unroll-loops', '-S', c, '-o', src)
     c.unlink()
     instructions = inventory(src, triple)
@@ -149,9 +159,13 @@ def main():
     parser.add_argument('--require-complete', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--forms', action='store_true', help='list all exposed LLVM opcode names')
     parser.add_argument('--smoke', action='store_true', help='require the raw x86 linear case')
+    parser.add_argument('--matrix', action='store_true',
+                        help='compile each program at -O0, -Os and -O2')
     parser.add_argument('--exports', action='store_true',
                         help='execute each generated image as ARMv7, Thumb-2, AArch64 and x86-64')
     args = parser.parse_args()
+    if args.matrix and args.smoke:
+        parser.error('--smoke selects a single -O2 case')
     with tempfile.TemporaryDirectory(prefix='asm-runtime-') as tmp:
         runtimes = {arch: runtime_objects(arch, Path(tmp)) for arch in TARGETS} if args.exports else {}
         check(args, runtimes)
@@ -162,30 +176,32 @@ def check(args, runtimes):
     if not args.smoke:
         controls()
     cases = {'linear': CASES['linear']} if args.smoke else CASES
+    levels = ('O0', 'Os', 'O2') if args.matrix else ('O2',)
     for mode in (['x86_64'] if args.smoke else MODES):
-        exposed, matched = set(), set()
-        passed = 0
-        for name, (body, oracle) in cases.items():
-            with tempfile.TemporaryDirectory(prefix='asm-exposure-') as tmp:
-                forms, (status, detail) = measure(Path(tmp), mode, name, body, oracle, runtimes)
-            exposed.update(forms)
-            if status == 'matched':
-                passed += 1
-                matched.update(forms)
-            else:
-                print(f'{mode}/{name}: {status}: {detail}')
-                failures.append(f'{mode}/{name}')
-        print(f'{mode}: {passed}/{len(cases)} programs matched on all '
-              f'{len(INPUTS)} inputs, {len(matched)}/{len(exposed)} forms in matching programs')
-        if runtimes:
-            print(f'  {passed * len(INPUTS) * len(EXPORTS)} verified native executions '
-                  f'across {", ".join(EXPORTS)}', flush=True)
-        if args.forms:
-            print('  exposed:', ' '.join(sorted(exposed)))
-        if exposed - matched:
-            print('  outside matching programs:', ' '.join(sorted(exposed - matched)))
-        if not args.smoke and len(exposed) < MIN_FORMS[mode]:
-            failures.append(f'{mode}: LLVM inventory shrank below {MIN_FORMS[mode]} forms')
+        for level in levels:
+            exposed, matched = set(), set()
+            passed = 0
+            for name, (body, oracle) in cases.items():
+                with tempfile.TemporaryDirectory(prefix='asm-exposure-') as tmp:
+                    forms, (status, detail) = measure(Path(tmp), mode, name, body, oracle, runtimes, level)
+                exposed.update(forms)
+                if status == 'matched':
+                    passed += 1
+                    matched.update(forms)
+                else:
+                    print(f'{mode}/{level}/{name}: {status}: {detail}')
+                    failures.append(f'{mode}/{level}/{name}')
+            print(f'{mode} {level}: {passed}/{len(cases)} programs matched on all '
+                  f'{len(INPUTS)} inputs, {len(matched)}/{len(exposed)} forms in matching programs')
+            if runtimes:
+                print(f'  {passed * len(INPUTS) * len(EXPORTS)} verified native executions '
+                      f'across {", ".join(EXPORTS)}', flush=True)
+            if args.forms:
+                print('  exposed:', ' '.join(sorted(exposed)))
+            if exposed - matched:
+                print('  outside matching programs:', ' '.join(sorted(exposed - matched)))
+            if not args.smoke and len(exposed) < MIN_FORMS[mode][level]:
+                failures.append(f'{mode} {level}: LLVM inventory shrank below {MIN_FORMS[mode][level]} forms')
     if failures:
         raise SystemExit('Failing cases: ' + ', '.join(failures))
 

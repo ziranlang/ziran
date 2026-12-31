@@ -185,7 +185,10 @@ both preparation and consumption to build a separate live preview. Previews
 resolve callbacks from each replacement image. Views exporting a mounted service
 such as `GreetingService` use a distinct pack with the SDK apps adapter. Reload
 the page after replacing a mounted preview image so the previous service binding
-closes before the new one starts. Service packs include
+closes before the new one starts. Hosts that call `apps` or `embedded-app` use
+an engine with the complete instruction set and scheduler because a guest can
+require code absent from the host. Run `python3 -B tests/zx-image/web_guest_images.py`
+to verify that changing a guest updates just the portable image. Service packs include
 their own shell, selected manifests and adapter dependencies. Prepare a new
 pack when changing the service list or locale requirements. Verify with
 `python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler

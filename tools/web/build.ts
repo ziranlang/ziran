@@ -296,7 +296,12 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider !== program.provider.includes("-services-mounted-") ||
-        (hosted.length && !preview && view && !hostedView && !hasLiveProvider) ||
+        (hosted.length &&
+          !preview &&
+          view &&
+          !hostedView &&
+          !hasLiveProvider &&
+          !opens) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
@@ -305,7 +310,7 @@ export async function buildWeb(
         unsupportedPort ||
         ahead ||
         preview !== program.provider.includes("preview-") ||
-        opens
+        Boolean(opens) !== program.provider.includes("-images-")
       ) {
         throw Error("This web engine cannot be saved as a provider pack");
       }
@@ -465,22 +470,20 @@ export async function writeShell(
       }
     | undefined = undefined,
   assets = false,
-  stockServices: ReturnType<typeof webServices> = []
+  stockServices: ReturnType<typeof webServices> = [],
+  mounted = false,
+  opensImages = false
 ) {
-  const mounted = stockServices.some((s) => s.name === "apps");
+  const fixed = !mounted && options !== "preview";
   const stock = {
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
     engineOnly:
-      !mounted &&
-      options !== "preview" &&
-      (viewIndex >= 0 || stockServices.every((s) => s.native)),
+      fixed &&
+      ((!opensImages && viewIndex >= 0) || stockServices.every((s) => s.native)),
     hostedView:
-      !mounted &&
-      options !== "preview" &&
-      viewIndex >= 0 &&
-      stockServices.some((s) => !s.native),
+      fixed && !opensImages && viewIndex >= 0 && stockServices.some((s) => !s.native),
     hasLiveProvider: mounted,
     hasNatives: true,
     nativeAudio: false,
@@ -490,7 +493,7 @@ export async function writeShell(
     nativeServices: stockServices.filter((s) => s.native),
     unbound: [],
     exportNames: [],
-    opens: false,
+    opens: opensImages,
     compiled: undefined,
     engine: undefined
   };

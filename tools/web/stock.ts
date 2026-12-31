@@ -335,7 +335,7 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-mounted)?)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-mounted)?(-images)?)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {
@@ -358,7 +358,9 @@ export async function saveProvider(
       inputs,
       name.includes("preview-"),
       name.startsWith("assets-"),
-      services
+      services,
+      name.includes("-mounted-"),
+      name.includes("-images-")
     );
     files.push(...inputs, path.join(root, "package-lock.json"));
     const hosted = services.some((s) => !s.native);
@@ -377,7 +379,9 @@ async function shell(
   inputs: Set<string>,
   preview: boolean,
   assets: boolean,
-  services: ReturnType<typeof webServices>
+  services: ReturnType<typeof webServices>,
+  mounted = false,
+  opens = false
 ) {
   await writeShell(
     scratch,
@@ -386,11 +390,14 @@ async function shell(
     inputs,
     preview ? "preview" : undefined,
     assets,
-    services
+    services,
+    mounted,
+    opens
   );
   const js = fs.readFileSync(path.join(scratch, "main.js"));
   const marker = Buffer.from("123456789");
-  const split = view && !preview && !services.some((s) => s.name === "apps");
+  const split =
+    view && !preview && !mounted && !(opens && services.some((s) => !s.native));
   const at = split ? js.indexOf(marker) : js.length;
   if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
     throw Error("Ambiguous shell view index");

@@ -1,4 +1,4 @@
-# Covers: stdlib.xml.etree.ElementTree.tostring stdlib.xml.etree.ElementTree.tostringlist stdlib.codecs.ascii_encode stdlib.codecs.utf_8_encode
+# Covers: stdlib.xml.etree.ElementTree.tostring stdlib.xml.etree.ElementTree.tostringlist
 import codecs
 from xml.etree import ElementTree as ET
 

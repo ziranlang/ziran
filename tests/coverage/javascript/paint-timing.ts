@@ -15,7 +15,7 @@ export function paintTiming({ run }: ReturnType<typeof browserProbes>) {
       name,
       child +
         (useImage ? image : text) +
-        `target.id='heading';const entry=await new Promise<${type}>((resolve,reject)=>{const observer=new w.PerformanceObserver(list=>{for(const value of list.getEntries()){const item=value as ${type};if(${match}){observer.disconnect();window.clearTimeout(timer);resolve(item);}}});const timer=window.setTimeout(()=>{observer.disconnect();reject(Error('missing ${kind}'));},5000);observer.observe({type:'${kind}',buffered:true});d.body.appendChild(target);});` +
+        `target.id='heading';const entry=await new Promise<${type}>((resolve,reject)=>{const observer=new w.PerformanceObserver(list=>{for(const value of list.getEntries()){const item=value as ${type};if(${match}){print(list instanceof window.PerformanceObserverEntryList,list instanceof w.PerformanceObserverEntryList,list.getEntriesByType('${kind}').includes(item));observer.disconnect();window.clearTimeout(timer);resolve(item);}}});const timer=window.setTimeout(()=>{observer.disconnect();reject(Error('missing ${kind}'));},5000);observer.observe({type:'${kind}',buffered:true});d.body.appendChild(target);});` +
         body +
         `}finally{frame.remove();}`,
       true
@@ -23,7 +23,7 @@ export function paintTiming({ run }: ReturnType<typeof browserProbes>) {
   }
   observe(
     "PerformancePaintTiming",
-    `print(entry instanceof window.PerformancePaintTiming,entry.name,entry.entryType);`
+    `print(entry instanceof window.PerformancePaintTiming,entry instanceof w.PerformancePaintTiming,w.performance.getEntriesByName(entry.name).includes(entry),entry.name,entry.entryType);`
   );
   observe(
     "PerformancePaintTiming.prototype",
@@ -42,7 +42,7 @@ export function paintTiming({ run }: ReturnType<typeof browserProbes>) {
     `print(typeof entry.presentationTime,entry.presentationTime===entry.startTime,entry.presentationTime===entry.toJSON().presentationTime);`
   );
   for (const [name, body] of Object.entries({
-    LargestContentfulPaint: `print(entry instanceof window.LargestContentfulPaint,entry.entryType);`,
+    LargestContentfulPaint: `print(entry instanceof window.LargestContentfulPaint,entry instanceof w.LargestContentfulPaint,entry.entryType);`,
     "LargestContentfulPaint.prototype": `print(Object.getPrototypeOf(entry)===window.LargestContentfulPaint.prototype,entry.constructor===window.LargestContentfulPaint);`,
     "LargestContentfulPaint.element": `print(entry.element===d.getElementById('heading'),entry.element!.textContent);`,
     "LargestContentfulPaint.id": `print(entry.id,entry.id===target.id);`,

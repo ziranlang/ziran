@@ -72,6 +72,14 @@ export function codecConfig({ run }: ReturnType<typeof secureBrowser>) {
       `const config:AudioEncoderConfig={${audio},opus:{${field}:${value}}};const r=await window.AudioEncoder.isConfigSupported(config);print(r.supported,r.config!.opus!.${field});`
     );
   }
+  const annexB = `const canvas=new window.OffscreenCanvas(64,32);canvas.getContext('2d')!.fillRect(0,0,64,32);
+    const frame=new window.VideoFrame(canvas,{timestamp:12345});const chunks:EncodedVideoChunk[]=[];const errors:string[]=[];
+    const encoder=new window.VideoEncoder({output:c=>chunks.push(c),error:e=>errors.push(e.name)});
+    try{encoder.configure(config);encoder.encode(frame,{keyFrame:true});await encoder.flush();
+      const chunk=chunks[0];const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);const types:number[]=[];
+      for(let i=2;i+1<bytes.length;i++)if(bytes[i]===1&&bytes[i-1]===0&&bytes[i-2]===0)types.push(bytes[i+1]&31);
+      print(errors.length,chunks.length,chunk.timestamp,chunk.type,types.includes(7),types.includes(8),types.includes(5));
+    }finally{frame.close();if(encoder.state!=='closed')encoder.close();}`;
   for (const [codec, field, base, format] of [
     ["AudioEncoder", "opus", audio, "opus"],
     [
@@ -85,7 +93,9 @@ export function codecConfig({ run }: ReturnType<typeof secureBrowser>) {
     const support = `const config:${codec}Config={${base},${field}:{format:'${format}'}};const r=await window.${codec}.isConfigSupported(config);`;
     run(
       codec + "Config." + field,
-      support + `print(r.supported,r.config!.codec,r.config!.${field}!.format);`
+      support +
+        `print(r.supported,r.config!.codec,r.config!.${field}!.format);` +
+        (field === "avc" ? annexB : "")
     );
     if (field !== "opus") {
       run(

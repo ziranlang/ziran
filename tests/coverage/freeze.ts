@@ -100,6 +100,77 @@ export function freezeTools<T extends { inputs: { path: string; sha256: string }
   }
 }
 
+// The CLI imports the profiles at startup. Match those bytes to the capture
+// and to the bundle and reference generators before starting any program.
+const driver = (file: string) =>
+  file === "tests/coverage/run.ts" ||
+  /^tests\/coverage\/(javascript|typescript)\/[^/]+\.ts$/.test(file);
+
+export function typeScriptDrivers(root: string): InputHashes {
+  const files = ["tests/coverage/run.ts"];
+  for (const dir of ["tests/coverage/javascript", "tests/coverage/typescript"]) {
+    for (const name of fs.readdirSync(path.join(root, dir))) {
+      const file = `${dir}/${name}`;
+      if (driver(file)) {
+        files.push(file);
+      }
+    }
+  }
+  return files.sort().map((file) => [file, digest(path.join(root, file))]);
+}
+
+export function sealTypeScriptInputs(
+  root: string,
+  directory: string,
+  inputs: { path: string; sha256: string }[],
+  loaded: InputHashes,
+  evidence: () => string
+) {
+  const captured: InputHashes = inputs
+    .filter((item) => driver(item.path))
+    .map((item) => [item.path, item.sha256]);
+  verifyHashes(loaded, captured, "TypeScript drivers changed before capture");
+  verifyHashes(
+    captured,
+    typeScriptDrivers(root),
+    "TypeScript drivers changed while preparing cases"
+  );
+  // The hardware profile has a separate oracle. Keep the exact prepared file
+  // list since console and upstream cases create unrelated files later on.
+  const files: string[] = [];
+  for (const dir of ["", "hardware"]) {
+    const base = path.join(directory, dir);
+    if (!fs.existsSync(base)) {
+      continue;
+    }
+    for (const name of fs.readdirSync(base)) {
+      if (
+        /\.tsx?$/.test(name) ||
+        ["data.json", "package.json", "tsconfig.json"].includes(name)
+      ) {
+        files.push(path.join(dir, name));
+      }
+    }
+  }
+  files.sort();
+  function fingerprint() {
+    const cases = files.map((file) => [file, digest(path.join(directory, file))]);
+    return hash(JSON.stringify([cases, hash(evidence())]));
+  }
+  const sha256 = fingerprint();
+  return {
+    sha256,
+    // No further profile modules are resolved from the checkout. Even a
+    // newly added driver cannot enter the already bundled program graph.
+    isDriver: driver,
+    verify() {
+      if (fingerprint() !== sha256) {
+        throw Error("TypeScript cases changed during measurement");
+      }
+    }
+  };
+}
+
 const liveInputs = (
   suite: string,
   snapshot: Parameters<typeof stagedInputs>[0]
@@ -113,7 +184,9 @@ const liveInputs = (
         item.path.startsWith("src/compiler/frontends/c99/include/") ||
         item.path === "src/compiler/shared/jvm/tables.bin" ||
         (suite === "typescript" &&
-          item.path.startsWith("tests/coverage/javascript/")) ||
+          (item.path.startsWith("tests/coverage/javascript/") ||
+            item.path.startsWith("node_modules/typescript-reference/") ||
+            item.path.startsWith("tests/coverage/conformance/"))) ||
         item.path.startsWith(`tests/coverage/${suite}/`)
     )
     .map((item) => [item.path, item.sha256]);
@@ -923,7 +996,16 @@ export function freeze(
     )
   });
   const artifacts = fingerprint();
+  let cases: ReturnType<typeof sealTypeScriptInputs> | undefined;
   return {
+    sealTypeScript(loaded: InputHashes, evidence: () => string) {
+      if (suite !== "typescript" || !extraPaths.api_worker || cases) {
+        throw Error(
+          "Expected one frozen TypeScript program worker before sealing cases"
+        );
+      }
+      cases = sealTypeScriptInputs(root, dir, before.inputs, loaded, evidence);
+    },
     sourceRoot: frozenImports?.sdk ?? root,
     capture: before,
     compiler,
@@ -957,8 +1039,11 @@ export function freeze(
       }
       frozenImports?.verify();
       verifyStaged?.();
+      cases?.verify();
       const remaining = (snapshot: typeof before) =>
-        liveInputs(suite, snapshot).filter(([file]) => !frozenImports?.isImport(file));
+        liveInputs(suite, snapshot).filter(
+          ([file]) => !frozenImports?.isImport(file) && !cases?.isDriver(file)
+        );
       verifyHashes(
         remaining(before),
         remaining(capture()),
@@ -968,7 +1053,11 @@ export function freeze(
         ...(frozenImports ? { frozen_imports_sha256: frozenImports.sha256 } : {}),
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
-        artifacts: { ...artifacts, reference: hash(JSON.stringify(reference)) },
+        artifacts: {
+          ...artifacts,
+          ...(cases ? { typescript_cases: cases.sha256 } : {}),
+          reference: hash(JSON.stringify(reference))
+        },
         validated_before_and_after_freeze: true,
         artifacts_stable: true,
         imports_stable: true

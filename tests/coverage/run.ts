@@ -15,6 +15,7 @@ import { cases as htmlCases } from "./html/cases.ts";
 import { documents as htmlDocuments } from "./html/documents.ts";
 import { markup as htmlMarkup } from "./html/markup.ts";
 import { programs as htmlPrograms } from "./html/platform.ts";
+import { freezeApiWorker } from "./javascript/api-worker.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { prepareProfiles, runProfiles } from "./typescript/profiles.ts";
@@ -22,7 +23,8 @@ import {
   freeze,
   freezeCompiler,
   freezeImageReader,
-  freezeWebEngine
+  freezeWebEngine,
+  typeScriptDrivers
 } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaMeasurement } from "./lua/measurement.ts";
@@ -112,6 +114,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
+const loadedDrivers =
+  selected === "typescript" || selected === "all" ? typeScriptDrivers(root) : undefined;
 const pyLibSuites = [
   "re",
   "pathlib",
@@ -882,23 +886,23 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   // Capture the inputs before the checker emits fixtures and Chromium runs
   // the reference batches. A change to those sources must invalidate this run.
   fs.mkdirSync(directory);
-  const { compiler, runner, worker, addArtifacts, finish, sourceRoot } = freeze(
-    "typescript",
-    root,
-    directory,
-    (name, argv) =>
+  const { compiler, runner, worker, addArtifacts, finish, sourceRoot, sealTypeScript } =
+    freeze("typescript", root, directory, (name, argv) =>
       requireCommand(
         name,
         argv,
         root,
         name === "make" || (name === "sh" && argv[1] === "make") ? 600000 : 60000
       )
-  );
+    );
   const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
     requireCommand(name, argv, root, 600000)
   );
   const reader = freezeImageReader(root, directory, requireCommand);
+  const { conformance } = await import("./typescript/conformance.ts");
+  const program = freezeApiWorker(root, directory);
   addArtifacts({
+    api_worker: program,
     image_reader: reader,
     web_worker: engine.worker,
     web_module: engine.module,
@@ -914,6 +918,10 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     probes,
     "TypeScript"
   );
+  if (!loadedDrivers) {
+    throw Error("Missing startup TypeScript driver capture");
+  }
+  sealTypeScript(loadedDrivers, library.evidence);
   const { expected } = library;
   const results: Result[] = [];
   const describe = (error: unknown) =>
@@ -925,7 +933,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       .slice(0, 700);
   results.push(
     ...(await runProfiles(
-      { root, directory, compiler, runner, worker, engine, reader },
+      { root, directory, compiler, runner, worker, engine, reader, program },
       executionEnv,
       probes,
       library
@@ -980,7 +988,6 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   if (!only) {
     results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
   }
-  const { conformance } = await import("./typescript/conformance.ts");
   const upstream = only
     ? []
     : conformance(

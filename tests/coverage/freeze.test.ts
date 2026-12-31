@@ -3,7 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { compilerOnly, freezeCompiler, freezeTools } from "./freeze.ts";
+import {
+  compilerOnly,
+  freezeCompiler,
+  freezeTools,
+  typeScriptDrivers,
+  sealTypeScriptInputs
+} from "./freeze.ts";
 
 test("a change during Make rebuilds before the compiler is sealed", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-tools-"));
@@ -145,4 +151,64 @@ test("React seals the native service, launch config, runner and compiler", (t) =
   web = "original";
   fs.writeFileSync(tools.files.runner, "changed");
   assert.throws(() => tools.finish([]), /artifacts changed/);
+});
+
+test("TypeScript seals prepared profiles and keeps late imports live", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "typescript-seal-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const put = (name: string, source: string) => {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, source);
+  };
+  const worker = "tests/coverage/typescript/programs.ts";
+  const library = "tests/coverage/javascript/library.ts";
+  const python = "tests/coverage/typescript/conformance.py";
+  put("tests/coverage/run.ts", "entry");
+  put(worker, "worker");
+  put(library, "library");
+  put(python, "late");
+  const loaded = typeScriptDrivers(root);
+  const capture = () => [
+    ...typeScriptDrivers(root).map(([path, sha256]) => ({ path, sha256 })),
+    { path: python, sha256: "late" }
+  ];
+  const before = capture();
+  let reference = "expected";
+  const seal = (inputs = before) =>
+    sealTypeScriptInputs(
+      root,
+      path.join(root, "cases"),
+      inputs,
+      loaded,
+      () => reference
+    );
+  put(worker, "edit");
+  assert.throws(() => seal(capture()), /before capture.*programs.ts/);
+  assert.throws(() => seal(), /preparing cases.*programs.ts/);
+  put(worker, "worker");
+  const cases = ["example.tsx", "dep-module.ts", "hardware/gpu.ts", "data.json"];
+  for (const file of cases) {
+    put(`cases/${file}`, file);
+  }
+  const inputs = seal();
+  put(worker, "new worker");
+  put(library, "new library");
+  put("cases/console-info.ts", "later");
+  inputs.verify();
+  assert.ok(inputs.isDriver(worker) && inputs.isDriver(library));
+  assert.ok(!inputs.isDriver(python));
+  assert.ok(inputs.isDriver("tests/coverage/typescript/new.ts"));
+  assert.ok(!inputs.isDriver("tests/coverage/typescript/corpus/new.ts"));
+  assert.ok(!inputs.isDriver("node_modules/typescript-reference/lib/tsc.js"));
+  for (const file of cases) {
+    put(`cases/${file}`, "modified");
+    assert.throws(inputs.verify, /cases changed/);
+    put(`cases/${file}`, file);
+  }
+  reference = "tampered";
+  assert.throws(inputs.verify, /cases changed/);
+  reference = "expected";
+  fs.unlinkSync(path.join(root, "cases/hardware/gpu.ts"));
+  assert.throws(inputs.verify, /ENOENT/);
 });

@@ -977,8 +977,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         : {})
     });
   }
-  if (!only)
+  if (!only) {
     results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
+  }
   const { conformance } = await import("./typescript/conformance.ts");
   const upstream = only
     ? []
@@ -995,7 +996,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       );
   results.push(...upstream);
   const observations = [
-    ...probes.programs.map(({ id }) => [id, expected[id]]),
+    ...probes.programs.map(({ id }) => {
+      const output = expected[id];
+      return typeof output === "string"
+        ? [id, output]
+        : [id, "node", output.node, "chromium-secure", output.chromium];
+    }),
     ...probes.rejections.map(({ id, diagnostic }) => [id, diagnostic]),
     ...probes.contracts.map(({ id }) => [id, "accept", "TS2322"]),
     ...upstream.map(({ id, expected }) => [id, expected])

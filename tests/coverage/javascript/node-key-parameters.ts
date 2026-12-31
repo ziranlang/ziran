@@ -42,8 +42,20 @@ export function keyParameters(p: Probes) {
   }
   run(
     "AesKeyGenParams.length",
-    `for(const length of [128,192,256]){const p:AesKeyGenParams={name:'AES-GCM',length};const key=await s.generateKey(p,true,['encrypt']);print((await s.exportKey('raw',key)).byteLength);}`
+    `for(const length of [128,160,192,256]){
+      const p:AesKeyGenParams={name:'AES-GCM',length};
+      let key:CryptoKey;
+      try {key=await s.generateKey(p,true,['encrypt']);}
+      catch(error){
+        if((length!==160 && length!==192) || (error as Error).name!=='OperationError') throw error;
+        print(length,(error as Error).name);continue;
+      }
+      if(length===160) throw Error("Accepted invalid AES key length");
+      print(length,(await s.exportKey('raw',key)).byteLength);
+    }`
   );
+  // Node supports AES-192, while Chromium rejects it. Measure both independently.
+  p.programs[p.programs.length - 1].portableBrowserReference = true;
   const base = `const material=${random}(new Uint8Array(32));const salt=${random}(new Uint8Array(16));`;
   for (const [type, name, fields, keys] of [
     [

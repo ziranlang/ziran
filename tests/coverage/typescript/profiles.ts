@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { Probes, type Program } from "./probes.ts";
-import { oracle } from "./oracle.ts";
+import { oracle, type Observation } from "./oracle.ts";
 import { runPrograms } from "./programs.ts";
 
 // Keep device probes isolated from ordinary browser jobs.
@@ -15,8 +15,12 @@ export function hardware(p: Program) {
 
 function gpuMode(env: NodeJS.ProcessEnv) {
   const mode = env.ZIRAN_COVERAGE_GPU;
-  if (mode === "cpu" || mode === "hardware") return mode;
-  if (mode !== undefined) throw Error("ZIRAN_COVERAGE_GPU must be cpu or hardware");
+  if (mode === "cpu" || mode === "hardware") {
+    return mode;
+  }
+  if (mode !== undefined) {
+    throw Error("ZIRAN_COVERAGE_GPU must be cpu or hardware");
+  }
   // Respect Vulkan driver selection, including hosts restricted to lavapipe.
   const info = spawnSync("vulkaninfo", ["--summary"], {
     env,
@@ -96,7 +100,7 @@ export function prepareProfiles(
     ids.add(p.id);
   }
   const gpuDirectory = path.join(directory, "hardware");
-  const expected: Record<string, string> = {};
+  const expected: Record<string, Observation> = {};
   const gpu = probes.programs.some(hardware)
     ? gpuBrowser(gpuDirectory, env)
     : undefined;
@@ -179,11 +183,13 @@ if(!adapter)throw Error('WebGPU adapter required');print(adapter.info.isFallback
           feature,
           hardware(p)
             ? path.basename(gpu!.CHROMIUM)
-            : secureContext
-              ? "chromium-secure"
-              : browser
-                ? "chromium"
-                : "node",
+            : p.portableBrowserReference
+              ? "node+chromium-secure"
+              : secureContext
+                ? "chromium-secure"
+                : browser
+                  ? "chromium"
+                  : "node",
           fs.readFileSync(
             path.join(hardware(p) ? gpuSources : sources, id + ".js"),
             "utf8"
@@ -208,20 +214,23 @@ export async function runProfiles(
     const browser = mode !== "node";
     const useGPU = mode === "hardware";
     const programs = probes.programs.filter((p) => {
-      if (Boolean(p.browser) !== browser || hardware(p) !== useGPU) return false;
+      if (Boolean(p.browser) !== browser || hardware(p) !== useGPU) {
+        return false;
+      }
       // Missing reference support must never earn a pass or prevent WebGPU
       // comparisons in the same batch.
+      const output = library.expected[p.id];
       if (
         useGPU &&
         p.feature.startsWith("library/EXT_texture_norm16.") &&
-        library.expected[p.id] === "EXT_texture_norm16 unavailable"
+        output === "EXT_texture_norm16 unavailable"
       ) {
         results.set(p.id, {
           id: p.id,
           feature: p.feature,
           status: "fail",
           backends: { reference: "fail" },
-          detail: library.expected[p.id]
+          detail: output
         });
         return false;
       }

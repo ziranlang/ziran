@@ -1,6 +1,7 @@
 import { registerLibrary } from "./registrations.ts";
 import { baseProbes } from "../typescript/suite.ts";
 import { prepareProfiles, runProfiles } from "../typescript/profiles.ts";
+
 export { gpuBrowser } from "../typescript/profiles.ts";
 
 export function libraryProbes(limit: number, selected?: Set<string>) {
@@ -45,10 +46,14 @@ export async function runLibrary(
   include: string
 ) {
   const rows = await runProfiles(artifacts, env, probes, library, include);
-  return probes.programs.map(({ id, browser }, index) => ({
+  return probes.programs.map(({ id, browser, portableBrowserReference }, index) => ({
     ...rows[index],
     id: `api/${id}`,
-    reference: browser ? "chromium" : "node",
+    reference: portableBrowserReference
+      ? "node+chromium-secure"
+      : browser
+        ? "chromium"
+        : "node",
     expected: library.expected[id]
   }));
 }

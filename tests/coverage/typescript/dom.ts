@@ -18,7 +18,7 @@ export function dom(p: Probes) {
     HmacImportParams: "hash",
     RsaHashedImportParams: "hash"
   });
-  fields('new Uint8Array(8)', '"invalid"', {
+  fields("new Uint8Array(8)", '"invalid"', {
     AesCbcParams: "iv",
     AesCtrParams: "counter",
     AesGcmParams: "iv additionalData",
@@ -26,7 +26,13 @@ export function dom(p: Probes) {
     Pbkdf2Params: "salt",
     RsaKeyAlgorithm: "publicExponent"
   });
-  p.result("EcdhKeyDeriveParams.public", "params.public", "CryptoKey", "params: EcdhKeyDeriveParams", "string");
+  p.result(
+    "EcdhKeyDeriveParams.public",
+    "params.public",
+    "CryptoKey",
+    "params: EcdhKeyDeriveParams",
+    "string"
+  );
   fields('"aac"', '"invalid"', { AacEncoderConfig: "format" });
   fields('"sample"', "42", {
     AddressErrors:

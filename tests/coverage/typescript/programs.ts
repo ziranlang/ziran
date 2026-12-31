@@ -10,6 +10,7 @@ import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
 import { serveWindow } from "../javascript/isolated-window.ts";
+import type { Observation } from "./oracle.ts";
 import { MARK, type Program } from "./probes.ts";
 
 type Artifacts = {
@@ -40,7 +41,7 @@ export async function runPrograms(
   artifacts: Artifacts,
   env: NodeJS.ProcessEnv,
   programs: Program[],
-  expected: Record<string, string>
+  expected: Record<string, Observation>
 ) {
   const language = artifacts.javascript ? "JavaScript" : "TypeScript";
   const prefix = artifacts.profile ?? "cases";
@@ -265,9 +266,16 @@ async function work() {
               .filter((line) => line.startsWith(MARK))
               .join("\n")
           : lines;
-        if (output !== expected[id]) {
+        const reference: Observation = expected[id];
+        const wanted =
+          typeof reference === "string"
+            ? reference
+            : name === "portable"
+              ? reference.chromium
+              : reference.node;
+        if (output !== wanted) {
           throw Error(
-            `expected ${JSON.stringify(expected[id])}, observed ${JSON.stringify(output)}`
+            `expected ${JSON.stringify(wanted)}, observed ${JSON.stringify(output)}`
           );
         }
         backends[name] = "pass";

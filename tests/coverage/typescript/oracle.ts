@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Probes } from "./probes.ts";
 
+export type Observation = string | { node: string; chromium: string };
+
 type Command = (
   executable: string,
   argv: string[],
@@ -223,9 +225,15 @@ export function oracle(
     throw Error(`Reference runtime failed: ${run.stderr}`);
   }
   const results: Record<string, string> = JSON.parse(run.stdout);
+  const pages: Record<string, string> = {};
   const browser = probes.programs
-    .filter((p) => p.browser)
-    .map(({ id, secureContext }) => ({ id, secureContext }));
+    .filter((p) => p.browser || p.portableBrowserReference)
+    .map(({ id, secureContext, portableBrowserReference, securePage, browser }) => {
+      if (portableBrowserReference && (!securePage || browser)) {
+        throw Error(`Dual references require a Node probe with a secure page: ${id}`);
+      }
+      return { id, secureContext: secureContext || portableBrowserReference };
+    });
   // Bound each browser process independently as the library grows. Each
   // example still receives its own frame, print sink and module instance.
   // Secure examples each start a new browser context and loopback server.
@@ -249,17 +257,20 @@ export function oracle(
     if (!page.ok) {
       throw Error(`Browser reference failed: ${page.stderr}`);
     }
-    Object.assign(results, JSON.parse(page.stdout));
+    Object.assign(pages, JSON.parse(page.stdout));
   }
-  for (const { id, expected } of probes.programs) {
-    if (
-      typeof results[id] !== "string" ||
-      (expected !== undefined && results[id] !== expected)
-    ) {
-      throw Error(
-        `Invalid oracle expectation for ${id}: ${results[id]} != ${expected}`
-      );
+  const observations: Record<string, Observation> = {};
+  for (const { id, expected, browser, portableBrowserReference } of probes.programs) {
+    const output = browser ? pages[id] : results[id];
+    if (typeof output !== "string" || (expected !== undefined && output !== expected)) {
+      throw Error(`Invalid oracle expectation for ${id}: ${output} != ${expected}`);
     }
+    if (portableBrowserReference && typeof pages[id] !== "string") {
+      throw Error(`Missing Chromium observation for ${id}`);
+    }
+    observations[id] = portableBrowserReference
+      ? { node: output, chromium: pages[id] }
+      : output;
   }
-  return results;
+  return observations;
 }

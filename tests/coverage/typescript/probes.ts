@@ -10,6 +10,8 @@ export type Program = {
   secureContext?: boolean;
   // Node is the reference, but a page has these APIs only at a trustworthy origin.
   securePage?: boolean;
+  // Some Web APIs have different observable support in Node and secure Chromium.
+  portableBrowserReference?: boolean;
   dependency?: string;
   tsx?: boolean;
   // The program writes to the console too, so its own lines begin with MARK.

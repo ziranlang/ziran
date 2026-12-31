@@ -3,8 +3,8 @@
 
 Run python3 -B tests/asm-roundtrip/exposure.py from the built SDK root.
 Requires llvm-mc-19, clang-19, ld.lld-19, qemu-arm, qemu-aarch64 and zx01-check.
-The default checks known diagnostics and fails on new gaps. --require-complete
-fails on every gap. --smoke requires the x86 linear program to return 5, 82,
+Every generated case must match the reference. --smoke runs just the raw
+x86 linear program and requires it to return 5, 82,
 140 and 254 for inputs 0, 11, 129 and 255 respectively.
 
 A form is a distinct LLVM MC opcode in the generated sources for one ISA.
@@ -51,14 +51,8 @@ def sdk(*command, data=b''):
                           input=data, capture_output=True, timeout=30)
 
 
-# Baseline only specific observed failures. A successful replacement must pass
-# the same four inputs. Never count a diagnostic as an executed form.
+# Guard against accidentally shrinking the generated instruction set.
 MIN_FORMS = {'x86_64': 39, 'armv7': 35, 'thumb2': 43, 'aarch64': 41}
-KNOWN = {
-    ('x86_64', 'float'): 'instruction mulss',
-    ('x86_64', 'loop'): 'runtime termination 81',
-    ('aarch64', 'count'): 'instruction uaddlv',
-}
 
 
 def inventory(src, triple):
@@ -75,14 +69,6 @@ def classify(built, src, image, instructions):
     if (built.returncode < 0 or image.exists() or src.name not in message
             or not re.search(r'line \d+', message)):
         raise RuntimeError(f'{src.name}: unexpected SDK failure {built.returncode}: {message[:500]}')
-    if 'unsupported directive in ZX assembly: .file ' in message:
-        return 'directive .file', message
-    if 'invalid statement: .section .rodata.cst4,' in message:
-        return 'directive .section .rodata.cst4', message
-    if 'expected equal-width vector registers: mulss .LCPI0_0(%rip), %xmm0' in message:
-        forms = {form for op, form in instructions if op == 'mulss'}
-        if forms == {'MULSSrm_Int'}:
-            return 'instruction mulss', f'{message} [MULSSrm_Int]'
     rejected = re.search(r'line (\d+): invalid or unsupported statement (\w+)', message)
     if rejected:
         line, mnemonic = rejected.groups()
@@ -101,21 +87,13 @@ def compare(src, instructions, expected, work):
     if src.parent == work:
         src.unlink()
     run(ROOT / 'spec/zx-spec/build/zx01-check', image)
-    termination = []
     for data, status in expected.items():
         actual = sdk(ROOT / 'build/ziran-run', image, data=data)
         if (actual.returncode, actual.stdout, actual.stderr) == (status, b'', b''):
             continue
         detail = (f'input {data.hex()} expected {status}, got {actual.returncode} '
                   f'{actual.stdout[:80]!r} {actual.stderr[:130]!r}')
-        if (actual.returncode == 1 and not actual.stdout
-                and b'C termination requires an exit status and mode' in actual.stderr):
-            termination.append((data.hex(), detail))
-            continue
         return 'wrong result', detail
-    if termination:
-        inputs = ','.join(key for key, _ in termination)
-        return 'runtime termination ' + inputs, ' / '.join(msg for _, msg in termination)
     return 'matched', ''
 
 
@@ -160,7 +138,7 @@ def controls():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--require-complete', action='store_true', help='fail on known gaps too')
+    parser.add_argument('--require-complete', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--forms', action='store_true', help='list all exposed LLVM opcode names')
     parser.add_argument('--smoke', action='store_true', help='require the raw x86 linear case')
     args = parser.parse_args()
@@ -180,8 +158,7 @@ def main():
                 matched.update(forms)
             else:
                 print(f'{mode}/{name}: {status}: {detail}')
-                if args.smoke or args.require_complete or KNOWN.get((mode, name)) != status:
-                    failures.append(f'{mode}/{name}')
+                failures.append(f'{mode}/{name}')
         print(f'{mode}: {passed}/{len(cases)} programs matched on all '
               f'{len(INPUTS)} inputs, {len(matched)}/{len(exposed)} forms in matching programs')
         if args.forms:

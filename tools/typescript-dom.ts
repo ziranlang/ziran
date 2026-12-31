@@ -329,6 +329,46 @@ function listMembers(name: string) {
     .flatMap((node) => [...node.members]);
 }
 
+// Keep the overloaded constructors separate from their instance interfaces.
+// Only registered host globals can resolve these private declaration names.
+const streamClasses = [
+  "ReadableStream",
+  "ReadableStreamDefaultReader",
+  "ReadableStreamBYOBReader",
+  "ReadableStreamDefaultController",
+  "ReadableByteStreamController",
+  "ReadableStreamBYOBRequest",
+  "WritableStream",
+  "WritableStreamDefaultWriter",
+  "WritableStreamDefaultController",
+  "TransformStream",
+  "TransformStreamDefaultController",
+  "ByteLengthQueuingStrategy",
+  "CountQueuingStrategy"
+];
+for (const statement of statements) {
+  if (!ts.isVariableStatement(statement)) {
+    continue;
+  }
+  for (const decl of statement.declarationList.declarations) {
+    const name = decl.name.getText();
+    if (!streamClasses.includes(name)) {
+      continue;
+    }
+    if (!decl.type || !ts.isTypeLiteralNode(decl.type)) {
+      throw Error(`Missing ${name} constructor`);
+    }
+    record(
+      `__lib.${name}`,
+      decl.type.members.map((member) => member.getText())
+    );
+  }
+}
+// The standard iterator protocol supplies next, return and the self iterator.
+lines.push(
+  '{"ReadableStreamAsyncIterator", LIBRARY_ALIAS, "<T>AsyncIteratorObject<T, undefined, unknown>"},'
+);
+
 // Fetch inherits Body and the stream readers inherit the generic reader methods.
 // Keep the type parameters in the declaration so each read retains its chunk type.
 for (const name of [
@@ -341,14 +381,29 @@ for (const name of [
   "FileSystemDirectoryReader",
   "Headers",
   "Response",
-  "ReadableStream",
-  "ReadableStreamDefaultReader",
-  "ReadableStreamBYOBReader",
+  ...streamClasses,
+  "ReadableStreamGenericReader",
   "ReadableStreamReadDoneResult",
   "ReadableStreamReadValueResult",
   "ReadableWritablePair",
-  "WritableStream",
-  "WritableStreamDefaultWriter",
+  "GenericTransformStream",
+  "QueuingStrategy",
+  "QueuingStrategySize",
+  "UnderlyingByteSource",
+  "UnderlyingDefaultSource",
+  "UnderlyingSource",
+  "UnderlyingSink",
+  "Transformer",
+  "UnderlyingSinkAbortCallback",
+  "UnderlyingSinkCloseCallback",
+  "UnderlyingSinkStartCallback",
+  "UnderlyingSinkWriteCallback",
+  "UnderlyingSourceCancelCallback",
+  "UnderlyingSourcePullCallback",
+  "UnderlyingSourceStartCallback",
+  "TransformerFlushCallback",
+  "TransformerStartCallback",
+  "TransformerTransformCallback",
   "StreamPipeOptions"
 ]) {
   const node = statements.find(
@@ -361,7 +416,13 @@ for (const name of [
     node.heritageClauses?.flatMap((clause) =>
       clause.types.flatMap((base) => listMembers(base.expression.getText()))
     ) ?? [];
-  const members = [...inherited, ...node.members].map((member) => member.getText());
+  const own = name === "ReadableStream" ? listMembers(name) : node.members;
+  const bases = inherited.filter(
+    (base) =>
+      !ts.isPropertySignature(base) ||
+      !own.some((member) => member.name?.getText() === base.name.getText())
+  );
+  const members = [...bases, ...own].map(mediaMember);
   lines.push(
     `{"${name}", LIBRARY_ALIAS, ${JSON.stringify(prefix + "{" + members.join(" ") + "}")}},`
   );
@@ -369,7 +430,11 @@ for (const name of [
 for (const node of statements) {
   if (
     ts.isTypeAliasDeclaration(node) &&
-    ["ReadableStreamReadResult", "ReadableStreamReader"].includes(node.name.text)
+    [
+      "ReadableStreamReadResult",
+      "ReadableStreamReader",
+      "ReadableStreamController"
+    ].includes(node.name.text)
   ) {
     lines.push(
       `{"${node.name.text}", LIBRARY_ALIAS, ${JSON.stringify("<" + node.typeParameters!.map((p) => p.getText()).join(", ") + ">" + node.type.getText())}},`
@@ -616,6 +681,7 @@ for (const node of statements) {
         "RTCRtpReceiverTransform",
         "RTCRtpSenderTransform",
         "CSSNumberish",
+        "ReadableStreamType",
         "BodyInit",
         "HeadersInit",
         "XMLHttpRequestBodyInit",

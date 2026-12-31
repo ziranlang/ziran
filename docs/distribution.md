@@ -150,7 +150,9 @@ python3 -B tests/zx-image/web_providers.py "$packs"
 Python source parsing still uses Python 3. The last check builds both Python
 fixtures and compares native and Chromium output before and after edits. It
 traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
-services, extra artifacts and ports. If a synchronous application selects
+services and external ports. The SDK key derivation worker ships with its
+verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`
+to check the worker and its imports in Chromium. If a synchronous application selects
 LLVM units, the provider pack also binds the complete ZX image and function
 selection. File-only edits reuse that pack. A changed image or selection
 requires preparation again. The browser verifies the image before startup.

@@ -255,7 +255,7 @@ export async function buildWeb(
         hosted.length ||
         nativeServices.length ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
-        natives.ports.length ||
+        natives.ports.some((port) => port !== "crypto_worker") ||
         ahead ||
         preview !== program.provider.includes("preview-") ||
         opens

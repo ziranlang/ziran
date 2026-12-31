@@ -121,3 +121,15 @@ with open(path, 'wb+', buffering=0) as file:
     print(file.readinto(memoryview(buf)[1:5]), buf, file.tell())
     print(marshal.load(file), file.readall(), file.readinto(buf))
 os.unlink(path)
+
+# Resume after a nested record. Singleton tags never reserve reference slots.
+raw = b')\x17z\1x\xce\xd4\xc6\xe9\xff\xff\xff\xff' + b'r\0\0\0\0' * 18
+file = io.BytesIO(raw + b'T')
+values = marshal.load(file)
+print(values[:5], values[5:], file.tell(), marshal.load(file))
+
+# A reference to an unfinished tuple needs a fixup at the exact list index.
+cycle = ([],)
+cycle[0].extend([1] * 17 + [cycle] + [False] * 20)
+values = marshal.loads(marshal.dumps(cycle))
+print(values[0][16], values[0][17] is values, values[0][18:])

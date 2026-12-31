@@ -134,6 +134,7 @@ export async function saveDocument(
   started: number,
   name: string,
   pinch: boolean,
+  nativeImports: boolean,
   services: ReturnType<typeof webServices>,
   directories: Record<string, string | null>
 ) {
@@ -144,17 +145,19 @@ export async function saveDocument(
   const base =
     prefix +
     (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`) +
-    (pinch ? "-pinch" : "");
-  const names = Object.keys(directories);
+    (pinch ? "-pinch" : "") +
+    (nativeImports ? "-linked" : "");
+  const servicesPresent = services.length || Object.keys(directories).length;
+  const variant = servicesPresent ? "services" : "provider";
   if (
-    services.length || names.length
-      ? !new RegExp(`^${base}-services-[a-f0-9]{64}$`).test(name)
+    servicesPresent || nativeImports
+      ? !new RegExp(`^${base}-${variant}-[a-f0-9]{64}$`).test(name)
       : name !== base
   ) {
     throw Error("Invalid document pack selection");
   }
   const engine =
-    pinch || services.some((s) => s.native)
+    pinch || nativeImports || services.some((s) => s.native)
       ? await providerModule(name, output, inputs, services, directories)
       : undefined;
   const providers =

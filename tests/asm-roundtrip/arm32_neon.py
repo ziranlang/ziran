@@ -16,7 +16,7 @@ uint64x2_t subtract(uint64x2_t a,uint32x2_t b,uint32x2_t c){return vmlsl_lane_u3
 MAIN = '''
 main:
     push {r4,r5,r6,lr}
-    sub sp,sp,#56
+    sub sp,sp,#72
     bl getchar
     lsl r4,r0,#8
     bl getchar
@@ -39,11 +39,22 @@ main:
     bl subtract
     vstr d0,[sp,#32]
     vstr d1,[sp,#40]
+    vld1.8 {d0-d3},[r6]
+    lsr r0,r4,#8
+    vdup.8 d2,r0
+    vmull.p8 q0,d2,d3
+    vaddw.u8 q0,q0,d2
+    vsubw.u8 q0,q0,d3
+    vabal.u8 q0,d2,d3
+    vabdl.s8 q2,d2,d3
+    vadd.i16 q0,q0,q2
+    vstr d0,[sp,#48]
+    vstr d1,[sp,#56]
     vmrs r0,fpscr
     ubfx r0,r0,#27,#1
-    strb r0,[sp,#48]
+    strb r0,[sp,#64]
     ldrb r0,[sp,r5]
-    add sp,sp,#56
+    add sp,sp,#72
     pop {r4,r5,r6,pc}
     .ltorg
     .data
@@ -71,7 +82,15 @@ def results(byte):
     words = pack('<4i', *high)
     wide = [(int.from_bytes(words[i:i+8], 'little') - operand * (byte << 8)) % (1 << 64)
             for i, operand in ((0, 0), (8, 0xffffffff))]
-    return pack('<4i4i2QB', *sums, *high, *wide, qc)
+    lanes = []
+    for y in pack('<II', 0x76543210, 0x80001234):
+        polynomial = 0
+        for bit in range(8):
+            if y & (1 << bit):
+                polynomial ^= byte << bit
+        distance = abs(byte - y) + abs((byte ^ 128) - (y ^ 128))
+        lanes.append((polynomial + byte - y + distance) & 0xffff)
+    return pack('<4i4i2Q8HB', *sums, *high, *wide, *lanes, qc)
 
 
 def check(work, mode, runtimes):

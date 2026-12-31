@@ -273,6 +273,9 @@ for (const name of [
 // function so contextual typing also applies inside options dictionaries.
 for (const name of [
   "EventListener",
+  "VoidFunction",
+  "RTCPeerConnectionErrorCallback",
+  "RTCSessionDescriptionCallback",
   "ErrorCallback",
   "FileCallback",
   "FileSystemEntriesCallback",
@@ -299,6 +302,9 @@ for (const name of [
   "HTMLScriptElement",
   "ElementCSSInlineStyle",
   "RTCCertificate",
+  "RTCEncodedAudioFrame",
+  "RTCEncodedVideoFrame",
+  "RTCSessionDescription",
   "RTCRtpScriptTransform",
   "RTCSetParameterOptions",
   "EncodedAudioChunk",
@@ -383,6 +389,8 @@ lines.push(
 // Keep the type parameters in the declaration so each read retains its chunk type.
 for (const name of [
   "Body",
+  "RTCAnswerOptions",
+  "RTCOfferAnswerOptions",
   "CSSRule",
   "CSSFontFaceRule",
   "CSSFontFeatureValuesRule",
@@ -566,6 +574,8 @@ lines.push(
 for (const name of [
   "MIDIPort",
   "RTCDataChannel",
+  "RTCPeerConnection",
+  "RTCSctpTransport",
   "RTCDtlsTransport",
   "RTCIceTransport",
   "RTCDTMFSender",
@@ -749,6 +759,7 @@ for (const node of statements) {
     node.name.text.startsWith("GPU") ||
     node.name.text === "FileSystemFlags" ||
     node.name.text === "RTCConfiguration" ||
+    node.name.text === "RTCOutboundRtpStreamStats" ||
     node.name.text === "URLPatternComponentResult" ||
     node.name.text === "URLPatternResult" ||
     /^PublicKeyCredential(CreationOptions|RequestOptions|Descriptor|UserEntity)(JSON)?$/.test(

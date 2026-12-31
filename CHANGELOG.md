@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- A web app that fails on its first screen now closes fully. It no longer catches clicks meant for the page around it.
 - Radial gradients draw much faster on 64-bit ARM. A small glow behind a full page took two seconds on a Pixel 4a and now takes under 0.1 seconds.
 - `ziran cc` runs short loops without counters, keeps nested sums in vector registers and compares short strings in place.
 - Scroll areas with rounded corners or sticky headers move without a new layout. CPU rendering keeps moving them at fractional display scales.

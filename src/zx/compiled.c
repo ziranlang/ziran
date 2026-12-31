@@ -868,6 +868,46 @@ static ZxValue enter_any(ZxRuntime *r, ZxValue closure, const ZxValue *args,
   return invoke(zx_bodies[id], r, closure, args, argc, UNTYPED_ENTRY);
 }
 
+#if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
+    !defined(ZX_RESUMABLE)
+/* Only GPU objects with checked read-only paths supply this table. Keep the
+   reference local to this image even if another AOT library is loaded. */
+extern const uint8_t zx_guarded_slots[] __attribute__((weak, visibility("hidden")));
+
+/* A null context tells the body to stop before a helper or call. Its only
+   writes are to private registers. Release them before retrying with a frame
+   so recursive calls do not accumulate a second stack of temporaries. */
+__attribute__((noinline)) static int try_guarded(uint32_t id, const ZxValue *args,
+                                                 uint32_t argc, ZxValue *result) {
+  ZxValue values[32];
+  uint32_t slots = zx_guarded_slots[id];
+  zx_clear_values(values, slots);
+  uint32_t index = zx_bodies[id](NULL, values, args, NULL, argc);
+  if (index >= slots) {
+    return 0;
+  }
+  *result = zx_read_value(values + index);
+  return 1;
+}
+
+static ZxValue enter_guarded(ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                             size_t argc) {
+  uint32_t id = closure.heap->function;
+  const ZxFunction *fn = entered_function(r, id);
+  ZxValue result;
+  if (argc >= fn->arity && argc <= UINT32_MAX && r->depth < ZX_CALL_DEPTH &&
+      zx_stack_fits(r, &result) && zx_stack_spare(r, 2048) && !collection_due(r)
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+      && !zx_execution_profile
+#endif
+      && try_guarded(id, args, (uint32_t)argc, &result)) {
+    count_frameless(r, id);
+    return result;
+  }
+  return enter_any(r, closure, args, argc);
+}
+#endif
+
 /* The image reader installs immutable signatures before lazy body decoding.
  * Select the entry once. Keep frameless bodies on the normal call path so
  * zx_ir_call can still pass them a single result slot. Both frame entries
@@ -881,6 +921,12 @@ static ZxNative compiled_entry(const ZxFunction *fn, uint32_t id) {
       return enter;
     }
   }
+#if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
+    !defined(ZX_RESUMABLE)
+  if (zx_guarded_slots && zx_guarded_slots[id] && zx_guarded_slots[id] <= 32) {
+    return enter_guarded;
+  }
+#endif
   return enter_any;
 }
 

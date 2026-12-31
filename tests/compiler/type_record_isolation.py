@@ -29,13 +29,8 @@ EXPECTED = {
     (LOADER, 'parse_module', 'source_parse'),
     (LOADER, 'compile_source', 'type_views_ts_roots'),
     (RECORDS, 'print_record', 'type_views_ts_type'),
-    (RECORDS, 'type_records_source', 'source_parse'),
 }
-TREE_PROJECTION = (LOADER, 'declared_types_text', 'type_views_ts_roots')
 PENDING = {
-    (LOADER, 'library_declarations', 'load_module'),
-    (LOADER, 'declared_types_text', 'type_records_source'),
-    (LOADER, 'compile_source', 'type_records_source'),
     (LIBRARY, 'frontend_library_type', 'parse_type'),
     (LIBRARY, 'frontend_library_type', 'parse_type_parameters'),
 }
@@ -147,14 +142,13 @@ def main():
             direct = language != 'typescript'
             if direct and not {'-DZIRAN_WITHOUT_TYPESCRIPT', '-DZIRAN_WITHOUT_TREE'} <= set(flags):
                 raise AssertionError(f'{language} selected a parser or tree pipeline')
-            units = (RECORDS, VIEWS, LOADER) if direct else (LOADER, TYPES, LIBRARY)
-            allowed = PENDING if direct else PENDING | {TREE_PROJECTION}
+            units = (RECORDS, VIEWS, LOADER) if direct else (RECORDS, VIEWS, LOADER, TYPES, LIBRARY)
             for unit in units:
                 edges = inspect(work, unit, flags)
-                unexpected = edges - EXPECTED - allowed
+                unexpected = edges - EXPECTED - PENDING
                 if unexpected:
                     raise AssertionError(f'{language} added type dependencies {sorted(unexpected)}')
-                pending.update(edges & allowed)
+                pending.update(edges & PENDING)
     for unit, caller, target in sorted(pending):
         print(f'pending {unit}  {caller} -> {target}')
     if args.strict and pending:

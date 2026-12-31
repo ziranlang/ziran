@@ -1,5 +1,6 @@
 """Integrity checks for the fixed libGDX inventory and the comparison rules."""
 
+from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 import unittest
@@ -70,7 +71,16 @@ class InventoryTests(unittest.TestCase):
     def test_aggregate_clients_keep_every_expression_in_order(self):
         probes = list(suite.cases())
         with TemporaryDirectory() as directory:
-            java, ts = suite.client_sources(directory, probes)
+            # A guarded command snapshots every existing file. In particular,
+            # javap must never see the shared bindings and traces mid-write.
+            run_lines = suite.lines
+
+            def before_generation(*args, **kwargs):
+                self.assertEqual(list(Path(directory).iterdir()), [])
+                return run_lines(*args, **kwargs)
+
+            with patch.object(suite, 'lines', side_effect=before_generation):
+                java, ts = suite.client_sources(directory, probes)
             for source, prefix, convert in [(java, 'System.out.println(', str),
                                             (ts, 'print(', suite.ts_expression)]:
                 with self.subTest(source=source.name):

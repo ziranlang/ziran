@@ -663,6 +663,7 @@ def java_probe_methods(helpers, expressions):
 
 
 def client_sources(directory, probes):
+    device_source = device_cases.java_source()
     upstream = Path(directory) / 'Reference.java'
     client = Path(directory) / 'client.ts'
     classes = {
@@ -755,7 +756,7 @@ def client_sources(directory, probes):
     saving_java, saving_ts = particle_saving_cases.imports(directory)
     skin_java, skin_ts = skin_file_cases.imports(directory)
     maps_java, maps_ts = map_file_cases.imports(directory)
-    device_java, device_ts = device_cases.imports(directory)
+    device_java, device_ts = device_cases.imports(directory, device_source)
     net_java, net_ts = network_cases.imports(directory)
     reflect_java, reflect_ts = reflect_cases.imports(directory)
     parse_java, parse_ts = json_parse_cases.imports(directory)

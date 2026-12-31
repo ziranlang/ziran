@@ -222,7 +222,8 @@ def libgdx_runtime_sources():
         for path in directory_inputs(ROOT, "modules/" + package):
             relative = Path(path).parts[2:]
             if package == "pcre2" and relative != ("zx-package.json",) and not (
-                    relative[0] in {"src", "ziran"} and path.endswith((".c", ".h", ".inc"))):
+                    relative[0] in {"src", "ziran"}
+                    and path.endswith((".c", ".h", ".inc", ".h.generic", ".c.dist"))):
                 continue
             if (not {".gitea", ".github", "tests"}.isdisjoint(relative)
                     or relative[-1] in {".gitignore", ".gitattributes", "LICENSE"}

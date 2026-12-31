@@ -323,7 +323,10 @@ export function webglDrawing(p: Probes) {
   {
     const setup = `const canvas=document.createElement('canvas'); const gl=canvas.getContext('webgl',{stencil:true,antialias:false})!;`;
     const cases = {
-      activeTexture: `print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE0); gl.activeTexture(gl.TEXTURE3); print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);gl.activeTexture(gl.TEXTURE0+gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)); print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);`,
+      activeTexture: `print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE0); gl.activeTexture(gl.TEXTURE3); print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);const limit=gl.TEXTURE0+gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
+        gl.activeTexture(limit); print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);
+        gl.activeTexture(limit-1); print(gl.getError()===gl.NO_ERROR,gl.getParameter(gl.ACTIVE_TEXTURE)===limit-1);
+        gl.activeTexture(gl.TEXTURE0-1); print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.ACTIVE_TEXTURE)===limit-1);`,
       hint: `gl.hint(gl.GENERATE_MIPMAP_HINT,gl.NICEST);
         print(gl.getParameter(gl.GENERATE_MIPMAP_HINT)===gl.NICEST);
         gl.hint(gl.GENERATE_MIPMAP_HINT,gl.NEVER);

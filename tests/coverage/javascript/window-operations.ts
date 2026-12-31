@@ -60,7 +60,12 @@ export function windowOperations({ run }: ReturnType<typeof browserProbes>) {
   );
   run(
     "localStorage",
-    `try{print(globalThis.localStorage.length);}catch(e){print((e as Error).name);}`
+    `for(const key of ['localStorage','sessionStorage']){
+       const d=Object.getOwnPropertyDescriptor(window,key)!;
+       print(Object.keys(window).includes(key),typeof d.get,d.set===undefined,d.enumerable,d.configurable);
+       try{print(Reflect.apply(d.get!,window,[]));}catch(e){print((e as Error).name);}
+     }
+     try{print(globalThis.localStorage.length);}catch(e){print((e as Error).name);}`
   );
   run(
     "toString",

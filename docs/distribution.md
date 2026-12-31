@@ -187,7 +187,8 @@ such as `GreetingService` use a distinct pack with the SDK apps adapter. Reload
 the page after replacing a mounted preview image so the previous service binding
 closes before the new one starts. Hosts that call `apps` or `embedded-app` use
 an engine with the complete instruction set and scheduler because a guest can
-require code absent from the host. Run `python3 -B tests/zx-image/web_guest_images.py`
+require code absent from the host. Console and view applications using the
+`host` window adapter keep the browser runtime for input and clipboard waits. Run `python3 -B tests/zx-image/web_guest_images.py`
 to verify that changing a guest updates just the portable image. Service packs include
 their own shell, selected manifests and adapter dependencies. Prepare a new
 pack when changing the service list or locale requirements. Verify with

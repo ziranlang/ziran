@@ -32,7 +32,7 @@ import {
   webViewSources
 } from "./natives.ts";
 import { engineUses, fitEngine } from "./parts.ts";
-import { webServices } from "./services.ts";
+import { usesWindowHost, webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -151,9 +151,7 @@ export async function buildWeb(
         ),
         ...nativeServices.flatMap((s) => s.native!.features),
         // The browser window provider can wait for input and clipboard data.
-        ...(cExecutor && selected.some((s) => s.name === "host" && s.file)
-          ? ["host-suspension"]
-          : []),
+        ...(cExecutor && usesWindowHost(selected) ? ["host-suspension"] : []),
         // An engine that receives images later needs the scheduler for any of them.
         ...(cExecutor ? ["c-executor"] : []),
         ...(cExecutor && (opens || usesAsync(program, bindings)) ? ["async"] : []),
@@ -186,11 +184,7 @@ export async function buildWeb(
   // images and providers that suspend through Runtime still need the full host.
   const fixedEngine = cExecutor && !runner && !preview && !hasLiveProvider;
   const hostedView =
-    fixedEngine &&
-    view &&
-    !opens &&
-    hosted.length > 0 &&
-    !hosted.some((s) => s.name === "host" && s.file);
+    fixedEngine && view && !opens && hosted.length > 0 && !usesWindowHost(hosted);
   const engineOnly = fixedEngine && (!hosted.length || hostedView);
   const command = hosted.some((service) => service.name === "process");
   if (command && hasNatives) {
@@ -296,12 +290,6 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider !== program.provider.includes("-services-mounted-") ||
-        (hosted.length &&
-          !preview &&
-          view &&
-          !hostedView &&
-          !hasLiveProvider &&
-          !opens) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
@@ -475,15 +463,14 @@ export async function writeShell(
   opensImages = false
 ) {
   const fixed = !mounted && options !== "preview";
+  const indexedView =
+    fixed && !opensImages && viewIndex >= 0 && !usesWindowHost(stockServices);
   const stock = {
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
-    engineOnly:
-      fixed &&
-      ((!opensImages && viewIndex >= 0) || stockServices.every((s) => s.native)),
-    hostedView:
-      fixed && !opensImages && viewIndex >= 0 && stockServices.some((s) => !s.native),
+    engineOnly: indexedView || (fixed && stockServices.every((s) => s.native)),
+    hostedView: indexedView && stockServices.some((s) => !s.native),
     hasLiveProvider: mounted,
     hasNatives: true,
     nativeAudio: false,

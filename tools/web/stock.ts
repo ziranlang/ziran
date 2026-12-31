@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { webServices } from "./services.ts";
+import { usesWindowHost, type webServices } from "./services.ts";
 import { writeShell } from "./build.ts";
 import { buildEngines, staleInput, sourcePath } from "./engines.ts";
 import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
@@ -400,7 +400,11 @@ async function shell(
   const js = fs.readFileSync(path.join(scratch, "main.js"));
   const marker = Buffer.from("123456789");
   const split =
-    view && !preview && !mounted && !(opens && services.some((s) => !s.native));
+    view &&
+    !preview &&
+    !mounted &&
+    !usesWindowHost(services) &&
+    !(opens && services.some((s) => !s.native));
   const at = split ? js.indexOf(marker) : js.length;
   if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
     throw Error("Ambiguous shell view index");

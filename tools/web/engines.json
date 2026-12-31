@@ -990,7 +990,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "3923a2415e607bdc831220fd599705e14c6d28e03a61ecd79525c5bc569fa784",
-      "fingerprint": "aac03f90f45b6574907f1d6da892490fd9d3c79392daae4f1556e65feedbd703"
+      "fingerprint": "a0d25972e9b9f0c5c3d7f0751f8e43b7aaa574e11a73e856d9efce903662dcca"
     },
     "view": {
       "inputs": [
@@ -1317,7 +1317,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "92ed65fd3976245b4f73cad189ca1938a41f0ac8272f12c85f03da3705dbfed2",
-      "fingerprint": "a1afc15e0361ca24dc434c9efabb93b4955f594ead2a40ce2ccfa52887ee1ccf"
+      "fingerprint": "791ddef85fe753c34d0ec2f5109e436de90559451864c856156584d3536ec199"
     },
     "view-async-patterns": {
       "inputs": [
@@ -1695,7 +1695,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "9212df97e7630e969f56d9c2387dff9e6347c06cfaa37bc55fd5a182bb12a3e5",
-      "fingerprint": "71d3adc9f99d52af6c6e08874f2bf7f99cbf36822584db7223a2808db30c2643"
+      "fingerprint": "7e550b8979c0ba8bd9f34e259c4cbe6416e032463f8ad3ef1a21844f7529eebd"
     },
     "view-async": {
       "inputs": [
@@ -2027,7 +2027,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "96b09cab5eaebd082b82437f53edfce12581a4bfb1b76c1f90b725cd8f334565",
-      "fingerprint": "fd096505699331e8cd0c0019acf8ddfb1c141cd9573ce6cdee268628cc4ff13a"
+      "fingerprint": "2f11c68fe4ebdbc8ea69d9c2b0ee8e6e7f6edf1ef032b988c60a7d10561ce76a"
     }
   },
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
@@ -2092,8 +2092,8 @@
     "modules/text/unicode_upper.h": "071655a0a7221f19f71b2fc9c0a99f735d17dde0e5bb3016a89105fabc097dbb",
     "src/accessibility.c": "5db2138756be2e918e060eb4c526d5a83413f71b5678900bbfd60b3a1771f74d",
     "src/accessibility.h": "78b1a2d1f5702060e8cb335810d8c6e2303dbf3dcd7b8bb2c4219d6f86700680",
-    "src/app.h": "b8dcc27149506fc8e7b97f81e78a0d8bfec0c5127e30ba9bc79a7bebe49a6d6b",
-    "src/bundle_format.h": "99700cf608671fabc26f9fcb5f5b02e3e3ec8ec4f6b75e8fca9fd00b2af73451",
+    "src/app.h": "514e42ad83288e739749b3d3db20754bf0a13d8585bdcc4bd5d8a3871b68fdf1",
+    "src/bundle_format.h": "b7116baab900c7e7ad56072632a7199c804b8e48a11955233fe40e0c89e53ac6",
     "src/bundle_internal.h": "56c68ac061086646342a1fc9a7c7e30e6ae7a5ea1b13dac686afafaa8f9f713a",
     "src/elements.h": "1e5e153bc2f3fc3bc8e2e38789f977172e1f2847dc99c01d84a9d3aba8ca2a36",
     "src/numeric_text.h": "664ac8749f85f7730ad99abed57fe186697e21a318e4069c18f15112a387d589",
@@ -2101,19 +2101,19 @@
     "src/pcre2.h": "ff8930622cf96f31b593e5951d7b13c4ecb50b7fd1f9e82ddb66e35674864514",
     "src/platform.h": "76c90dc4963895ed7adc2208cae5a4c8cc4a11d8ad93dbe6a40bc53015034ca9",
     "src/platform/compat.h": "deec3a84f27746f5315ebcdd38cdb19b09e84199e4b9e312c7bd5e09aa7ca7a4",
-    "src/platform/gpu/controls.h": "d003df409a7bdc0f1ee5cd0e09602a10c08fe928d30136f60e91cd08da276fe9",
-    "src/platform/gpu/decoration.h": "19621829efe74da931207b76157c09acb1df81b8794b5cd36119b3d407e9a291",
+    "src/platform/gpu/controls.h": "cef38f3d10f628f7d96bbb0032434ec04da95f49f3cf6574c453f1f0dfdac0f2",
+    "src/platform/gpu/decoration.h": "8562dc873208e9407dba942b551415b56d867647b400f7e43d0e4261a243958a",
     "src/platform/gpu/effect.h": "3c527aef5002e28fc8675c7d511799ce319c74a6809762f5c964068988495dc4",
     "src/platform/gpu/follow.h": "a8baa892919d84d17c0c069c32321c03a46ee5c0cd72b07c76f1984cce78bcaf",
     "src/platform/gpu/internal.h": "722e479c44e68cf3116e70eb545d5c375c80fe6ba43e34a69750b412080a05ba",
     "src/platform/gpu/jpeg.h": "11ebc497c27efa3b1f5ae9083843ba4c780cd2137de5d28a2cb2639ef5723299",
-    "src/platform/gpu/pictures.c": "cdd9e77afb667534180bdca546a3eec03aa238b65f33416cabc77cb202d81520",
+    "src/platform/gpu/pictures.c": "92647ffeb430b73a53db1d92b5e21cb01aedbb9c6c3f83d4fdb2fbd58b0ba354",
     "src/platform/gpu/pictures.h": "74909489ca2e007ba454382aaf27c93908c176b28724f6503c29624c0f67ea9f",
     "src/platform/gpu/premultiply.h": "5a783e0ddc25ffa6c81ecf0229e9c55ce38e6e9d9348dfdda4fed9fdbd53c52c",
     "src/platform/gpu/renderer.c": "1a6a4c3d3da4651751b8846d83a953403cd6617a0ab9ad4ade0b9fd393ac81b1",
     "src/platform/gpu/renderer.h": "cbb673d95045cba147a86753fa72823329be75059de705ab90a20ef10322c598",
     "src/platform/gpu/rgba.h": "09c1e31e94194f8a801930b9cfb6739fe9230c8fb847346b47a6e3a974a0958f",
-    "src/platform/gpu/scene.c": "98d9e16f701873d2c247df267d95580f7d9eb3321a9aedc538e3a05538e9d3ca",
+    "src/platform/gpu/scene.c": "f205d5e0335da16da92688199aaa4b85b88d7f13e8b157443eb186c43657ce46",
     "src/platform/gpu/scene.h": "284e393b5e5be31888807d7e23452b589321ce3d4deb3b9cd61cd533fe15e03c",
     "src/platform/gpu/three_snapshot.c": "22cf3901603cf9e90446f872e069cdbdb8e92d06be9eeac30e212117451cc520",
     "src/platform/gpu/three_snapshot.h": "84a8d5d846a884c3a146552864612beb98c1be0ee653f259541b90e0f3d9dbf8",
@@ -2124,11 +2124,11 @@
     "src/platform/web/gpu-library.js": "661d7d2277da46c60529004233dd2c8e11f2c43b852d8e014b15c957fbe95168",
     "src/platform/web/gpu.c": "52e1a2058249597cd4311764a1021e4a27a8f848b25c1a13d5a8a0b7de3fa78a",
     "src/platform/web/gpu.h": "3097fc9293dde81427065f87dc1c06ccabc0b12d543da3206b360f799ad25bb2",
-    "src/platform/web/gpu_capture.c": "44d34580f7eb108a64e1de22fc9bc76340611f3bd6eb2f57cf72fa69214aaff2",
+    "src/platform/web/gpu_capture.c": "b390aaa98a9fa92fa1b20777a189d9734901068da82822661c82a6e344a83f22",
     "src/platform/web/gpu_capture.h": "88e6202ff5647745a3b03df92dd80b68f74438480d69cd79e799d164aa8804be",
     "src/platform/web/gpu_images.c": "d0404278dd21bd6ae204f377fd292884196888bf65bf63ff7271073e53cd94b9",
     "src/platform/web/input-library.js": "e5691b077f9561d29f1345abed64f80c4fe0d3e26567a7bdc65a718b11efa2e5",
-    "src/platform/web/inspect.c": "6085393b143a462999ecc46c972d36b26e7fae5784320cfd7197fa40d06c1419",
+    "src/platform/web/inspect.c": "e0931a02ac546ea8aec3af19d0fca3abe6d0289f9fa1b8949b18aa35d7dcdf08",
     "src/platform/web/native.c": "0967b922b8439c8472d745ce9edc5bc751648026eff4d83c9af6eee18cc303cd",
     "src/platform/web/semantics.c": "c9b21ff39e71fda530325d5f9db6906937f2221a3ca4999376c1646caa64167c",
     "src/platform/web/service.h": "bffb4f25349054695befa55f6cf516d22c77e295a8aaee215cc6d42037612481",
@@ -2148,7 +2148,7 @@
     "src/ui/css/border.c": "e175742236357d4c4a13e1cfba4c7bb278b8a1a4dc0d43c54cc17a7abb802690",
     "src/ui/css/border.h": "052f8a57851a7909af1b58c35e811708820b08975b6712ce1499436e08fa324b",
     "src/ui/css/border_types.h": "6108532551a3e2a0654efe134818bea7d43adde1d7dd8d06cbeaf8f14be70385",
-    "src/ui/css/color.c": "b67a8033b7673de5ed9ac3e4573c25d4d8ffbb056bfe2a91cb29532706fae4da",
+    "src/ui/css/color.c": "574ca1ef6121825a498ad9d3acbc46d8037a7c0769c19d78d6b8cf0fe5787d79",
     "src/ui/css/color.h": "e28e3b564e953a02f1856553a25f345bb86a50f90634a8fa476f7508eb4eed3f",
     "src/ui/css/computed.c": "4c3e60b1ac9e4f17667fe3a9f45b93d97218d49e6951f95327f56ac11e06fa85",
     "src/ui/css/corner.c": "5ee212c408225cad3de6103e30cb4714c3b1a13260b5cafff2b2b5413660e760",
@@ -2161,12 +2161,12 @@
     "src/ui/css/extended_grammar.h": "0d31ce0a9c126e32cfc2c2a8f82621aac53427d29376ab73da9cdd6a0cc07183",
     "src/ui/css/font.c": "7c00fe78f75d67dd725d4470e9d0a473809a000c71cd3b018356bc3efdbb2902",
     "src/ui/css/font.h": "28a38b6350b134bb71fb9e51bbd4f8d0352f9e05e726ab5d31d310cb5fa581c8",
-    "src/ui/css/gradient.c": "d980c4f94b52dad7a6d33ca200170f0a0f868b8e3e1a2b4a15b03f3d1881c33d",
-    "src/ui/css/gradient.h": "ce0b308a5d147cb544eef82564ca186dc1c1623aa652f62fc867461de7debcb7",
+    "src/ui/css/gradient.c": "51508cfd49a06bc26264b63e8eebbc35289d2f7d99bc29663c37698428762b9c",
+    "src/ui/css/gradient.h": "636e4e50e1728efb04b55abbe6807494af64135305244cad35d05bb005389c27",
     "src/ui/css/grammar.h": "d3809e8e79a90573154e56b7a1ea58c388dd1ebc762a4ea091ab7edab35e0c79",
-    "src/ui/css/grid.c": "fa4452439cbfed434964d389c4ff5e4003c4ad5db16c2ec14c1cf32d7d862a50",
-    "src/ui/css/grid.h": "1dfb507d30e4efc85e187f5bcd24972a397f36298692526ede413164d499d81d",
-    "src/ui/css/grid_values.c": "1b852b6e3b0e715ee8a57e2c9e29a3c772283209612cfd345fbba04359a5fd61",
+    "src/ui/css/grid.c": "f6e55f8a73e2bd5686882eac7c0507d4ac18ee239b2b6d6d0648bcca3ca330fd",
+    "src/ui/css/grid.h": "8141318a0ffd3730e1e40fa68aeeca582eebc2f58a452332fc1c5b5281044932",
+    "src/ui/css/grid_values.c": "4a8468b8a551a7367bacf2e1f3b04cd7c946e34a7db5225dd67c017fa077bfe8",
     "src/ui/css/grid_values.h": "c458273acb4acde436aedc1e2c7221aab762ed67127794792767bf4c32362402",
     "src/ui/css/inset_shadow.h": "8130458ecd6d45ee0c3ef394a82af6752f92bda7346e4e4ee8938f8e7d09cb3a",
     "src/ui/css/internal.h": "5fb06213e9a6eab6391ba48e1c1c32b7fcf9bc5f27e90ab35ddfcac9b6faee0d",
@@ -2174,9 +2174,9 @@
     "src/ui/css/logical.h": "edacae40793e257e1e5daa2b323bfd81420f5094399e963297690cadfcd3b1ac",
     "src/ui/css/media.c": "2caaaf2055342b7ec47747717608c9a579e53f4d39db902ef37162f9e5a2930a",
     "src/ui/css/motion.c": "c08adb78b42569458f0fb47150042ab84ff778d32b6142c19899225e83865250",
-    "src/ui/css/motion.h": "81c966ff247f261ca5804cd8ba73645f59160e4bdad4ce65437c03263a13d39b",
+    "src/ui/css/motion.h": "9f2fe23bf9f2571bb5dd0c14108352d98fe39407858bd731c9c9d1f6216a6ed5",
     "src/ui/css/motion_spec.c": "aaa3df9d5d2f86c41a5d3687fe1933e9afdb5cd6a559bba2163303615b318a51",
-    "src/ui/css/motion_values.c": "495bbd2b4f57e202d5c0c34413a4789cc7466e93afe26453d710415e4afc3103",
+    "src/ui/css/motion_values.c": "56776b469ab4ed05eca399077c2e3d89d0d9562f90c2e4359056124c1bcd0fb7",
     "src/ui/css/numeric.c": "f800ce8cccf225ecb8bbb3785607415e728bef1c51ee7797770ae0830e774e9a",
     "src/ui/css/numeric.h": "ea6b68a102900a5be3c0e1c6cb9e2a22f3feb55614b13747d9a4681b55e2d08a",
     "src/ui/css/outline.c": "d9b362c4534f9c0da2ed9ad25b40d7cb618f6cda19cbfb341f252f91f71fb6c6",
@@ -2187,17 +2187,17 @@
     "src/ui/css/shadow_values.c": "6d1943d548acec929e9865814f93da26e15901817069f92f641066acebe4b2c8",
     "src/ui/css/shadow_values.h": "7ec3bec8f44940bee4cf0df28c878f64fd7ff07df211b1c3e754f9ecabd84e1e",
     "src/ui/css/shadows.c": "d50bbd3410ec5f8c09ab766001704da28c16116679099b06fb7ef1f7d65cefff",
-    "src/ui/css/stylesheet.c": "1fe0f3ad56d937fdfe8d857d60d1c85499a3aafd2e2f240302da4a37413b2f8c",
+    "src/ui/css/stylesheet.c": "8a3fe46b0545993a5758f5aed8551a8ebeb86cb91692387a2b0e7cd6f10e03d6",
     "src/ui/css/supports.c": "c34729ad6ebf00dcbf028777e30225baf7a4b8022c0b120aed1a414e8bec085f",
     "src/ui/css/supports.h": "8e8e3a469c1c804b4b84b4b63ac5be379dacb1c84f80d61f9a166810f429b12f",
     "src/ui/css/syntax.c": "ec0efacdd30c4663a69f67790b6c4cc2351950776153e171be18ca05786fb221",
     "src/ui/css/syntax.h": "2deef5890125c6e3169a47f4b28a95f575a4d8d759f9a54ee0ede6051aaff382",
-    "src/ui/css/text_decoration.c": "c5511fee86d6eda585c2cfa12f2db8be32e0fc57d84b2a61199cdfbdc5523cfb",
+    "src/ui/css/text_decoration.c": "3704286a66c0f0b8f9da253d20e837e9b96270c6518291dd0f6990540e1cc3f7",
     "src/ui/css/text_decoration.h": "84742fabdc01da0844d883f719810b20a433d45b2bb851beba5976ed7d33669e",
     "src/ui/css/tree_selectors.c": "57d8628b6ce47258115fcb124a68fb368e1dd605101ae5a0dd8b9e61709e2679",
     "src/ui/css/tree_selectors.h": "5c1e24d49fb1be6ef915d30b427ef53aba96c3b678fd7c4699c9e5076ccc9099",
     "src/ui/css/typography.c": "816b197db562f796ac7365f34db5c8904a167293aa6b7494e555d190006c344d",
-    "src/ui/css/values.c": "a8c3a8297f2a5f3284fafa74f6c7e45d8cc2791a992e9f0b780fae329f2d1769",
+    "src/ui/css/values.c": "b771ac61208517254b65d7d650a84c412385817c00e55403a82a755e4eb463cf",
     "src/ui/damage.c": "e7eac925d280f1f456af998481db503a560a03cea31640c3a45289596c8e13bd",
     "src/ui/damage.h": "42a2a422afac4a0424b64694d9ccee046d249a703a0cbbe740e95275c8e1c373",
     "src/ui/decoration.h": "7c96a2ac0650049ae95520db151ae561a5c3bc44f30c9d414b061faf30f29042",
@@ -2211,25 +2211,25 @@
     "src/ui/glide.c": "00fe03978fe905d9f74cbb1a4b46628afeca67b6e141a5ca0dca01e52b83c52d",
     "src/ui/glide.h": "3be2c9284272bf47512c6a03c7dd9327071090a2cc451ed5b53a8d4002d436ad",
     "src/ui/glide_samples.h": "cf8685e343bf0c91539af0c32183d57a0678eb0ca823b344b653eba19f012567",
-    "src/ui/image_draw.h": "79a2c0110ea16da62c211393b3df78c5b09520d31cf9c8a79c52e99e04d9bd6a",
+    "src/ui/image_draw.h": "c11b85ff93d0a0c8dc4e040a29981e11ae0ac7d38865d93fc8c6c8a93c9ba969",
     "src/ui/labels.c": "a0dc50380543b9076addc4d7897c0c837e68350136d48a74fa182d71ddf4a4b0",
     "src/ui/labels.h": "1a2fedf9e39f8e8fb7107724d95b216ef9a51da4e82038e87b251df3991aacc3",
     "src/ui/layout/box.c": "2b9c6100fd6f94972ffd16c89cc0cd740a6d7499331b8786aa026d4f52d8295c",
     "src/ui/layout/controls.c": "d51ba8fb30a0b9974a3a78306f425359d217552da45e756d5a90c402389fb9f9",
     "src/ui/layout/flex.c": "512681f0c27b51662333566aae3a28f9fd771ef7402e72a55b36397e1c9a4e80",
     "src/ui/layout/flex_column.c": "0df3a7a41758252b11dfb046ce5cf6a9ceba431e0fcc3b5c4a4cd80226576f84",
-    "src/ui/layout/grid.c": "5afda68903e104d55dd8cd745641b2b7ac872b660fc0b3a1c8c91a3c116457a5",
-    "src/ui/layout/images.c": "57ca8960e71bb8cb5910658b3d3478b47ce96de79981af45149ff8b12f9df357",
+    "src/ui/layout/grid.c": "6d9c932d1d9af50a943b24eb5047e56e4e286d50339fb522e92df5aee50efec6",
+    "src/ui/layout/images.c": "6deb703c317235545ca7b625898721893b0173cc3fbda5aaaf293eca0d956db7",
     "src/ui/layout/images.h": "bffcfc4e49d252277c58ab13f6586d148bed8a0fe6366c2e6a3e7f23fc061e73",
-    "src/ui/layout/internal.h": "bd9b7be00417b85c3dd01a67022c1522d49e6960433eb7780dfce47f301f244d",
+    "src/ui/layout/internal.h": "44a2d0ee632d4105017ffdb713de497a49a0309f76d9042f8f102b321408a46a",
     "src/ui/layout/list.h": "0ab01e0cfd4549074d3d70b9965fa89411de73a1d1a6a31e818917bb3ba378dd",
     "src/ui/layout/margins.h": "110ea5da117cf5744eefc2bb94955fd5a8e1f29e6d961bb1bf1fa45481bd6426",
-    "src/ui/layout/node.c": "bf751d88d3f2897c0158f67c277e493871cd234c772ff0573b9c5039f0f898bf",
+    "src/ui/layout/node.c": "c1a820b988c689375090f50853874cfe481051b76aabd7fdc75ff30b243960ae",
     "src/ui/layout/overlays.c": "b7cf47ab4a1abf66ef8525c465eb4086dcb510c3cfb8958ae96fa244c4f5b43b",
     "src/ui/layout/scene.c": "7ce5feb0a4ed6f50b1fdfc9fcaa3049fd1e920e8c4b07548b9d2970ef113f6b6",
-    "src/ui/layout/scroll.c": "48aa08491c01699c8debe562d61e8b9bcd94f49b39ffd9b47ce6a43ee3626ed4",
-    "src/ui/layout/text.c": "3205256c200259d2b659d4a7b725a9f74a9598bdbb11460076b6fbb3bb1bc157",
-    "src/ui/layout/transform.c": "9f52d1c5050f8ac3f86cf2fd8fb6e302637e66499006c97aa2d721de78e27f22",
+    "src/ui/layout/scroll.c": "ce72134ab6a8ab7c05bdd4b1ba33550658f913175e1f1d043f7ec7e0732c8b2d",
+    "src/ui/layout/text.c": "5075aba88687959561b6d98d8e1d31fe5e69fab82ea24d90569842fafe744331",
+    "src/ui/layout/transform.c": "11ed3777bd54e8d55cf5789452f1cc2c6a66a7a32696e2b2e5c7e00cf386b4e7",
     "src/ui/masks.c": "32da73b83260156b3585059cf904bd856ab486313575062a1d8f4d93983e894c",
     "src/ui/masks.h": "3ce551d6baa778321714ff4b92d7e392adae08ab4d6a8f9283bc3a7063ed6c10",
     "src/ui/pinch.h": "8a99624a2b03cd39d6073791adc9d306681aa6118c4b5a7cc232bb62827cca4f",
@@ -2250,7 +2250,7 @@
     "src/ui/scene3d_layout.c": "13cd57e52423d89e4a3c9b6ddee5bf93eda69b4065c05d8ee50ad4fbd0adeaff",
     "src/ui/scene3d_math.c": "ff22f134f325a276ac00780e1414a1acdcf9e9ff2ea4623e5a1e5654818e7392",
     "src/ui/scene3d_math.h": "e82781418e29238e544bcc7961fcfffeda20c346583d0d543d704e0fe9df42c2",
-    "src/ui/scroll.c": "2eb49af9b5e376e1bc6a047c56ac5d463589a08be0acf26320150dc7e82f1f4d",
+    "src/ui/scroll.c": "8a1d491cc348f92a00474ba4d384be4734475bac36badeb074baabeb087c1a16",
     "src/ui/scroll.h": "f0c6152d09be196888a8e755847b2b940f7f17fbff1bd08c640de3a8bcbe2a33",
     "src/ui/select.c": "a1430e77ff4d7144e2cabb5bb6bdd4645c11f5a0afd16edb7f666889e33edfa4",
     "src/ui/select.h": "7a93f36cb4307a02f22c19c7a305200037933d017f77bdfd12bdd12c52350336",
@@ -2424,20 +2424,20 @@
       "native-module.wasm": "e7e276fd0092a761d2c1208ab804c49ce2d6845b781eedd3e1df8650c6d13635"
     },
     "view-patterns": {
-      "native-module.mjs": "e1109353171be6d72ef4ab12699b8fa06fc0b1751d8dda4003f520210d3f71f1",
-      "native-module.wasm": "b884cb9149e7c557c9fdfd8adf245c161bd609d8a455c1ae4bf99bccec0ee44f"
+      "native-module.mjs": "4d0bef17677b60f5325831a7a67bc442873f4fbd4ea7a3747f412245523704a9",
+      "native-module.wasm": "be936b421f18cb15c84db8e8ace088b19fd62059d3f765f080d046c5573ba3e2"
     },
     "view": {
-      "native-module.mjs": "cac256e8a351c856ae43413f9f2ff79f32eff18b55f0ddf8468935c06dd5d60f",
-      "native-module.wasm": "7bb6d5951120db6dafef3a7a2472f3d18c5c84194ad37d3176f2ff231fecc207"
+      "native-module.mjs": "bb5fc71ece439ee163965c2e7277a02004145fbdf19d429986e98aec5f6f82c6",
+      "native-module.wasm": "b420574c9d4fcd8eb0ee1cd339b19c4897f45d829c05d8ae14c84f55946b53ef"
     },
     "view-async-patterns": {
-      "native-module.mjs": "bc353b3e9e8a226d4ef1872e9d65002134a00b2d100fa4a7c0207a98ebd5d9c1",
-      "native-module.wasm": "74c4b527b6925cbb0f0174aba0222cf0fa2c1a9410797e207008119781179307"
+      "native-module.mjs": "67288a79efda6cf32496772587f106574fba7deea5cadd4c6d6d8b9d95caa285",
+      "native-module.wasm": "162d01d3c6d65b357c826e5b3b6fcfdd96d91095ba7ab5a7c3fd7ac2f937f519"
     },
     "view-async": {
-      "native-module.mjs": "679fb815db48b92d8743969c813bda02fe5b37817b58a148bab7f18dfbbf3e4b",
-      "native-module.wasm": "e54096f8a96600570ff40064e4231bdc60492d36f5d2ccb177b650a9d3711729"
+      "native-module.mjs": "fdff63db07a30e5ee8c6933e0e7511a683f1e55fadfa9f717373f30bd80749ba",
+      "native-module.wasm": "17e5e5f9b8d2edeb86de4707d61406c30e67b2b2ccd1e6820413be540ce75e3a"
     }
   }
 }

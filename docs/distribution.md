@@ -166,7 +166,16 @@ can download the Emscripten SQLite port. With asset shells prepared, run
 queries against two versions of a packaged database. AVIF and Cairo engines
 include their upstream license notices. Check the decoders and paint service
 with `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`. Other
-external ports and freestanding C services still require the source builder.
+external ports still require the source builder.
+
+For freestanding C services, preparation uses Clang and wasm-ld once and checks
+that each module exports memory and the four service functions without imports.
+The driver verifies the selected manifest, source files and non-system headers
+before using that module offline. Keep project dependencies within the declared
+provider directory or SDK. Prepare again when those inputs change. An explicit
+`ZIRAN_WASM_CC` selects source compilation. Run
+`python3 -B tests/zx-image/web_provider_c.py` to compare two service names
+sharing a provider before and after application and header edits.
 
 The SDK key derivation worker ships with its
 verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`

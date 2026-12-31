@@ -202,9 +202,11 @@ export async function buildWeb(
       fs.unlinkSync(path.join(output, name));
     }
   }
+  const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
+  const dependencies = prepare !== undefined ? new PreviewInputs() : undefined;
   for (const service of hosted) {
     if (service.c) {
-      buildCService(service.c, path.join(output, service.artifact!));
+      buildCService(service.c, path.join(output, service.artifact!), dependencies);
     }
   }
   const listed = path.join(output, "compiled");
@@ -247,15 +249,13 @@ export async function buildWeb(
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
-    if (prepare !== undefined) {
+    if (prepare !== undefined && dependencies) {
       if (
         !("provider" in program) ||
         !program.provider ||
         !cExecutor ||
         hasLiveProvider ||
-        (hosted.length &&
-          (hasC || (!preview && (view ? !hostedView : units.length)))) ||
+        (hosted.length && !preview && (view ? !hostedView : units.length)) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
@@ -270,7 +270,6 @@ export async function buildWeb(
       ) {
         throw Error("This web engine cannot be saved as a provider pack");
       }
-      const dependencies = new PreviewInputs();
       if (program.provider.startsWith("assets-")) {
         natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
       }
@@ -279,8 +278,9 @@ export async function buildWeb(
         if (!directory) {
           throw Error(`Missing SDK service: ${service.name}`);
         }
-        const manifest = path.join(directory, "service.json");
-        dependencies.add(manifest);
+        if (!service.c) {
+          dependencies.add(path.join(directory, "service.json"));
+        }
       }
       buildNatives(root, output, natives, dependencies, units);
       const { saveProvider } = await import("./stock.ts");
@@ -291,6 +291,7 @@ export async function buildWeb(
         dependencies,
         started,
         selected,
+        directories,
         bindings.builtins.has(VALUE_BUILTIN.LOCALE)
       );
     } else {

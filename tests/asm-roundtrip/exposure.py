@@ -3,6 +3,7 @@
 
 Run python3 -B tests/asm-roundtrip/exposure.py from the built SDK root.
 Requires llvm-mc-19, clang-19, ld.lld-19, qemu-arm, qemu-aarch64 and zx01-check.
+Use --exports to execute native exports on all three targets too.
 Every generated case must match the reference. --smoke runs just the raw
 x86 linear program and requires it to return 5, 82,
 140 and 254 for inputs 0, 11, 129 and 255 respectively.
@@ -20,7 +21,8 @@ import re
 import subprocess
 import tempfile
 
-from verify import CASES as FIXTURES, HERE, TARGETS, assemble, execute, run
+from verify import (CASES as FIXTURES, HERE, TARGETS, assemble, execute, run,
+                    runtime_objects, verify_exports)
 
 ROOT = HERE.parents[1]
 MODES = {
@@ -97,7 +99,7 @@ def compare(src, instructions, expected, work):
     return 'matched', ''
 
 
-def measure(work, mode, name, body, oracle):
+def measure(work, mode, name, body, oracle, runtimes):
     arch, suffix, flags = MODES[mode]
     triple = TARGETS[arch][0]
     src = work / (name + suffix)
@@ -114,7 +116,13 @@ def measure(work, mode, name, body, oracle):
     obj = work / 'case.o'
     assemble(arch, src, obj)
     expected = execute(arch, obj, {bytes([x]): oracle(x) & 255 for x in INPUTS})
-    return forms, compare(src, instructions, expected, work)
+    result = compare(src, instructions, expected, work)
+    if runtimes and result[0] == 'matched':
+        try:
+            verify_exports(work / 'saved.zx', f'{mode}/{name}', expected, runtimes)
+        except RuntimeError as error:
+            return forms, ('export failed', str(error))
+    return forms, result
 
 
 def controls():
@@ -141,7 +149,15 @@ def main():
     parser.add_argument('--require-complete', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--forms', action='store_true', help='list all exposed LLVM opcode names')
     parser.add_argument('--smoke', action='store_true', help='require the raw x86 linear case')
+    parser.add_argument('--exports', action='store_true',
+                        help='execute each generated image as ARMv7, AArch64 and x86-64')
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix='asm-runtime-') as tmp:
+        runtimes = {arch: runtime_objects(arch, Path(tmp)) for arch in TARGETS} if args.exports else {}
+        check(args, runtimes)
+
+
+def check(args, runtimes):
     failures = []
     if not args.smoke:
         controls()
@@ -151,7 +167,7 @@ def main():
         passed = 0
         for name, (body, oracle) in cases.items():
             with tempfile.TemporaryDirectory(prefix='asm-exposure-') as tmp:
-                forms, (status, detail) = measure(Path(tmp), mode, name, body, oracle)
+                forms, (status, detail) = measure(Path(tmp), mode, name, body, oracle, runtimes)
             exposed.update(forms)
             if status == 'matched':
                 passed += 1
@@ -161,6 +177,9 @@ def main():
                 failures.append(f'{mode}/{name}')
         print(f'{mode}: {passed}/{len(cases)} programs matched on all '
               f'{len(INPUTS)} inputs, {len(matched)}/{len(exposed)} forms in matching programs')
+        if runtimes:
+            print(f'  {passed * len(INPUTS) * len(runtimes)} verified native executions '
+                  f'across {", ".join(runtimes)}', flush=True)
         if args.forms:
             print('  exposed:', ' '.join(sorted(exposed)))
         if exposed - matched:

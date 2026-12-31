@@ -38,6 +38,9 @@ The test also needs `llvm-mc-19` and `spec/zx-spec/build/zx01-check`.
 It runs nine programs in each mode on the bytes 0, 11, 129 and 255. Each
 native result must agree with an independent expression, then the saved image
 must agree on exit status and both output streams after source removal.
+Add `--exports` to build and run each source-free ZX image on all three output
+architectures using the same initialized host and stack checks as `verify.py`.
+The full matrix adds 432 native executions, with each runtime built once.
 Any build failure or mismatch fails the suite. `--smoke` selects the x86-64
 linear case, and `--forms` lists the distinct LLVM opcode names per mode.
 These counts measure the instructions present in the test sources. Individual

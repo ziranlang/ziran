@@ -65,7 +65,9 @@ def snapshot():
         files[str(links)] = run.sha256(links)
     # The SDK index contains gitlinks for these build inputs. Reading only
     # the parent index misses edits inside the frontend and runtime checkouts.
-    components = [root / name for name in ('src/compiler', 'zx-runtime', 'zx-runner')]
+    components = [root / 'zx-runtime', root / 'zx-runner']
+    for directory in ('src', 'src/compiler/frontends', 'src/compiler/shared'):
+        components.extend(sorted(entry.parent for entry in (root / directory).glob('*/.git')))
     for repo in [root, app, *components, *modules]:
         if not (repo / '.git').exists():
             continue

@@ -52,9 +52,23 @@ example `c99.zx` for C and assembly, `kotlin.zx` for `.kt` and `.kts`, or
 to use another local image directory. The SDK still supplies library records
 and shared JVM tables. Each compiler checks the SDK version before building.
 
+An SDK can supply `images.sha256` beside the local images. Generate it from
+trusted local builds with `python3 -B tools/compiler-catalog.py --base URL
+IMAGE...`. Use an HTTPS directory or an absolute `file:///` directory URI.
+The generator checks each image's SDK version and exact language set. For
+Java and Kotlin it also checks the shared table and calendar helper. It
+prepares `build/library-records` for the listed compilers that omit C. Keep
+those records and the required SDK modules with the launcher. The generator
+writes a local catalog and never uploads anything. Keep this catalog with
+the SDK, separate from the download location. For each listed compiler the
+launcher verifies local or cached bytes against the pinned digest. It uses
+`curl` only when a listed image is missing or its cached bytes have changed.
+A verified image works offline. An unlisted missing compiler is an error.
+
 When an import requires another language, the launcher retries once with
 `all.zx` and remembers a successful choice in the user cache. Editing the
-entry or replacing either image invalidates the hint. Syntax errors and SDK
+entry, switching image directories or changing a catalog digest invalidates
+the hint. Syntax errors and SDK
 version errors stop immediately. Use a new output path for each build.
 
 ## Compile assembly to a portable ZX image
@@ -295,7 +309,11 @@ It also prepares `build/compilers/c99.zx` and the matching native providers
 in `build/ziran-compiler.pack`. Run `make compiler-host` to refresh just
 these files. On a first `ziran portable build main.c --target zx -o main.zx`,
 the driver verifies the archive and restores the providers into the user
-cache without invoking Python or a C compiler.
+cache without invoking Python or a C compiler. On Linux x86-64, the same
+build prepares `build/compilers/c99.code` and `c99.sha256`. The launcher
+checks the code against that digest before adding it to an empty cache.
+The runner checks that the code matches both the compiler image and the
+runner executable. Set `ZIRAN_KEEP_CODE=0` to disable reuse.
 
 For LÖVE development, run `make install-cli native-host` with the native
 libraries installed. This builds `build/ziran-native.pack` alongside the SDK.

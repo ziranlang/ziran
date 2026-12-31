@@ -65,7 +65,14 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
   }
   section(out, 1, &b);
 #ifdef ZX_WASM_TYPED_MODULE
-  u32(&b, m->import_count);
+  u32(&b, m->import_count + m->linear_memory);
+  if (m->linear_memory) {
+    name(&b, "zx.typed.v1");
+    name(&b, "memory");
+    byte(&b, 2);
+    byte(&b, 0);
+    u32(&b, 0);
+  }
   for (uint32_t i = 0; i < m->import_count; i++) {
     name(&b, "zx.typed.v1");
     name(&b, helpers[m->imports[i].pointer]);
@@ -110,10 +117,16 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
   }
   section(out, 3, &b);
 #ifdef ZX_WASM_TYPED_MODULE
-  u32(&b, 1);
-  name(&b, "run");
-  byte(&b, 0);
-  u32(&b, m->import_count);
+  u32(&b, m->root_count);
+  for (uint32_t i = 0; i < m->root_count; i++) {
+    char entry[16] = "run";
+    if (i) {
+      snprintf(entry, sizeof entry, "run%u", (unsigned)i);
+    }
+    name(&b, entry);
+    byte(&b, 0);
+    u32(&b, m->import_count + m->roots[i]);
+  }
   section(out, 7, &b);
 #else
   /* The bodies for the engine come first and fill the table. */

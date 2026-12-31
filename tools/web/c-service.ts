@@ -39,7 +39,7 @@ export function readCService(value: unknown, directory: string): CService {
   return { entry: spec.entry, sources };
 }
 
-export function buildCService(service: CService, output: string) {
+export function buildCService(service: CService, output: string, inputs?: Set<string>) {
   const exports = ["zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"];
   const compiler = process.env.ZIRAN_WASM_CC || "clang";
   const executable = compiler.includes("/")
@@ -80,12 +80,17 @@ export function buildCService(service: CService, output: string) {
   ];
   const scratch = fs.mkdtempSync(path.join(path.dirname(output), "service-build-"));
   try {
+    // SDK packs carry the compiled module. Consumers need the provider and
+    // host headers, but do not need Clang's builtin include directory.
+    const mode = inputs ? "-MMD" : "-MD";
     const cache = hostCache(
       undefined,
       scratch,
-      { tool, flags, link, sources },
+      { tool, flags, link, sources, mode },
       sources,
-      [host]
+      [host],
+      undefined,
+      inputs
     );
     const wasm = path.join(scratch, "service.wasm");
     if (!cache.restore()) {
@@ -95,7 +100,7 @@ export function buildCService(service: CService, output: string) {
         tool,
         flags,
         sources,
-        "-MD"
+        mode
       );
       execFileSync(executable, [...link, ...objects, "-o", wasm], { stdio: "pipe" });
       cache.save(["service.wasm"], dependencies, sources);

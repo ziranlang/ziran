@@ -363,7 +363,11 @@ export function buildEngines(
   directory: string,
   legacy = false,
   names = Object.keys(features),
-  raw?: { preview: boolean; receive(name: string, glue: Buffer, wasm: Buffer): void }
+  raw?: {
+    preview: boolean;
+    assets?: boolean;
+    receive(name: string, glue: Buffer, wasm: Buffer): void;
+  }
 ): Record {
   for (const key of ["EMCC_CFLAGS", "CPATH", "C_INCLUDE_PATH", "ZIRAN_WEB_ASSETS"]) {
     if (process.env[key] !== undefined) {
@@ -389,7 +393,11 @@ export function buildEngines(
       const output = path.join(scratch, name);
       fs.mkdirSync(output);
       const inputs = new PreviewInputs();
-      buildNatives(root, output, engineParts(root, name), inputs);
+      const parts = engineParts(root, name);
+      if (raw?.assets) {
+        parts.features = [...features[name], "command-files"];
+      }
+      buildNatives(root, output, parts, inputs);
       if (!legacy) {
         inputs.add(fileURLToPath(import.meta.url));
       }
@@ -414,7 +422,7 @@ export function buildEngines(
         const tools = [...inputs.tools]
           .map((file) => [path.basename(file), sha256(fs.readFileSync(file))])
           .sort();
-        const tool = sha256(JSON.stringify([features[name], tools]));
+        const tool = sha256(JSON.stringify([parts.features, tools]));
         const variant = (record.variants[name] = {
           inputs: [...used].sort(),
           tool,

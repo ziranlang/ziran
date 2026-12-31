@@ -110,6 +110,7 @@ export async function buildWeb(
     requireDocument(program, bindings);
   }
   const unbound = new Set<string>();
+  const started = Date.now();
   const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
@@ -201,9 +202,11 @@ export async function buildWeb(
       fs.unlinkSync(path.join(output, name));
     }
   }
+  const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
+  const dependencies = prepare !== undefined ? new PreviewInputs() : undefined;
   for (const service of hosted) {
     if (service.c) {
-      buildCService(service.c, path.join(output, service.artifact!));
+      buildCService(service.c, path.join(output, service.artifact!), dependencies);
     }
   }
   const listed = path.join(output, "compiled");
@@ -246,27 +249,62 @@ export async function buildWeb(
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
-    if (prepare !== undefined) {
+    if (prepare !== undefined && dependencies) {
       if (
         !("provider" in program) ||
         !program.provider ||
-        !engineOnly ||
-        hosted.length ||
-        nativeServices.length ||
-        units.length ||
-        natives.ports.length ||
+        !cExecutor ||
+        hasLiveProvider ||
+        (hosted.length && !preview && view && !hostedView) ||
+        unbound.size ||
+        Boolean(selected.length) !== program.provider.includes("-services-") ||
+        Boolean(natives.features?.includes("host-suspension")) !==
+          program.provider.includes("-suspend-") ||
+        Boolean(units.length) !== program.provider.includes("-compiled-") ||
+        natives.ports.some(
+          (port) =>
+            ![
+              "crypto_worker",
+              "sqlite3",
+              "libavif",
+              "cairo",
+              "theoradec",
+              "freetype",
+              "libjpeg",
+              "libpng",
+              "openssl"
+            ].includes(port)
+        ) ||
         ahead ||
-        preview ||
+        preview !== program.provider.includes("preview-") ||
         opens
       ) {
-        throw Error("This web engine cannot be packaged independently of its app");
+        throw Error("This web engine cannot be saved as a provider pack");
       }
-      const dependencies = new PreviewInputs();
-      const started = Date.now();
-      buildNatives(root, output, natives, dependencies);
+      if (program.provider.startsWith("assets-")) {
+        natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
+      }
+      for (const service of selected) {
+        const directory = directories[service.name];
+        if (!directory) {
+          throw Error(`Missing SDK service: ${service.name}`);
+        }
+        if (!service.c) {
+          dependencies.add(path.join(directory, "service.json"));
+        }
+      }
+      buildNatives(root, output, natives, dependencies, units);
       const { saveProvider } = await import("./stock.ts");
-      await saveProvider(prepare, program.provider, output, dependencies, started);
+      await saveProvider(
+        prepare,
+        program.provider,
+        output,
+        dependencies,
+        started,
+        selected,
+        directories,
+        bindings.builtins.has(VALUE_BUILTIN.LOCALE)
+      );
     } else {
       buildNatives(root, output, natives, inputs, units, ahead);
     }
@@ -370,21 +408,25 @@ export async function writeShell(
         engine?: string[];
         exportNames: string[][];
       }
-    | undefined = undefined
+    | undefined = undefined,
+  assets = false,
+  stockServices: ReturnType<typeof webServices> = []
 ) {
   const stock = {
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
-    engineOnly: options !== "preview",
-    hostedView: false,
+    engineOnly:
+      options !== "preview" && (viewIndex >= 0 || stockServices.every((s) => s.native)),
+    hostedView:
+      options !== "preview" && viewIndex >= 0 && stockServices.some((s) => !s.native),
     hasLiveProvider: false,
     hasNatives: true,
     nativeAudio: false,
     cExecutor: true,
     integrity: "",
-    hosted: [],
-    nativeServices: [],
+    hosted: stockServices.filter((s) => !s.native),
+    nativeServices: stockServices.filter((s) => s.native),
     unbound: [],
     exportNames: [],
     opens: false,
@@ -409,7 +451,7 @@ export async function writeShell(
     unbound,
     engine,
     exportNames
-  } = !options || options === "preview" ? stock : options;
+  } = typeof options === "object" ? options : stock;
   const appService = hosted.find((s) => s.name === "apps");
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
   const command = hosted.some((s) => s.name === "process");
@@ -426,6 +468,7 @@ export async function writeShell(
     })
     .join(",")}])`;
   const applicationEntry =
+    (assets ? `import {withAssets} from './tools/web/assets.ts';\n` : "") +
     (engineOnly
       ? `import {PageHost,pageServices} from './src/platform/web/page-host.ts';\n`
       : `import {decodeWeb} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
@@ -443,9 +486,18 @@ export async function writeShell(
         s.c ? "" : `import {prepare as prepare${i}} from ${JSON.stringify(s.file)};\n`
       )
       .join("") +
-    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
+    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\n` +
+    (hasNatives && cExecutor && !preview
+      ? `const verify=async(bytes,expected)=>{
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Compiled ZX checksum mismatch');
+  };
+if(createNativeModule.zxImage)await verify(bytes,createNativeModule.zxImage);
+`
+      : "") +
+    `async function prepare(bytes,program){\n` +
     (hostedView
-      ? `const serviceHost=pageServices(()=>${JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
+      ? `const serviceHost=pageServices(()=>${stockServices.length ? "createNativeModule.zxExports" : JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
       : engineOnly
         ? ""
         : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
@@ -472,7 +524,24 @@ export async function writeShell(
     (documents ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
-      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+      ? (engineOnly
+          ? `let factory=createNativeModule,zxTyped;
+if(factory.zxTyped){
+  const {id,image,code}=factory.zxTyped;
+  await verify(bytes,image);
+  const response=await fetch(new URL('./typed.wasm',import.meta.url));
+  if(!response.ok)throw Error('Cannot load compiled ZX function');
+  const binary=await response.arrayBuffer();
+  await verify(binary,code);
+  zxTyped={id,module:await WebAssembly.compile(binary)};
+  factory=options=>createNativeModule({...options,zxTyped});
+}
+`
+          : "") +
+        (assets
+          ? `${engineOnly ? "" : "const "}factory=await withAssets(${engineOnly ? "factory" : "createNativeModule"},createNativeModule.zxAssets);\n`
+          : "") +
+        `const natives=await prepareNatives(${engineOnly || assets ? "factory" : "createNativeModule"},()=>runtime${cExecutor ? ",bytes" : ""});\n${engineOnly ? "if(zxTyped&&!zxTyped.bound)throw Error('Compiled ZX binding unavailable');\n" : ""}runtime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (hostedView
           ? `natives.syncResources(program.resources);natives.syncResources(serviceResources);\nfor(const [name,service] of ${prepareServices})services.set(name,service);\n`
           : "") +

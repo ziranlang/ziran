@@ -182,14 +182,19 @@ static void number(Work *w, double value) {
   put(&w->out->code, &value, 8);
 }
 
+static void memory_instruction(Work *w, unsigned code, uint32_t align,
+                               uint32_t offset) {
+  op(w, code);
+  u32(&w->out->code, align);
+  u32(&w->out->code, offset);
+}
+
 static void memory(Work *w, unsigned code, uint32_t align, uint32_t offset) {
 #ifdef ZX_WASM_TYPED_MODULE
   /* A frame access cannot be expressed in the numeric ABI. */
   w->failed = 1;
 #endif
-  op(w, code);
-  u32(&w->out->code, align);
-  u32(&w->out->code, offset);
+  memory_instruction(w, code, align, offset);
 }
 
 static void get(Work *w, uint32_t local) {

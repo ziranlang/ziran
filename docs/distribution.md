@@ -78,8 +78,8 @@ For a stock console or view application the compiler checks the selected
 packs, their input hashes and ABI, fits the engine and writes the HTML,
 JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
 pack stops the build. Rebuild the packs after changing their inputs.
-Applications with custom providers, compiled units, DOM graphs, or special
-build options still use the script packager. `ZIRAN_WEB_ENGINE=build`
+Applications with unprepared custom providers or compiled units, DOM graphs,
+or special build options can still require the script packager. `ZIRAN_WEB_ENGINE=build`
 requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
@@ -149,5 +149,89 @@ python3 -B tests/zx-image/web_providers.py "$packs"
 
 Python source parsing still uses Python 3. The last check builds both Python
 fixtures and compares native and Chromium output before and after edits. It
-traces the ZX-to-web step with an empty PATH. Provider packs exclude hosted
-services, extra artifacts, ports and application-specific compiled units.
+traces the ZX-to-web step with an empty PATH. Fixed console and view builds can
+include native SDK services and browser service adapters. For a view with a
+browser adapter, the compiler regenerates the callback export names on every
+build and binds them to the image checksum. Set `ZIRAN_WEB_PREVIEW=1` for
+both preparation and consumption to build a separate live preview. Previews
+resolve callbacks from each replacement image. Service packs include
+their own shell, selected manifests and adapter dependencies. Prepare a new
+pack when changing the service list or locale requirements. Verify with
+`python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler
+checks the final image for request names listed in the service manifest. Prepare
+separate packs for calls that wait for a response and calls that return immediately.
+SQLite is linked into its provider engine during preparation. A first preparation
+can download the Emscripten SQLite port. With asset shells prepared, run
+`python3 -B tests/zx-image/web_provider_sqlite.py build/web-stock` to compare
+queries against two versions of a packaged database. AVIF, Cairo and Theora engines
+include their upstream license notices. The LÖVE provider uses FreeType, JPEG,
+Theora, embedded fonts and a browser audio adapter. Its suspending engine
+stays whole. When a hosted console uses compiled units, the loader checks the
+ZX digest before decoding the image or starting any adapters. OpenSSL is
+linked during preparation using the SDK's pinned recipe. With console and
+asset shells prepared, run `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`
+to check the decoders, paint service and Ed25519 example in Chromium.
+
+For freestanding C services, preparation uses Clang and wasm-ld once and checks
+that each module exports memory and the four service functions without imports.
+The driver verifies the selected manifest, source files and non-system headers
+before using that module offline. Keep project dependencies within the declared
+provider directory or SDK. Prepare again when those inputs change. An explicit
+`ZIRAN_WASM_CC` selects source compilation. Run
+`python3 -B tests/zx-image/web_provider_c.py` to compare two service names
+sharing a provider before and after application and header edits.
+
+The SDK key derivation worker ships with its
+verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`
+to check the worker and its imports in Chromium. If a synchronous application selects
+LLVM units, the provider pack also binds the complete ZX image and function
+selection. File-only edits reuse that pack. A changed image or selection
+requires preparation again. The browser verifies the image before startup.
+
+### Application files in fixed builds
+
+Run `node --experimental-transform-types tools/web/stock.ts build/web-stock --assets`
+to add filesystem engines and shells. For native provider packs also set
+`ZIRAN_WEB_PREPARE_ASSETS=1` during provider preparation. Leave `ZIRAN_WEB_ASSETS`
+unset until building the application. Then set it to a staging directory for
+one build or edit. The compiler writes a deterministic archive and embeds its
+SHA-256 in the entry script. The browser verifies it before mounting `/app`.
+Serve the page over HTTPS or localhost for Web Crypto. The directory may
+contain regular files and directories, including empty ones. Symbolic links
+are rejected. Check with `python3 -B tests/zx-image/web_assets.py build/web-stock`.
+
+For editor builds combine `--preview --assets` when preparing the shells.
+Set `ZIRAN_WEB_PREVIEW=1` for both provider preparation and application builds.
+The preview engine keeps pattern support and mounts the same archive into
+each new instance on hot reload. Rebuild the page after changing files. Add
+`--preview` to the asset check to exercise Lua file reads across a live edit.
+
+### Compile a numeric function directly to Wasm
+
+For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name
+or `@selected` to compile the project and package `compiled-functions.txt`
+selection in image order. The selected functions share one module and common
+callees. An empty selection or a single unsupported entry rejects the group.
+Without this option, synchronous lists still use the LLVM path.
+The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
+The function and all direct callees must use supported numeric operations.
+Globals, service calls and suspension are outside this subset. Typed loads and
+stores use the engine’s checked C memory. The module imports the shared memory
+only when needed and reloads the arena location after calls that can grow it.
+An unknown, ambiguous or unsupported name fails the build. Preview and site
+outputs cannot use this option.
+
+The browser checks both SHA-256 digests before initializing the program. Serve
+from a secure context such as HTTPS or localhost for Web Crypto. The module
+exports `run`, `run1` and so on, each taking the current ZX call depth followed
+by the function arguments.
+It imports named helpers from `zx.typed.v1`. The engine supplies those helpers
+and a small adapter for its own frame layout. Rebuild older packs before use.
+
+```sh
+ZIRAN_WEB_TYPED=fib ./ziran build tests/zx-image/live_code/memory.c --target web -o build/numbers
+CHROMIUM=/usr/bin/chromium node tests/zx-image/web_typed.mjs "$PWD/build/web-stock"
+```
+
+The test uses Linux strace and a prepared console pack. It compares native and
+Chromium results, checks deterministic builds and exercises damaged inputs.

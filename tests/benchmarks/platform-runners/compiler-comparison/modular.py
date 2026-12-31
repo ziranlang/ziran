@@ -18,6 +18,7 @@ RUNNER = ROOT / 'build/ziran-run'
 sys.path[:0] = [str(COMPILER / 'tools'), str(ROOT / 'tests/compiler'),
                 str(ROOT / 'spec/zx-spec/tests')]
 import bootstrap
+import library_records
 import canonical
 import languages
 
@@ -40,10 +41,15 @@ def selection(names):
     included = {Path(p).parts[3] for p in sources if p.startswith('src/compiler/frontends/')}
     if included != expected:
         raise RuntimeError(f'frontend sources {included} differ from expected {expected}')
-    if 'typescript' not in expected:
-        trees = tuple('src/compiler/' + path for path in bootstrap.TREES)
-        if any(p.startswith(trees) for p in sources):
-            raise RuntimeError('unexpected tree checker or lowering dependency')
+    # A direct tree producer can require checking without the TypeScript parser.
+    trees = tuple('src/compiler/' + path for path in bootstrap.TREES)
+    tree_units = [path for path in sources if path.startswith(trees)]
+    if expected - {'c99', 'lua'}:
+        missing = [prefix for prefix in trees if not any(p.startswith(prefix) for p in tree_units)]
+        if missing:
+            raise RuntimeError(f'missing tree pipeline units {missing}')
+    elif tree_units:
+        raise RuntimeError('unexpected tree checker or lowering dependency')
     return actual, sources
 
 
@@ -144,12 +150,29 @@ def compare(work, case, images, rounds, env):
 
 def profile(work, name, env):
     source = work / PROGRAMS[name][0]
+    # The short language-selection probes can fold to a literal print.
+    if name == 'pascalscript':
+        source = COMPILER / 'frontends/pascalscript/tests/pointers.ps'
+    elif name in ('typescript', 'python'):
+        text = {'typescript': library_records.groups_for({'typescript'})['javascript'][0]['console.ts'],
+                'python': 'print(bytearray([2, 3]))'}
+        source = work / ('profile' + source.suffix)
+        source.write_text(text[name] + '\n')
     dest = work / 'native.zx'
-    rows = []
-    for _ in range(11):
+    rows = {'source': [], 'records': []}
+    reference = None
+    clean = dict(env, ZIRAN_COMPILER_PROFILE='1')
+    for key in ('ZIRAN_PRELINK_READ', 'ZIRAN_PRELINK_WRITE'):
+        clean.pop(key, None)
+
+    def sample(mode):
+        nonlocal reference
+        options = clean.copy()
+        if mode == 'records':
+            options['ZIRAN_PRELINK_READ'] = str(library_records.DEFAULT)
         dest.unlink(missing_ok=True)
         proc = subprocess.run([HOST, 'build', source, '--target', 'zx', '-o', dest],
-                              cwd=ROOT, env=dict(env, ZIRAN_COMPILER_PROFILE='1'),
+                              cwd=ROOT, env=options,
                               capture_output=True, check=True)
         report, = [json.loads(line) for line in proc.stderr.splitlines()
                    if line.startswith(b'{"compiler_profile":')]
@@ -160,12 +183,29 @@ def profile(work, name, env):
         library = sum(r['self_ns'] for r in records if r['module'].endswith('.c')
                       and Path(r['module']).resolve() != source)
         parsed = sum(r['count'] for r in records if r['phase'] == 'c99.modules.parsed')
-        rows.append(dict(build_ns=elapsed, library_ns=library, parsed=parsed))
-    summary = {key: median(row[key] for row in rows) for key in rows[0]}
-    summary['share'] = summary['library_ns'] / summary['build_ns']
-    print(f"{name:16} {summary['build_ns']/1e6:9.3f} {summary['library_ns']/1e6:9.3f} "
-          f"{summary['share']:7.1%} {summary['parsed']:5}", flush=True)
-    return dict(summary, samples=rows)
+        restored = sum(r['count'] for r in records if r['phase'] == 'library.records.read')
+        if mode == 'records' and name != 'c99' and (parsed or not restored):
+            raise RuntimeError(f'{name}: replay parsed {parsed} C modules and read {restored} records')
+        image = bootstrap.digest(dest)
+        if reference is None:
+            reference = image
+        if image != reference:
+            raise RuntimeError(f'{name}: {mode} profile output differs from native')
+        rows[mode].append(dict(build_ns=elapsed, library_ns=library, parsed=parsed, restored=restored))
+
+    for i in range(11):
+        for mode in (('records', 'source') if i % 2 else ('source', 'records')):
+            sample(mode)
+    results = {}
+    for mode, samples in rows.items():
+        summary = {key: median(row[key] for row in samples) for key in samples[0]}
+        summary['share'] = summary['library_ns'] / summary['build_ns']
+        print(f"{name:13} {mode:7} {summary['build_ns']/1e6:9.3f} {summary['library_ns']/1e6:9.3f} "
+              f"{summary['share']:7.1%} {summary['parsed']:5} {summary['restored']:5}", flush=True)
+        results[mode] = dict(summary, samples=samples)
+    baseline = results['source']['library_ns']
+    return dict(results['source'], source=bootstrap.digest(source), image=reference, replay=results['records'],
+                library_ratio=results['records']['library_ns'] / baseline if baseline else None)
 
 
 def cold_launch(work, compiler, case, env):
@@ -211,6 +251,8 @@ def main():
     args = parser.parse_args()
     if args.rounds < 1 or args.output.exists():
         parser.error('use positive rounds and a new output path')
+    cpu = min(os.sched_getaffinity(0))
+    os.sched_setaffinity(0, {cpu})
     groups = args.languages or list(languages.PROGRAMS)
     if len(groups) != len(set(groups)):
         parser.error('duplicate selection')
@@ -221,12 +263,12 @@ def main():
     inputs = sorted(set(sources).union(*(paths for _, paths in choices.values())))
     links = frontend_links.inventory()
     print(frontend_links.check(links), 'shared references')
-    tools = [Path(p) for p in (bootstrap.__file__, languages.__file__, paired.__file__,
+    tools = [Path(p) for p in (bootstrap.__file__, library_records.__file__, languages.__file__, paired.__file__,
                                frontend_links.__file__, frontend_links.BASELINE, __file__,
                                Path(__file__).with_name('compare.py'), HOST, RUNNER, READER)]
     initial = bootstrap.input_digests(inputs)
     hashes = {str(path.relative_to(ROOT)): bootstrap.digest(path) for path in tools}
-    data = dict(sdk=revision(ROOT), compiler=revision(COMPILER), load=os.getloadavg(),
+    data = dict(cpu=cpu, sdk=revision(ROOT), compiler=revision(COMPILER), load=os.getloadavg(),
                 inputs_sha256=hashlib.sha256(json.dumps(initial, sort_keys=True).encode()).hexdigest(),
                 host=bootstrap.digest(HOST), runner=bootstrap.digest(RUNNER), rounds=args.rounds, sets={})
     print(data, flush=True)
@@ -257,7 +299,12 @@ def main():
                     raise RuntimeError('cold output differs from native')
             data['sets'][group] = info
         if args.profile:
-            print('native            build_ms library_ms share c99.modules.parsed')
+            library_records.ensure(PROGRAMS)
+            for group, spec in library_records.groups_for(PROGRAMS).items():
+                for filename in [group + '.json', *library_records.record_names(spec[1])]:
+                    path = library_records.DEFAULT / filename
+                    hashes[str(path.relative_to(ROOT))] = bootstrap.digest(path)
+            print('native        mode     build_ms library_ms   share parsed  read')
             data['profiles'] = {name: profile(work, name, env) for name in PROGRAMS}
         bootstrap.check_inputs(inputs, initial)
         for path, expected in hashes.items():

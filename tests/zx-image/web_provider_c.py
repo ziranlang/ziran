@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Check freestanding C services with no compiler or network at consumption."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
+
+
+def check(work, preview):
+    provider = work / 'provider'
+    provider.mkdir()
+    manifest = provider / 'service.json'
+    manifest.write_text(json.dumps({'c': {'abi': 1, 'entry': 'run', 'sources': ['run.c']}}))
+    (provider / 'run.c').write_text('''#include <stdint.h>
+#include "value.h"
+int32_t run(const char *input, uint32_t n, char *reply, uint32_t size) {
+    if (!n || !size || input[0] != 'x') return -1;
+    reply[0] = VALUE;
+    return 1;
+}
+''')
+    header = provider / 'value.h'
+    header.write_text("#define VALUE 'A'\n")
+    (work / 'ziran.toml').write_text('[app]\nsource = "main.ts"\n[services]\nprobe = "provider"\nalias = "provider"\n[dependencies]\n')
+    source = work / 'main.ts'
+    packs, page, reference = work / 'packs', work / 'offline', work / 'reference'
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
+    offline = dict(env, PATH='', ZIRAN_WEB_STOCK=str(packs))
+    trace = work / 'trace'
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    for label, value in [('first', 'A'), ('edited', 'A'), ('rebuilt', 'B')]:
+        source.write_text(f'''import {{service}} from 'ziran';
+const probe = service('probe');
+console.log('{label}', probe('x'), service('alias')('x'));
+''')
+        settings = dict(env, ZIRAN_WEB_ENGINE='build')
+        if label == 'first':
+            subprocess.run([ROOT / 'ziran', 'update'], cwd=work, env=env, check=True)
+        if label != 'edited':
+            settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
+        subprocess.run([*args, reference / 'index'], cwd=work, env=settings, check=True)
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], cwd=work, env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        assert len(actual) == 7 and actual == artifacts(reference), actual
+        assert actual['index-service-probe.wasm'] == actual['index-service-alias.wasm']
+        if preview and label == 'first':
+            initial = actual
+            page = work / 'changed'
+            continue
+        if preview and label == 'edited':
+            assert {k for k in actual if initial[k] != actual[k]} == {'index-web.zx'}
+            subprocess.run(['node', BROWSER, work / 'offline', 'first A A',
+                            page / 'index-web.zx', 'edited A A'], check=True)
+            print('PASS live preview replacement with both service names', flush=True)
+        for folder in [reference, page]:
+            subprocess.run(['node', BROWSER, folder, f'{label} {value} {value}'], check=True)
+        print('PASS', label, value, 'seven identical artifacts and offline C service', flush=True)
+        if label == 'edited':
+            # With a valid outer digest, the driver must still check the module
+            # header and resolve names against the selected service directories.
+            target, = packs.glob('*.pack')
+            body = target.read_bytes()[64:]
+            for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
+                                     (b'@c-service/alias/', b'@c-service/other/', b'C service path')]:
+                bad = body.replace(old, new, 1)
+                assert bad != body
+                target.write_bytes(hashlib.sha256(bad).hexdigest().encode() + bad)
+                result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
+                assert result.returncode and reason in result.stderr, result.stderr
+                assert artifacts(page) == actual
+            target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+            header.write_text("#define VALUE 'B'\n")
+            result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
+            assert result.returncode and b'stale web SDK input' in result.stderr and b'value.h' in result.stderr, result.stderr
+            assert artifacts(page) == actual
+
+
+if __name__ == '__main__':
+    for preview in [False, True]:
+        with tempfile.TemporaryDirectory(prefix='zx-web-c-') as folder:
+            check(Path(folder), preview)

@@ -118,6 +118,7 @@ COMPILER_SRCS += modules/asm/ziran_asm.c
 # `ziran cc` links Linux programs with these.
 COMPILER_SRCS += modules/elf/ziran_elf.c modules/elf/ziran_elf_link.c modules/elf/ziran_elf_read.c
 COMPILER_GLOBS := modules/asm/*.h modules/asm/*.inc modules/bytes/ieee754.h src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/gpu/shaders/*.glsl src/compiler/frontends/c99/include/*.h modules/javascript/regexp_*.h
+COMPILER_GLOBS += src/zx/wasm/*.h
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) src/compiler/frontends/typescript/library.inc src/compiler/frontends/typescript/dom.inc src/elements.h src/zx/run_config.h modules/elf/bytes.h modules/elf/ziran_elf.h modules/elf/ziran_elf_link.h modules/elf/ziran_elf_read.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
@@ -237,7 +238,7 @@ STEADY = sh tools/build-steady.sh --target "$@" "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
 # Web features in JavaScript, which this Ziran compiles for the page engine.
-WEB_LIBRARY := $(wildcard src/ui/html/library/*.js src/ui/html/library/*/*.js)
+WEB_LIBRARY := $(wildcard src/ui/html/library/*.js src/ui/html/library/*/*.js) modules/javascript/webidl.c
 $(BUILD_DIR)/web-library.inc: $(WEB_LIBRARY) tools/web-library.py $(ZX_HEADERS) $(wildcard modules/javascript/*.[ch]) | $(BUILD_DIR)/ziran-compile
 	@mkdir -p $(BUILD_DIR)
 	python3 tools/web-library.py $(BUILD_DIR)/ziran-compile "$(PARTIAL)" $(WEB_LIBRARY) && $(PUBLISH)

@@ -1726,6 +1726,8 @@ static void css_test(GpuRenderer *renderer) {
     paint->style[i] = CSS_BORDER_SOLID;
     paint->shape[i] = 1;
   }
+  /* A dashed top keeps the box one picture, not nine parts of a small one. */
+  paint->style[0] = CSS_BORDER_DASHED;
   CssGradient gradient = {.direction_y = 1, .count = 2};
   gradient.stops[0].color = 0xffff0000;
   gradient.stops[1].color = 0xff0000ff;
@@ -2018,6 +2020,8 @@ static void large_css_test(GpuRenderer *renderer) {
     paint->shape[i] = 1;
     paint->radius[i * 2] = paint->radius[i * 2 + 1] = 12;
   }
+  /* A dashed top keeps the box a picture, drawn in tiles. */
+  paint->style[0] = CSS_BORDER_DASHED;
 
   const struct {
     int w, h, x, y;

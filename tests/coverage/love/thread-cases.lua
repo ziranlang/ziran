@@ -119,6 +119,18 @@ test("api-thread-isrunning", "Thread:isRunning", function()
     th:wait()
     assert(not th:isRunning())
 end)
+test("thread-queue-compaction", "Thread:wait", function()
+    local workers = {}
+    for i = 1, 12 do workers[i] = {worker()} end
+    collectgarbage()
+    for i = 2, 12, 2 do workers[i][2]:push(i) end
+    for i = 1, 12, 2 do workers[i][2]:push(i) end
+    for i = 1, 12 do
+        local th, _, output = unpack(workers[i])
+        th:wait()
+        assert(output:pop() == 2*i, th:getError())
+    end
+end)
 test("api-thread-wait", "Thread:wait", function()
     local th,a,b = worker()
     a:push(15)

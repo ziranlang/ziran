@@ -85,7 +85,12 @@ def storage(t):
         return '{' + enum_marker(t) + '():void;name():string;ordinal():number;}|null'
     if t == 'Ljava/util/regex/Matcher;':
         return '$Matcher|null'
-    if t in ('Landroid/graphics/Rect;', 'Landroid/graphics/Point;', 'Landroid/graphics/Insets;'):
+    if t == 'Ljava/io/File;':
+        return '$UnixFile|null'
+    if t == 'Ljava/time/Instant;':
+        return '$Calendar|null'
+    if t in ('Landroid/graphics/Rect;', 'Landroid/graphics/RectF;',
+             'Landroid/graphics/Point;', 'Landroid/graphics/PointF;', 'Landroid/graphics/Insets;'):
         return '$Graphics' + java_type(t) + '|null'
     if reference(t):
         return '{$' + reference_name(t).replace('.', '_') + ':never}|null'

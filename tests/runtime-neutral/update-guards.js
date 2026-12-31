@@ -92,3 +92,42 @@ for (let i = 0; i < 12000; ++i) {
 }
 numbers.push(NaN, Infinity, -Infinity, -0, 0, -14, 1, -1);
 console.log(countTruthy(numbers));
+
+async function suspendedUpdates() {
+  const trace = [];
+  let stored = 4n;
+  const box = {
+    get value() {
+      trace.push("get");
+      return stored;
+    },
+    set value(next) {
+      trace.push("set");
+      stored = next;
+    }
+  };
+  async function operand(value) {
+    trace.push("operand");
+    await 0;
+    if (value === marker) {
+      throw marker;
+    }
+    return value;
+  }
+  const old = (await operand(box))[await operand("value")]++;
+  console.log(String(old), String(stored), trace.join(","));
+  trace.length = 0;
+  try {
+    box.value += await operand(marker);
+  } catch (error) {
+    console.log(error === marker, String(stored), trace.join(","));
+  }
+  trace.length = 0;
+  try {
+    ++box[await operand(marker)];
+  } catch (error) {
+    console.log(error === marker, String(stored), trace.join(","));
+  }
+}
+
+suspendedUpdates();

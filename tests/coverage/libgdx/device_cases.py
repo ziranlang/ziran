@@ -321,11 +321,25 @@ def stubs(owner, base, done, own):
     return f'new {base}() {{{out} }}'
 
 
-def imports(directory):
+def java_source():
+    """Run javap before the verifier can snapshot partially written client files."""
+    short = [n.replace(G, '').split('.')[-1] for n in TYPES]
+    keyboard = stubs(INPUT, 'Keyboard', ('isKeyPressed', 'isKeyJustPressed', 'setCatchKey', 'isCatchKey'), '')
+    graphics = stubs(GRAPHICS, 'AbstractGraphics', ('getRawDeltaTime', 'getDensity', 'getBackBufferScale', 'getPpiX', 'getWidth', 'getBackBufferWidth', 'getDeltaTime'), ' public float getPpiX() { return ppi; } public int getWidth() { return wide; } public int getBackBufferWidth() { return back; } public float getDeltaTime() { return delta; }')
+    classes = ', '.join(n.replace('$', '.') + '.class' for n in short)
+    return (JAVA.replace('%CLASSES%', classes)
+            .replace('%INPUT%', keyboard)
+            .replace('%GRAPHICS%', graphics)
+            .replace('import com.badlogic.gdx.utils.*;', 'import com.badlogic.gdx.utils.*;\n'
+                     'import com.badlogic.gdx.utils.compression.ICodeProgress;\n'
+                     'import com.badlogic.gdx.files.FileHandle;'))
+
+
+def imports(directory, source):
     directory = Path(directory)
     short = [n.replace(G, '').split('.')[-1] for n in TYPES]
     M = f'"{ROOT}/modules/gdx/'
-    (directory/'fixture/DeviceTrace.java').write_text(JAVA.replace('%CLASSES%', ', '.join(n.replace('$', '.')+'.class' for n in short)).replace('%INPUT%', stubs(INPUT, 'Keyboard', ('isKeyPressed', 'isKeyJustPressed', 'setCatchKey', 'isCatchKey'), '')).replace('%GRAPHICS%', stubs(GRAPHICS, 'AbstractGraphics', ('getRawDeltaTime', 'getDensity', 'getBackBufferScale', 'getPpiX', 'getWidth', 'getBackBufferWidth', 'getDeltaTime'), ' public float getPpiX() { return ppi; } public int getWidth() { return wide; } public int getBackBufferWidth() { return back; } public float getDeltaTime() { return delta; }')).replace('import com.badlogic.gdx.utils.*;', 'import com.badlogic.gdx.utils.*;\nimport com.badlogic.gdx.utils.compression.ICodeProgress;\nimport com.badlogic.gdx.files.FileHandle;'))
+    (directory/'fixture/DeviceTrace.java').write_text(source)
     trace = directory/'gl-trace.ts'
     text = trace.read_text()
     held = set(re.findall(r'\b\w+\b', ' '.join(n.split(' as ')[-1] for line in re.findall(r'import (?:type )?\{([^}]*)\}', text) for n in line.split(','))))

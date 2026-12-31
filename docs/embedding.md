@@ -114,6 +114,22 @@ keeps the shape `<runner> <image.zx> <arguments...>`; the optional
 `root` is the application root exposed to filesystem and asset providers
 (default: the package folder).
 
+## Linux buffer services
+
+A synchronous service that only exchanges UTF-8 can export `zx_c_service_v1`
+with the `ZxCService` signature from `modules/host/c_service.h`. Set the
+library's `entry` to `zx_c_service_v1` and `stringService` to `true`. The
+application calls `service(name)(request)` as usual. The shared object must
+itself define the entry. It needs no runtime headers or heap layout table.
+
+The host owns both buffers for the duration of the call. Read exactly the
+request byte count, write at most the supplied reply capacity and return the
+number of bytes written, or -1 for no reply. Neither buffer requires a trailing
+NUL. The host limits each to 1 MiB. Keep no pointers after return. Use a
+runtime provider for asynchronous work or direct access to ZX values. Those
+providers and existing custom entry names still require `zx_provider_abi_v1`.
+See `tests/runtime/buffer-service.c` and `tests/runtime/provider_abi.py`.
+
 ## Embedding the Harmony Kanban
 
 Harmony's project host creates a container window at the board content

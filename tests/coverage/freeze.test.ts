@@ -85,11 +85,21 @@ test("compiler-only measurements return the capture they verified", (t) => {
   assert.deepEqual(tools.finish([]).capture, snapshot);
 });
 
-test("React seals the runner and both native providers alongside the compiler", (t) => {
+test("React seals the native service, launch config, runner and compiler", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "freeze-react-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const frozen = path.join(dir, "frozen");
   fs.mkdirSync(frozen);
+  const folder = path.join(dir, "modules/react");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(
+    path.join(folder, "service.json"),
+    JSON.stringify({
+      prepare: "zx_react_prepare",
+      html: true,
+      native: { packages: [], sources: ["platform.c"] }
+    })
+  );
   let builds = 0;
   let web = "original";
   const tools = freezeCompiler("react", dir, frozen, (command, args) => {
@@ -104,7 +114,9 @@ test("React seals the runner and both native providers alongside the compiler", 
           commit: "captured"
         })
       );
-    } else {
+    } else if (command === "cc") {
+      fs.writeFileSync(args.at(-1)!, "provider");
+    } else if (command === "make") {
       builds++;
       for (const target of args.slice(3)) {
         assert.ok(target.startsWith(dir + path.sep));
@@ -117,11 +129,17 @@ test("React seals the runner and both native providers alongside the compiler", 
   assert.equal(builds, 2);
   assert.deepEqual(Object.keys(tools.finish([]).artifacts).sort(), [
     "compiler",
+    "react_config",
+    "react_provider",
     "reference",
     "runner",
     "zx-html.so",
     "zx-modules.so"
   ]);
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(tools.files.react_config, "utf8")).libraries,
+    [{ path: "react.so", name: "react", entry: "zx_react_prepare", html: true }]
+  );
   web = "changed";
   assert.throws(() => tools.finish([]), /tools\/web\/build.ts/);
   web = "original";

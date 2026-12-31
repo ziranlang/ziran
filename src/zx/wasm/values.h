@@ -325,11 +325,20 @@ static void load_memory(Work *w) {
     w->base = new_local(w, I32) + 1;
     w->limit = new_local(w, I32) + 1;
   }
+#ifdef ZX_WASM_TYPED_MODULE
+  /* The engine can relocate the C arena when it grows. Query it again
+     wherever live code would reload the base and size from its runtime. */
+  w->m->linear_memory = 1;
+  call(w, FUNCTION(zx_memory_base), ":i");
+  set(w, w->base - 1);
+  call(w, FUNCTION(zx_memory_size), ":i");
+#else
   push_runtime(w, offsetof(ZxRuntime, memory) + offsetof(ZxMemory, base));
   memory(w, 0x28, 2, 0);
   set(w, w->base - 1);
   push_runtime(w, offsetof(ZxRuntime, memory) + offsetof(ZxMemory, size));
   memory(w, 0x28, 2, 0);
+#endif
   tee(w, w->limit - 1);
   constant(w, 7);
   op(w, 0x6b);
@@ -356,12 +365,18 @@ static void address(Work *w, uint32_t reg, uint32_t width) {
   int pending = w->line_pending;
   flush_line(w);
   w->line_pending = pending;
+#ifndef ZX_WASM_TYPED_MODULE
   push_runtime(w, offsetof(ZxRuntime, memory));
+#endif
   get(w, at);
   constant(w, width);
   constant(w, w->line);
   constant(w, w->id);
+#ifdef ZX_WASM_TYPED_MODULE
+  call(w, FUNCTION(zx_wasm_memory_check), "iiii");
+#else
   call(w, FUNCTION(zx_wasm_memory_check), "iiiii");
+#endif
   op(w, 0x0b);
   get(w, at);
   get(w, w->base - 1);
@@ -373,7 +388,7 @@ static void load(Work *w, uint32_t kind, uint32_t reg) {
                                         0x29, 0x2a, 0x2b, 0x28};
   static const unsigned char widths[] = {1, 1, 2, 2, 4, 8, 4, 8, 4};
   address(w, reg, widths[kind]);
-  memory(w, codes[kind], 0, 0);
+  memory_instruction(w, codes[kind], 0, 0);
 }
 
 static void store(Work *w, uint32_t kind, uint32_t reg, uint32_t value) {
@@ -384,7 +399,7 @@ static void store(Work *w, uint32_t kind, uint32_t reg, uint32_t value) {
   if (kind == ZX_STORE_POINTER) {
     op(w, 0xad);
   }
-  memory(w, codes[kind], 0, 0);
+  memory_instruction(w, codes[kind], 0, 0);
 }
 
 #endif

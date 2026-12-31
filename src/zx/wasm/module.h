@@ -97,6 +97,10 @@ typedef struct {
   } *imports;
 
   uint32_t import_count, import_size;
+  int linear_memory;
+#ifdef ZX_WASM_TYPED_MODULE
+  uint32_t *roots, root_count;
+#endif
   /* Typed functions of this module, in the order of their bodies. */
   uint32_t *typed, typed_count, typed_size;
   /* Where each GET and SET with a constant key found its field, see fields.h. */
@@ -158,9 +162,7 @@ static Signature spelled(const char *types) {
   return s;
 }
 
-static uint32_t import(Module *m, uint32_t pointer, const char *types) {
-  Signature s = spelled(types);
-  uint32_t type = signature(m, &s);
+static uint32_t import_type(Module *m, uint32_t pointer, uint32_t type) {
   for (uint32_t i = 0; i < m->import_count; i++) {
     if (m->imports[i].pointer == pointer) {
       if (m->imports[i].signature != type) {
@@ -177,6 +179,11 @@ static uint32_t import(Module *m, uint32_t pointer, const char *types) {
   m->imports[m->import_count].pointer = pointer;
   m->imports[m->import_count].signature = type;
   return m->import_count++;
+}
+
+static uint32_t import(Module *m, uint32_t pointer, const char *types) {
+  Signature s = spelled(types);
+  return import_type(m, pointer, signature(m, &s));
 }
 
 #ifdef ZX_WASM_TYPED_MODULE

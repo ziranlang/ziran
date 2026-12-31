@@ -453,12 +453,18 @@ static void instruction(Work *w, uint32_t pc, Result result) {
     uint32_t types[3], type;
     uint32_t n = zx01_memory_shape(a[1], types, &type);
     flush_line(w);
+#ifndef ZX_WASM_TYPED_MODULE
     push_runtime(w, offsetof(ZxRuntime, memory));
+#endif
     constant(w, a[1]);
     for (uint32_t k = 0; k < 3; k++) {
       push(w, a[(k < n ? k : 0) + 2], UNSIGNED);
     }
+#ifdef ZX_WASM_TYPED_MODULE
+    call(w, FUNCTION(zx_ir_memory), "iiii:i");
+#else
     call(w, FUNCTION(zx_ir_memory), "iiiii:i");
+#endif
     w->memory_valid = 0;
     if (result.writes) {
       finish(w, a[0], result.form, mask);

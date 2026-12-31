@@ -462,6 +462,45 @@ public class Click implements AudioRouting, OnRoutingChangedListener {
 }
 """, 'OnRoutingChangedListener', 'View')
 
+    def test_graphics_listener_argument_identity(self):
+        self.check_identity("isSegmentInside", """import android.graphics.PointF;
+import android.graphics.RectF;
+import android.text.Layout.TextInclusionStrategy;
+public class Click implements TextInclusionStrategy {
+    public boolean isSegmentInside(%s segment, RectF area) {
+        return segment == null && area == null;
+    }
+    public static void main(String[] args) {
+        TextInclusionStrategy strategy = new Click();
+        System.out.println(strategy.isSegmentInside(null, null));
+    }
+}
+""", 'RectF', 'PointF')
+
+    def test_file_filter_argument_identity(self):
+        self.check_identity("accept", """import java.io.File;
+import java.io.FileFilter;
+public class Click implements FileFilter {
+    public boolean accept(%s file) { return file == null; }
+    public static void main(String[] args) {
+        FileFilter filter = new Click();
+        System.out.println(filter.accept(null));
+    }
+}
+""", 'File', 'String')
+
+    def test_instant_source_result_identity(self):
+        self.check_identity("instant", """import java.time.Instant;
+import java.time.InstantSource;
+public class Click implements InstantSource {
+    public %s instant() { return null; }
+    public static void main(String[] args) {
+        InstantSource source = new Click();
+        System.out.println(source.instant() == null);
+    }
+}
+""", 'Instant', 'String')
+
     def test_image_reader_listener_argument_identity(self):
         self.check_identity("onImageAvailable", """import android.media.ImageReader;
 import android.media.ImageReader.OnImageAvailableListener;
@@ -560,10 +599,15 @@ public class Click implements TransformFilter {
             root = Path(tmp)
             source = root / 'Functions.java'
             source.write_text("""import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 public class Functions {
     public static void main(String[] args) {
         java.util.Comparator<String> order = (a, b) -> b.length() - a.length();
         Function<String, Integer> length = s -> s.length();
+        IntUnaryOperator twice = n -> n * 2;
+        java.util.function.DoubleBinaryOperator delta = (a, b) -> a - b;
+        System.out.println(twice.applyAsInt(6));
+        System.out.println(delta.applyAsDouble(5.75, 2.5));
         System.out.println(order.compare("ki", "peach"));
         System.out.println(length.apply("lime"));
     }
@@ -571,7 +615,7 @@ public class Functions {
 """)
             subprocess.run(['javac', '--release', '21', '-d', root, source], check=True)
             expected = subprocess.check_output(['java', '-cp', root, source.stem], text=True)
-            self.assertEqual(expected.splitlines(), ['3', '4'])
+            self.assertEqual(expected.splitlines(), ['12', '3.25', '3', '4'])
             for profile in ('android-37.0', 'android-37.0-source', 'jdk-21'):
                 with self.subTest(profile=profile):
                     dispatch_reference.check_zx(root, source.stem, expected, profile)

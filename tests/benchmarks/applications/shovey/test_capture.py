@@ -160,7 +160,9 @@ class EvidenceChecks(unittest.TestCase):
             before = capture.snapshot()
         lua = str(run.ROOT / 'modules/lua/lua.c')
         self.assertEqual(before['files'][lua], run.sha256(lua))
-        for name in [lua, 'src/compiler/frontends/lua/modules.c', 'zx-runtime/portable.mk',
+        for name in [lua, 'src/compiler/frontends/lua/modules.c',
+                     'src/compiler/frontends/c99/frontend.mk', 'src/compiler/shared/jvm/calendar.c',
+                     'src/platform/files.c', 'src/ui/bidi.c', 'zx-runtime/portable.mk',
                      'zx-runner/desktop.mk']:
             with self.subTest(name=name):
                 path = str(run.ROOT / name)

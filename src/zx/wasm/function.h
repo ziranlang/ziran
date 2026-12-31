@@ -33,6 +33,17 @@ static void work_free(Work *w) {
   free(w->local_types);
 }
 
+static Signature typed_signature(const ZxFunction *f) {
+  Signature s = {0};
+  s.types[s.count++] = I32;
+  for (uint32_t k = 0; k < f->arity; k++) {
+    s.types[s.count++] = (unsigned char)wasm_type(form_of(f->types[k]));
+  }
+  uint32_t type = f->types[f->arity];
+  s.result = type ? (unsigned char)wasm_type(form_of(type)) : EMPTY;
+  return s;
+}
+
 /* Translate one function into OUT. TYPED selects the form without a frame. */
 static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resumes,
                     Body *out) {
@@ -70,12 +81,7 @@ static int function(Module *m, uint32_t id, uint32_t entry, int typed, int resum
     memory_flow(&w);
     Signature s = {0};
     if (typed) {
-      s.types[s.count++] = I32;
-      for (uint32_t k = 0; k < f->arity; k++) {
-        s.types[s.count++] = (unsigned char)wasm_type(form_of(f->types[k]));
-      }
-      uint32_t type = f->types[f->arity];
-      s.result = type ? (unsigned char)wasm_type(form_of(type)) : EMPTY;
+      s = typed_signature(f);
     } else {
       s = spelled("iiiii:i");
     }

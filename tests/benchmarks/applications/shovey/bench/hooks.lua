@@ -10,9 +10,9 @@
 
 local hooks = {}
 
--- Allow the splash and all eight startup steps to draw before sending Return.
--- Loading yields on a wall-clock budget, so the first ready frame can vary.
-local TITLE_FRAME = 9
+-- At 60 Hz the splash fades for 12 frames. Allow one more per startup step
+-- because the wall-clock budget can split the ten steps differently on each host.
+local TITLE_FRAME = 12 + 10
 local FRAME_CAP = 6000        -- recorded frames per run; array stats cover these
 local SETTLE_FRAMES = 120     -- result-screen frames kept after the win
 local WATCHDOG_FRAMES = 1200  -- abort a waiting phase without progress

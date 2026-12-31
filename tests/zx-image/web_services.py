@@ -67,6 +67,7 @@ def service_worker():
 
 if __name__ == '__main__':
     check('web_small')
+    check('private_host_receiver')
     check('web_crypto')
     check('web_locks')
     check('web_gl')

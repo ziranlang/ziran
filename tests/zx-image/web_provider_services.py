@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Compare service providers and hosted browser adapters before and after edits."""
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+from web_stock import BROWSER, COMPILER, ENV, artifacts
+
+
+def check(work, hosted, view=False, preview=False):
+    packs = work / 'packs'
+    source = work / ('app.tsx' if view else 'app.ts')
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    reference = work / 'reference'
+    page = work / 'offline'
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
+    offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
+                   XDG_CACHE_HOME=str(work / 'cache'))
+    trace = work / 'trace'
+    program = '''import { service } from 'ziran';
+const storage = service('storage');
+const ready = JSON.parse(storage('{"op":"ready"}') ?? '{}').ok;
+'''
+    if view:
+        program = """import { service } from 'ziran';
+const theme = service('theme');
+const name = JSON.parse(theme('{"op":"read"}') ?? '{}').theme.source;
+"""
+    elif hosted:
+        program += '''const scroll = service('scroll');
+const result = scroll('["absent",1]');
+'''
+    for version in ['first', 'edited']:
+        label = f'{version} ' + ('hosted' if hosted else 'native')
+        if view:
+            source.write_text(program + f"""export function {version}Greeting(){{return 'hello';}}
+export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{name}}</p></window>;
+""")
+        else:
+            source.write_text(program + f'console.log("{label}", ready' + (', result' if hosted else '') + ');\n')
+        settings = dict(env, ZIRAN_WEB_ENGINE='build')
+        if version == 'first':
+            settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
+        subprocess.run([*args, reference / 'index'], env=settings, check=True)
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        wanted = artifacts(reference)
+        assert len(actual) == 5
+        if preview:
+            assert actual == wanted, [k for k in actual if actual[k] != wanted.get(k)]
+            expected = version + ' theme browser' if view else label + ' true' + (' false' if hosted else '')
+            if version == 'first':
+                initial = actual
+                first = expected
+                page = work / 'changed'
+            else:
+                assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
+                subprocess.run(['node', BROWSER, work / 'offline', first, page / 'index-web.zx', expected], check=True)
+                print('PASS', expected, 'preview live reload and offline parity', flush=True)
+            continue
+        if view:
+            assert actual.keys() == wanted.keys()
+            assert {k for k in actual if actual[k] != wanted[k]} == {'index.js'}
+            script = (page / 'index.js').read_text()
+            exports = json.loads(re.search(r'zxCompiled.zxExports=(.*);', script)[1])
+            assert sorted(exports[-1]) == ['default', version + 'Greeting']
+            for folder in [reference, page]:
+                subprocess.run(['node', BROWSER, folder, version + ' theme browser'], check=True)
+            print('PASS', version, 'hosted view and export map, no child tools or connections', flush=True)
+            continue
+        assert actual == wanted
+        expected = label + ' true' + (' false' if hosted else '')
+        subprocess.run(['node', BROWSER, page, expected], check=True)
+        print('PASS', expected, 'five identical artifacts with no child tools or connections', flush=True)
+    if view and preview:
+        return
+    if view:
+        image = page / 'index-web.zx'
+        image.write_bytes(image.read_bytes()[:-1])
+        result = subprocess.run(['node', BROWSER, page], capture_output=True, text=True)
+        assert result.returncode and 'Compiled ZX checksum mismatch' in result.stderr, result.stderr
+        return
+    # A different service selection cannot reuse the old registration table.
+    source.write_text(program.replace("service('storage')", "service('namespace')"))
+    result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+    assert result.returncode and artifacts(page) == actual
+
+
+def check_waits(work):
+    packs = work / 'packs'
+    source = work / 'http.ts'
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    reference = work / 'reference'
+    page = work / 'offline'
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
+                   XDG_CACHE_HOME=str(work / 'cache'))
+    trace = work / 'trace'
+    request = json.dumps(dict(op='execute', url='http://127.0.0.1/reply.txt', method='GET',
+                              body='', timeout=5000, maxBytes=1000, headers=[]))
+    programs = [
+        ("http('{\"op\":\"caBundle\"}')", 'no_bundle'),
+        (f"http('{request}')", 'local-response'),
+        (f"http('{request}')", 'local-response'),
+        ("http('execute')", 'request'),
+        ("http('{\"op\":\"caBundle\"}')", 'no_bundle'),
+    ]
+    for i, (call, expected) in enumerate(programs):
+        source.write_text(f"""import {{ service }} from 'ziran';
+const http = service('http');
+console.log('version {i}', {call});
+""")
+        settings = dict(env, ZIRAN_WEB_ENGINE='build')
+        if i == 1:
+            # An edit that now needs a suspended stack cannot use the first pack.
+            result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+            assert result.returncode and artifacts(page) == actual
+        if i < 2:
+            settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
+        subprocess.run([*args, reference / 'index'], env=settings, check=True)
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        assert len(actual) == 5 and actual == artifacts(reference)
+        # The Chromium route serves this file locally without an external server.
+        reply = page / 'reply.txt'
+        reply.write_text('local-response')
+        subprocess.run(['node', BROWSER, page, expected], check=True)
+        reply.unlink()
+        print('PASS HTTP', i, expected, 'offline parity', flush=True)
+
+
+if __name__ == '__main__':
+    for preview in [False, True]:
+        for hosted, view in [(False, False), (True, False), (True, True)]:
+            with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
+                check(Path(work), hosted, view, preview)
+    with tempfile.TemporaryDirectory(prefix='zx-http-') as work:
+        check_waits(Path(work))

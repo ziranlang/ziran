@@ -37,6 +37,14 @@ void zx_ui_frame_span(const char *phase, double start) {
 #endif
 }
 
+/* Only report long background phases. Logging every empty poll would
+ * perturb display timing and evict the input that started the trace. */
+static void slow_phase(const char *phase, double start) {
+  if (zx_ui.frame_timing && zx_frame_clock() - start >= 1) {
+    zx_ui_frame_span(phase, start);
+  }
+}
+
 static void write_log(const char *fmt, va_list ap) {
 #ifdef __ANDROID__
   __android_log_vprint(ANDROID_LOG_ERROR, "Ziran UI", fmt, ap);
@@ -735,10 +743,24 @@ static void ui_media(void) {
 #endif
 }
 
+static double collection_at;
+
+/* A collection can start at any allocation, not only between frames. */
+static void time_collection(ZxRuntime *r, int stage) {
+  (void)r;
+  if (stage) {
+    slow_phase(stage == 1 ? "collection-mark" : "collection-free", collection_at);
+  }
+  collection_at = zx_frame_clock();
+}
+
 void zx_ui_open(ZxRuntime *r) {
 #if defined(__ANDROID__) && ZIRAN_ANDROID_FRAME_TIMING
   zx_ui.frame_timing = 1;
 #endif
+  if (zx_ui.frame_timing) {
+    r->collecting = time_collection;
+  }
   wait_for_view(r);
   css_reset();
   site_open(r);
@@ -886,14 +908,6 @@ int zx_ui_frame_deadline_delay(void) {
   return frame_delay(0, 1);
 }
 
-/* Only report long background phases. Logging every empty poll would
- * perturb display timing and evict the input that started the trace. */
-static void slow_phase(const char *phase, double start) {
-  if (zx_ui.frame_timing && zx_frame_clock() - start >= 1) {
-    zx_ui_frame_span(phase, start);
-  }
-}
-
 /* Runs the tasks and timers that are due. Returns whether there were any. */
 static int run_work(ZxRuntime *r) {
   int ran = 0;
@@ -1007,7 +1021,8 @@ static int advance(double time, int moved) {
    * Only opportunistic collection waits. Allocation limits still apply. */
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
-  int collect = limit && r->allocation_bytes >= limit - limit / 5;
+  /* A quiet frame also has the time for all that a collection has yet to free. */
+  int collect = limit && (r->sweep.active || r->allocation_bytes >= limit - limit / 5);
   if ((collect || zx_ui_idle) && !zx_ui.pointer.down &&
       (!zx_ui.pointer_at || time - zx_ui.pointer_at >= QUIET_INTERVAL) &&
       !zx_ui.pointer.capture && !zx_ui.page.active && moved == ZX_UI_UNCHANGED &&
@@ -1015,7 +1030,11 @@ static int advance(double time, int moved) {
       !ui_work_pending() && !(zx_ui_input_waiting && zx_ui_input_waiting())) {
     if (collect) {
       double collection = zx_ui.frame_timing ? zx_frame_clock() : 0;
-      zx_collect(r);
+      if (r->sweep.active) {
+        zx_collect_rest(r);
+      } else {
+        zx_collect(r);
+      }
       slow_phase("collection", collection);
     } else if (!zx_ui.hidden && !zx_ui.preparing && zx_ui.scrolling.first) {
       zx_ui_idle();

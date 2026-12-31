@@ -254,7 +254,7 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider ||
-        (hosted.length && (view || units.length || preview || hasC)) ||
+        (hosted.length && (preview || hasC || (view ? !hostedView : units.length))) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         natives.features?.includes("host-suspension") ||
@@ -406,8 +406,9 @@ export async function writeShell(
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
-    engineOnly: options !== "preview" && stockServices.every((s) => s.native),
-    hostedView: false,
+    engineOnly:
+      options !== "preview" && (viewIndex >= 0 || stockServices.every((s) => s.native)),
+    hostedView: viewIndex >= 0 && stockServices.some((s) => !s.native),
     hasLiveProvider: false,
     hasNatives: true,
     nativeAudio: false,
@@ -476,7 +477,7 @@ export async function writeShell(
       .join("") +
     `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
     (hostedView
-      ? `const serviceHost=pageServices(()=>${JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
+      ? `const serviceHost=pageServices(()=>${stockServices.length ? "createNativeModule.zxExports" : JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
       : engineOnly
         ? ""
         : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +

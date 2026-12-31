@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Compare service providers and hosted browser adapters before and after edits."""
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -8,9 +10,9 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, artifacts
 
 
-def check(work, hosted):
+def check(work, hosted, view=False):
     packs = work / 'packs'
-    source = work / 'app.ts'
+    source = work / ('app.tsx' if view else 'app.ts')
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     reference = work / 'reference'
     page = work / 'offline'
@@ -22,13 +24,23 @@ def check(work, hosted):
 const storage = service('storage');
 const ready = JSON.parse(storage('{"op":"ready"}') ?? '{}').ok;
 '''
-    if hosted:
+    if view:
+        program = """import { service } from 'ziran';
+const theme = service('theme');
+const name = JSON.parse(theme('{"op":"read"}') ?? '{}').theme.source;
+"""
+    elif hosted:
         program += '''const scroll = service('scroll');
 const result = scroll('["absent",1]');
 '''
     for version in ['first', 'edited']:
         label = f'{version} ' + ('hosted' if hosted else 'native')
-        source.write_text(program + f'console.log("{label}", ready' + (', result' if hosted else '') + ');\n')
+        if view:
+            source.write_text(program + f"""export function {version}Greeting(){{return 'hello';}}
+export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{name}}</p></window>;
+""")
+        else:
+            source.write_text(program + f'console.log("{label}", ready' + (', result' if hosted else '') + ');\n')
         settings = dict(env, ZIRAN_WEB_ENGINE='build')
         if version == 'first':
             settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
@@ -38,10 +50,28 @@ const result = scroll('["absent",1]');
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert actual == artifacts(reference) and len(actual) == 5
+        wanted = artifacts(reference)
+        assert len(actual) == 5
+        if view:
+            assert actual.keys() == wanted.keys()
+            assert {k for k in actual if actual[k] != wanted[k]} == {'index.js'}
+            script = (page / 'index.js').read_text()
+            exports = json.loads(re.search(r'zxCompiled.zxExports=(.*);', script)[1])
+            assert sorted(exports[-1]) == ['default', version + 'Greeting']
+            for folder in [reference, page]:
+                subprocess.run(['node', BROWSER, folder, version + ' theme browser'], check=True)
+            print('PASS', version, 'hosted view and export map, no child tools or connections', flush=True)
+            continue
+        assert actual == wanted
         expected = label + ' true' + (' false' if hosted else '')
         subprocess.run(['node', BROWSER, page, expected], check=True)
         print('PASS', expected, 'five identical artifacts with no child tools or connections', flush=True)
+    if view:
+        image = page / 'index-web.zx'
+        image.write_bytes(image.read_bytes()[:-1])
+        result = subprocess.run(['node', BROWSER, page], capture_output=True, text=True)
+        assert result.returncode and 'Compiled ZX checksum mismatch' in result.stderr, result.stderr
+        return
     # A different service selection cannot reuse the old registration table.
     source.write_text(program.replace("service('storage')", "service('namespace')"))
     result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
@@ -52,3 +82,5 @@ if __name__ == '__main__':
     for hosted in [False, True]:
         with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
             check(Path(work), hosted)
+    with tempfile.TemporaryDirectory(prefix='zx-theme-') as work:
+        check(Path(work), True, view=True)

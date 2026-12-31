@@ -149,8 +149,10 @@ python3 -B tests/zx-image/web_providers.py "$packs"
 
 Python source parsing still uses Python 3. The last check builds both Python
 fixtures and compares native and Chromium output before and after edits. It
-traces the ZX-to-web step with an empty PATH. Fixed builds can include native SDK services and
-console builds can also bundle browser service adapters. Service packs include
+traces the ZX-to-web step with an empty PATH. Fixed console and view builds can
+include native SDK services and browser service adapters. For a view with a
+browser adapter, the compiler regenerates the callback export names on every
+build and binds them to the image checksum. Service packs include
 their own shell, selected manifests and adapter dependencies. Prepare a new
 pack when changing the service list or locale requirements. Verify with
 `python3 -B tests/zx-image/web_provider_services.py`. Conditional waits,

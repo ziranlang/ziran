@@ -78,7 +78,8 @@ def main():
             subprocess.run(["node", ROOT / "tests/zx-image/web_page_scripts.mjs", web, *expected],
                            env={**os.environ, "CHROMIUM": chromium}, check=True, timeout=60)
             runtime = (web / "_zx/runtime.js").read_text(encoding="utf-8")
-            assert ("AGFzbQ" in runtime) == calculates, f"{name}: reader in the page"
+            needs_reader = calculates or env.get("ZIRAN_WEB_DOCUMENT") == "runtime"
+            assert ("AGFzbQ" in runtime) == needs_reader, f"{name}: reader in the page"
     print(f"PASS {len(PAGES)} HTML pages run their scripts in Chromium")
 
 

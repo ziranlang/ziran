@@ -84,10 +84,20 @@ pack after script changes. The browser still controls classic and module
 script scheduling. Check both paths with
 `CHROMIUM=/usr/bin/chromium python3 -B tests/zx-image/web_static_site.py`.
 
+To edit scripts offline, prepare `runtime-website.pack` with the `--documents`
+command below. Set `ZIRAN_WEB_DOCUMENT=runtime` and point `ZIRAN_WEB_STOCK` at the
+pack directory for each HTML build. This mode embeds the script image and
+its bindings in `_zx/runtime.js`. During HTML parsing, the browser runs the
+scripts synchronously with the ZX interpreter and WebAssembly reader. Even
+pages without numeric operations include that reader. The default prepared
+script bundle instead includes JavaScript compiled for the selected image.
+Run `python3 -B tests/zx-image/web_page_scripts.py` with the same settings
+to check modules, event handlers, shared globals and numeric operations.
+
 ## Stock web builds without child tools
 
 From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`
-to prepare eight engine packs, four engine shells and a standalone DOM shell. This SDK production
+to prepare eight engine packs, four engine shells and the DOM and HTML runtimes. This SDK production
 step uses Node, esbuild and Emscripten. Ship `build/web-stock` alongside the
 matching SDK sources or point `ZIRAN_WEB_STOCK` at the pack directory.
 
@@ -112,7 +122,7 @@ same process and compares a console edit and view with source builds. Omit
 when testing a separately prepared pack directory.
 
 For plain DOM pages the standard SDK packs include the reusable shell. To
-prepare just that shell without a sample app or a C engine, run
+prepare the DOM and HTML runtimes without a sample app or a C engine, run
 `node --experimental-transform-types tools/web/stock.ts build/web-stock --documents`.
 Add `--preview` for the editor shell. The generator uses the shipped ZX reader
 when its inputs match. Rebuilding a stale reader requires Emscripten. The

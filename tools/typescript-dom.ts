@@ -287,6 +287,7 @@ for (const name of [
   "WindowEventHandlers",
   "GlobalEventHandlers",
   "HTMLOrSVGElement",
+  "HTMLScriptElement",
   "ElementCSSInlineStyle",
   "RTCRtpScriptTransform",
   "RTCSetParameterOptions",
@@ -388,6 +389,33 @@ function mediaMember(member: ts.TypeElement) {
 for (const name of ["StyleSheetList", "TextTrackCueList", "MediaKeyStatusMap"]) {
   record(name, listMembers(name).map(mediaMember));
 }
+// Event timing targets are nullable DOM nodes. Their parent and child links
+// refer back to Node, and ParentNode selectors use the tag name maps.
+for (const name of [
+  "HTMLElementTagNameMap",
+  "HTMLElementDeprecatedTagNameMap",
+  "SVGElementTagNameMap",
+  "MathMLElementTagNameMap"
+]) {
+  record(name, listMembers(name).map(mediaMember));
+}
+const nodeMembers = [...listMembers("EventTarget"), ...listMembers("Node")];
+for (const name of ["Node", "ChildNode", "ParentNode"]) {
+  const own = name === "Node" ? [] : listMembers(name);
+  record(name, [...nodeMembers, ...own].map(mediaMember), "LIBRARY_ALIAS");
+}
+// Event timing redeclares PerformanceEntry.toJSON. Keep one signature and
+// inherit the timing fields from the same pinned DOM declarations.
+const timing = listMembers("PerformanceEventTiming");
+record("PerformanceEventTiming", [
+  ...listMembers("PerformanceEntry")
+    .filter(
+      (base) =>
+        !timing.some((member) => member.name?.getText() === base.name?.getText())
+    )
+    .map(mediaMember),
+  ...timing.map(mediaMember)
+]);
 // The legacy cell interfaces specialize the listener receiver. Keep the
 // inherited cell fields without duplicating the base listener overloads.
 for (const name of ["HTMLTableHeaderCellElement", "HTMLTableDataCellElement"]) {

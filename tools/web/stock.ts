@@ -133,6 +133,7 @@ export async function saveDocument(
   inputs: PreviewInputs,
   started: number,
   name: string,
+  pinch: boolean,
   services: ReturnType<typeof webServices>,
   directories: Record<string, string | null>
 ) {
@@ -141,7 +142,9 @@ export async function saveDocument(
   }
   const prefix = process.env.ZIRAN_WEB_PREPARE_ASSETS === "1" ? "assets-" : "";
   const base =
-    prefix + (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`);
+    prefix +
+    (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`) +
+    (pinch ? "-pinch" : "");
   const names = Object.keys(directories);
   if (
     services.length || names.length
@@ -150,9 +153,10 @@ export async function saveDocument(
   ) {
     throw Error("Invalid document pack selection");
   }
-  const engine = services.some((s) => s.native)
-    ? await providerModule(name, output, inputs, services, directories)
-    : undefined;
+  const engine =
+    pinch || services.some((s) => s.native)
+      ? await providerModule(name, output, inputs, services, directories)
+      : undefined;
   const providers =
     engine?.providers ?? serviceProviders(services, directories, output);
   const files = [

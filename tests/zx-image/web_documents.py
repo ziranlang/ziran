@@ -30,7 +30,9 @@ const item = document.createElement('li');
 item.textContent = doc.documentElement.tagName;
 console.log('edited', item.textContent);'''),
                         ('parser only', '''console.log(Document.parseHTMLUnsafe('<p>parser only</p>').body.textContent);''')]:
-        if hosted == 'apps':
+        if hosted == 'pinch':
+            body = "const handlers = {onPinch: () => 42}; if (handlers.onPinch() !== 42) throw Error('gesture');\n" + body
+        elif hosted == 'apps':
             body = '''import {service} from 'ziran';
 const reply = service('apps')('{"mode":"start","id":"absent","api":1,"contract":"example","version":1,"request":"api"}');
 if (JSON.parse(reply ?? '{}').state !== 'unavailable') throw Error('apps did not run');
@@ -55,6 +57,14 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         page = work / ('initial' if label == 'first page' else 'changed')
         if preview and hosted and label == 'first page':
             # There is a plain document shell in the same pack directory.
+            if hosted == 'pinch':
+                # An edit adding the gesture host must request a page reload
+                # before disposing the plain preview or running the new image.
+                edit = work / 'pinch.zx'
+                subprocess.run([COMPILER, 'build', source, '-o', edit], env=offline, check=True)
+                result = subprocess.run(['node', BROWSER, page, 'first page', edit, label],
+                                        capture_output=True, text=True)
+                assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
             previous = artifacts(page)
             result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
             assert result.returncode and artifacts(page) == previous, result.stderr
@@ -67,7 +77,7 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == {'storage': 5, 'paint': 6}.get(hosted, 3) and actual == artifacts(reference), actual
+        assert len(actual) == {'storage': 5, 'paint': 6, 'pinch': 5}.get(hosted, 3) and actual == artifacts(reference), actual
         subprocess.run(['node', BROWSER, page, label], check=True)
         if label == 'first page':
             initial = actual
@@ -111,6 +121,7 @@ if __name__ == '__main__':
     for preview in [False, True]:
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
             check(Path(folder), preview)
+            check(Path(folder), preview, hosted='pinch')
             check(Path(folder), preview, hosted='apps')
             check(Path(folder), preview, hosted='scroll')
             check(Path(folder), preview, hosted='storage')

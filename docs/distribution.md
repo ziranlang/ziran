@@ -104,6 +104,9 @@ adapters and can load freestanding C services. For services such as storage,
 the browser runs the document code and the pack supplies the intact Wasm
 service module and its loader. Document services use the same port checks as
 console engines. Paint includes its fonts and the Cairo license notice.
+A page that names `onPinch` uses a separate pack with the native gesture
+provider, even without a service declaration. Adding or removing that binding
+in a document preview requires reloading the page.
 For a document service reading files under `/app`, prepare with
 `ZIRAN_WEB_PREPARE_ASSETS=1` and supply `ZIRAN_WEB_ASSETS` when consuming
 that pack. `python3 -B tests/zx-image/web_document_assets.py` verifies file
@@ -115,8 +118,9 @@ Run `python3 -B tests/zx-image/web_documents.py` and
 For editor previews, run the same preparation command with `--preview`.
 It adds four engines and two shells to the directory. Each preview engine
 retains pattern support and the full code needed by later edits. Set
-`ZIRAN_WEB_PREVIEW=1` for a preview build. An existing current editor host
-still takes precedence. Explicit `prepare` builds continue to produce the
+`ZIRAN_WEB_PREVIEW=1` for a preview build. An explicit `ZIRAN_WEB_STOCK` selection takes
+precedence over cached editor hosts. Without it, a current editor host can
+serve the preview. Explicit `prepare` builds continue to produce the
 separate SDK preview archive. Add `--preview` to the Python check to compare
 all four preview combinations.
 

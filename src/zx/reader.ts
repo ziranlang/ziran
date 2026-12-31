@@ -37,7 +37,13 @@ export function installReader(bytes: Uint8Array<ArrayBuffer>) {
   reader = compileModule(bytes);
 }
 
-function readerPath() {
+type ReaderInputs = (reader: {
+  file: string;
+  inputs: string[];
+  sha256: string;
+}) => void;
+
+function readerPath(record?: ReaderInputs) {
   const { getBuiltinModule, env } = process;
   const path = getBuiltinModule("node:path");
   const root =
@@ -46,11 +52,16 @@ function readerPath() {
   // The tool uses the finished reader, or says why it cannot and builds one.
   const { status, stdout, stderr } = getBuiltinModule("node:child_process").spawnSync(
     process.execPath,
-    [path.join(root, "tools/web/reader.mjs")],
+    [path.join(root, "tools/web/reader.mjs"), ...(record ? ["--inputs"] : [])],
     { encoding: "utf8", env: { ...env, ZIRAN_ROOT: root } }
   );
   if (status !== 0) {
     throw Error(stderr?.trim() || "Cannot find a ZX image reader");
+  }
+  if (record) {
+    const reader = JSON.parse(stdout);
+    record(reader);
+    return reader.file as string;
   }
   return stdout.trim();
 }
@@ -58,10 +69,10 @@ function readerPath() {
 // Shared by browser hosts, benchmark pages and frozen Node workers. The
 // caller bundles from the project root with esbuild's binary Wasm loader. FAILED
 // is code that shows the error, for a page that has nothing else to show it.
-export function readerSetup(failed = "", asynchronous = false) {
+export function readerSetup(failed = "", asynchronous = false, record?: ReaderInputs) {
   const install = asynchronous ? "installWebReader" : "installReader";
   return `import {${install}} from './src/zx/reader.ts';
-    import reader from ${JSON.stringify(readerPath())};
+    import reader from ${JSON.stringify(readerPath(record))};
     try{${asynchronous ? "await " : ""}${install}(reader);}catch(error){${failed}throw error;}\n`;
 }
 

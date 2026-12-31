@@ -70,7 +70,7 @@ or verify a released APK or device installation.
 ## Stock web builds without child tools
 
 From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`
-to prepare eight engine packs and four browser shells. This SDK production
+to prepare eight engine packs, four engine shells and a standalone DOM shell. This SDK production
 step uses Node, esbuild and Emscripten. Ship `build/web-stock` alongside the
 matching SDK sources or point `ZIRAN_WEB_STOCK` at the pack directory.
 
@@ -94,7 +94,16 @@ same process and compares a console edit and view with source builds. Omit
 `--launcher` to start the SDK launcher directly. Supply `--packs DIR` only
 when testing a separately prepared pack directory.
 
-For a DOM page, set `ZIRAN_WEB_PREPARE_PROVIDER` to
+For plain DOM pages the standard SDK packs include the reusable shell. To
+prepare just that shell without a sample app or a C engine, run
+`node --experimental-transform-types tools/web/stock.ts build/web-stock --documents`.
+Add `--preview` for the editor shell. The generator uses the shipped ZX reader
+when its inputs match. Rebuilding a stale reader requires Emscripten. The
+pack checks the reader sources and headers when building offline. Verify with
+`python3 -B tests/zx-image/web_stock.py build/web-stock --documents`, adding
+`--preview` for editor builds.
+
+For an exact DOM bundle or a page with providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to
 an absolute pack directory and `ZIRAN_WEB_ENGINE=build` for the source build.
 Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. By default,
 the bundle includes JavaScript compiled from that exact image. Prepare it

@@ -4,6 +4,7 @@
 // does not match its sources is never used.
 //
 //   node tools/web/reader.mjs          print the path of a reader to use
+//   node tools/web/reader.mjs --inputs print the reader path and pack dependencies
 //   node tools/web/reader.mjs --write  build the shipped reader and its record
 //   node tools/web/reader.mjs --check  fail unless the shipped reader is current
 import { spawnSync } from "node:child_process";
@@ -96,8 +97,7 @@ function fail(message) {
   process.exit(1);
 }
 
-function write() {
-  const { file, compiler } = build("The ZX image reader is being rebuilt", true);
+function readerSources(compiler) {
   const listed = spawnSync(compiler, [`@${flags}`, "-MM"], {
     cwd: root,
     encoding: "utf8"
@@ -113,6 +113,12 @@ function write() {
   for (const name of [...new Set([flags, ...names])].sort()) {
     sources[name] = sourceHash(name);
   }
+  return sources;
+}
+
+function write() {
+  const { file, compiler } = build("The ZX image reader is being rebuilt", true);
+  const sources = readerSources(compiler);
   const bytes = fs.readFileSync(file);
   const version = spawnSync(compiler, ["--version"], { encoding: "utf8" });
   const contents = {
@@ -127,11 +133,27 @@ function write() {
     fs.writeFileSync(`${target}.${process.pid}.tmp`, data);
     fs.renameSync(`${target}.${process.pid}.tmp`, target);
   }
-  console.log(`${shipped}: ${bytes.length} bytes from ${names.length} sources`);
+  console.log(
+    `${shipped}: ${bytes.length} bytes from ${Object.keys(sources).length} sources`
+  );
 }
 
 const reason = problem();
-if (process.argv[2] === "--write") {
+if (process.argv[2] === "--inputs") {
+  // Local reader output is embedded in the shell and need not travel with
+  // the SDK. Record the actual include graph for this build instead.
+  const local = reason ? build(reason) : undefined;
+  const file = local?.file ?? shipped;
+  const sources = local
+    ? readerSources(local.compiler)
+    : JSON.parse(fs.readFileSync(record, "utf8")).sources;
+  const inputs = Object.keys(sources).map((name) => path.resolve(root, name));
+  inputs.push(fileURLToPath(import.meta.url));
+  if (!local) {
+    inputs.push(record, shipped);
+  }
+  console.log(JSON.stringify({ file, inputs, sha256: sha256(fs.readFileSync(file)) }));
+} else if (process.argv[2] === "--write") {
   write();
 } else if (process.argv[2] === "--check") {
   if (reason) {

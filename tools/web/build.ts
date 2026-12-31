@@ -445,6 +445,8 @@ export async function buildWeb(
   return hasC;
 }
 
+export const documentIntegrityMarker = "sha256-" + "_".repeat(44);
+
 // Stock shells have no app-specific imports or code. Use the same entry and
 // bundler for the SDK and for applications that link additional providers.
 export async function writeShell(
@@ -454,6 +456,8 @@ export async function writeShell(
   inputs?: Set<string>,
   options:
     | "preview"
+    | "runtime-document"
+    | "preview-document"
     | {
         runner: boolean;
         preview: boolean;
@@ -480,21 +484,23 @@ export async function writeShell(
   mounted = false,
   opensImages = false
 ) {
-  const fixed = !mounted && options !== "preview";
+  const stockDocument =
+    options === "runtime-document" || options === "preview-document";
+  const fixed = !mounted && options !== "preview" && !stockDocument;
   const indexedView =
     fixed && !opensImages && viewIndex >= 0 && !usesWindowHost(stockServices);
   const stock = {
     runner: false,
-    preview: options === "preview",
+    preview: options === "preview" || options === "preview-document",
     view: viewIndex >= 0,
     engineOnly: indexedView || (fixed && stockServices.every((s) => s.native)),
     hostedView: indexedView && stockServices.some((s) => !s.native),
     hasLiveProvider: mounted,
-    hasNatives: true,
+    hasNatives: !stockDocument,
     nativeAudio: false,
-    cExecutor: true,
-    runtimeDocument: false,
-    integrity: "",
+    cExecutor: !stockDocument,
+    runtimeDocument: options === "runtime-document",
+    integrity: options === "runtime-document" ? documentIntegrityMarker : "",
     hosted: stockServices.filter((s) => !s.native),
     nativeServices: stockServices.filter((s) => s.native),
     unbound: [],
@@ -530,7 +536,7 @@ export async function writeShell(
   const factory = compiled?.source;
   // esbuild chooses short names by character frequency. Supply a stable
   // marker so an image edit cannot rename unrelated variables in the shell.
-  const marker = "sha256-" + "_".repeat(44);
+  const marker = documentIntegrityMarker;
   const request = integrity
     ? `,{integrity:${JSON.stringify(runtimeDocument ? marker : integrity)}}`
     : "";
@@ -714,6 +720,18 @@ if(factory.zxTyped){
   // The reader travels with the host so a saved page and an editor preview
   // can reopen the same graph without a server or a second compiler.
   const failed = runner ? "" : "pageErrors().show(error);";
+  let reader: { file: string; inputs: string[]; sha256: string } | undefined;
+  const setup = engineOnly
+    ? engineSetup(failed)
+    : readerSetup(
+        failed,
+        true,
+        inputs
+          ? (info) => {
+              reader = info;
+            }
+          : undefined
+      );
   const bundle = await build({
     loader: { ".wasm": "binary" },
     define: {
@@ -725,7 +743,7 @@ if(factory.zxTyped){
     },
     absWorkingDir: root,
     stdin: {
-      contents: (engineOnly ? engineSetup(failed) : readerSetup(failed, true)) + entry,
+      contents: setup + entry,
       resolveDir: root,
       sourcefile: "main.js"
     },
@@ -743,15 +761,26 @@ if(factory.zxTyped){
     legalComments: "eof"
   });
   if (inputs) {
+    if (reader) {
+      if (
+        createHash("sha256").update(fs.readFileSync(reader.file)).digest("hex") !==
+        reader.sha256
+      ) {
+        throw Error("ZX reader changed during bundling");
+      }
+      for (const file of reader.inputs) {
+        inputs.add(file);
+      }
+    }
     for (const file of Object.keys(bundle.metafile!.inputs)) {
-      if (file !== "main.js") {
+      if (file !== "main.js" && path.resolve(root, file) !== reader?.file) {
         inputs.add(path.resolve(root, file));
       }
     }
   }
   const bytes = bundle.outputFiles![0].contents;
   const script = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (runtimeDocument) {
+  if (runtimeDocument && !stockDocument) {
     const at = script.indexOf(marker);
     if (
       at < 0 ||

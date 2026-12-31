@@ -19,7 +19,7 @@ def artifacts(folder):
     return {file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in folder.iterdir()}
 
 
-def compare(work, packs, source, expected, *, view=False, preview=False):
+def compare(work, packs, source, expected, *, view=False, preview=False, document=False):
     output = work / source.stem
     stock = output / 'stock'
     reference = output / 'reference'
@@ -29,6 +29,9 @@ def compare(work, packs, source, expected, *, view=False, preview=False):
     trace = output / 'trace'
     env = dict(ENV)
     env.pop('ZIRAN_WEB_PREVIEW', None)
+    env.pop('ZIRAN_WEB_DOCUMENT', None)
+    if document and not preview:
+        env['ZIRAN_WEB_DOCUMENT'] = 'runtime'
     if preview:
         env['ZIRAN_WEB_PREVIEW'] = '1'
     offline = dict(env, PATH='', HOME=str(output), ZIRAN_WEB_STOCK=str(packs),
@@ -46,7 +49,7 @@ def compare(work, packs, source, expected, *, view=False, preview=False):
     subprocess.run([COMPILER, 'build', source, '-o', standalone], env=offline, check=True)
     image = stock / 'index-web.zx'
     assert image.read_bytes() == standalone.read_bytes(), source
-    if not view:
+    if not view and not document:
         native = subprocess.run([ROOT / 'build/ziran-run', image], env=offline,
                                 text=True, capture_output=True, check=True, timeout=30)
         assert expected in native.stdout.splitlines(), (native.stdout, native.stderr)
@@ -66,6 +69,35 @@ def compare(work, packs, source, expected, *, view=False, preview=False):
     subprocess.run(['node', BROWSER, stock, expected, *edit],
                    env=dict(ENV, CHROMIUM=browser), check=True)
     print(f'PASS {source.name}: {len(actual)} identical files, no child tools or connections, Chromium', flush=True)
+
+
+def document(work, packs, preview):
+    page = work / 'page.ts'
+    page.write_text("const el = document.createElement('p'); el.textContent = '42'; console.log(el.textContent);\n")
+    compare(work, packs, page, '42', preview=preview, document=True)
+    name = 'preview-document.pack' if preview else 'runtime-document.pack'
+    body = (packs / name).read_bytes()[64:]
+    assert b'build/zx-reader.wasm' not in body
+    header = b'src/zx/heap.h'
+    at = body.index(header) + len(header)
+    assert body[at:at + 64] == hashlib.sha256((ROOT / header.decode()).read_bytes()).hexdigest().encode()
+    damaged = work / 'stale-reader'
+    damaged.mkdir()
+    body = body[:at] + b'0' * 64 + body[at + 64:]
+    (damaged / name).write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    env.update(PATH='', ZIRAN_WEB_STOCK=str(damaged))
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
+    else:
+        env['ZIRAN_WEB_DOCUMENT'] = 'runtime'
+    output = work / 'page/stock'
+    before = artifacts(output)
+    result = subprocess.run([COMPILER, 'build', page, '--target', 'web', '-o', output / 'index'],
+                            env=env, capture_output=True)
+    assert result.returncode and b'stale web SDK input: ' + header in result.stderr, result.stderr
+    assert artifacts(output) == before
+    print('PASS rejected stale reader header in', name, flush=True)
 
 
 def reject_damaged(work, packs):
@@ -209,6 +241,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', nargs='?', type=Path)
     parser.add_argument('--preview', action='store_true')
+    parser.add_argument('--documents', action='store_true')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='zx-stock-test-') as tmp:
         work = Path(tmp)
@@ -217,7 +250,12 @@ def main():
             command = ['node', '--experimental-transform-types', ROOT / 'tools/web/stock.ts', packs]
             if args.preview:
                 command.append('--preview')
+            if args.documents:
+                command.append('--documents')
             subprocess.run(command, check=True)
+        document(work, packs, args.preview)
+        if args.documents:
+            return
         if args.preview:
             previews(work, packs)
             return

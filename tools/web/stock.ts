@@ -6,7 +6,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { usesWindowHost, type webServices } from "./services.ts";
-import { writeShell } from "./build.ts";
+import { documentIntegrityMarker, writeShell } from "./build.ts";
 import { buildEngines, staleInput, sourcePath } from "./engines.ts";
 import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
 
@@ -125,6 +125,57 @@ function serviceProviders(
   return providers;
 }
 
+function documentInputs() {
+  return [
+    "tools/web/stock.ts",
+    "tools/web/build.ts",
+    "src/platform/web/compile.ts",
+    "src/platform/web/flow.ts",
+    "src/platform/web/execution.ts",
+    "tools/web/services.ts",
+    "src/platform/web/operations.ts",
+    "src/platform/web/typed.ts",
+    "src/zx/format.ts",
+    "src/zx/opcodes.ts",
+    "src/zx/reader.ts",
+    "package-lock.json"
+  ].map((file) => path.join(root, file));
+}
+
+function documentPayload(output: string, runtimeIntegrity: string) {
+  const payload: Buffer[] = [fs.readFileSync(path.join(output, "index.html"))];
+  const script = fs.readFileSync(path.join(output, "main.js"));
+  if (runtimeIntegrity) {
+    // Only the digest changes. Preserve esbuild's exact bytes around it.
+    const at = script.indexOf(runtimeIntegrity);
+    if (at < 0 || at !== script.lastIndexOf(runtimeIntegrity)) {
+      throw Error("Missing or ambiguous document integrity slot");
+    }
+    payload.push(
+      script.subarray(0, at + "sha256-".length),
+      script.subarray(at + runtimeIntegrity.length)
+    );
+  } else {
+    payload.push(script);
+  }
+  return payload;
+}
+
+// Plain pages have no service manifests or native module to compile. Build
+// both kinds of reusable shells directly from the SDK, with no sample image.
+async function stockDocument(
+  directory: string,
+  scratch: string,
+  preview: boolean,
+  started: number
+) {
+  const name = preview ? "preview-document" : "runtime-document";
+  const inputs = new Set<string>();
+  await writeShell(scratch, -1, true, inputs, name);
+  const payload = documentPayload(scratch, preview ? "" : documentIntegrityMarker);
+  pack(directory, name, [...documentInputs(), ...inputs], payload, started);
+}
+
 export async function saveDocument(
   directory: string,
   output: string,
@@ -167,20 +218,7 @@ export async function saveDocument(
       : undefined;
   const providers =
     engine?.providers ?? serviceProviders(services, directories, output);
-  const files = [
-    "tools/web/stock.ts",
-    "tools/web/build.ts",
-    "src/platform/web/compile.ts",
-    "src/platform/web/flow.ts",
-    "src/platform/web/execution.ts",
-    "tools/web/services.ts",
-    "src/platform/web/operations.ts",
-    "src/platform/web/typed.ts",
-    "src/zx/format.ts",
-    "src/zx/opcodes.ts",
-    "src/zx/reader.ts",
-    "package-lock.json"
-  ].map((file) => path.join(root, file));
+  const files = documentInputs();
   for (const service of services) {
     if (service.name === "apps") {
       continue;
@@ -205,21 +243,7 @@ export async function saveDocument(
       }
     }
   }
-  const payload: Buffer[] = [fs.readFileSync(path.join(output, "index.html"))];
-  const script = fs.readFileSync(path.join(output, "main.js"));
-  if (runtimeIntegrity) {
-    // Only the digest changes. Preserve esbuild's exact bytes around it.
-    const at = script.indexOf(runtimeIntegrity);
-    if (at < 0 || at !== script.lastIndexOf(runtimeIntegrity)) {
-      throw Error("Missing or ambiguous document integrity slot");
-    }
-    payload.push(
-      script.subarray(0, at + "sha256-".length),
-      script.subarray(at + runtimeIntegrity.length)
-    );
-  } else {
-    payload.push(script);
-  }
+  const payload = documentPayload(output, runtimeIntegrity);
   if (engine) {
     // A browser document executes its own graph. Preserve the service module whole.
     payload.push(...engine.payload);
@@ -455,13 +479,24 @@ export async function buildStock(
   directory: string,
   names?: string[],
   preview = false,
-  assets = false
+  assets = false,
+  documentsOnly = false
 ) {
   // A dependency discovered after compilation may already have changed before
   // its first digest. Check even when only one variant uses that dependency.
   const started = Date.now();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
+    fs.mkdirSync(directory, { recursive: true });
+    if (documentsOnly && (assets || names)) {
+      throw Error("Plain document packs do not include assets or engine variants");
+    }
+    if (!assets && !names) {
+      await stockDocument(directory, scratch, preview, started);
+      if (documentsOnly) {
+        return;
+      }
+    }
     const engines = new Map<string, [Buffer, Buffer]>();
     const prefix = (assets ? "assets-" : "") + (preview ? "preview-" : "");
     const variants =
@@ -481,7 +516,6 @@ export async function buildStock(
         engines.set(name, [glue, wasm]);
       }
     });
-    fs.mkdirSync(directory, { recursive: true });
     const generators = [
       "tools/web/stock.ts",
       "tools/web/build.ts",
@@ -545,8 +579,19 @@ if (
   const options = process.argv.slice(3);
   const preview = options.includes("--preview");
   const assets = options.includes("--assets");
-  if (!process.argv[2] || options.length !== Number(preview) + Number(assets)) {
-    throw Error("Usage: stock.ts DIRECTORY [--preview] [--assets]");
+  const documents = options.includes("--documents");
+  if (
+    !process.argv[2] ||
+    (assets && documents) ||
+    options.length !== Number(preview) + Number(assets) + Number(documents)
+  ) {
+    throw Error("Usage: stock.ts DIRECTORY [--preview] [--assets | --documents]");
   }
-  await buildStock(path.resolve(process.argv[2]), undefined, preview, assets);
+  await buildStock(
+    path.resolve(process.argv[2]),
+    undefined,
+    preview,
+    assets,
+    documents
+  );
 }

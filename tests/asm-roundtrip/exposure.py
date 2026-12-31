@@ -3,7 +3,7 @@
 
 Run python3 -B tests/asm-roundtrip/exposure.py from the built SDK root.
 Requires llvm-mc-19, clang-19, ld.lld-19, qemu-arm, qemu-aarch64 and zx01-check.
-Use --exports to execute native exports on all three targets too.
+Use --exports to execute native exports on all four targets too.
 Every generated case must match the reference. --smoke runs just the raw
 x86 linear program and requires it to return 5, 82,
 140 and 254 for inputs 0, 11, 129 and 255 respectively.
@@ -21,7 +21,7 @@ import re
 import subprocess
 import tempfile
 
-from verify import (CASES as FIXTURES, HERE, TARGETS, assemble, execute, run,
+from verify import (CASES as FIXTURES, EXPORTS, HERE, TARGETS, assemble, execute, run,
                     runtime_objects, verify_exports)
 
 ROOT = HERE.parents[1]
@@ -150,7 +150,7 @@ def main():
     parser.add_argument('--forms', action='store_true', help='list all exposed LLVM opcode names')
     parser.add_argument('--smoke', action='store_true', help='require the raw x86 linear case')
     parser.add_argument('--exports', action='store_true',
-                        help='execute each generated image as ARMv7, AArch64 and x86-64')
+                        help='execute each generated image as ARMv7, Thumb-2, AArch64 and x86-64')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='asm-runtime-') as tmp:
         runtimes = {arch: runtime_objects(arch, Path(tmp)) for arch in TARGETS} if args.exports else {}
@@ -178,8 +178,8 @@ def check(args, runtimes):
         print(f'{mode}: {passed}/{len(cases)} programs matched on all '
               f'{len(INPUTS)} inputs, {len(matched)}/{len(exposed)} forms in matching programs')
         if runtimes:
-            print(f'  {passed * len(INPUTS) * len(runtimes)} verified native executions '
-                  f'across {", ".join(runtimes)}', flush=True)
+            print(f'  {passed * len(INPUTS) * len(EXPORTS)} verified native executions '
+                  f'across {", ".join(EXPORTS)}', flush=True)
         if args.forms:
             print('  exposed:', ' '.join(sorted(exposed)))
         if exposed - matched:

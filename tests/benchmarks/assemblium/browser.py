@@ -46,6 +46,89 @@ def bridge(kind, args):
     return '\n'.join(code) + '\n'
 
 
+def rgba_lanes():
+    # Keep the four reconstructed left bytes and four upper-left bytes
+    # widened across iterations. Bit 15 in each lane biases differences
+    # in [-765,765], preventing borrows between adjacent channels.
+    def widen(reg):
+        return f"""    mov rdx, {reg}
+    shl rdx, 16
+    or {reg}, rdx
+    and {reg}, r10
+    mov rdx, {reg}
+    shl rdx, 8
+    or {reg}, rdx
+    and {reg}, r8"""
+
+    def mask(reg):
+        return f"""    and {reg}, r9
+    shr {reg}, 15
+    imul {reg}, {reg}, 255"""
+
+    # Select max(a,b) for a+b+min(a,b) >= 3*c and min(a,b) for
+    # a+b+max(a,b) <= 3*c. Otherwise choose c. Both masks can be set
+    # only when a == b == c, where both XOR differences are zero.
+    return f"""lanes:
+    xor r12d, r12d
+    xor r13d, r13d
+    mov r14d, 128
+    call getchar
+.lane_loop:
+    mov r15d, eax
+    call getchar
+    mov ebx, eax
+    mov r8, 0x00ff00ff00ff00ff
+    mov r9, 0x8000800080008000
+    mov r10, 0x0000ffff0000ffff
+{widen('rbx')}
+{widen('r15')}
+    mov rax, r12
+    or rax, r9
+    sub rax, rbx
+{mask('rax')}
+    mov r11, r12
+    xor r11, rbx
+    and r11, rax
+    mov rsi, r12
+    xor rsi, r11
+    xor r11, rbx
+    mov rdx, r12
+    add rdx, rbx
+    mov rcx, r13
+    add rcx, rcx
+    add rcx, r13
+    mov rax, rdx
+    add rax, rsi
+    or rax, r9
+    sub rax, rcx
+{mask('rax')}
+    or rcx, r9
+    sub rcx, rdx
+    sub rcx, r11
+{mask('rcx')}
+    xor r11, r13
+    and r11, rax
+    xor rsi, r13
+    and rsi, rcx
+    xor r11, rsi
+    xor r11, r13
+    mov r13, rbx
+    add r11, r15
+    and r11, r8
+    mov r12, r11
+    mov rdi, r11
+    shr rdi, 8
+    or rdi, r11
+    and rdi, r10
+    mov rax, rdi
+    shr rax, 16
+    or edi, eax
+    call putchar
+    dec r14d
+    jnz .lane_loop
+    jmp finished"""
+
+
 def split(files, abi):
     html, css, png = (files[k] for k in ('html', 'css', 'png'))
     start = html.index('is_void_tag:\n') + len('is_void_tag:\n')
@@ -124,6 +207,8 @@ def split(files, abi):
 main:
     xor r12d, r12d
     call getchar
+    cmp eax, 10
+    je lanes
     cmp eax, 6
     jae scalar_word
     cmp eax, 1
@@ -167,6 +252,7 @@ scalar_word:
 color:
     call getchar
 {hex_body}
+{rgba_lanes()}
 fused:
     xor r12d, r12d
     xor r13d, r13d
@@ -323,12 +409,13 @@ def measure(paths, case):
     if case == 'png':
         jobs[1:1] = [(path, case, 'word-select') for path in paths[1:]]
         for path in paths[1:]:
-            for check in ('check-paeth', 'check-row-entry'):
+            for check in ('check-paeth', 'check-row-entry', 'check-lanes'):
                 subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
                                env=dict(os.environ, BROWSER_CASE='png-row', BROWSER_IO=check))
-                print(path.name, check, 'verified all 16,777,216 Paeth triples', flush=True)
+                print(path.name, check, 'verified all 16,777,216 Paeth triples',
+                      'in each of four lanes' if check == 'check-lanes' else '', flush=True)
         # Keep the fastest paths together as the order rotates.
-        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'fused', 'fused-entry', 'pixels') for path in paths[1:]]
+        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'fused', 'fused-entry', 'lanes', 'pixels') for path in paths[1:]]
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
@@ -357,13 +444,13 @@ def measure(paths, case):
             # the replacement block itself as well as crossing the runtime.
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
-            if io in ('pixels', 'typed', 'fused', 'fused-entry'):
+            if io in ('pixels', 'typed', 'fused', 'fused-entry', 'lanes'):
                 relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                 cost += f', {relative:.3f}x NASM time'
                 ratios = [a / b for a, b in zip(samples[path, mode, 'memory'], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs byte-stream rows'
-                if io in ('fused', 'fused-entry'):
-                    baseline = 'typed' if io == 'fused' else 'fused'
+                if io in ('fused', 'fused-entry', 'lanes'):
+                    baseline = {'fused': 'typed', 'fused-entry': 'fused', 'lanes': 'fused-entry'}[io]
                     speedup = statistics.median(a / b for a, b in zip(samples[path, mode, baseline], times))
                     cost += f', {speedup:.3f}x speedup vs {baseline}'
             elif mode == 'png-row':

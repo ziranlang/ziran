@@ -52,14 +52,18 @@ with tempfile.TemporaryDirectory(prefix='ziran-scroll-frame-') as directory:
             print(output.strip())
         print(name + ': passed')
     for mode in ('dialog', 'field', 'glide', 'stock', 'wheel', 'round', 'bars', 'groups',
-                 'corners'):
+                 'corners', 'sticky', 'sticky-round'):
         path = Path(directory) / (mode + '.tsx')
-        path.write_text((root / f'tests/ui/scroll_frame_{mode}.tsx').read_text())
+        test = mode.removesuffix('-round')
+        content = (root / f'tests/ui/scroll_frame_{test}.tsx').read_text()
+        if test != mode:
+            content = content.replace('overflow-y:auto', 'overflow-y:auto;border-radius:24px')
+        path.write_text(content)
         image = path.with_suffix('.zx')
         subprocess.run([str(root / 'build/ziran-compile'), 'build', str(path), '-o', str(image)],
                        cwd=root, env=env, check=True, capture_output=True, text=True)
         result = subprocess.run([root / 'tools/private-display', native, str(image),
-                                 mode], cwd=root, env=env, capture_output=True, text=True,
+                                 test], cwd=root, env=env, capture_output=True, text=True,
                                 timeout=30)
         assert result.returncode == 0, result.stdout + result.stderr
         print((result.stdout + result.stderr).strip())

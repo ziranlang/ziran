@@ -219,6 +219,11 @@ linked during preparation using the SDK's pinned recipe. With console and
 asset shells prepared, run `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`
 to check the decoders, paint service and Ed25519 example in Chromium.
 
+A service with `"web": null` stays unavailable in the browser. Its manifest
+is still a pack input. Prepare again if the service gains a web implementation.
+Run `python3 -B tests/zx-image/web_unbound.py` for fixed and preview builds of
+console and document applications.
+
 For freestanding C services, preparation uses Clang and wasm-ld once and checks
 that each module exports memory and the four service functions without imports.
 Before using that module offline, the driver checks the selected manifest,

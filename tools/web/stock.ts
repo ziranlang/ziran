@@ -81,7 +81,7 @@ function serviceProviders(
   directories: Record<string, string | null>,
   output: string
 ) {
-  return services
+  const providers = services
     .filter(
       (s) =>
         s.name !== "apps" &&
@@ -110,6 +110,19 @@ function serviceProviders(
       }
       return { base, name: service.name, wasm };
     });
+  // web:null has no adapter, but changing that manifest must invalidate the
+  // pack. Android-only entries have a null directory bound into the key.
+  const bound = new Set(services.map((service) => service.name));
+  for (const [name, directory] of Object.entries(directories)) {
+    if (directory && !bound.has(name)) {
+      providers.push({
+        base: fs.realpathSync(directory) + path.sep,
+        name,
+        wasm: undefined
+      });
+    }
+  }
+  return providers;
 }
 
 export async function saveDocument(
@@ -131,10 +144,9 @@ export async function saveDocument(
     prefix + (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`);
   const names = Object.keys(directories);
   if (
-    names.length !== services.filter((s) => s.name !== "apps").length ||
-    (services.length
+    services.length || names.length
       ? !new RegExp(`^${base}-services-[a-f0-9]{64}$`).test(name)
-      : name !== base)
+      : name !== base
   ) {
     throw Error("Invalid document pack selection");
   }
@@ -352,7 +364,7 @@ export async function saveProvider(
     directories
   );
   fs.mkdirSync(directory, { recursive: true });
-  if (services.length) {
+  if (services.length || Object.keys(directories).length) {
     const inputs = new Set<string>();
     const page = await shell(
       output,

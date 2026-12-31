@@ -233,9 +233,10 @@ For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name
 or `@selected` to compile the project and package `compiled-functions.txt`
 selection in image order. The selected functions share one module and common
 callees. An empty selection or a single unsupported entry rejects the group.
-For a stock engine without extra providers, synchronous lists of supported
-numeric functions compile directly by default. Other lists retain the LLVM
-source build or require an image-specific provider pack. Use `@selected` to
+For stock engines, synchronous lists of supported numeric functions compile
+directly by default. A matching image-specific provider pack takes precedence.
+To reuse an engine across numeric edits, prepare it without a function list.
+Other lists retain the LLVM source build or require an image-specific pack. Use `@selected` to
 require direct compilation and reject an unsupported list.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.

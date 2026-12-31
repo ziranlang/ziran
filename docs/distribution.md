@@ -105,8 +105,11 @@ adapters and can load freestanding C services. For services such as storage,
 the browser runs the document code and the pack supplies the intact Wasm
 service module and its loader. Document services use the same port checks as
 console engines. Paint includes its fonts and the Cairo license notice.
-Changing the service selection requires its own pack. A change in native
-bindings requires reloading the page.
+For a document service reading files under `/app`, prepare with
+`ZIRAN_WEB_PREPARE_ASSETS=1` and supply `ZIRAN_WEB_ASSETS` when consuming
+that pack. `python3 -B tests/zx-image/web_document_assets.py` verifies file
+edits and archive checksums. Changing the service selection requires its own
+pack. A change in native bindings requires reloading the page.
 Run `python3 -B tests/zx-image/web_documents.py` and
 `python3 -B tests/zx-image/web_provider_c.py` to check both modes.
 

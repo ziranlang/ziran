@@ -131,8 +131,8 @@ export async function saveDocument(
     prefix + (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`);
   const names = Object.keys(directories);
   if (
-    names.length !== services.length ||
-    (names.length
+    names.length !== services.filter((s) => s.name !== "apps").length ||
+    (services.length
       ? !new RegExp(`^${base}-services-[a-f0-9]{64}$`).test(name)
       : name !== base)
   ) {
@@ -158,6 +158,9 @@ export async function saveDocument(
     "package-lock.json"
   ].map((file) => path.join(root, file));
   for (const service of services) {
+    if (service.name === "apps") {
+      continue;
+    }
     const directory = directories[service.name];
     if (!directory) {
       throw Error(`Missing document service: ${service.name}`);

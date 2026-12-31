@@ -30,7 +30,12 @@ const item = document.createElement('li');
 item.textContent = doc.documentElement.tagName;
 console.log('edited', item.textContent);'''),
                         ('parser only', '''console.log(Document.parseHTMLUnsafe('<p>parser only</p>').body.textContent);''')]:
-        if hosted == 'paint':
+        if hosted == 'apps':
+            body = '''import {service} from 'ziran';
+const reply = service('apps')('{"mode":"start","id":"absent","api":1,"contract":"example","version":1,"request":"api"}');
+if (JSON.parse(reply ?? '{}').state !== 'unavailable') throw Error('apps did not run');
+''' + body
+        elif hosted == 'paint':
             body = '''import {service} from 'ziran';
 const page = JSON.parse(service('paint')('{"op":"open","scene":30,"tall":true}') ?? '{}');
 if (page.width !== 720 || page.height !== 960) throw Error('paint did not run');
@@ -89,8 +94,12 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
                 target.write_bytes(original)
         elif preview and label == 'edited tree':
             assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
-            subprocess.run(['node', BROWSER, work / 'initial', 'first page',
-                            page / 'index-web.zx', 'edited tree'], check=True)
+            command = ['node', BROWSER, work / 'initial', 'first page', page / 'index-web.zx', 'edited tree']
+            if hosted == 'apps':
+                result = subprocess.run(command, capture_output=True, text=True)
+                assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
+            else:
+                subprocess.run(command, check=True)
         elif preview and label == 'parser only':
             result = subprocess.run(['node', BROWSER, work / 'initial', 'first page',
                                      page / 'index-web.zx', label], capture_output=True, text=True)
@@ -102,6 +111,7 @@ if __name__ == '__main__':
     for preview in [False, True]:
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
             check(Path(folder), preview)
+            check(Path(folder), preview, hosted='apps')
             check(Path(folder), preview, hosted='scroll')
             check(Path(folder), preview, hosted='storage')
             check(Path(folder), preview, hosted='paint')

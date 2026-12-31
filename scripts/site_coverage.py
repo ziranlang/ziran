@@ -74,6 +74,8 @@ def runner_inputs(*, python=False):
 def javascript_inputs():
     compiler = make_dependencies("ziran-compiler-inputs", expected_target="ziran-compile")
     paths = runner_inputs()
+    # The JavaScript API worker stages the HTTP/3 companion for WebTransport.
+    paths.update(f"src/ui/html/webtransport/{name}" for name in ("bridge.go", "go.mod", "go.sum"))
     # Read esbuild's actual input graph, including the pinned installed reference
     # modules. No generated bundle or metafile is written to the checkout.
     script = r"""

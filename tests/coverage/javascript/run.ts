@@ -25,6 +25,7 @@ import {
   freezeWebEngine,
   freezeWorker
 } from "../freeze.ts";
+import { usesWebTransport } from "../typescript/probes.ts";
 import { freezeNativeRuntime } from "../native.ts";
 import type { ScriptCase } from "../conformance/scripts.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
@@ -53,6 +54,7 @@ export async function javascript(
   const compiler = path.join(scratch, "ziran-compile");
   const runner = path.join(scratch, "javascript-run");
   const html = path.join(scratch, "zx-html.so");
+  const transport = path.join(scratch, "libzx-webtransport.so");
   const modules = path.join(scratch, "zx-modules.so");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const libraryWorker = path.join(scratch, "javascript-library.mjs");
@@ -78,6 +80,9 @@ export async function javascript(
     ]);
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
+  const selected = only && new Set(only);
+  const probes = libraryProbes(limit, selected);
+  const needsTransport = probes.programs.some(usesWebTransport);
   const tools = freezeTools(
     () => capture("javascript-inputs-before.json"),
     () => {
@@ -89,6 +94,7 @@ export async function javascript(
           "build/ziran-compile",
           "build/ziran-run",
           "build/zx-html.so",
+          ...(needsTransport ? ["build/libzx-webtransport.so"] : []),
           "build/zx-modules.so"
         ],
         undefined,
@@ -99,6 +105,9 @@ export async function javascript(
       // The runner resolves DOM and Temporal providers beside the executable.
       fs.copyFileSync(path.join(root, "build/zx-modules.so"), modules);
       fs.copyFileSync(path.join(root, "build/zx-html.so"), html);
+      if (needsTransport) {
+        fs.copyFileSync(path.join(root, "build/libzx-webtransport.so"), transport);
+      }
     },
     compiler
   );
@@ -162,7 +171,6 @@ export async function javascript(
   ) {
     throw Error("Refresh the JavaScript inventory for the pinned Test262 revision");
   }
-  const selected = only && new Set(only);
   const exact = selected && [...selected].filter((id) => id.startsWith("test/"));
   const corpusPath = path.join(scratch, "javascript-corpus.json");
   requireCommand(
@@ -213,7 +221,6 @@ export async function javascript(
       throw Error(`JavaScript syntax profile mismatch for ${item.id}`);
     }
   }
-  const probes = libraryProbes(limit, selected);
   if (selected) {
     if (corpus.cases.some(({ id }: { id: string }) => !selected.has(id))) {
       throw Error("Unexpected Test262 case outside exact selection");
@@ -314,6 +321,7 @@ export async function javascript(
     compiler,
     runner,
     "zx-html.so": html,
+    ...(needsTransport ? { "libzx-webtransport.so": transport } : {}),
     "zx-modules.so": modules,
     worker,
     library_worker: libraryWorker,

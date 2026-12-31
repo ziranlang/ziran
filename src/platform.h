@@ -8,7 +8,7 @@ enum {
   PlatformQuit = 2,
   PlatformClick = 4,
   PlatformRelease = 8,
-  PlatformKey = 16,
+  PlatformKey = 16, /* y == -1 identifies the source panel serial in x (0 for main). */
   PlatformPaste = 32,
   PlatformMove = 64,
   PlatformScroll = 128, /* x across, y down; the keysym is 1 for a notch that glides. */

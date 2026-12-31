@@ -1098,6 +1098,9 @@ void zx_ui_close(void) {
   zx_ui.runtime->focus = NULL;
   zx_ui.runtime->wake = NULL;
   zx_ui.runtime->window_close = NULL;
+  for (int i = 0; i <= APP_PANELS; i++) {
+    free(zx_ui.window_inputs[i].id);
+  }
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = NULL;
   zx_ui.pending_caret = zx_ui.pending_caret_valid = zx_ui.pending_caret_token = 0;
@@ -1280,7 +1283,9 @@ int zx_ui_run(ZxRuntime *r) {
         batch_deadline = zx_frame_clock() + KEY_BATCH_MS;
       }
       batch_keys++;
-      zx_ui_key(key, platform_text_input());
+      if (y != -1 || zx_ui_route_key((unsigned)x)) {
+        zx_ui_key(key, platform_text_input());
+      }
     }
     if (event & PlatformScroll) {
       zx_ui_wheel_turn(x, y, key == 1, platform_event_time());

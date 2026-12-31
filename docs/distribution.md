@@ -157,8 +157,10 @@ both preparation and consumption to build a separate live preview. Previews
 resolve callbacks from each replacement image. Service packs include
 their own shell, selected manifests and adapter dependencies. Prepare a new
 pack when changing the service list or locale requirements. Verify with
-`python3 -B tests/zx-image/web_provider_services.py`. Conditional waits,
-external ports and freestanding C services still require the source builder. The SDK key derivation worker ships with its
+`python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler
+checks the final image for request names listed in the service manifest. Prepare
+separate packs for calls that wait for a response and calls that return immediately.
+External ports and freestanding C services still require the source builder. The SDK key derivation worker ships with its
 verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`
 to check the worker and its imports in Chromium. If a synchronous application selects
 LLVM units, the provider pack also binds the complete ZX image and function

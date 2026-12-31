@@ -58,6 +58,20 @@ export function promises(p: Probes) {
 
 export function errorsAndDisposal(p: Probes) {
   disposalPrograms(p);
+  p.result(
+    "Error.name",
+    'value instanceof host.TypeError ? value.name : "other"',
+    "string",
+    "value: unknown, host: Window & typeof globalThis",
+    "number"
+  );
+  p.result(
+    "Error.message",
+    'value instanceof host["RangeError"] ? value.message : "other"',
+    "string",
+    "value: unknown, host: Window & typeof globalThis",
+    "number"
+  );
   for (const name of [
     "Error",
     "EvalError",

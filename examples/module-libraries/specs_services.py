@@ -5,6 +5,17 @@ No transports are substituted and no network or desktop operations are used.
 """
 
 CASES = {
+    'process/children': [
+        ('same = m.spawn("/usr/bin/test", ["café 😀", "=", "café 😀"])', None),
+        ('different = m.spawn("/usr/bin/test", ["café 😀", "=", "café 😃"])', None),
+        ('fixture("ziran/process/process", "wait", different)', 1),
+        ('m.poll(different)', -2),
+        ('fixture("ziran/process/process", "wait", same)', 0),
+        ('m.poll(same)', -2),
+        ('missing = m.spawn("/dev/null/missing", [])', None),
+        ('fixture("ziran/process/process", "wait", missing)', 127),
+        ('m.poll(missing)', -2),
+    ],
     'process/streams': [
         ('m.writeBytes([90, 88, 10], 1)', 3),
         ('m.writeBytes([195, 169, 10], 2)', 3),
@@ -131,6 +142,7 @@ CASES = {
 
 # These have not been authored yet; none is counted as a passing example.
 UNEXERCISED = {
+    'process/children': 'Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here.',
     'process/streams': 'Checks byte counts for stdout and stderr. Input, process termination and output contents are untested.',
     'process/timers-promises': 'Needs await rendering to observe real settlement.',
     'process/fs-promises': 'Needs await rendering to observe completed file I/O.',
@@ -159,5 +171,6 @@ CASES.update({'mesh/keys': [("m.publicId('000102030405060708090a0b0c0d0e0f101112
  })
 
 FIXTURES = {
+    'process/children': ['modules/process/process.ts', 'modules/process/process.c', 'modules/process/child-wait.h'],
     "app/links": ["modules/app/links-core.c", "modules/app/links-installed.c", "modules/app/links.types.d.ts", "modules/app/links.ts", "modules/rpc/reply.c", "src/zx/json.c"],
 }

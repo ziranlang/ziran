@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 360,
+  "library_entries": 361,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -48,26 +48,26 @@
     "services",
     "shader"
   ],
-  "example_entries": 305,
+  "example_entries": 306,
   "unexercised_entries": 55,
   "matrix": {
     "python": {
-      "passed": 305
+      "passed": 306
     },
     "ts": {
-      "passed": 305
+      "passed": 306
     },
     "js": {
-      "passed": 305
+      "passed": 306
     },
     "lua": {
-      "passed": 305
+      "passed": 306
     },
     "c99": {
-      "passed": 305
+      "passed": 306
     },
     "java": {
-      "passed": 305
+      "passed": 306
     }
   },
   "modules": [
@@ -54924,6 +54924,252 @@
       ]
     },
     {
+      "module": "process/children",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/main.c",
+      "source_sha256": "0025b10badd3766eb469f35af3b5466df4c3c77c4abf447f397a1d451606551f",
+      "runner_entry": "examples/module-libraries/entries/process_children/main.c",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/main.c": "0025b10badd3766eb469f35af3b5466df4c3c77c4abf447f397a1d451606551f",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 0.22,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.412694+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
+      "module": "process/children",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/Main.java",
+      "source_sha256": "2b372e51f869c495253dae194ef0383ff0b800439b56da5b47b70c797ee861f8",
+      "runner_entry": "examples/module-libraries/entries/process_children/Main.java",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/Main.java": "2b372e51f869c495253dae194ef0383ff0b800439b56da5b47b70c797ee861f8",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 0.22,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.413007+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
+      "module": "process/children",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/main.js",
+      "source_sha256": "84550a9b84a187e87d39424c6a6f4dbd34393ef782e48afc0a0e2133c83978db",
+      "runner_entry": "examples/module-libraries/entries/process_children/main.js",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/main.js": "84550a9b84a187e87d39424c6a6f4dbd34393ef782e48afc0a0e2133c83978db",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.413103+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
+      "module": "process/children",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/main.lua",
+      "source_sha256": "ee2309cbb9a354d2c642b71ac613f0827fe4f95511e30db1617ed041a1b933e2",
+      "runner_entry": "examples/module-libraries/entries/process_children/main.lua",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/main.lua": "ee2309cbb9a354d2c642b71ac613f0827fe4f95511e30db1617ed041a1b933e2",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 1.873,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.413189+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
+      "module": "process/children",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/main.py",
+      "source_sha256": "23119968822ed85b616f0400d6c4927e18d9223d6e6e22ce9580467641dae5b5",
+      "runner_entry": "examples/module-libraries/entries/process_children/main.py",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/main.py": "23119968822ed85b616f0400d6c4927e18d9223d6e6e22ce9580467641dae5b5",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 0.571,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.413273+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
+      "module": "process/children",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_children/main.ts",
+      "source_sha256": "13c54d52d79b8f258fae48d9d7d36e9367c8630d620af8c65e2101b038e32e7d",
+      "runner_entry": "examples/module-libraries/entries/process_children/main.ts",
+      "module_sha256": "3289b25979845d3e8e5d8d5d4101f07f44abbfa3b6e2134dd5555741062120b9",
+      "inputs": {
+        "examples/module-libraries/entries/process_children/main.ts": "13c54d52d79b8f258fae48d9d7d36e9367c8630d620af8c65e2101b038e32e7d",
+        "examples/module-libraries/entries/process_children/binding.c": "a02dcc40ad7926aad5826b2c0c0c9b85c300ba6cd44fc63c8b88572a0a06c682",
+        "examples/module-libraries/entries/process_children/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/process/process.ts": "74f2bc7eb9721219b6ab2bd67cd5fc2f3eaeaff5f151fa1fce28ac8e39a52ca0",
+        "modules/process/process.c": "09689633a04c629ed96938a5aec638739118e49351b09c75093aeca134623c79",
+        "modules/process/child-wait.h": "4d0ea05489e942412b7b6dba68262cd303ba4db34a68498539f8213530c5e9af"
+      },
+      "compiler_sha256": "50f9fffcc127815088c8801a1755f954431e364ad529159b25d0746b76abb397",
+      "runner_sha256": "0f958ad3efd9f7c1fafd2a4ef174d5d78cf66ee1865a9ec623f993e03b89f2f4",
+      "prepared_fixture": {},
+      "seconds": 0.171,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T11:02:25.413355+00:00",
+      "package": "ziran/process",
+      "entry": "children",
+      "module_source": "modules/process/children.c",
+      "assertions": 6,
+      "operations": [
+        "same = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude00\"])",
+        "different = m.spawn(\"/usr/bin/test\", [\"caf\u00e9 \ud83d\ude00\", \"=\", \"caf\u00e9 \ud83d\ude03\"])",
+        "fixture(\"ziran/process/process\", \"wait\", different)",
+        "m.poll(different)",
+        "fixture(\"ziran/process/process\", \"wait\", same)",
+        "m.poll(same)",
+        "missing = m.spawn(\"/dev/null/missing\", [])",
+        "fixture(\"ziran/process/process\", \"wait\", missing)",
+        "m.poll(missing)"
+      ],
+      "limitations": "Checks spawn, argument boundaries, exit status, failed exec and polling after reap. Running polls and runCapture are untested here."
+    },
+    {
       "module": "process/command",
       "language": "c99",
       "status": "passed",
@@ -78265,9 +78511,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-31T06:27:58.405126+00:00",
+  "updated_at": "2026-12-31T11:02:25.420734+00:00",
   "refreshed_modules": [
-    "bytes/encoding"
+    "process/children"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

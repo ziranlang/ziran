@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-305 example entries / 360 manifest library entries outside the Python compatibility inventory.
+306 example entries / 361 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -254,6 +254,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/private-storage:scope` | [private-storage/scope.ts](../../modules/private-storage/scope.ts) | P | P | P | P | P | P |
 | `ziran/process:streams` | [process/streams.c](../../modules/process/streams.c) | P | P | P | P | P | P |
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
+| `ziran/process:children` | [process/children.c](../../modules/process/children.c) | P | P | P | P | P | P |
 | `ziran/process:command` | [process/command.ts](../../modules/process/command.ts) | P | P | P | P | P | P |
 | `ziran/process:fs` | [process/fs.ts](../../modules/process/fs.ts) | P | P | P | P | P | P |
 | `ziran/process:fs-promises` | [process/fs-promises.ts](../../modules/process/fs-promises.ts) | P | P | P | P | P | P |
@@ -367,6 +368,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 305}; ts {'passed': 305}; js {'passed': 305}; lua {'passed': 305}; c99 {'passed': 305}; java {'passed': 305}.
+Per frontend: python {'passed': 306}; ts {'passed': 306}; js {'passed': 306}; lua {'passed': 306}; c99 {'passed': 306}; java {'passed': 306}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

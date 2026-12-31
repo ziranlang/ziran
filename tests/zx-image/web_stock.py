@@ -100,6 +100,36 @@ def document(work, packs, preview):
     print('PASS rejected stale reader header in', name, flush=True)
 
 
+def reject_source_tools(work, packs):
+    # Explicit stock builds must reject incompatible settings before starting
+    # the source packager, including for scripts and standalone runners.
+    output = work / 'offline-only'
+    output.mkdir()
+    (output / 'index.html').write_text('prior output')
+    before = artifacts(output)
+    trace = work / 'trace'
+    base = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    base.update(PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs))
+    for name, text, settings in [
+        ('plain.ts', 'console.log(42);', {'CPATH': str(work)}),
+        ('preview.ts', 'console.log(42);', {'C_INCLUDE_PATH': str(work), 'ZIRAN_WEB_PREVIEW': '1'}),
+        ('runner.ts', 'console.log(42);', {'EMCC_CFLAGS': '-O2', 'ZIRAN_WEB_RUNNER': '1'}),
+        ('page.html', '<script>console.log(42)</script>', {'CPATH': str(work)}),
+        ('storage.ts', "import {service} from 'ziran';console.log(service('storage')('{}'));",
+         {'ZIRAN_WASM_CC': 'clang'}),
+    ]:
+        source = work / name
+        source.write_text(text + '\n')
+        result = subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                                 '-o', trace, COMPILER, 'build', source, '--target', 'web', '-o', output / 'index'],
+                                env=dict(base, **settings), capture_output=True)
+        events = trace.read_text().splitlines()
+        assert len(events) == 1 and 'execve(' in events[0], (name, events[:5])
+        assert result.returncode and b'ZIRAN_WEB_ENGINE=build' in result.stderr, (name, result.stderr)
+        assert artifacts(output) == before
+    print('PASS explicit stock settings refuse source tools and preserve prior output', flush=True)
+
+
 def reject_damaged(work, packs):
     damaged = work / 'damaged'
     damaged.mkdir()
@@ -253,6 +283,7 @@ def main():
             if args.documents:
                 command.append('--documents')
             subprocess.run(command, check=True)
+        reject_source_tools(work, packs)
         document(work, packs, args.preview)
         if args.documents:
             return

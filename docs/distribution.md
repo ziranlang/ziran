@@ -107,7 +107,8 @@ packs, their input hashes and ABI, fits the engine and writes the HTML,
 JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
 pack stops the build. When `ZIRAN_WEB_STOCK` explicitly selects a directory,
 a missing document, provider, preview or asset variant also stops the build
-before starting Node. Prepare the missing variant or set `ZIRAN_WEB_ENGINE=build`
+before starting Node. An incompatible toolchain override such as `CPATH` or
+`EMCC_CFLAGS` also stops an explicit stock build. Prepare the missing variant or set `ZIRAN_WEB_ENGINE=build`
 for a source build. Rebuild the packs after changing their inputs.
 Applications with unprepared custom providers or compiled units, unpacked DOM pages,
 or special build options can still require the script packager. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`

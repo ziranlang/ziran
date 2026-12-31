@@ -172,9 +172,25 @@ void zx_ir_get_length(Invocation *ctx, const uint32_t *a, uint32_t count) {
   }
 }
 
-/* A call of function ID, which captures nothing. */
-void zx_ir_call_id(Invocation *ctx, ZxValue *result, uint32_t id,
-                   const ZxValue *arguments, uint32_t count) {
+/* Keep the allocation path out of repeated calls so their arguments stay in
+   registers. The runtime checks the function number and capture count here. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static void
+first_direct_call(Invocation *ctx, ZxValue *result, uint32_t id,
+                  const ZxValue *arguments, uint32_t count) {
   ZxValue closure = zx_direct_closure(ctx->runtime, id);
   zx_ir_call(ctx, result, &closure, arguments, count);
+}
+
+/* The fixed direct-function array roots its slots across the dispatcher poll. */
+void zx_ir_call_id(Invocation *ctx, ZxValue *result, uint32_t id,
+                   const ZxValue *arguments, uint32_t count) {
+  ZxHeap *cache = ctx->runtime->direct_functions.heap;
+  if (cache && id < cache->length && cache->items[id].heap) {
+    zx_ir_call(ctx, result, &cache->items[id], arguments, count);
+  } else {
+    first_direct_call(ctx, result, id, arguments, count);
+  }
 }

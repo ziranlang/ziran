@@ -19,6 +19,20 @@ static void name(Bytes *b, const char *text) {
   put(b, text, strlen(text));
 }
 
+static uint32_t u32_size(uint32_t value) {
+  uint32_t size = 1;
+  while (value >= 128) {
+    value >>= 7;
+    size++;
+  }
+  return size;
+}
+
+static uint32_t linked_target(const Fixup *f, uint32_t base) {
+  return f->function < LOCAL_FUNCTION ? f->function
+                                      : base + (f->function - LOCAL_FUNCTION);
+}
+
 static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requests,
                      uint32_t first, Bytes *out) {
   if (m->failed || requests > body_count || first > UINT32_MAX - requests ||
@@ -26,15 +40,19 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
     out->failed = 1;
     return;
   }
+  uint32_t base = m->import_count + requests;
+  uint64_t code_size = u32_size(body_count);
   /* Calls leave a gap after the opcode. Check all gaps and targets before
      emitting any bytes, including references to later typed functions. */
   for (uint32_t i = 0; i < body_count; i++) {
-    const Body *body = bodies + i;
+    Body *body = bodies + i;
     if (body->signature >= m->signature_count || body->code.failed ||
-        !body->code.used || (body->fixup_count && !body->fixups)) {
+        !body->code.used || body->code.used > UINT32_MAX - code_size ||
+        (body->fixup_count && !body->fixups)) {
       out->failed = 1;
       return;
     }
+    uint64_t size = body->code.used;
     size_t previous = 0;
     for (uint32_t k = 0; k < body->fixup_count; k++) {
       const Fixup *f = body->fixups + k;
@@ -46,8 +64,15 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
         out->failed = 1;
         return;
       }
+      size += u32_size(linked_target(f, base));
       previous = f->at;
     }
+    code_size += size + u32_size((uint32_t)size);
+    if (code_size > UINT32_MAX) {
+      out->failed = 1;
+      return;
+    }
+    body->linked_size = (uint32_t)size;
   }
   static const unsigned char header[] = {0, 'a', 's', 'm', 1, 0, 0, 0};
   Bytes b = {0};
@@ -141,25 +166,37 @@ static void assemble(Module *m, Body *bodies, uint32_t body_count, uint32_t requ
   }
   section(out, 9, &b);
 #endif
-  u32(&b, body_count);
-  for (uint32_t i = 0; i < body_count; i++) {
-    Bytes code = {0};
-    size_t from = 0;
-    for (uint32_t k = 0; k < bodies[i].fixup_count; k++) {
-      const Fixup *f = bodies[i].fixups + k;
-      put(&code, bodies[i].code.data + from, f->at - from);
-      from = f->at;
-      u32(&code, f->function < LOCAL_FUNCTION
-                     ? f->function
-                     : m->import_count + requests + (f->function - LOCAL_FUNCTION));
-    }
-    put(&code, bodies[i].code.data + from, bodies[i].code.used - from);
-    u32(&b, (uint32_t)code.used);
-    put(&b, code.data, code.used);
-    b.failed |= code.failed;
-    free(code.data);
+  /* The validation pass measured each relocated body. Emit directly to the
+     final module without a temporary buffer per function or code section. */
+  byte(out, 10);
+  u32(out, (uint32_t)code_size);
+  if (out->failed || code_size > UINT32_MAX - out->used) {
+    out->failed = 1;
+    return;
   }
-  section(out, 10, &b);
+  size_t end = out->used + (size_t)code_size;
+  if (end > out->size) {
+    unsigned char *data = realloc(out->data, end);
+    if (!data) {
+      out->failed = 1;
+      return;
+    }
+    out->data = data;
+    out->size = end;
+  }
+  u32(out, body_count);
+  for (uint32_t i = 0; i < body_count; i++) {
+    const Body *body = bodies + i;
+    u32(out, body->linked_size);
+    size_t from = 0;
+    for (uint32_t k = 0; k < body->fixup_count; k++) {
+      const Fixup *f = body->fixups + k;
+      put(out, body->code.data + from, f->at - from);
+      from = f->at;
+      u32(out, linked_target(f, base));
+    }
+    put(out, body->code.data + from, body->code.used - from);
+  }
 }
 
 #endif

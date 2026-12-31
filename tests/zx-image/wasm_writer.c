@@ -24,6 +24,8 @@ int main(void) {
   Bytes first = {0}, second = {0};
   assemble(&m, bodies, 2, 1, 130, &first);
   assert(!first.failed);
+  assert(bodies[0].linked_size == sizeof code + 2);
+  assert(bodies[1].linked_size == sizeof code + 1);
   for (uint32_t i = 0; i < m.import_count; i++) {
     m.imports[i].pointer += 2000;
   }
@@ -31,6 +33,13 @@ int main(void) {
   assert(!second.failed && first.used == second.used &&
          !memcmp(first.data, second.data, first.used));
   assert(fwrite(first.data, 1, first.used, stdout) == first.used);
+  /* Even before inserting the two-byte target, this would fill an entire
+     section. Reject the layout before trying to copy any body bytes. */
+  bodies[0].code.used = UINT32_MAX - 2;
+  Bytes overflow = {0};
+  assemble(&m, bodies, 2, 1, 130, &overflow);
+  assert(overflow.failed && !overflow.data);
+  bodies[0].code.used = sizeof code;
   Fixup bad[] = {{4, LOCAL_FUNCTION + 1}, {4, 128}, {SIZE_MAX, 0}, {3, 0}, {0, 0}};
   for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
     Bytes rejected = {0};

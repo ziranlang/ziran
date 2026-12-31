@@ -84,7 +84,7 @@ typedef struct {
 typedef struct {
   Bytes code;
   Fixup *fixups;
-  uint32_t fixup_count, fixup_size, signature;
+  uint32_t fixup_count, fixup_size, signature, linked_size;
 } Body;
 
 typedef struct {

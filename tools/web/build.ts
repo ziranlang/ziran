@@ -202,6 +202,16 @@ export async function buildWeb(
   }
   const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
   const dependencies = prepare !== undefined ? new PreviewInputs() : undefined;
+  // An intentionally unbound service returns undefined in a web application.
+  // A missing manifest must not silently become such a service in a pack.
+  if (dependencies) {
+    const bound = new Set(selected.map((s) => s.name));
+    for (const name of Object.keys(directories)) {
+      if (!bound.has(name) && !unbound.has(name)) {
+        throw Error(`Missing web service manifest: ${name}`);
+      }
+    }
+  }
   for (const service of hosted) {
     if (service.c) {
       buildCService(service.c, path.join(output, service.artifact!), dependencies);
@@ -263,7 +273,6 @@ export async function buildWeb(
     documentPack &&
     (runner ||
       hasLiveProvider ||
-      unbound.size ||
       !("functions" in program) ||
       !("document" in program) ||
       !program.document ||
@@ -290,8 +299,8 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider !== program.provider.includes("-services-mounted-") ||
-        unbound.size ||
-        Boolean(selected.length) !== program.provider.includes("-services-") ||
+        Boolean(selected.length || unbound.size) !==
+          program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
           program.provider.includes("-suspend-") ||
         Boolean(units.length && !ahead) !== program.provider.includes("-compiled-") ||

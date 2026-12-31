@@ -306,9 +306,9 @@ export async function buildWeb(
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
           program.provider.includes("-suspend-") ||
-        Boolean(units.length) !== program.provider.includes("-compiled-") ||
+        Boolean(units.length && !ahead) !== program.provider.includes("-compiled-") ||
         unsupportedPort ||
-        ahead ||
+        ahead !== program.provider.includes("-aot-") ||
         preview !== program.provider.includes("preview-") ||
         Boolean(opens) !== program.provider.includes("-images-")
       ) {
@@ -329,7 +329,7 @@ export async function buildWeb(
           dependencies.add(path.join(directory, "service.json"));
         }
       }
-      buildNatives(root, output, natives, dependencies, units);
+      buildNatives(root, output, natives, dependencies, units, ahead);
       const { saveProvider } = await import("./stock.ts");
       await saveProvider(
         prepare,

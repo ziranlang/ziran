@@ -224,6 +224,13 @@ LLVM units, the provider pack also binds the complete ZX image and function
 selection. File-only edits reuse that pack. A changed image or selection
 requires preparation again. The browser verifies the image before startup.
 
+For a whole-program engine, set `ZIRAN_WEB_AOT=1` both when preparing the
+provider pack and when consuming it. This includes initializers and ignores
+selection changes. It needs the same fixed ZX image and a compatible C engine.
+A whole-program pack cannot replace a selective pack or a preview engine.
+The preparation still uses LLVM and Emscripten. The offline build verifies the
+pack and writes the already linked engine without invoking either tool.
+
 ### Application files in fixed builds
 
 Run `node --experimental-transform-types tools/web/stock.ts build/web-stock --assets`

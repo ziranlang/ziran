@@ -338,7 +338,7 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-mounted)?(-images)?)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-mounted)?(-images)?)?(-suspend)?(-compiled|-aot)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {

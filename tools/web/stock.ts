@@ -418,6 +418,45 @@ async function providerModule(
   return { files, providers, payload, notices };
 }
 
+function runnerShell(output: string) {
+  return ["index.html", "main.js", "guest.js"].map((file) =>
+    fs.readFileSync(path.join(output, file))
+  );
+}
+
+export async function saveRunner(
+  directory: string,
+  name: string,
+  output: string,
+  inputs: PreviewInputs,
+  started: number,
+  services: ReturnType<typeof webServices>,
+  directories: Record<string, string | null>
+) {
+  if (!directory || !/^runner-(zones|provider)-[a-f0-9]{64}$/.test(name)) {
+    throw Error("Invalid runner pack request");
+  }
+  const { files, providers, payload, notices } = await providerModule(
+    name,
+    output,
+    inputs,
+    services,
+    directories
+  );
+  files.push(path.join(root, "package-lock.json"));
+  for (const service of services) {
+    if (service.name !== "apps" && !service.c) {
+      files.push(path.join(directories[service.name]!, "service.json"));
+    }
+  }
+  payload.push(Buffer.concat(runnerShell(output).map(chunk)));
+  for (const [entry, notice] of notices) {
+    payload.push(Buffer.from(entry), notice);
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  pack(directory, name, files, payload, started, providers);
+}
+
 // Keep the raw, uncut provider combination. Each consuming program fits it
 // again from its own verified ZX graph, including after edits.
 export async function saveProvider(
@@ -588,9 +627,7 @@ export async function buildStock(
         directory,
         "shell-runner",
         [...generators, ...inputs],
-        ["index.html", "main.js", "guest.js"].map((file) =>
-          fs.readFileSync(path.join(scratch, file))
-        ),
+        runnerShell(scratch),
         started
       );
     }

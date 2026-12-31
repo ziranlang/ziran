@@ -295,7 +295,10 @@ export async function buildWeb(
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    if (documentPack) {
+    if (documentPack || (runner && dependencies)) {
+      if (runner && (unsupportedPort || !cExecutor)) {
+        throw Error("This runner requires a source build");
+      }
       buildNatives(root, output, natives, dependencies);
     } else if (prepare !== undefined && dependencies) {
       if (
@@ -392,7 +395,7 @@ export async function buildWeb(
       output,
       program.view,
       runtimeDocument || bindings.builtins.has(VALUE_BUILTIN.LOCALE),
-      documentPack ? dependencies : inputs,
+      documentPack || (runner && dependencies) ? dependencies : inputs,
       {
         runner,
         preview,
@@ -418,6 +421,21 @@ export async function buildWeb(
       assets
     );
   await emitShell(documentAssets);
+  if (runner && dependencies) {
+    if (!("provider" in program) || !program.provider) {
+      throw Error("Missing runner pack identity");
+    }
+    const { saveRunner } = await import("./stock.ts");
+    await saveRunner(
+      prepare,
+      program.provider,
+      output,
+      dependencies,
+      started,
+      selected,
+      directories
+    );
+  }
   if (documentPack && dependencies) {
     const { saveDocument } = await import("./stock.ts");
     if (!("document" in program)) {

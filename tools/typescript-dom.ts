@@ -77,9 +77,9 @@ function declared(name: string) {
   return checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(node.name)!);
 }
 
-function record(name: string, fields: string[]) {
+function record(name: string, fields: string[], kind = "0") {
   lines.push(
-    `{"${name}", 0,`,
+    `{"${name}", ${kind},`,
     ...["{", ...fields, "}"].map((s) => `    ${JSON.stringify(s)}`),
     "},"
   );
@@ -119,6 +119,9 @@ for (const map of interfaces.keys()) {
 for (const name of [
   "Touch",
   "GPUError",
+  "ImageData",
+  "VideoColorSpace",
+  "VideoFrame",
   "DeviceMotionEventAcceleration",
   "DeviceMotionEventRotationRate",
   "GamepadButton",
@@ -150,6 +153,20 @@ for (const name of [
   "DOMRect"
 ]) {
   events.set(name, declared(name));
+}
+// Resolve WebGPU resource types referenced by descriptors, including inherited
+// members. Only declarations in the pinned DOM library create type entries.
+for (const [name, node] of interfaces) {
+  if (name === "GPUSupportedFeatures" || name === "WGSLLanguageFeatures") {
+    // The iterable library merges a ReadonlySet<string> base into these interfaces.
+    const base = node.heritageClauses![0].types[0].getText();
+    lines.push(`{"${name}", 0, ${JSON.stringify(base)}},`);
+  } else if (
+    name.startsWith("GPU") &&
+    checker.getSymbolAtLocation(node.name)?.valueDeclaration
+  ) {
+    events.set(name, declared(name));
+  }
 }
 const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
 for (const name of [
@@ -434,9 +451,11 @@ for (const node of statements) {
         `{"${node.name.text}", LIBRARY_ALIAS, ${JSON.stringify(node.type.getText())}},`
       );
     } else if (
+      node.name.text.startsWith("GPU") ||
       [
         "EventListenerOrEventListenerObject",
         "DOMHighResTimeStamp",
+        "ImageDataArray",
         "RTCRtpReceiverTransform",
         "RTCRtpSenderTransform",
         "CSSNumberish",
@@ -497,15 +516,28 @@ for (const node of statements) {
     }
     const value =
       render(checker.getTypeFromTypeNode(field.type)) ??
-      (initializers.has(node.name.text) ? field.type.getText() : undefined);
+      // WebGPU dictionaries reference other dictionaries, resources and aliases.
+      // Preserve their declared types when a primitive expansion is incomplete.
+      (initializers.has(node.name.text) || node.name.text.startsWith("GPU")
+        ? field.type.getText()
+        : undefined);
     if (!value) {
       return false;
     }
     fields.push(`${member.name}${field.questionToken ? "?" : ""}: ${value};`);
     return true;
   });
-  if (complete && fields.length) {
-    record(node.name.text, fields);
+  if (
+    complete &&
+    (fields.length || node.name.text === "GPUExternalTextureBindingLayout")
+  ) {
+    // Dictionary literals have a closed set of keys. Use a structural alias so
+    // the checker applies the same excess-property rules as for user types.
+    record(
+      node.name.text,
+      fields,
+      node.name.text.startsWith("GPU") ? "LIBRARY_ALIAS" : "0"
+    );
   }
 }
 fs.writeFileSync(

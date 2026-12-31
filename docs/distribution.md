@@ -84,6 +84,14 @@ requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py 
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
 
+To check an installed SDK from a matching source checkout, run
+`python3 -B tests/zx-image/web_launcher.py /path/to/sdk --launcher /path/to/ziran`.
+The test starts in an empty project directory with a clean home and empty
+PATH. It checks that the launcher executes the expected SDK compiler in the
+same process and compares a console edit and view with source builds. Omit
+`--launcher` to start the SDK launcher directly. Supply `--packs DIR` only
+when testing a separately prepared pack directory.
+
 For a DOM page without extra providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to
 an absolute pack directory and `ZIRAN_WEB_ENGINE=build` for the source build.
 Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. A fixed

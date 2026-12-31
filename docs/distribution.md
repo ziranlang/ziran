@@ -194,6 +194,11 @@ pack when changing the service list or locale requirements. Verify with
 `python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler
 checks the final image for request names listed in the service manifest. Prepare
 separate packs for calls that wait for a response and calls that return immediately.
+When a service declares `host-suspension`, every request can wait. The compiler
+uses the active provider's declaration, so a `webExecutor` can run immediately
+even if the document adapter waits. Check both paths with
+`python3 -B tests/zx-image/web_provider_waits.py`.
+
 With `ZIRAN_WEB_WAITS=0`, prepare a separate provider pack even for a plain
 console. Keep the setting on both builds. Calls that require the browser to
 wait stop with an error. `ZIRAN_WEB_WAITS=1` uses the default packs. Run

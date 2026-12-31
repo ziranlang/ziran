@@ -1,6 +1,7 @@
 # Covers: stdlib.marshal
 import io
 import marshal
+import os
 
 
 class Stream:
@@ -50,3 +51,16 @@ def record(view):
 
 file.readinto = record
 print(marshal.load(file), sizes, file.read())
+
+# The raw file and its descriptor must share one offset across reads.
+path = 'marshal-raw.bin'
+with open(path, 'wb+', buffering=0) as file:
+    file.write(b'prefix')
+    marshal.dump([1, 2, 'text'], file)
+    file.write(b'tail')
+    file.seek(0)
+    print(os.read(file.fileno(), 2), file.tell())
+    buf = bytearray(6)
+    print(file.readinto(memoryview(buf)[1:5]), buf, file.tell())
+    print(marshal.load(file), file.readall(), file.readinto(buf))
+os.unlink(path)

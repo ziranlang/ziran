@@ -8,6 +8,43 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("TERM", "xterm-256color"), zx_bool(1), zx_bool(0)),
+                2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("TERM", "xterm-256color"), zx_bool(0), zx_bool(0)),
+                0)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("NO_COLOR", "", "FORCE_COLOR", "3"), zx_bool(0),
+                        zx_bool(0)),
+                3)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("CI", "woodpecker"), zx_bool(1), zx_bool(0)),
+                1)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("GITHUB_ACTION", ""), zx_bool(1), zx_bool(0)),
+                1)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
+                        zx_props("TERM", "cygwin"), zx_bool(1), zx_bool(1)),
+                0)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
   Value engine = zx_call(zx_import("ziran/terminal/engine", "create"), 3, 12, 20);
   if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "feed"), engine,
                         zx_list(65, 66, 67)),

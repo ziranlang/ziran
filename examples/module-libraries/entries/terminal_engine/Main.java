@@ -4,9 +4,47 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.colorLevel(
+                               Values.record("TERM", "xterm-256color"), true, false),
+                2))) {
+            throw new RuntimeException(("m.colorLevel({\"TERM\": \"xter"
+                + "m-256color\"}, True, False)"));
+        };
+        if (!(Values.equal(Library.colorLevel(
+                               Values.record("TERM", "xterm-256color"), false, false),
+                0))) {
+            throw new RuntimeException(("m.colorLevel({\"TERM\": \"xter"
+                + "m-256color\"}, False, False)"));
+        };
+        if (!(Values.equal(
+                Library.colorLevel(
+                    Values.record("NO_COLOR", "", "FORCE_COLOR", "3"), false, false),
+                3))) {
+            throw new RuntimeException((("m.colorLevel({\"NO_COLOR\": \""
+                                            + "\", \"FOR")
+                + ("CE_COLOR\": \"3\"}, False, Fal"
+                    + "se)")));
+        };
+        if (!(Values.equal(
+                Library.colorLevel(Values.record("CI", "woodpecker"), true, false),
+                1))) {
+            throw new RuntimeException(("m.colorLevel({\"CI\": \"woodpe"
+                + "cker\"}, True, False)"));
+        };
+        if (!(Values.equal(
+                Library.colorLevel(Values.record("GITHUB_ACTION", ""), true, false),
+                1))) {
+            throw new RuntimeException(("m.colorLevel({\"GITHUB_ACTION"
+                + "\": \"\"}, True, False)"));
+        };
+        if (!(Values.equal(
+                Library.colorLevel(Values.record("TERM", "cygwin"), true, true), 0))) {
+            throw new RuntimeException(("m.colorLevel({\"TERM\": \"cygw"
+                + "in\"}, True, True)"));
+        };
         var engine = Library.create(3, 12, 20);
         if (!(Values.equal(Library.feed(engine, Values.array(65, 66, 67)), true))) {
-            throw new RuntimeException("Library.feed(engine, [65, 66, 67])");
+            throw new RuntimeException("m.feed(engine, [65, 66, 67])");
         };
         var screen = Library.snapshot(engine);
         if (!(Values.equal(screen.rows, 3))) {
@@ -29,38 +67,40 @@ public class Main {
         if (!(Values.equal(
                 Library.feed(engine, Values.array(27, 91, 50, 74, 27, 91, 72, 90)),
                 true))) {
-            throw new RuntimeException(
-                "Library.feed(engine, [27, 91, 50, 74, 27, 91, 72, 90])");
+            throw new RuntimeException(("m.feed(engine, [27, 91, 50, 74"
+                + ", 27, 91, 72, 90])"));
         };
         if (!(Values.equal(
                 Values.get(
                     Values.get(Values.get(Library.snapshot(engine).lines, 0), 0).chars,
                     0),
                 90))) {
-            throw new RuntimeException("Library.snapshot(engine).lines[0][0].chars[0]");
+            throw new RuntimeException(("m.snapshot(engine).lines[0][0]"
+                + ".chars[0]"));
         };
         if (!(Values.equal(Library.resize(engine, 4, 16), true))) {
-            throw new RuntimeException("Library.resize(engine, 4, 16)");
+            throw new RuntimeException("m.resize(engine, 4, 16)");
         };
         if (!(Values.equal(Library.info(engine).rows, 4))) {
-            throw new RuntimeException("Library.info(engine).rows");
+            throw new RuntimeException("m.info(engine).rows");
         };
         if (!(Values.equal(Library.info(engine).columns, 16))) {
-            throw new RuntimeException("Library.info(engine).columns");
+            throw new RuntimeException("m.info(engine).columns");
         };
         if (!(Values.equal(Library.key(engine, "Enter", 0), true))) {
-            throw new RuntimeException("Library.key(engine, \"Enter\", 0)");
+            throw new RuntimeException("m.key(engine, \"Enter\", 0)");
         };
         if (!(Values.equal(Values.get(Library.output(engine), 0), 13))) {
-            throw new RuntimeException("Library.output(engine)[0]");
+            throw new RuntimeException("m.output(engine)[0]");
         };
         if (!(Values.equal(Values.get(Library.utf8("é"), 0), 195))) {
-            throw new RuntimeException("Library.utf8(\"é\")[0]");
+            throw new RuntimeException("m.utf8(\"é\")[0]");
         };
         if (!(Values.equal(Values.get(Library.utf8("é"), 1), 169))) {
-            throw new RuntimeException("Library.utf8(\"é\")[1]");
+            throw new RuntimeException("m.utf8(\"é\")[1]");
         };
         Library.close(engine);
-        System.out.println("PASS terminal/engine -> modules/terminal/engine.c");
+        System.out.println(("PASS terminal/engine -> module"
+            + "s/terminal/engine.c"));
     }
 }

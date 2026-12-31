@@ -1,5 +1,7 @@
 """Fast failure-path checks. No changes to the shared compiler checkout."""
+import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -50,6 +52,27 @@ class Dependencies(unittest.TestCase):
 
 
 class Identity(unittest.TestCase):
+    def test_replay_requires_records_and_equal_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'main.go').write_text('package main')
+            for failure in ('parsed', 'absent', 'different'):
+                def build(command, *, env, **kwargs):
+                    replay = 'ZIRAN_PRELINK_READ' in env
+                    command[-1].write_bytes(b'changed' if replay and failure == 'different' else b'same')
+                    records = [dict(phase='c99.modules.parsed', count=int(not replay or failure == 'parsed'),
+                                    self_ns=0, module=''),
+                               dict(phase='library.records.read', count=int(replay and failure != 'absent'),
+                                    self_ns=0, module='')]
+                    profile = dict(compiler_profile=1, records=records, incomplete=False,
+                                   elapsed_ns=1, unscoped_ns=1)
+                    return subprocess.CompletedProcess(command, 0, stderr=json.dumps(profile).encode())
+
+                message = 'differs from native' if failure == 'different' else 'replay parsed'
+                with self.subTest(failure=failure), patch.object(subprocess, 'run', side_effect=build):
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        modular.profile(work, 'go', {})
+
     def test_same_stdout_different_image(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)

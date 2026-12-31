@@ -115,8 +115,32 @@ try {
     assert.equal(refused.status, 2, refused.stderr.toString());
     assert.equal(refused.stdout.length, 0);
   }
+  // Cross the small-group threshold and revisit each callee through recursion
+  // and another direct edge. The writer must keep a single stable body index.
+  const fan = path.join(work, "fan.c");
+  const ids = Array.from({ length: 96 }, (_, i) => i);
+  fs.writeFileSync(
+    fan,
+    [
+      ...ids.map(
+        (i) => `static int callee${i}(int x){return x ? 1+callee${i}(x-1) : ${i};}`
+      ),
+      "static int total(int n){int s=0;",
+      ...ids.map((i) => `s+=callee${i}(n);`),
+      ...ids.toReversed().map((i) => `s+=callee${i}(n+1);`),
+      "return s;} int main(void){return total(2);}"
+    ].join("\n")
+  );
+  execFileSync("build/ziran-compile", ["build", fan, "-o", image], {
+    env: { ...process.env, ZIRAN_ROOT: process.cwd() }
+  });
+  const total = compile("total");
+  assert.equal(
+    total(0, 2),
+    ids.reduce((sum, i) => sum + 2 * i + 5, 0)
+  );
   console.log(
-    "PASS direct Wasm from verified ZX: recursion, depth trap, i32, f32, i64, global relocation, checked memory growth and refusals"
+    "PASS direct Wasm from verified ZX: recursion, shared callees, depth trap, i32, f32, i64, global relocation, checked memory growth and refusals"
   );
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

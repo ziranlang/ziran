@@ -56,21 +56,55 @@ static int typed_operation(const ZxFunction *f, const ZxInstruction *op) {
   }
 }
 
-/* The position of a typed function in the module, or UINT32_MAX. A function
-   joins together with all it calls, or not at all. */
-static uint32_t typed_function(Module *m, uint32_t id) {
-  ZxProgram *p = &m->r->program;
-  for (uint32_t i = 0; i < m->typed_count; i++) {
-    if (m->typed[i] == id) {
-      return i;
+/* Keep body order deterministic. Small groups need no extra storage. For a
+   larger group, check the reverse mapping against the current list so that
+   rolling back a refused call graph only needs to restore typed_count. */
+static uint32_t typed_intern(Module *m, uint32_t id) {
+  uint32_t count = m->typed_count;
+  if (id >= m->r->program.function_count) {
+    return UINT32_MAX;
+  }
+  if (!m->typed_index && count == 32) {
+    m->typed_index = calloc(m->r->program.function_count, sizeof *m->typed_index);
+    if (!m->typed_index) {
+      m->failed = 1;
+      return UINT32_MAX;
+    }
+    for (uint32_t i = 0; i < count; i++) {
+      m->typed_index[m->typed[i]] = i;
     }
   }
-  uint32_t start = m->typed_count;
-  if (!grow((void **)&m->typed, m->typed_count, &m->typed_size, sizeof *m->typed)) {
+  if (m->typed_index) {
+    uint32_t i = m->typed_index[id];
+    if (i < count && m->typed[i] == id) {
+      return i;
+    }
+  } else {
+    for (uint32_t i = 0; i < count; i++) {
+      if (m->typed[i] == id) {
+        return i;
+      }
+    }
+  }
+  if (!grow((void **)&m->typed, count, &m->typed_size, sizeof *m->typed)) {
     m->failed = 1;
     return UINT32_MAX;
   }
+  if (m->typed_index) {
+    m->typed_index[id] = count;
+  }
   m->typed[m->typed_count++] = id;
+  return count;
+}
+
+/* A function joins together with all it calls, or not at all. */
+static uint32_t typed_function(Module *m, uint32_t id) {
+  ZxProgram *p = &m->r->program;
+  uint32_t start = m->typed_count;
+  uint32_t target = typed_intern(m, id);
+  if (target != start) {
+    return target;
+  }
   for (uint32_t i = start; i < m->typed_count; i++) {
     zx_ready_function(m->r, m->typed[i]);
     const ZxFunction *f = p->functions + m->typed[i];
@@ -79,19 +113,7 @@ static uint32_t typed_function(Module *m, uint32_t id) {
       const ZxInstruction *op = f->code + pc;
       good = typed_operation(f, op);
       if (good && op->op == ZX_OP_DIRECT) {
-        uint32_t k = 0;
-        while (k < m->typed_count && m->typed[k] != op->args[1]) {
-          k++;
-        }
-        if (k == m->typed_count) {
-          if (!grow((void **)&m->typed, m->typed_count, &m->typed_size,
-                    sizeof *m->typed)) {
-            m->failed = 1;
-            good = 0;
-          } else {
-            m->typed[m->typed_count++] = op->args[1];
-          }
-        }
+        good = typed_intern(m, op->args[1]) != UINT32_MAX;
       }
     }
     if (!good) {

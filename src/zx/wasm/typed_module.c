@@ -57,6 +57,7 @@ unsigned char *zx_wasm_typed_group(ZxRuntime *runtime, const uint32_t *ids,
   }
   free(bodies);
   free(m.roots);
+  free(m.typed_index);
   free(m.typed);
   free(m.signatures);
   free(m.imports);

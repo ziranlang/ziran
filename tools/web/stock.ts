@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type { webServices } from "./services.ts";
 import { writeShell } from "./build.ts";
 import { buildEngines, staleInput, sourcePath } from "./engines.ts";
 import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
@@ -82,11 +83,13 @@ export async function saveProvider(
   name: string,
   output: string,
   inputs: PreviewInputs,
-  started: number
+  started: number,
+  services: ReturnType<typeof webServices>,
+  locale: boolean
 ) {
   if (
     !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {
@@ -135,7 +138,55 @@ export async function saveProvider(
       throw Error(`Mismatched worker for ${name}`);
     }
   }
-  pack(directory, name, files, [fs.readFileSync(glue), wasm]);
+  const payload = [fs.readFileSync(glue), wasm];
+  if (services.length) {
+    const inputs = new Set<string>();
+    const page = await shell(
+      output,
+      name.includes("view-"),
+      locale,
+      inputs,
+      false,
+      name.startsWith("assets-"),
+      services
+    );
+    files.push(...inputs, path.join(root, "package-lock.json"));
+    const hosted = services.some((s) => !s.native);
+    payload.push(Buffer.concat([Buffer.of(Number(hosted)), ...page.map(chunk)]));
+  }
+  pack(directory, name, files, payload);
+}
+
+async function shell(
+  scratch: string,
+  view: boolean,
+  locale: boolean,
+  inputs: Set<string>,
+  preview: boolean,
+  assets: boolean,
+  services: ReturnType<typeof webServices>
+) {
+  await writeShell(
+    scratch,
+    view ? 123456789 : -1,
+    locale,
+    inputs,
+    preview ? "preview" : undefined,
+    assets,
+    services
+  );
+  const js = fs.readFileSync(path.join(scratch, "main.js"));
+  const marker = Buffer.from("123456789");
+  const split = view && !preview;
+  const at = split ? js.indexOf(marker) : js.length;
+  if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
+    throw Error("Ambiguous shell view index");
+  }
+  return [
+    fs.readFileSync(path.join(scratch, "index.html")),
+    js.subarray(0, at),
+    js.subarray(at + (split ? marker.length : 0))
+  ];
 }
 
 export async function buildStock(
@@ -183,30 +234,12 @@ export async function buildStock(
       }
       for (const locale of preview ? [false] : [false, true]) {
         const inputs = new Set<string>();
-        await writeShell(
-          scratch,
-          view ? 123456789 : -1,
-          locale,
-          inputs,
-          preview ? "preview" : undefined,
-          assets
-        );
-        const js = fs.readFileSync(path.join(scratch, "main.js"));
-        const marker = Buffer.from("123456789");
-        const split = view && !preview;
-        const at = split ? js.indexOf(marker) : js.length;
-        if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
-          throw Error("Ambiguous shell view index");
-        }
+        const page = await shell(scratch, view, locale, inputs, preview, assets, []);
         pack(
           directory,
           `${prefix}shell-${view ? "view" : "console"}${locale ? "-locale" : ""}`,
           [...generators, ...inputs],
-          [
-            fs.readFileSync(path.join(scratch, "index.html")),
-            js.subarray(0, at),
-            js.subarray(at + (split ? marker.length : 0))
-          ]
+          page
         );
       }
     }

@@ -886,48 +886,68 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   // Capture the inputs before the checker emits fixtures and Chromium runs
   // the reference batches. A change to those sources must invalidate this run.
   fs.mkdirSync(directory);
-  const { compiler, runner, worker, addArtifacts, finish, sourceRoot, sealTypeScript } =
-    freeze("typescript", root, directory, (name, argv) =>
-      requireCommand(
-        name,
-        argv,
-        root,
-        name === "make" || (name === "sh" && argv[1] === "make") ? 600000 : 60000
-      )
+  const probes = tsSuite(only);
+  const build = (name: string, argv: string[]) =>
+    requireCommand(
+      name,
+      argv,
+      root,
+      name === "make" || (name === "sh" && argv[1] === "make") ? 600000 : 60000
     );
-  const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
-    requireCommand(name, argv, root, 600000)
-  );
-  const reader = freezeImageReader(root, directory, requireCommand);
+  // Type-only selections never execute a program. Avoid tying their build to
+  // native providers, a browser or the portable web engine. A complete run
+  // always needs the runner for the console cases.
+  const tools =
+    only && !probes.programs.length
+      ? freezeCompiler("typescript", root, directory, build)
+      : freeze("typescript", root, directory, build);
+  const { compiler, finish, sourceRoot, sealTypeScript } = tools;
   const { conformance } = await import("./typescript/conformance.ts");
-  const program = freezeApiWorker(root, directory);
-  // Each reference batch starts a fresh Node process. It must also see the
-  // same browser harness and loopback server throughout reference generation.
-  const browserReference = path.join(directory, "browser-reference.mjs");
-  const playwright = fileURLToPath(import.meta.resolve("playwright-core"));
-  buildSync({
-    entryPoints: [path.join(here, "typescript/browser.ts")],
-    bundle: true,
-    format: "esm",
-    platform: "node",
-    target: "node22",
-    alias: { "playwright-core": playwright },
-    external: [playwright],
-    outfile: browserReference
-  });
-  addArtifacts({
-    browser_reference: browserReference,
-    api_worker: program,
-    image_reader: reader,
-    web_worker: engine.worker,
-    web_module: engine.module,
-    web_wasm: engine.wasm
-  });
+  let execution: Parameters<typeof runProfiles>[0] | undefined;
+  let browserReference: string | undefined;
+  if ("runner" in tools) {
+    const engine = freezeWebEngine(root, directory, compiler, (name, argv) =>
+      requireCommand(name, argv, root, 600000)
+    );
+    const reader = freezeImageReader(root, directory, requireCommand);
+    const program = freezeApiWorker(root, directory);
+    // Each reference batch starts a fresh Node process. It must also see the
+    // same browser harness and loopback server throughout reference generation.
+    browserReference = path.join(directory, "browser-reference.mjs");
+    const playwright = fileURLToPath(import.meta.resolve("playwright-core"));
+    buildSync({
+      entryPoints: [path.join(here, "typescript/browser.ts")],
+      bundle: true,
+      format: "esm",
+      platform: "node",
+      target: "node22",
+      alias: { "playwright-core": playwright },
+      external: [playwright],
+      outfile: browserReference
+    });
+    tools.addArtifacts({
+      browser_reference: browserReference,
+      api_worker: program,
+      image_reader: reader,
+      web_worker: engine.worker,
+      web_module: engine.module,
+      web_wasm: engine.wasm
+    });
+    execution = {
+      root,
+      directory,
+      compiler,
+      runner: tools.runner,
+      worker: tools.worker,
+      engine,
+      reader,
+      program
+    };
+  }
   const executionEnv = { ...env, ZIRAN_ROOT: sourceRoot };
   if (!loadedDrivers) {
     throw Error("Missing startup TypeScript driver capture");
   }
-  const probes = tsSuite(only);
   const library = sealTypeScript(loadedDrivers, () =>
     prepareProfiles(
       directory,
@@ -948,14 +968,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  results.push(
-    ...(await runProfiles(
-      { root, directory, compiler, runner, worker, engine, reader, program },
-      executionEnv,
-      probes,
-      library
-    ))
-  );
+  if (execution) {
+    results.push(...(await runProfiles(execution, executionEnv, probes, library)));
+  }
   function check(filename: string) {
     const result = command(
       compiler,
@@ -1003,7 +1018,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     });
   }
   if (!only) {
-    results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
+    if (!execution) {
+      throw Error("Missing TypeScript console runner");
+    }
+    results.push(
+      ...consoleCases("ts", directory, env, compiler, execution.runner, sourceRoot)
+    );
   }
   const upstream =
     probes.upstream?.length === 0

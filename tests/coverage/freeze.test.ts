@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -89,6 +90,68 @@ test("compiler-only measurements return the capture they verified", (t) => {
     }
   );
   assert.deepEqual(tools.finish([]).capture, snapshot);
+});
+
+test("type-only selections build just the compiler and still seal imports and cases", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "typescript-compiler-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const frozen = path.join(root, "frozen");
+  for (const dir of [
+    "tests/coverage/javascript",
+    "tests/coverage/typescript",
+    "modules/example",
+    "frozen"
+  ]) {
+    fs.mkdirSync(path.join(root, dir), { recursive: true });
+  }
+  const header = "modules/example/item.h";
+  fs.writeFileSync(path.join(root, header), "header");
+  fs.writeFileSync(path.join(root, "tests/coverage/run.ts"), "entry");
+  const loaded = typeScriptDrivers(root);
+  const late = { path: "tests/coverage/typescript/conformance.py", sha256: "before" };
+  const snapshot = {
+    inputs: [
+      ...loaded.map(([path, sha256]) => ({ path, sha256 })),
+      { path: header, sha256: createHash("sha256").update("header").digest("hex") },
+      late
+    ]
+  };
+  const tools = freezeCompiler("typescript", root, frozen, (command, args) => {
+    if (command === "python3") {
+      fs.writeFileSync(args.at(-1)!, JSON.stringify(snapshot));
+    } else {
+      assert.equal(command, "make");
+      assert.deepEqual(
+        args.filter((arg) => path.isAbsolute(arg)).map((arg) => path.basename(arg)),
+        ["ziran-compile"]
+      );
+      const target = args.at(-1)!;
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, "compiler");
+    }
+    return "";
+  });
+  assert.throws(() => tools.finish([]), /Missing sealed TypeScript cases/);
+  const entry = path.join(frozen, "example.ts");
+  tools.sealTypeScript(loaded, () => {
+    fs.writeFileSync(entry, "example");
+    return { evidence: () => "expected" };
+  });
+  const result = tools.finish([["example", "accept"]]);
+  assert.deepEqual(Object.keys(result.artifacts).sort(), [
+    "compiler",
+    "reference",
+    "typescript_cases"
+  ]);
+  assert.deepEqual(result.capture, snapshot);
+  late.sha256 = "after";
+  assert.throws(() => tools.finish([]), /imported sources changed.*conformance.py/);
+  late.sha256 = "before";
+  fs.writeFileSync(entry, "changed");
+  assert.throws(() => tools.finish([]), /cases changed/);
+  fs.writeFileSync(entry, "example");
+  fs.writeFileSync(path.join(tools.sourceRoot, header), "changed");
+  assert.throws(() => tools.finish([]), /SDK import changed/);
 });
 
 test("React seals the native service, launch config, runner and compiler", (t) => {

@@ -35,6 +35,11 @@ Each selected project keeps all its files. The runner verifies the archive and
 inventory before filtering and rejects unknown or excluded files. Filtered runs
 cannot be published as full coverage.
 
+A selection containing only declarations, diagnostics or upstream projects builds
+just the compiler. It still verifies the driver files, SDK imports, prepared cases
+and reference results. Adding an executable case also builds the runtime and web
+providers.
+
 The TypeScript suite runs the emitted ESNext modules in the pinned Node with
 `--js-decorators` so V8 parses class auto-accessors. The JavaScript library
 and date comparisons keep their default Node options.
@@ -65,5 +70,4 @@ a hardware adapter and `ZIRAN_COVERAGE_GPU=cpu` requests the software profile.
 
 For a focused check, pass exact comma-separated fixture IDs, for example
 `node tests/coverage/run.ts typescript --only mapped-generic-return,run-console.assert --output /tmp/ts-focus.json`.
-The selection applies to programs, contracts and rejections. Unknown IDs fail.
-Omit `--only` to include the console and upstream conformance suites as well.
+Omit `--only` to run all cases including the full console and upstream suites.

@@ -542,10 +542,81 @@ function reactService(root: string, dir: string, run: Run) {
   return { react_provider: provider, react_config: config };
 }
 
+// Compiler-only and executable checks use the same input, fixture and result
+// checks. The latter also seal the workers before any API case is prepared.
+function measurement<T extends { inputs: { path: string; sha256: string }[] }>(
+  suite: string,
+  root: string,
+  dir: string,
+  capture: () => T,
+  before: T,
+  artifacts: Record<string, string>,
+  fingerprint: () => Record<string, string>,
+  frozenImports?: ReturnType<typeof freezeSdkImports>,
+  verifyStaged?: () => void,
+  workers?: Record<string, string>
+) {
+  let cases: ReturnType<typeof sealTypeScriptInputs> | undefined;
+  return {
+    sealTypeScript<T extends { evidence: () => string }>(
+      loaded: InputHashes,
+      prepare: () => T
+    ) {
+      if (
+        suite !== "typescript" ||
+        (workers && (!workers.api_worker || !workers.browser_reference)) ||
+        cases
+      ) {
+        throw Error(
+          "Expected frozen TypeScript program and reference workers before sealing cases"
+        );
+      }
+      const sealed = sealTypeScriptInputs(root, dir, before.inputs, loaded, prepare);
+      cases = sealed;
+      return sealed.library;
+    },
+    sourceRoot: frozenImports?.sdk ?? root,
+    capture: before,
+    finish(reference: string[] | string[][]) {
+      if (suite === "typescript" && !cases) {
+        throw Error("Missing sealed TypeScript cases");
+      }
+      if (!isDeepStrictEqual(artifacts, fingerprint())) {
+        throw Error(`${suite} execution artifacts changed during measurement`);
+      }
+      frozenImports?.verify();
+      verifyStaged?.();
+      cases?.verify();
+      const remaining = (snapshot: typeof before) =>
+        liveInputs(suite, snapshot).filter(
+          ([file]) => !frozenImports?.isImport(file) && !cases?.isDriver(file)
+        );
+      verifyHashes(
+        remaining(before),
+        remaining(capture()),
+        `${suite} imported sources changed during measurement`
+      );
+      return {
+        ...(frozenImports ? { frozen_imports_sha256: frozenImports.sha256 } : {}),
+        capture: before,
+        capture_sha256: hash(JSON.stringify(before)),
+        artifacts: {
+          ...artifacts,
+          ...(cases ? { typescript_cases: cases.sha256 } : {}),
+          reference: hash(JSON.stringify(reference))
+        },
+        validated_before_and_after_freeze: true,
+        artifacts_stable: true,
+        imports_stable: true
+      };
+    }
+  };
+}
+
 // Snapshot the programs actually used by each comparison. HTML also runs
 // isolated C probes and executes compiled images with the DOM provider.
 export function freezeCompiler(
-  suite: "xml" | "html" | BrowserSuite,
+  suite: "xml" | "html" | "typescript" | BrowserSuite,
   root: string,
   dir: string,
   run: Run,
@@ -590,31 +661,23 @@ export function freezeCompiler(
   const before = staged.capture;
   const fingerprint = () =>
     Object.fromEntries(Object.entries(files).map(([key, file]) => [key, digest(file)]));
-  const artifacts = fingerprint();
+  const imports =
+    suite === "typescript"
+      ? freezeSdkImports(root, dir, stagedInputs(before), "TypeScript")
+      : undefined;
   return {
+    ...measurement(
+      suite,
+      root,
+      dir,
+      capture,
+      before,
+      fingerprint(),
+      fingerprint,
+      imports
+    ),
     compiler: files.compiler,
-    files,
-    finish(reference: string[]) {
-      if (!isDeepStrictEqual(artifacts, fingerprint())) {
-        throw Error(`${suite} execution artifacts changed during measurement`);
-      }
-      verifyHashes(
-        liveInputs(suite, before),
-        liveInputs(suite, capture()),
-        `${suite} imported sources changed during measurement`
-      );
-      return {
-        capture: before,
-        capture_sha256: hash(JSON.stringify(before)),
-        artifacts: {
-          ...artifacts,
-          reference: hash(JSON.stringify(reference))
-        },
-        validated_before_and_after_freeze: true,
-        artifacts_stable: true,
-        imports_stable: true
-      };
-    }
+    files
   };
 }
 
@@ -998,28 +1061,19 @@ export function freeze(
     )
   });
   const artifacts = fingerprint();
-  let cases: ReturnType<typeof sealTypeScriptInputs> | undefined;
   return {
-    sealTypeScript<T extends { evidence: () => string }>(
-      loaded: InputHashes,
-      prepare: () => T
-    ) {
-      if (
-        suite !== "typescript" ||
-        !extraPaths.api_worker ||
-        !extraPaths.browser_reference ||
-        cases
-      ) {
-        throw Error(
-          "Expected frozen TypeScript program and reference workers before sealing cases"
-        );
-      }
-      const sealed = sealTypeScriptInputs(root, dir, before.inputs, loaded, prepare);
-      cases = sealed;
-      return sealed.library;
-    },
-    sourceRoot: frozenImports?.sdk ?? root,
-    capture: before,
+    ...measurement(
+      suite,
+      root,
+      dir,
+      capture,
+      before,
+      artifacts,
+      fingerprint,
+      frozenImports,
+      verifyStaged,
+      extraPaths
+    ),
     compiler,
     runner,
     worker,
@@ -1044,36 +1098,6 @@ export function freeze(
         extraPaths[name] = file;
         Object.assign(artifacts, { [name]: digest(file) });
       }
-    },
-    finish(reference: string[] | string[][]) {
-      if (!isDeepStrictEqual(artifacts, fingerprint())) {
-        throw Error(`${suite} execution artifacts changed during measurement`);
-      }
-      frozenImports?.verify();
-      verifyStaged?.();
-      cases?.verify();
-      const remaining = (snapshot: typeof before) =>
-        liveInputs(suite, snapshot).filter(
-          ([file]) => !frozenImports?.isImport(file) && !cases?.isDriver(file)
-        );
-      verifyHashes(
-        remaining(before),
-        remaining(capture()),
-        `${suite} imported sources changed during measurement`
-      );
-      return {
-        ...(frozenImports ? { frozen_imports_sha256: frozenImports.sha256 } : {}),
-        capture: before,
-        capture_sha256: hash(JSON.stringify(before)),
-        artifacts: {
-          ...artifacts,
-          ...(cases ? { typescript_cases: cases.sha256 } : {}),
-          reference: hash(JSON.stringify(reference))
-        },
-        validated_before_and_after_freeze: true,
-        artifacts_stable: true,
-        imports_stable: true
-      };
     }
   };
 }

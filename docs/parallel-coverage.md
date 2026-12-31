@@ -12,6 +12,24 @@ The command reports unknown scope and exits unsuccessfully if capture fails.
 It covers CSS, HTML, React, JavaScript and TypeScript. New files can change
 membership, so check again after adding files or changing build rules.
 
+For a running libGDX comparison, query its specific `libgdx-stages-*/manifest.json`.
+The same command accepts `before.json` from the local diagnostic below.
+
+```sh
+python3 -B scripts/coverage_scope.py impact --manifest "$manifest" modules/asm/arm32.inc modules/asm/tests src/compiler
+```
+
+`capture` lists the suite's source inputs, `additional` covers extra dependencies
+and `observation` includes files discovered when staging the tools. A file can
+belong to several groups. The command shows modified and untracked paths as
+they were at capture time. Committing those paths can change tracking metadata
+even if the contents stay identical. The command reads the saved manifest once
+and never starts a fresh build. A malformed or partial manifest fails the check.
+
+These records cannot predict changes to directory membership, generated inputs
+or build rules. A path with no recorded overlap may still enter a later capture.
+The runner checks its own live inputs and tool identity throughout the run.
+
 Continue independent edits, focused tests and pushes. Coordinate writes to the
 same file or output with its owner. An overlap matters during a measurement
 that reads those inputs. Keep heavy jobs within the host budget.

@@ -1,4 +1,6 @@
 """Regression tests for independent local coverage diagnostics."""
+import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -17,6 +19,44 @@ def snapshot(*files, commit='a'):
 
 
 class CoverageScope(unittest.TestCase):
+    def manifest(self):
+        capture = snapshot(('modules/a/a.c', '1' * 64), commit='b' * 40)
+        capture['inputs'][0].update(tracked=True, modified=True)
+        return dict(capture=capture, additional={'modules/b/io.c': '2' * 64},
+                    observation={'modules/asm/arm32.inc': '3' * 64, 'modules/a/a.c': '1' * 64})
+
+    def test_stage_file_and_directory_membership(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(scope.site, 'capture') as live, \
+                patch.object(scope.sys, 'stdout', new_callable=io.StringIO) as output:
+            path = Path(tmp) / 'manifest.json'
+            path.write_text(json.dumps(self.manifest()))
+            with patch.object(scope.sys, 'argv', ['coverage_scope.py', 'impact', '--manifest', str(path),
+                                                 'modules/a', 'modules/asm/arm32.inc', 'modules/as', 'modules/b']):
+                scope.main()
+            live.assert_not_called()
+            self.assertIn('modules/a: capture, observation\n', output.getvalue())
+            self.assertIn('modified or untracked at capture: modules/a/a.c', output.getvalue())
+            self.assertIn('modules/as: no recorded overlap', output.getvalue())
+            self.assertIn('modules/asm/arm32.inc: observation', output.getvalue())
+            self.assertIn('modules/b: additional', output.getvalue())
+            path.write_text(json.dumps(self.manifest()['capture']))
+            self.assertEqual(scope.read_manifest(path)[1], {'capture': {'modules/a/a.c': '1' * 64}})
+
+    def test_reject_incomplete_or_ambiguous_scope(self):
+        valid = self.manifest()
+        bad = [dict(capture=valid['capture']), dict(valid, additional={}),
+               dict(valid, observation={'../outside': 'a' * 64}),
+               dict(valid, observation={'modules/a/a.c': 'b' * 64}),
+               dict(valid, observation={'modules/b/io.c': 'invalid'}),
+               dict(valid['capture'], inputs=valid['capture']['inputs'] * 2),
+               dict(valid['capture'], inputs=[dict(path='a', sha256='0' * 64)])]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'manifest.json'
+            for text in [json.dumps(value) for value in bad] + ['{"x":0,"x":1}', '{']:
+                with self.subTest(text=text), self.assertRaises(ValueError):
+                    path.write_text(text)
+                    scope.read_manifest(path)
+
     def test_directory_boundaries(self):
         css = snapshot(('src/ui/css/style.c', 'a'))
         self.assertEqual(scope.overlaps(css, ['src/ui/c', 'src/ui/css', 'modules/gdx']), ['src/ui/css'])

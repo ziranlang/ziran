@@ -17,6 +17,16 @@ TARGETS = {
     'x86_64': ('x86_64-linux-gnu', [], 'call main\nmov %eax, %edi\nmov $60, %eax\nsyscall'),
 }
 CASES = (
+    ('nested.asm', 'x86_64', 54),
+    ('branch.s', 'x86_64', {b'': 6, b'0': 55, b'A': 91, b'Z': 80}),
+    ('lanes.arm.s', 'arm32', 17),
+    ('float.aarch64.s', 'aarch64', 31),
+    ('packed.s', 'x86_64', 96),
+    ('nested.aarch64.s', 'aarch64', 61),
+    ("nested.arm.s", "arm32", 54),
+    ("lanes.aarch64.s", "aarch64", 14),
+    ("float.arm.s", "arm32", 39),
+    ("bytes.asm", "x86_64", 55),
     ('sum.arm.s', 'arm32', 45),
     ('sum.aarch64.s', 'aarch64', 66),
     ('sum.s', 'x86_64', 28),
@@ -24,11 +34,11 @@ CASES = (
 )
 
 
-def run(*args, expected=0):
-    result = subprocess.run(args, capture_output=True, timeout=120,
+def run(*args, expected=0, data=b""):
+    result = subprocess.run(args, input=data, capture_output=True, timeout=120,
                             env=dict(os.environ, ZIRAN_DISTRIBUTION='direct'))
     if result.returncode != expected or (expected and (result.stdout or result.stderr)):
-        raise RuntimeError(f'{args}: expected {expected}, got {result.returncode}\n'
+        raise RuntimeError(f'{args}: input {data!r}, expected {expected}, got {result.returncode}\n'
                            f'{result.stdout[-800:]!r} {result.stderr[-1500:]!r}')
     return result
 
@@ -40,15 +50,31 @@ def assemble(arch, src, obj):
         run(CLANG, '--target=' + TARGETS[arch][0], '-c', src, '-o', obj)
 
 
-def typed_entry(arch, obj, index):
+def typed_entry(arch, obj, index, info):
     symbols = run('nm', '--defined-only', obj).stdout.decode()
     matches = re.findall(rf' T (zx_tu_[0-9a-f]{{64}}_{index})$', symbols, re.M)
     if len(matches) != 1:
         raise RuntimeError(f'{obj}: expected one generated __c_main, found {matches}')
+    flags = [f"-DSLOTS={info['modules'][0]['slots']}"]
+    for i, fn in enumerate(info['functionTable']):
+        if fn['name'] == '__c_getchar_direct':
+            flags.append(f'-DINPUT_ID={i}')
     caller = obj.with_suffix('.caller.o')
     run(CLANG, '--target=' + TARGETS[arch][0], '-ffreestanding', '-O2',
-        f'-DBODY="{matches[0]}"', '-c', HERE / 'entry.c', '-o', caller)
-    return caller
+        *flags, f'-DBODY="{matches[0]}"', '-c', HERE / 'entry.c', '-o', caller)
+    objects = [caller]
+    if arch == 'arm32':
+        # ARM EABI conversions (including __aeabi_d2ulz) use the base PCS.
+        builtins = os.environ.get('ARM_BUILTINS')
+        if not builtins:
+            ndk = Path.home() / 'Android/Sdk/ndk'
+            archives = sorted(ndk.glob('*/toolchains/llvm/prebuilt/linux-x86_64/'
+                                       'lib/clang/*/lib/linux/libclang_rt.builtins-arm-android.a'))
+            if not archives:
+                raise RuntimeError('Set ARM_BUILTINS to the ARM compiler-rt builtins archive')
+            builtins = archives[-1]
+        objects.append(builtins)
+    return objects
 
 
 def execute(arch, obj, expected, *extra):
@@ -57,9 +83,13 @@ def execute(arch, obj, expected, *extra):
     entry.write_text('.text\n.global _start\n_start:\n' + startup + '\n')
     start = entry.with_suffix('.o')
     assemble(arch, entry, start)
+    reader = obj.with_suffix('.read.o')
+    assemble(arch, HERE / {'arm32': 'read.arm.s', 'aarch64': 'read.aarch64.s',
+                           'x86_64': 'read.s'}[arch], reader)
     exe = obj.with_suffix('.elf')
-    run('ld.lld-19', '-static', '--gc-sections', '-e', '_start', start, obj, *extra, '-o', exe)
-    return run(*emulator, exe, expected=expected).returncode
+    run('ld.lld-19', '-static', '--gc-sections', '-e', '_start', start, obj, reader, *extra, '-o', exe)
+    return {data: run(*emulator, exe, data=data, expected=status).returncode
+            for data, status in expected.items()}
 
 
 def verify(work, name, arch, expected):
@@ -67,12 +97,15 @@ def verify(work, name, arch, expected):
     src.write_bytes((HERE / name).read_bytes())
     ref = work / 'reference.o'
     assemble(arch, src, ref)
+    if isinstance(expected, int):
+        expected = {b'': expected}
     status = execute(arch, ref, expected)
     print(name, 'reference', status, flush=True)
     image = work / 'saved.zx'
     run(ZIRAN, 'build', src, '-o', image)
     src.unlink()
-    run(ZIRAN, 'run', image, expected=status)
+    for data, code in status.items():
+        run(ZIRAN, 'run', image, data=data, expected=code)
     info = json.loads(run(ZIRAN, 'inspect', image, '--details').stdout)
     indices = [i for i, fn in enumerate(info['functionTable'])
                if fn['name'] == '__c_main' and not fn['parameters']]
@@ -86,7 +119,7 @@ def verify(work, name, arch, expected):
         assemble(target, listing, obj)
         if image.read_bytes() != saved:
             raise RuntimeError(f'{target} export changed the saved image')
-        execute(target, obj, status, typed_entry(target, obj, indices[0]))
+        execute(target, obj, status, *typed_entry(target, obj, indices[0], info))
         print(name, '-> ZX ->', target, status, flush=True)
 
 

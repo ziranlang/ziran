@@ -144,6 +144,7 @@ CASES['bytes/buffer'] = [
     ('m.Buffer.alloc(3).toString("hex")', '000000'),
     ('m.Buffer.concat([buf, raw([67])], 5).toString("hex")', '00ff414243'),
 ]
+FIXTURES = {'bytes/encoding': ['modules/bytes/base64.h', 'modules/bytes/ziran_bytes.h']}
 CASES['bytes/encoding'] = [
     ('encoder = construct(m.TextEncoder)', None),
     ('encoder.encoding', 'utf-8'),
@@ -203,6 +204,22 @@ for encoding, decoder_name, little in [
 for invalid in [[-1], [256], [0.5], [65, 0, 999]]:
     wide_case(f'm.decodeUtf16({invalid}, True)',
               dict(ok=False, code='byte', offset=len(invalid)-1, length=1))
+CASES['bytes/encoding'] += [
+    ('m.encodeBase64([251, 255], False)', '+/8='),
+    ('m.encodeBase64([251, 255], True)', '-_8'),
+    ('m.encodeBase64([256], False) == None', True),
+    ('strict = m.decodeBase64("+/8=", False, 2)', None),
+    ('length(strict)', 2), ('strict[0]', 251), ('strict[1]', 255),
+    ('urlsafe = m.decodeBase64("-_8", True, 2)', None), ('urlsafe[1]', 255),
+    ('m.decodeBase64("-_8", True, 1) == None', True),
+    ('m.decodeBase64("+/8", False, 2) == None', True),
+    ('m.decodeBase64("-_8=", True, 2) == None', True),
+    ('m.decodeBase64("AB==", False, 1) == None', True),
+    ('m.decodeBase64("éA", True, 1) == None', True),
+    ('m.decodeBase64("A A=", False, 2) == None', True),
+    ('m.encodeBase64(raw([0, 255, 1]), False)', 'AP8B'),
+    ('m.encodeBase64([], True)', ''),
+]
 for module in ('ed25519', 'mldsa44'):
     CASES[module + '/keys'] = [
         ('generated = m.generate()', None), ('generated.ok', True),

@@ -21,7 +21,8 @@ public class Main {
         var decoder = Library.TextDecoder("utf-8", Values.record("fatal", true));
         if (!(Values.equal(
                 decoder.decode(encoded, Values.record("stream", false)), "éA"))) {
-            throw new RuntimeException("decoder.decode(encoded, {\"stream\": False})");
+            throw new RuntimeException(("decoder.decode(encoded, {\"str"
+                + "eam\": False})"));
         };
         var destination = Values.bytes(Values.array(0, 0));
         var written = encoder.encodeInto("Aé", destination);
@@ -40,20 +41,21 @@ public class Main {
         if (!(Values.equal(decoder.decode(Values.bytes(Values.array(239, 187, 191, 65)),
                                Values.record("stream", false)),
                 "A"))) {
-            throw new RuntimeException(
-                "decoder.decode(raw([239, 187, 191, 65]), {\"stream\": False})");
+            throw new RuntimeException((("decoder.decode(raw([239, 187, "
+                                            + "191, 65])")
+                + ", {\"stream\": False})"));
         };
         if (!(Values.equal(decoder.decode(Values.bytes(Values.array(195)),
                                Values.record("stream", true)),
                 ""))) {
-            throw new RuntimeException(
-                "decoder.decode(raw([195]), {\"stream\": True})");
+            throw new RuntimeException(("decoder.decode(raw([195]), {\""
+                + "stream\": True})"));
         };
         if (!(Values.equal(decoder.decode(Values.bytes(Values.array(169)),
                                Values.record("stream", false)),
                 "é"))) {
-            throw new RuntimeException(
-                "decoder.decode(raw([169]), {\"stream\": False})");
+            throw new RuntimeException(("decoder.decode(raw([169]), {\""
+                + "stream\": False})"));
         };
         var wide17 = Library.decodeUtf16(Values.bytes(Values.array()), true);
         if (!(Values.equal(wide17.ok, true))) {
@@ -1099,6 +1101,76 @@ public class Main {
         if (!(Values.equal(wide380.length, 1))) {
             throw new RuntimeException("wide380.length");
         };
-        System.out.println("PASS bytes/encoding -> modules/bytes/encoding.c");
+        if (!(Values.equal(
+                Library.encodeBase64(Values.array(251, 255), false), "+/8="))) {
+            throw new RuntimeException(("m.encodeBase64([251, 255], Fal"
+                + "se)"));
+        };
+        if (!(Values.equal(
+                Library.encodeBase64(Values.array(251, 255), true), "-_8"))) {
+            throw new RuntimeException(("m.encodeBase64([251, 255], Tru"
+                + "e)"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.encodeBase64(Values.array(256), false), null),
+                true))) {
+            throw new RuntimeException(("m.encodeBase64([256], False) ="
+                + "= None"));
+        };
+        var strict = Library.decodeBase64("+/8=", false, 2);
+        if (!(Values.equal(Values.get(strict, "length"), 2))) {
+            throw new RuntimeException("length(strict)");
+        };
+        if (!(Values.equal(Values.get(strict, 0), 251))) {
+            throw new RuntimeException("strict[0]");
+        };
+        if (!(Values.equal(Values.get(strict, 1), 255))) {
+            throw new RuntimeException("strict[1]");
+        };
+        var urlsafe = Library.decodeBase64("-_8", true, 2);
+        if (!(Values.equal(Values.get(urlsafe, 1), 255))) {
+            throw new RuntimeException("urlsafe[1]");
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("-_8", true, 1), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"-_8\", True, "
+                + "1) == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("+/8", false, 2), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"+/8\", False,"
+                + " 2) == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("-_8=", true, 2), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"-_8=\", True,"
+                + " 2) == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("AB==", false, 1), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"AB==\", False"
+                + ", 1) == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("éA", true, 1), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"éA\", True, 1"
+                + ") == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.decodeBase64("A A=", false, 2), null), true))) {
+            throw new RuntimeException(("m.decodeBase64(\"A A=\", False"
+                + ", 2) == None"));
+        };
+        if (!(Values.equal(
+                Library.encodeBase64(Values.bytes(Values.array(0, 255, 1)), false),
+                "AP8B"))) {
+            throw new RuntimeException(("m.encodeBase64(raw([0, 255, 1]"
+                + "), False)"));
+        };
+        if (!(Values.equal(Library.encodeBase64(Values.array(), true), ""))) {
+            throw new RuntimeException("m.encodeBase64([], True)");
+        };
+        System.out.println(("PASS bytes/encoding -> modules"
+            + "/bytes/encoding.c"));
     }
 }

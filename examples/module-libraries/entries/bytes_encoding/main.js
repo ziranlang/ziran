@@ -1092,5 +1092,52 @@ export function main() {
   if (!(wide380.length == 1)) {
     throw new Error("wide380.length");
   }
+  if (!(m.encodeBase64([251, 255], false) == "+/8=")) {
+    throw new Error("m.encodeBase64([251, 255], False)");
+  }
+  if (!(m.encodeBase64([251, 255], true) == "-_8")) {
+    throw new Error("m.encodeBase64([251, 255], True)");
+  }
+  if (!((m.encodeBase64([256], false) === null) == true)) {
+    throw new Error("m.encodeBase64([256], False) == None");
+  }
+  const strict = m.decodeBase64("+/8=", false, 2);
+  if (!(strict.length == 2)) {
+    throw new Error("length(strict)");
+  }
+  if (!(strict[0] == 251)) {
+    throw new Error("strict[0]");
+  }
+  if (!(strict[1] == 255)) {
+    throw new Error("strict[1]");
+  }
+  const urlsafe = m.decodeBase64("-_8", true, 2);
+  if (!(urlsafe[1] == 255)) {
+    throw new Error("urlsafe[1]");
+  }
+  if (!((m.decodeBase64("-_8", true, 1) === null) == true)) {
+    throw new Error('m.decodeBase64("-_8", True, 1) == None');
+  }
+  if (!((m.decodeBase64("+/8", false, 2) === null) == true)) {
+    throw new Error('m.decodeBase64("+/8", False, 2) == None');
+  }
+  if (!((m.decodeBase64("-_8=", true, 2) === null) == true)) {
+    throw new Error('m.decodeBase64("-_8=", True, 2) == None');
+  }
+  if (!((m.decodeBase64("AB==", false, 1) === null) == true)) {
+    throw new Error('m.decodeBase64("AB==", False, 1) == None');
+  }
+  if (!((m.decodeBase64("éA", true, 1) === null) == true)) {
+    throw new Error('m.decodeBase64("éA", True, 1) == None');
+  }
+  if (!((m.decodeBase64("A A=", false, 2) === null) == true)) {
+    throw new Error('m.decodeBase64("A A=", False, 2) == None');
+  }
+  if (!(m.encodeBase64(new Uint8Array([0, 255, 1]), false) == "AP8B")) {
+    throw new Error("m.encodeBase64(raw([0, 255, 1]), False)");
+  }
+  if (!(m.encodeBase64([], true) == "")) {
+    throw new Error("m.encodeBase64([], True)");
+  }
   print("PASS bytes/encoding -> modules/bytes/encoding.c");
 }

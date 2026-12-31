@@ -40,5 +40,8 @@ static void zx_module_init(void) {
   Value v_utf8 = zx_import("ziran/terminal/engine", "utf8");
   zx_set(api, "utf8", v_utf8);
   zxv_export("utf8", v_utf8);
+  Value v_visibleText = zx_import("ziran/terminal/engine", "visibleText");
+  zx_set(api, "visibleText", v_visibleText);
+  zxv_export("visibleText", v_visibleText);
   zxv_export("Library", api);
 }

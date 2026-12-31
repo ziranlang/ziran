@@ -5,6 +5,15 @@ import * as m from "ziran/terminal/engine";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.visibleText("α\r\n中\t👩🏽‍🚀") == "α\n中\t👩🏽‍🚀")) {
+    throw new Error('m.visibleText("α\\r\\n中\\t👩🏽‍🚀")');
+  }
+  if (!(m.visibleText("a31mred0m!") == "ared!")) {
+    throw new Error('m.visibleText("a\\u009b31mred\\u009b0m!")');
+  }
+  if (!(m.visibleText("btitleend") == "bend")) {
+    throw new Error('m.visibleText("b\\u009dtitle\\u009cend")');
+  }
   if (!(m.colorLevel({ TERM: "xterm-256color" }, true, false) == 2)) {
     throw new Error('m.colorLevel({"TERM": "xterm-256color"}, True, False)');
   }

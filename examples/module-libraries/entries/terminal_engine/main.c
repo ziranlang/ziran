@@ -8,6 +8,24 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "visibleText"),
+                        "α\r\n中\t👩🏽‍🚀"),
+                "α\n中\t👩🏽‍🚀")) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/terminal/engine", "visibleText"), "a31mred0m!"),
+          "ared!")) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/terminal/engine", "visibleText"), "btitleend"),
+          "bend")) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "colorLevel"),
                         zx_props("TERM", "xterm-256color"), zx_bool(1), zx_bool(0)),
                 2)) {

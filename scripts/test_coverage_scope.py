@@ -34,6 +34,23 @@ class CoverageScope(unittest.TestCase):
         self.assertTrue(compiler <= result['inputs'])
         self.assertEqual(result['compiler_modules'], [asm])
 
+    def test_typescript_keeps_shared_runtime_headers_in_the_staged_inputs(self):
+        site = scope.site
+        arm = 'modules/asm/arm32.inc'
+        shared = 'modules/bytes/shared.h'
+        provider = 'modules/process/inet-host.h'
+        library = 'modules/javascript/operands.c'
+        compiler = {arm, shared, library, 'src/compiler/core.c'}
+        with patch.object(site, 'compiler_sources', return_value=compiler), \
+                patch.object(site, 'runner_inputs', return_value={shared, provider}) as runtime, \
+                patch.object(site, 'directory_inputs', return_value=set()), \
+                patch.object(site, 'package_sources', return_value={library}), \
+                patch.object(site, 'capture_inputs', side_effect=lambda name, paths: {'inputs': paths}):
+            result = site.capture('typescript')
+        runtime.assert_called_once_with(python=False)
+        self.assertTrue(compiler | {provider} <= result['inputs'])
+        self.assertEqual(result['compiler_modules'], [arm])
+
     def test_python_tracks_native_provider_headers_and_keeps_build_inputs(self):
         site = scope.site
         arm = 'modules/asm/arm32.inc'

@@ -97,7 +97,7 @@ def compiler_sources(name):
     # Headless drivers link the SDK HTML parser. Follow the actual
     # includes, including the shared text implementation, without pulling in
     # the separate DOM provider, host Go compiler or unrelated test programs.
-    if name in {'go', 'go-stdlib', 'java', 'python'} or name in PY_LIB_SUITES:
+    if name in {'go', 'go-stdlib', 'java', 'python', 'typescript'} or name in PY_LIB_SUITES:
         paths = {p for p in paths if p.startswith(('src/', 'modules/'))}
     else:
         paths = {p for p in paths if p.startswith("src/compiler/")}
@@ -341,10 +341,11 @@ def capture(name):
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/javascript").glob("*.h"))
         paths.update("modules/math/" + header for header in (
             "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
-    if name == "python":
+    if name in {"python", "typescript"}:
         build_inputs = {p for p in compiler if p.startswith('modules/')}
         compiler = compiler - build_inputs
-        paths.update(runner_inputs(python=True))
+        paths.update(runner_inputs(python=name == "python"))
+    if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/runner/register.c", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.
         directories.extend(["tools/web", "modules/pcre2/ziran", "modules/pcre2/src"])
@@ -376,6 +377,7 @@ def capture(name):
     if name in {"react", "typescript", "cui", "love", "mui", "x-charts"}:
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
+        paths.update({"node_modules/typescript-reference/package.json", "node_modules/typescript-reference/lib/tsc.js"})
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
         # TypeScript also compiles the original sources of the JavaScript API fixtures.
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/javascript").glob("*.ts"))
@@ -562,7 +564,7 @@ def capture(name):
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
         if name == "lua":
             paths.add("src/zx/ui/timers.c")
-    if name in {"javascript", "python"}:
+    if name in {"javascript", "python", "typescript"}:
         # Keep the entire compiler graph in the capture. Once the compiler and
         # SDK import tree have been sealed, only the modules used by another
         # target or probe must still match the checkout. Subtract those after

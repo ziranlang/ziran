@@ -5,9 +5,9 @@
     "sha256": "ac0d66226e4c9f0711fd112a4286e77f3233a6a133fa6a7dea09c34c6cfcd382"
   },
   "zx2asm": {
-    "bytes": 33776,
-    "commit": "4cf58cee5ab9ea19b5066b88011a70eda57d5837",
-    "sha256": "959b90bf1fbc21cbb7165a8a40a743c98193207c3d9ce796edf570fdbc6f00bf"
+    "bytes": 47344,
+    "commit": "56746bdadaec4d4324f221408a3fab2721617aa1",
+    "sha256": "25f1aa20927d027676a1b61eda784693827fdd5ee1758666e23fdaa4ef6c7e5a"
   },
   "zx2exe": {
     "bytes": 33268,

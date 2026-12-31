@@ -143,6 +143,11 @@ Each ZX executable supports the same byte I/O modes and PNG-specific pixel modes
   scanlines all exercise this path. The host rejects calls through the boxed
   bindings in this mode. The report compares paired times with `memory` and
   direct NASM.
+- `entry` feeds the same checked bytes as `bytes` and calls the generated
+  typed `__c_main` after the first warmup block initializes the runtime. The
+  harness checks the saved image's function index, exported symbol, signature,
+  return status and stack balance. This measures a host linked to one known
+  image. Dynamic `zx_call` overhead remains visible in the `bytes` results.
 - `pixels` binds those same two i32 slots to a benchmark-specific RGBA
   transport. This mode requires the memory host and runs only on PNG rows.
 

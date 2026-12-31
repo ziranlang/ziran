@@ -2,8 +2,8 @@
 """Check type-record boundaries on Linux using actual headers and ELF relocations.
 
 Run after building ziran-compile, ziran-compile-c99, ziran-run and zx01-check.
-The default rejects new dependencies. --strict also rejects remaining migration
-work. Neither mode treats a link against a refusing parser stub as independence.
+Both modes reject every migration dependency, including links to refusing parser
+stubs. --strict also verifies the generated standard and DOM declaration records.
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ RECORDS = 'semantics/types/type_records.c'
 VIEWS = 'semantics/types/type_views.c'
 LOADER = 'semantics/binding/modules.c'
 TYPES = 'semantics/types/types.c'
-LIBRARY = 'frontends/typescript/library.c'
+LIBRARY = 'semantics/types/library.c'
 
 # Ordinary source input, explicit user declaration text and editor output are
 # separate from parsing saved signatures or SDK records during a build.
@@ -30,11 +30,6 @@ EXPECTED = {
     (LOADER, 'compile_source', 'type_views_ts_roots'),
     (RECORDS, 'print_record', 'type_views_ts_type'),
 }
-PENDING = {
-    (LIBRARY, 'frontend_library_type', 'parse_type'),
-    (LIBRARY, 'frontend_library_type', 'parse_type_parameters'),
-}
-
 
 def relocations(obj):
     text = subprocess.check_output(['objdump', '-r', obj], text=True,
@@ -55,13 +50,14 @@ def inspect(work, unit, flags):
     subprocess.run(['cc', '-std=gnu11', '-Isrc', *flags, '-ffunction-sections',
                     '-MMD', '-MF', deps, '-c', 'src/compiler/' + unit, '-o', obj],
                    cwd=ROOT, check=True)
-    if unit != LIBRARY and 'frontends/typescript/' in deps.read_text():
+    if 'frontends/typescript/' in deps.read_text():
         raise AssertionError(f'{unit} includes private TypeScript headers')
     edges = set(relocations(obj))
     if not edges:
         raise AssertionError(f'no function relocations decoded for {unit}')
     return {(unit, caller, target) for caller, target in edges
-            if target in {'source_parse', 'compiler_parse_type', 'parse_type',
+            if (unit == LIBRARY and target in {'lex_next', 'token_is', 'token_take'})
+            or target in {'source_parse', 'compiler_parse_type', 'parse_type',
                           'parse_type_parameters', 'type_records_source'}
             or target.startswith('type_views_ts')
             or (caller == 'library_declarations' and target == 'load_module')}
@@ -108,10 +104,15 @@ fmt.format('1.25');
 fmt.format('Infinity');
 fmt.format('-Infinity');
 fmt.format('+Infinity');
+function read(request: IDBRequest<string>): string { return request.result; }
+function get(ctx: ClassMethodDecoratorContext<object, string>, obj: object): string {
+    return ctx.access.get(obj);
+}
 """ + reads)
     check("new Intl.NumberFormat('en').format('oops');", 'TS2769:')
     check('const wrong: (start?: number) => string[] = [1, 2].slice;', 'TS2322:')
     check('const frozen: readonly number[] = [1]; const append = frozen.push;', 'TS2339:')
+    check('function wrong(r: IDBRequest<string>): number { return r.result; }', 'TS2322:')
     print('PASS builtin method values, receiver types and Intl numeric literals')
 
 
@@ -122,6 +123,9 @@ def main():
     args = parser.parse_args()
     subprocess.run([sys.executable, '-B', Path(__file__).with_name('generic_types.py'),
                     '--build-dir', args.build_dir, '--direct-producer'], cwd=ROOT, check=True)
+    if args.strict:
+        subprocess.run([sys.executable, '-B', 'src/compiler/frontends/typescript/generate_library.py',
+                        '--check'], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix='type-records-') as folder:
         work = Path(folder)
         check_builtin_values(work, ROOT / args.build_dir)
@@ -135,7 +139,6 @@ def main():
         required = {('library_declarations', 'load_module'), ('load_module', 'source_parse')}
         if not required <= set(relocations(obj)):
             raise AssertionError('cannot detect local and external parser dependencies')
-        pending = set()
         for language in ('c99', 'lua', 'typescript'):
             selected = bootstrap.select([language], portable=False)
             flags = bootstrap.selection_flags(selected)
@@ -145,15 +148,10 @@ def main():
             units = (RECORDS, VIEWS, LOADER) if direct else (RECORDS, VIEWS, LOADER, TYPES, LIBRARY)
             for unit in units:
                 edges = inspect(work, unit, flags)
-                unexpected = edges - EXPECTED - PENDING
+                unexpected = edges - EXPECTED
                 if unexpected:
                     raise AssertionError(f'{language} added type dependencies {sorted(unexpected)}')
-                pending.update(edges & PENDING)
-    for unit, caller, target in sorted(pending):
-        print(f'pending {unit}  {caller} -> {target}')
-    if args.strict and pending:
-        raise SystemExit(f'{len(pending)} type migration dependencies remain')
-    print(f'No new type dependencies. {len(pending)} known dependencies remain.')
+    print('PASS no pending type migration dependencies.')
 
 
 if __name__ == '__main__':

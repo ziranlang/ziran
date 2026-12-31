@@ -5,20 +5,38 @@ import examples.Values;
 public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.basename("/var/log/ziran.txt"), "ziran.txt"))) {
-            throw new RuntimeException("Library.basename(\"/var/log/ziran.txt\")");
+            throw new RuntimeException(("m.basename(\"/var/log/ziran.tx"
+                + "t\")"));
         };
         if (!(Values.equal(Library.dirname("/var/log/ziran.txt"), "/var/log"))) {
-            throw new RuntimeException("Library.dirname(\"/var/log/ziran.txt\")");
+            throw new RuntimeException(("m.dirname(\"/var/log/ziran.txt"
+                + "\")"));
         };
         if (!(Values.equal(Library.extname("ziran.txt"), ".txt"))) {
-            throw new RuntimeException("Library.extname(\"ziran.txt\")");
+            throw new RuntimeException("m.extname(\"ziran.txt\")");
         };
         if (!(Values.equal(Library.join("/var", "log", "../lib"), "/var/lib"))) {
-            throw new RuntimeException("Library.join(\"/var\", \"log\", \"../lib\")");
+            throw new RuntimeException(("m.join(\"/var\", \"log\", \".."
+                + "/lib\")"));
         };
         if (!(Values.equal(Library.relative("/var/log", "/var/lib"), "../lib"))) {
-            throw new RuntimeException("Library.relative(\"/var/log\", \"/var/lib\")");
+            throw new RuntimeException(("m.relative(\"/var/log\", \"/va"
+                + "r/lib\")"));
         };
-        System.out.println("PASS process/path -> modules/process/path.ts");
+        if (!(Values.equal(Library.relativeLexical("/var//log/.", "/var/lib/../é"),
+                "../lib/../é"))) {
+            throw new RuntimeException(("m.relativeLexical(\"/var//log/"
+                + ".\", \"/var/lib/../é\")"));
+        };
+        if (!(Values.equal(Library.relativeLexical("/a/b", "/a"), ".."))) {
+            throw new RuntimeException(("m.relativeLexical(\"/a/b\", \""
+                + "/a\")"));
+        };
+        if (!(Values.equal(Library.relativeLexical("/", "/"), ""))) {
+            throw new RuntimeException(("m.relativeLexical(\"/\", \"/\""
+                + ")"));
+        };
+        System.out.println(("PASS process/path -> modules/p"
+            + "rocess/path.ts"));
     }
 }

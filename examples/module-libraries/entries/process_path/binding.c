@@ -25,5 +25,8 @@ static void zx_module_init(void) {
   Value v_relative = zx_import("ziran/process/path", "relative");
   zx_set(api, "relative", v_relative);
   zxv_export("relative", v_relative);
+  Value v_relativeLexical = zx_import("ziran/process/path", "relativeLexical");
+  zx_set(api, "relativeLexical", v_relativeLexical);
+  zxv_export("relativeLexical", v_relativeLexical);
   zxv_export("Library", api);
 }

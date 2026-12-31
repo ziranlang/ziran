@@ -16,6 +16,9 @@ CASES = {
         ('m.extname("ziran.txt")', '.txt'),
         ('m.join("/var", "log", "../lib")', '/var/lib'),
         ('m.relative("/var/log", "/var/lib")', '../lib'),
+        ('m.relativeLexical("/var//log/.", "/var/lib/../é")', "../lib/../é"),
+        ('m.relativeLexical("/a/b", "/a")', ".."),
+        ('m.relativeLexical("/", "/")', ""),
     ],
     'process/util': [
         ('m.isDeepStrictEqual({"rows": [1, 2]}, {"rows": [1, 2]})', True),

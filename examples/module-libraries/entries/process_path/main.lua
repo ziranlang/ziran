@@ -7,4 +7,7 @@ assert(m.dirname("/var/log/ziran.txt") == "/var/log", "m.dirname(\"/var/log/zira
 assert(m.extname("ziran.txt") == ".txt", "m.extname(\"ziran.txt\")")
 assert(m.join("/var", "log", "../lib") == "/var/lib", "m.join(\"/var\", \"log\", \"../lib\")")
 assert(m.relative("/var/log", "/var/lib") == "../lib", "m.relative(\"/var/log\", \"/var/lib\")")
+assert(m.relativeLexical("/var//log/.", "/var/lib/../é") == "../lib/../é", "m.relativeLexical(\"/var//log/.\", \"/var/lib/../é\")")
+assert(m.relativeLexical("/a/b", "/a") == "..", "m.relativeLexical(\"/a/b\", \"/a\")")
+assert(m.relativeLexical("/", "/") == "", "m.relativeLexical(\"/\", \"/\")")
 print("PASS process/path -> modules/process/path.ts")

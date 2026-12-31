@@ -20,5 +20,14 @@ export function main() {
   if (!(m.relative("/var/log", "/var/lib") == "../lib")) {
     throw new Error('m.relative("/var/log", "/var/lib")');
   }
+  if (!(m.relativeLexical("/var//log/.", "/var/lib/../é") == "../lib/../é")) {
+    throw new Error('m.relativeLexical("/var//log/.", "/var/lib/../é")');
+  }
+  if (!(m.relativeLexical("/a/b", "/a") == "..")) {
+    throw new Error('m.relativeLexical("/a/b", "/a")');
+  }
+  if (!(m.relativeLexical("/", "/") == "")) {
+    throw new Error('m.relativeLexical("/", "/")');
+  }
   print("PASS process/path -> modules/process/path.ts");
 }

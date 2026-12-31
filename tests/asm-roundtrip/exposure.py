@@ -55,7 +55,8 @@ def sdk(*command, data=b''):
 # the same four inputs. Never count a diagnostic as an executed form.
 MIN_FORMS = {'x86_64': 39, 'armv7': 35, 'thumb2': 43, 'aarch64': 41}
 KNOWN = {
-    **{('x86_64', name): 'directive .file' for name in CASES},
+    ('x86_64', 'float'): 'instruction mulss',
+    ('x86_64', 'loop'): 'runtime termination 81',
     ('aarch64', 'count'): 'instruction uaddlv',
 }
 
@@ -78,6 +79,10 @@ def classify(built, src, image, instructions):
         return 'directive .file', message
     if 'invalid statement: .section .rodata.cst4,' in message:
         return 'directive .section .rodata.cst4', message
+    if 'expected equal-width vector registers: mulss .LCPI0_0(%rip), %xmm0' in message:
+        forms = {form for op, form in instructions if op == 'mulss'}
+        if forms == {'MULSSrm_Int'}:
+            return 'instruction mulss', f'{message} [MULSSrm_Int]'
     rejected = re.search(r'line (\d+): invalid or unsupported statement (\w+)', message)
     if rejected:
         line, mnemonic = rejected.groups()
@@ -96,13 +101,21 @@ def compare(src, instructions, expected, work):
     if src.parent == work:
         src.unlink()
     run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    termination = []
     for data, status in expected.items():
         actual = sdk(ROOT / 'build/ziran-run', image, data=data)
         if (actual.returncode, actual.stdout, actual.stderr) == (status, b'', b''):
             continue
         detail = (f'input {data.hex()} expected {status}, got {actual.returncode} '
                   f'{actual.stdout[:80]!r} {actual.stderr[:130]!r}')
+        if (actual.returncode == 1 and not actual.stdout
+                and b'C termination requires an exit status and mode' in actual.stderr):
+            termination.append((data.hex(), detail))
+            continue
         return 'wrong result', detail
+    if termination:
+        inputs = ','.join(key for key, _ in termination)
+        return 'runtime termination ' + inputs, ' / '.join(msg for _, msg in termination)
     return 'matched', ''
 
 

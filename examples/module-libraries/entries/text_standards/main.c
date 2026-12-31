@@ -9,6 +9,35 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
+          zx_length(zx_call(zx_import("ziran/text/standards", "boundaries"), "", 5)),
+          1)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  Value clusters = zx_call(zx_import("ziran/text/standards", "boundaries"),
+                           "👩🏽‍💻क्ष🇵🇾", 5);
+  if (!zx_equal(zx_get(clusters, 0), 0)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(clusters, 1), 4)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(clusters, 2), 7)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(clusters, 3), 9)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  Value legacy = zx_call(zx_import("ziran/text/standards", "boundaries"), "क्ष", 6);
+  if (!zx_equal(zx_get(legacy, 1), 2)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
           zx_length(zx_call(zx_import("ziran/text/standards", "boundaries"), "", 4)),
           0)) {
     zxv_print(zx("FAIL text/standards: assertion"));

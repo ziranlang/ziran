@@ -4,6 +4,14 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert len(m.boundaries("", 5)) == 1, "length(m.boundaries(\"\", 5))"
+clusters = m.boundaries("👩🏽‍💻क्ष🇵🇾", 5)
+assert clusters[0] == 0, "clusters[0]"
+assert clusters[1] == 4, "clusters[1]"
+assert clusters[2] == 7, "clusters[2]"
+assert clusters[3] == 9, "clusters[3]"
+legacy = m.boundaries("क्ष", 6)
+assert legacy[1] == 2, "legacy[1]"
 assert len(m.boundaries("", 4)) == 0, "length(m.boundaries(\"\", 4))"
 lines = m.boundaries("$( 猫🐈", 4)
 assert lines[0] == 4, "lines[0]"

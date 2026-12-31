@@ -199,6 +199,10 @@ CASES = {
         ('thrown_literal[0]', False), ('thrown_literal[1]', 'NaN'),
     ],
     'text/standards': [
+        ('length(m.boundaries("", 5))', 1),
+        ('clusters = m.boundaries("👩🏽‍💻क्ष🇵🇾", 5)', None),
+        ('clusters[0]', 0), ('clusters[1]', 4), ('clusters[2]', 7), ('clusters[3]', 9),
+        ('legacy = m.boundaries("क्ष", 6)', None), ('legacy[1]', 2),
         ('length(m.boundaries("", 4))', 0),
         ('lines = m.boundaries("$( 猫🐈", 4)', None),
         ('lines[0]', 4), ('lines[1]', 5),

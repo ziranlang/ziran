@@ -75,6 +75,45 @@ function pack(
   }
 }
 
+export function saveDocument(
+  directory: string,
+  output: string,
+  image: Uint8Array,
+  preview: boolean,
+  inputs: Set<string>,
+  started: number
+) {
+  if (!directory) {
+    throw Error("Missing web document pack directory");
+  }
+  const name = preview ? "preview-document" : `document-${hash(Buffer.from(image))}`;
+  const files = [
+    "tools/web/stock.ts",
+    "tools/web/build.ts",
+    "src/platform/web/compile.ts",
+    "src/platform/web/flow.ts",
+    "src/platform/web/execution.ts",
+    "tools/web/services.ts",
+    "src/platform/web/operations.ts",
+    "src/platform/web/typed.ts",
+    "src/zx/format.ts",
+    "src/zx/opcodes.ts",
+    "src/zx/reader.ts",
+    "package-lock.json"
+  ].map((file) => path.join(root, file));
+  fs.mkdirSync(directory, { recursive: true });
+  pack(
+    directory,
+    name,
+    [...files, ...inputs],
+    [
+      fs.readFileSync(path.join(output, "index.html")),
+      fs.readFileSync(path.join(output, "main.js"))
+    ],
+    started
+  );
+}
+
 async function checkEngine(name: string, provider: string, wasm: Buffer) {
   const { default: createModule } = await import(pathToFileURL(provider).href);
   const engine = await createModule({ wasmBinary: wasm });

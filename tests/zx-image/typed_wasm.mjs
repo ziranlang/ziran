@@ -139,6 +139,61 @@ try {
     total(0, 2),
     ids.reduce((sum, i) => sum + 2 * i + 5, 0)
   );
+  const snapshot = path.join(work, "previous");
+  function incremental(name, count) {
+    const result = spawnSync(executable, [image, name, snapshot, String(count)], {
+      env
+    });
+    assert.equal(result.status, 0, result.stderr.toString());
+    return new WebAssembly.Instance(new WebAssembly.Module(result.stdout), {
+      "zx.typed.v1": helpers
+    }).exports.run;
+  }
+  const original = fs.readFileSync(fan, "utf8");
+  function edit(code) {
+    fs.writeFileSync(fan, code);
+    execFileSync("build/ziran-compile", ["build", fan, "-o", image], {
+      env: { ...process.env, ZIRAN_ROOT: process.cwd() }
+    });
+  }
+  const baseline = total(0, 2);
+  assert.equal(incremental("total", 0)(0, 2), baseline);
+  assert.equal(incremental("total", 97)(0, 2), baseline);
+  edit(original.replace(" : 42;", " : 142;"));
+  assert.equal(incremental("total", 96)(0, 2), baseline + 200);
+  // Swap traversal order without moving the callee definitions. Recursive
+  // calls in reused bodies must bind to the new function indexes.
+  edit(
+    original
+      .replace("s+=callee0(n);", "s+=callee37(n);")
+      .replace("s+=callee37(n+1);", "s+=callee0(n+1);")
+  );
+  assert.equal(incremental("total", 95)(0, 2), baseline);
+  fs.truncateSync(snapshot, fs.statSync(snapshot).size - 1);
+  assert.equal(incremental("total", 0)(0, 2), baseline);
+  // Change one signature. The caller and the changed body must both miss.
+  edit(original.replace("int callee42(int x)", "int callee42(long long x)"));
+  assert.equal(incremental("total", 95)(0, 2), baseline);
+  edit("\n" + original);
+  assert.equal(incremental("total", 0)(0, 2), baseline);
+  const reads = `static int load(int *p,int n){if(n) return load(p,n-1);return *p;}
+static int other(int n){if(n) return other(n-1);return 3;}
+static int run(int *p,int n){if(n) return run(p,n-1);return other(n)+load(p,n);}
+int main(void){int x=8;return run(&x,1);}`;
+  new Int32Array(memory.buffer, base, 2).set([8, 13]);
+  edit(reads);
+  assert.equal(incremental("run", 0)(0, 0), 11);
+  assert.equal(incremental("run", 3)(0, 0), 11);
+  // The first callee now reads a global, so the later cached load needs
+  // different helper indices as well as the shared memory import.
+  helpers.zx_global_bits = () => BigInt(globalBase);
+  edit("static int value=4;" + reads.replace("return 3;", "return value;"));
+  assert.equal(incremental("run", 2)(0, 0), globalBase + 8);
+  edit(reads);
+  assert.equal(incremental("run", 2)(0, 4), 16);
+  console.log(
+    "PASS incremental Wasm: cold parity, 96 reused bodies after one edit, reordered calls, signatures, lines and truncated records"
+  );
   console.log(
     "PASS direct Wasm from verified ZX: recursion, shared callees, depth trap, i32, f32, i64, global relocation, checked memory growth and refusals"
   );

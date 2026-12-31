@@ -11,4 +11,18 @@ unsigned char *zx_wasm_typed_module(ZxRuntime *runtime, uint32_t id, size_t *siz
    Shared callees appear only once. Root ids must be strictly increasing. */
 unsigned char *zx_wasm_typed_group(ZxRuntime *, const uint32_t *ids, uint32_t count,
                                    size_t *size);
+
+/* Optional snapshot of unlinked bodies from the same writer version. The
+   caller verifies previous against its digest and frees next after use. */
+typedef struct {
+  const unsigned char *previous;
+  size_t previous_size, limit;
+  unsigned char *next;
+  size_t next_size;
+  uint32_t reused;
+} ZxWasmTypedCache;
+
+unsigned char *zx_wasm_typed_incremental(ZxRuntime *, const uint32_t *ids,
+                                         uint32_t count, size_t *size,
+                                         ZxWasmTypedCache *);
 #endif

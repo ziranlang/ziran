@@ -278,6 +278,7 @@ for (const name of [
 for (const name of [
   "Gamepad",
   "EventListenerObject",
+  "CryptoKey",
   "EventTarget",
   "WindowEventHandlers",
   "GlobalEventHandlers",
@@ -542,6 +543,17 @@ for (const [name, event] of events) {
     })
   );
 }
+// Web Crypto parameters inherit name, sometimes through another dictionary.
+// Keep the declared aliases for key objects, buffer views and hash identifiers.
+function algorithmDictionary(type: ts.Type): boolean {
+  const name = type.getSymbol()?.getName();
+  return (
+    name === "Algorithm" ||
+    name === "KeyAlgorithm" ||
+    !!type.getBaseTypes()?.some(algorithmDictionary)
+  );
+}
+
 for (const node of statements) {
   if (ts.isTypeAliasDeclaration(node) && !node.typeParameters) {
     const type = checker.getTypeFromTypeNode(node.type);
@@ -554,6 +566,9 @@ for (const node of statements) {
     } else if (
       node.name.text.startsWith("GPU") ||
       [
+        "AlgorithmIdentifier",
+        "HashAlgorithmIdentifier",
+        "BigInteger",
         "CanvasImageSource",
         "HTMLOrSVGImageElement",
         "ImageBitmapSource",
@@ -610,6 +625,7 @@ for (const node of statements) {
   ) {
     continue;
   }
+  const algorithm = algorithmDictionary(type);
   const fields: string[] = [];
   const complete = type.getProperties().every((member) => {
     const field = member.valueDeclaration;
@@ -624,9 +640,8 @@ for (const node of statements) {
     }
     const value =
       render(checker.getTypeFromTypeNode(field.type)) ??
-      // WebGPU dictionaries reference other dictionaries, resources and aliases.
       // Preserve their declared types when a primitive expansion is incomplete.
-      (initializers.has(node.name.text) || node.name.text.startsWith("GPU")
+      (algorithm || initializers.has(node.name.text) || node.name.text.startsWith("GPU")
         ? field.type.getText()
         : undefined);
     if (!value) {
@@ -644,7 +659,7 @@ for (const node of statements) {
     record(
       node.name.text,
       fields,
-      node.name.text.startsWith("GPU") ? "LIBRARY_ALIAS" : "0"
+      algorithm || node.name.text.startsWith("GPU") ? "LIBRARY_ALIAS" : "0"
     );
   }
 }

@@ -10,6 +10,23 @@ export function dom(p: Probes) {
       }
     }
   }
+  fields('"SHA-256"', "42", {
+    EcdsaParams: "hash",
+    HkdfParams: "hash",
+    Pbkdf2Params: "hash",
+    HmacKeyGenParams: "hash",
+    HmacImportParams: "hash",
+    RsaHashedImportParams: "hash"
+  });
+  fields('new Uint8Array(8)', '"invalid"', {
+    AesCbcParams: "iv",
+    AesCtrParams: "counter",
+    AesGcmParams: "iv additionalData",
+    HkdfParams: "salt info",
+    Pbkdf2Params: "salt",
+    RsaKeyAlgorithm: "publicExponent"
+  });
+  p.result("EcdhKeyDeriveParams.public", "params.public", "CryptoKey", "params: EcdhKeyDeriveParams", "string");
   fields('"aac"', '"invalid"', { AacEncoderConfig: "format" });
   fields('"sample"', "42", {
     AddressErrors:
@@ -110,6 +127,13 @@ export function dom(p: Probes) {
     GPUObjectBase: "label"
   });
   fields("17", '"invalid"', {
+    AesCtrParams: "length",
+    AesGcmParams: "tagLength",
+    Pbkdf2Params: "iterations",
+    HmacKeyGenParams: "length",
+    HmacImportParams: "length",
+    HmacKeyAlgorithm: "length",
+    RsaKeyAlgorithm: "modulusLength",
     AesDerivedKeyParams: "length",
     AesKeyAlgorithm: "length",
     AesKeyGenParams: "length",

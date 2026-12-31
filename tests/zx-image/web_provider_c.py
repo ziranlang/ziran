@@ -10,6 +10,24 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
+def section(module, wanted):
+    offset = 8
+    while offset < len(module):
+        kind = module[offset]
+        offset += 1
+        size = 0
+        for shift in range(0, 35, 7):
+            byte = module[offset]
+            offset += 1
+            size |= (byte & 127) << shift
+            if byte < 128:
+                break
+        if kind == wanted:
+            return offset, offset + size
+        offset += size
+    raise AssertionError(f'missing Wasm section {wanted}')
+
+
 def check(work, preview, document=False):
     work = work / 'project'
     work.mkdir()
@@ -103,7 +121,21 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
             swapped = module.replace(call, b'@swap@', 1).replace(reply, call, 1).replace(b'@swap@', reply, 1)
             subprocess.run(['node', '-e', "new WebAssembly.Module(require('fs').readFileSync(0))"],
                            input=swapped, check=True)
+            # The bridge has two 1 MiB static buffers. A smaller memory can
+            # validate as Wasm but cannot satisfy that contract.
+            start, end = section(module, 5)
+            assert module[start:end - 1] == b'\x01\x00'
+            memory = end - 1
+            assert 32 <= module[memory] < 128
+            small = module[:memory] + b'\x01' + module[memory + 1:]
+            subprocess.run(['node', '-e', "new WebAssembly.Module(require('fs').readFileSync(0))"],
+                           input=small, check=True)
+            _, end = section(module, 10)
+            assert module[end - 1] == 0x0b
+            broken = module[:end - 1] + b'\x01' + module[end:]
             for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
+                                     (module, broken, b'invalid web SDK C service module'),
+                                     (module, small, b'invalid web SDK C service module'),
                                      (module, swapped, b'invalid web SDK C service module'),
                                      (b'zx_c_capacity', b'zx_c_capacitX', b'invalid web SDK C service module'),
                                      (b'@provider/tag/', b'@provider/bad/', b'web service path'),

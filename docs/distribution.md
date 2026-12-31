@@ -228,7 +228,9 @@ For freestanding C services, preparation uses Clang and wasm-ld once and checks
 that each module exports memory and the four service functions without imports.
 Before using that module offline, the driver checks the selected manifest,
 source files, non-system headers, memory export and function signatures.
-It rejects imports and start functions. Keep project dependencies within the declared
+It rejects imports, start functions, incomplete function bodies and memory
+smaller than the two 1 MiB bridge buffers. The browser validates the actual
+buffer addresses before use. Keep project dependencies within the declared
 provider directory or SDK. Prepare again when those inputs change. An explicit
 `ZIRAN_WASM_CC` selects source compilation. Run
 `python3 -B tests/zx-image/web_provider_c.py` to compare two service names

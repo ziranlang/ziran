@@ -78,8 +78,8 @@ For a stock console or view application the compiler checks the selected
 packs, their input hashes and ABI, fits the engine and writes the HTML,
 JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
 pack stops the build. Rebuild the packs after changing their inputs.
-Applications with custom providers, compiled units, DOM graphs, or special
-build options still use the script packager. `ZIRAN_WEB_ENGINE=build`
+Applications with unprepared custom providers or compiled units, DOM graphs,
+or special build options can still require the script packager. `ZIRAN_WEB_ENGINE=build`
 requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
@@ -163,10 +163,14 @@ separate packs for calls that wait for a response and calls that return immediat
 SQLite is linked into its provider engine during preparation. A first preparation
 can download the Emscripten SQLite port. With asset shells prepared, run
 `python3 -B tests/zx-image/web_provider_sqlite.py build/web-stock` to compare
-queries against two versions of a packaged database. AVIF and Cairo engines
-include their upstream license notices. Check the decoders and paint service
-with `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`. Other
-external ports still require the source builder.
+queries against two versions of a packaged database. AVIF, Cairo and Theora engines
+include their upstream license notices. The LÖVE provider uses FreeType, JPEG,
+Theora, embedded fonts and a browser audio adapter. Its suspending engine
+stays whole. When a hosted console uses compiled units, the loader checks the
+ZX digest before decoding the image or starting any adapters. OpenSSL is
+linked during preparation using the SDK's pinned recipe. With console and
+asset shells prepared, run `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`
+to check the decoders, paint service and Ed25519 example in Chromium.
 
 For freestanding C services, preparation uses Clang and wasm-ld once and checks
 that each module exports memory and the four service functions without imports.

@@ -255,14 +255,25 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider ||
-        (hosted.length && !preview && (view ? !hostedView : units.length)) ||
+        (hosted.length && !preview && view && !hostedView) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
           program.provider.includes("-suspend-") ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
         natives.ports.some(
-          (port) => !["crypto_worker", "sqlite3", "libavif", "cairo"].includes(port)
+          (port) =>
+            ![
+              "crypto_worker",
+              "sqlite3",
+              "libavif",
+              "cairo",
+              "theoradec",
+              "freetype",
+              "libjpeg",
+              "libpng",
+              "openssl"
+            ].includes(port)
         ) ||
         ahead ||
         preview !== program.provider.includes("preview-") ||
@@ -475,7 +486,16 @@ export async function writeShell(
         s.c ? "" : `import {prepare as prepare${i}} from ${JSON.stringify(s.file)};\n`
       )
       .join("") +
-    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
+    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\n` +
+    (hasNatives && cExecutor && !preview
+      ? `const verify=async(bytes,expected)=>{
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Compiled ZX checksum mismatch');
+  };
+if(createNativeModule.zxImage)await verify(bytes,createNativeModule.zxImage);
+`
+      : "") +
+    `async function prepare(bytes,program){\n` +
     (hostedView
       ? `const serviceHost=pageServices(()=>${stockServices.length ? "createNativeModule.zxExports" : JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
       : engineOnly
@@ -506,11 +526,6 @@ export async function writeShell(
     (hasNatives
       ? (engineOnly
           ? `let factory=createNativeModule,zxTyped;
-const verify=async(bytes,expected)=>{
-    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Compiled ZX checksum mismatch');
-  };
-if(factory.zxImage)await verify(bytes,factory.zxImage);
 if(factory.zxTyped){
   const {id,image,code}=factory.zxTyped;
   await verify(bytes,image);

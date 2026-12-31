@@ -223,9 +223,12 @@ callees. An empty selection or a single unsupported entry rejects the group.
 Without this option, synchronous lists still use the LLVM path.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
-Globals, service calls and suspension are outside this subset. Typed loads and
-stores use the engine’s checked C memory. The module imports the shared memory
-only when needed and reloads the arena location after calls that can grow it.
+Hosted consoles can use these functions alongside browser services. The
+browser checks the image and module before starting those adapters. Globals,
+service calls and suspension inside the selected functions remain unsupported.
+Typed loads and stores use the engine’s checked C memory. The module imports
+the shared memory only when needed and reloads the arena location after calls
+that can grow it.
 An unknown, ambiguous or unsupported name fails the build. Preview and site
 outputs cannot use this option.
 

@@ -94,6 +94,48 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
     assert result.returncode and artifacts(page) == actual
 
 
+def check_typed(work):
+    packs, reference, page = work / 'packs', work / 'reference', work / 'offline'
+    source = work / 'app.ts'
+    source.write_text("""import { service } from 'ziran';
+import { answer } from './numbers.c';
+const scroll = service('scroll');
+console.log('answer', answer(), scroll('["absent",1]'));
+""")
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
+                   XDG_CACHE_HOME=str(work / 'cache'), ZIRAN_WEB_TYPED='multiply')
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    trace = work / 'trace'
+    for factor in [6, 9]:
+        (work / 'numbers.c').write_text(f"""#include <zx.h>
+static int multiply(int n) {{return n ? {factor} + multiply(n - 1) : 0;}}
+static zx_value answer(void) {{return zxv_number(multiply(7));}}
+static void zx_module_init(void) {{zxv_export("answer", zxv_callback(answer));}}
+""")
+        settings = dict(env, ZIRAN_WEB_ENGINE='build')
+        if factor == 6:
+            settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
+        subprocess.run([*args, reference / 'index'], env=settings, check=True)
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        assert len(actual) == 6 and actual['index-web.zx'] == artifacts(reference)['index-web.zx']
+        for folder in [reference, page]:
+            subprocess.run(['node', BROWSER, folder, f'answer {7 * factor} false'], check=True)
+        code = page / 'index-typed.wasm'
+        if factor == 6:
+            first = code.read_bytes()
+        else:
+            assert first != code.read_bytes()
+            code.write_bytes(first)
+            result = subprocess.run(['node', BROWSER, page], capture_output=True, text=True)
+            assert result.returncode and 'Compiled ZX checksum mismatch' in result.stderr, result.stderr
+    print('PASS hosted console with direct Wasm edits and stale module rejection', flush=True)
+
+
 def check_waits(work):
     packs = work / 'packs'
     source = work / 'http.ts'
@@ -145,5 +187,7 @@ if __name__ == '__main__':
         for hosted, view in [(False, False), (True, False), (True, True)]:
             with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
                 check(Path(work), hosted, view, preview)
+    with tempfile.TemporaryDirectory(prefix='zx-hosted-typed-') as work:
+        check_typed(Path(work))
     with tempfile.TemporaryDirectory(prefix='zx-http-') as work:
         check_waits(Path(work))

@@ -456,6 +456,7 @@ export async function writeShell(
   inputs?: Set<string>,
   options:
     | "preview"
+    | "runner"
     | "runtime-document"
     | "preview-document"
     | {
@@ -486,11 +487,12 @@ export async function writeShell(
 ) {
   const stockDocument =
     options === "runtime-document" || options === "preview-document";
-  const fixed = !mounted && options !== "preview" && !stockDocument;
+  const fixed =
+    !mounted && options !== "runner" && options !== "preview" && !stockDocument;
   const indexedView =
     fixed && !opensImages && viewIndex >= 0 && !usesWindowHost(stockServices);
   const stock = {
-    runner: false,
+    runner: options === "runner",
     preview: options === "preview" || options === "preview-document",
     view: viewIndex >= 0,
     engineOnly: indexedView || (fixed && stockServices.every((s) => s.native)),
@@ -505,7 +507,7 @@ export async function writeShell(
     nativeServices: stockServices.filter((s) => s.native),
     unbound: [],
     exportNames: [],
-    opens: opensImages,
+    opens: opensImages || options === "runner",
     compiled: undefined,
     engine: undefined
   };
@@ -680,12 +682,16 @@ if(factory.zxTyped){
       )
     : applicationEntry;
   if (runner) {
-    fs.unlinkSync(path.join(output, "app.zx"));
+    if (options !== "runner") {
+      fs.unlinkSync(path.join(output, "app.zx"));
+    }
     // Keep the picker independent of the VM. Only a guest document that
     // receives an image needs to import its executor and provider graph.
-    await build({
+    const picker = await build({
       absWorkingDir: root,
+      metafile: !!inputs,
       stdin: {
+        sourcefile: "runner-picker.js",
         contents: `import {install} from './zx-runner/web.ts';
           install(async (...args) => (await import('./guest.js')).open(...args));`,
         resolveDir: root
@@ -696,6 +702,13 @@ if(factory.zxTyped){
       external: ["./guest.js"],
       outfile: path.join(output, "main.js")
     });
+    if (inputs) {
+      for (const file of Object.keys(picker.metafile!.inputs)) {
+        if (file !== "runner-picker.js") {
+          inputs.add(path.resolve(root, file));
+        }
+      }
+    }
   }
   // Fetch the image while the host module downloads and parses. The standalone
   // runner has no bundled image and waits for the user to select one.

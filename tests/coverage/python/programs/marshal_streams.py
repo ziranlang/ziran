@@ -89,6 +89,26 @@ for text in ('a' * 254 + '\0', 'a' * 255 + '\x7f', 'a' * 255 + 'é'):
     raw = marshal.dumps(text, 4)
     print(raw[0] & 127, len(raw), marshal.loads(raw) == text)
 
+# A writable export remains live, but a decoded bytes object owns its data.
+file = io.BytesIO()
+file.write(b'xx' + marshal.dumps(b'abc', 2) + tail)
+file.seek(2)
+with file.getbuffer() as view:
+    view[7] = ord('X')
+    value = marshal.load(file)
+    view[7] = ord('Y')
+    print(value, file.tell(), marshal.load(file), file.getvalue()[7:10])
+
+# A failed read consumes the malformed digit or the available prefix only.
+for raw in (b'l\3\0\0\0\1\0\0\x80more', b's\4\0\0\0abc', b'i\1\2'):
+    file = io.BytesIO(b'xx' + raw)
+    for start in (2, len(raw) + 5):
+        file.seek(start)
+        try:
+            marshal.load(file)
+        except (EOFError, ValueError) as error:
+            print(str(error), file.tell(), file.read())
+
 # The raw file and its descriptor must share one offset across reads.
 path = 'marshal-raw.bin'
 with open(path, 'wb+', buffering=0) as file:

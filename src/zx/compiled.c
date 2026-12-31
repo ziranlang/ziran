@@ -367,7 +367,7 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
   if (callee->type == ZX_FUNCTION && callee->heap->builtin == ZX_HEAP_CLOSURE) {
     ZxFunction *fn = &r->program.functions[callee->heap->function];
     if (fn->native && fn->result != ZX_RESULT_ASYNC && count >= fn->arity
-#ifdef ZIRAN_POSIX_RUNNER
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
         && !zx_execution_profile
 #endif
     ) {

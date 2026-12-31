@@ -350,6 +350,9 @@ typedef struct AppText {
   int clip_x, clip_y, clip_w, clip_h, password;
   unsigned char decoration;
   unsigned long decoration_color;
+  /* Pixels from the baseline to the top of an underline, when underline_offset_set. */
+  short underline_offset;
+  unsigned char underline_offset_set;
 } AppText;
 
 typedef struct AppButton {

@@ -136,6 +136,49 @@ static void zx_module_init(void) {{zxv_export("answer", zxv_callback(answer));}}
     print('PASS hosted console with direct Wasm edits and stale module rejection', flush=True)
 
 
+def check_selected(work):
+    packs, page = work / 'packs', work / 'offline'
+    source = work / 'numbers.c'
+    (work / 'ziran.toml').write_text('[package]\nname = "Numbers"\nentry = "numbers.c"\n')
+    env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    trace = work / 'trace'
+    for factor in [6, 9]:
+        source.write_text(f'''#include <stdio.h>
+#include <ziran_value.h>
+static int multiply(int n) {{return n ? {factor} + multiply(n - 1) : 0;}}
+int main(void) {{
+  zx_value reply = zxv_call1(zxv_service("scroll"), zxv_string("[\\\"absent\\\",1]"));
+  printf("answer %d %d\\n", multiply(7), zxv_equal(reply, zxv_string("false")));
+  return 0;
+}}
+''')
+        if factor == 6:
+            settings = dict(env, ZIRAN_WEB_ENGINE='build', ZIRAN_WEB_PREPARE_PROVIDER=str(packs))
+            subprocess.run([*args, work / 'reference/index'], env=settings, check=True)
+            (work / 'compiled-functions.txt').write_text('# ziran-compiled-functions-v1\nnumbers.c\tmultiply\n')
+        offline = dict(env, PATH='', ZIRAN_WEB_STOCK=str(packs))
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        actual = artifacts(page)
+        assert 'index-typed.wasm' in actual, (actual.keys(), list(packs.iterdir()))
+        subprocess.run(['node', BROWSER, page, f'answer {7 * factor} 1'], check=True)
+        if factor == 6:
+            # The exact LLVM image wins when both engines are available.
+            reference = work / 'compiled'
+            subprocess.run([*args, reference / 'index'], env=settings, check=True)
+            subprocess.run([*args, page / 'index'], env=offline, check=True)
+            actual, expected = artifacts(page), artifacts(reference)
+            assert 'index-typed.wasm' not in actual and actual.keys() == expected.keys()
+            assert {k for k in actual if actual[k] != expected[k]} == {'index.js'}
+            assert f"zxCompiled.zxImage='{actual['index-web.zx']}'" in (page / 'index.js').read_text()
+            for folder in [page, reference]:
+                subprocess.run(['node', BROWSER, folder, 'answer 42 1'], check=True)
+    print('PASS automatic hosted numeric list and edit', flush=True)
+
+
 def check_waits(work):
     packs = work / 'packs'
     source = work / 'http.ts'
@@ -189,5 +232,7 @@ if __name__ == '__main__':
                 check(Path(work), hosted, view, preview)
     with tempfile.TemporaryDirectory(prefix='zx-hosted-typed-') as work:
         check_typed(Path(work))
+    with tempfile.TemporaryDirectory(prefix='zx-hosted-list-') as work:
+        check_selected(Path(work))
     with tempfile.TemporaryDirectory(prefix='zx-http-') as work:
         check_waits(Path(work))

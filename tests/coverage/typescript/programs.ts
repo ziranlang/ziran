@@ -125,7 +125,63 @@ if (!isMainThread) {
 }
 
 async function serve() {
-  parentPort!.postMessage(await serveWindow(workerData.keyboard));
+  // Node tracks raw descriptors per worker. Keep the writer here from open
+  // through EOF, including when a program exits before requesting a key.
+  const port = parentPort!;
+  let file = -1;
+  function close() {
+    const fd = file;
+    file = -1;
+    if (fd >= 0) {
+      fs.closeSync(fd);
+    }
+  }
+  const address = await serveWindow(() => {
+    if (file < 0) {
+      return false;
+    }
+    try {
+      fs.writeSync(file, "key a\n");
+      return true;
+    } finally {
+      close();
+    }
+  });
+  port.on("message", (input: string | null) => {
+    try {
+      close();
+      if (input !== null) {
+        file = fs.openSync(input, "r+");
+      }
+      port.postMessage(null);
+    } catch (error) {
+      port.postMessage(error);
+    }
+  });
+  port.postMessage(address);
+}
+
+// The reader opens synchronously at startup. Wait for the writer before
+// spawning it, and for cleanup before reusing this worker's FIFO.
+export async function withKeyboard<T>(server: Worker, input: string, run: () => T) {
+  async function setInput(path: string | null) {
+    server.postMessage(path);
+    const [error] = await once(server, "message");
+    if (error) {
+      throw error;
+    }
+  }
+  server.ref();
+  try {
+    await setInput(input);
+    try {
+      return await run();
+    } finally {
+      await setInput(null);
+    }
+  } finally {
+    server.unref();
+  }
 }
 
 async function work() {
@@ -199,7 +255,7 @@ async function work() {
   // Programs that need a trustworthy origin get the address of a page on a private
   // server, as they do in the browser. The server runs beside this thread, which waits
   // for each program.
-  const keyboard = new Int32Array(new SharedArrayBuffer(4)).fill(-1);
+  let server: Worker;
   const input = path.join(output, "input");
   let address = "";
   async function host(file: string, secure: boolean, run: (env: object) => string) {
@@ -207,25 +263,17 @@ async function work() {
       return run({});
     }
     if (!address) {
-      const server = new Worker(workerData.program ?? new URL(import.meta.url), {
-        workerData: { keyboard }
-      });
-      server.unref();
-      [address] = await once(server, "message");
       requireCommand("mkfifo", [input]);
+      server = new Worker(workerData.program ?? new URL(import.meta.url), {
+        workerData: { keyboard: true }
+      });
+      [address] = await once(server, "message");
+      server.unref();
     }
     const typed = fs.readFileSync(file, "utf8").includes("/probe/keydown");
-    if (typed) {
-      keyboard[0] = fs.openSync(input, "r+");
-    }
-    try {
-      return run({ ZIRAN_HTML_ADDRESS: address, ZIRAN_HTML_INPUT: typed ? input : "" });
-    } finally {
-      const left = Atomics.exchange(keyboard, 0, -1);
-      if (left >= 0) {
-        fs.closeSync(left);
-      }
-    }
+    const execute = () =>
+      run({ ZIRAN_HTML_ADDRESS: address, ZIRAN_HTML_INPUT: typed ? input : "" });
+    return typed ? withKeyboard(server, input, execute) : execute();
   }
   const describe = (error: unknown) =>
     String(error)

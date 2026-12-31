@@ -1,5 +1,4 @@
 import { once } from "node:events";
-import fs from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { CDPSession, Page } from "playwright-core";
 
@@ -105,16 +104,11 @@ function respond(request: IncomingMessage, response: ServerResponse, isolate: bo
   response.end("<!doctype html><title>Test262</title>");
 }
 
-// The same private origin for programs that run without a browser. KEYBOARD holds the
-// file from which the running program takes its user's input, or -1. A press of a key
-// is then as real as in the browser above. Other requests of that kind have no answer.
-export async function serveWindow(keyboard: Int32Array) {
+// Only a keydown request may consume the native program's pending key.
+export async function serveWindow(press: () => boolean) {
   const server = createServer((request, response) => {
     if (request.method === "POST" && request.url!.startsWith("/probe/")) {
-      const file = Atomics.exchange(keyboard, 0, -1);
-      if (request.url === "/probe/keydown" && file >= 0) {
-        fs.writeSync(file, "key a\n");
-        fs.closeSync(file);
+      if (request.url === "/probe/keydown" && press()) {
         response.writeHead(204).end();
       } else {
         response.writeHead(501).end("The native host cannot do this");

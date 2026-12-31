@@ -170,6 +170,8 @@ for (const [name, node] of interfaces) {
 }
 const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
 for (const name of [
+  "RequestInit",
+  "ResponseInit",
   "DOMQuadInit",
   "ShadowRootInit",
   "GetHTMLOptions",
@@ -279,6 +281,49 @@ function listMembers(name: string) {
         ts.isInterfaceDeclaration(node) && node.name.text === name
     )
     .flatMap((node) => [...node.members]);
+}
+
+// Fetch inherits Body and the stream readers inherit the generic reader methods.
+// Keep the type parameters in the declaration so each read retains its chunk type.
+for (const name of [
+  "Body",
+  "ImportMeta",
+  "Headers",
+  "Response",
+  "ReadableStream",
+  "ReadableStreamDefaultReader",
+  "ReadableStreamBYOBReader",
+  "ReadableStreamReadDoneResult",
+  "ReadableStreamReadValueResult",
+  "ReadableWritablePair",
+  "WritableStream",
+  "WritableStreamDefaultWriter",
+  "StreamPipeOptions"
+]) {
+  const node = statements.find(
+    (item): item is ts.InterfaceDeclaration =>
+      ts.isInterfaceDeclaration(item) && item.name.text === name
+  )!;
+  const parameters = node.typeParameters?.map((parameter) => parameter.getText());
+  const prefix = parameters ? `<${parameters.join(", ")}>` : "";
+  const inherited =
+    node.heritageClauses?.flatMap((clause) =>
+      clause.types.flatMap((base) => listMembers(base.expression.getText()))
+    ) ?? [];
+  const members = [...inherited, ...node.members].map((member) => member.getText());
+  lines.push(
+    `{"${name}", LIBRARY_ALIAS, ${JSON.stringify(prefix + "{" + members.join(" ") + "}")}},`
+  );
+}
+for (const node of statements) {
+  if (
+    ts.isTypeAliasDeclaration(node) &&
+    ["ReadableStreamReadResult", "ReadableStreamReader"].includes(node.name.text)
+  ) {
+    lines.push(
+      `{"${node.name.text}", LIBRARY_ALIAS, ${JSON.stringify("<" + node.typeParameters!.map((p) => p.getText()).join(", ") + ">" + node.type.getText())}},`
+    );
+  }
 }
 
 // The compiler library stores well-known symbols as canonical property keys.
@@ -476,6 +521,9 @@ for (const node of statements) {
         "RTCRtpReceiverTransform",
         "RTCRtpSenderTransform",
         "CSSNumberish",
+        "BodyInit",
+        "HeadersInit",
+        "XMLHttpRequestBodyInit",
         "BufferSource",
         "AllowSharedBufferSource",
         "ConstrainBoolean",

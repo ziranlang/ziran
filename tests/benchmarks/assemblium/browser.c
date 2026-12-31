@@ -58,7 +58,13 @@ static const unsigned char *previous;
 
 static enum { SELECT_ROW, RESIDUAL, ABOVE, RECONSTRUCTED } phase;
 
+/* The typed bridge can transport either the original byte stream or whole
+ * pixels. Byte calls retain the same bounded input and capture checks. */
 uint64_t browser_read_word(void) {
+  if (!pixels_io) {
+    require(pending != 0, "typed byte input underflow");
+    return bytes_in[--pending];
+  }
   require(row && emitted < ROW_BYTES && phase != RECONSTRUCTED, "pixel input");
   if (phase == SELECT_ROW) {
     phase = RESIDUAL;
@@ -74,6 +80,11 @@ uint64_t browser_read_word(void) {
 }
 
 uint64_t browser_write_word(uint32_t pixel) {
+  if (!pixels_io) {
+    unsigned char byte = (unsigned char)pixel;
+    capture(NULL, (const char *)&byte, 1);
+    return byte;
+  }
   require(row && phase == RECONSTRUCTED && emitted < ROW_BYTES, "pixel output");
   memcpy(row + emitted, &pixel, sizeof pixel);
   emitted += sizeof pixel;
@@ -98,12 +109,12 @@ static ZxValue write_pixel(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
 }
 
 static ZxValue read_byte(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  require(!n && pending, "memory input underflow");
+  require(!typed_io && !n && pending, "memory input underflow");
   return zx_number(bytes_in[--pending]);
 }
 
 static ZxValue write_byte(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  require(n == 1 && args[0].type == ZX_NUMBER, "memory output argument");
+  require(!typed_io && n == 1 && args[0].type == ZX_NUMBER, "memory output argument");
   unsigned char byte = (uint32_t)args[0].number;
   capture(NULL, (const char *)&byte, 1);
   return zx_number(byte);
@@ -117,7 +128,7 @@ static void bind_memory_io(ZxRuntime *r) {
     if (!strcmp(name, "__c_getchar_direct") && !f->arity) {
       f->native = pixels_io ? read_pixel : read_byte;
       if (typed_io) {
-        require(f->signature && f->signature[0] == ZX01_I32, "typed pixel input");
+        require(f->signature && f->signature[0] == ZX01_I32, "typed stream input");
         browser_read_id = i;
       }
       reads++;
@@ -126,7 +137,7 @@ static void bind_memory_io(ZxRuntime *r) {
       if (typed_io) {
         require(f->signature && f->signature[0] == ZX01_I32 &&
                     f->signature[1] == ZX01_I32,
-                "typed pixel output");
+                "typed stream output");
         browser_write_id = i;
       }
       writes++;
@@ -359,10 +370,10 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
   fused_io = !strcmp(io, "fused") || !strcmp(io, "check-paeth");
-  typed_io = fused_io || !strcmp(io, "typed");
-  pixels_io = typed_io || !strcmp(io, "pixels");
+  typed_io = fused_io || !strcmp(io, "typed") || !strcmp(io, "bytes");
+  pixels_io = fused_io || !strcmp(io, "typed") || !strcmp(io, "pixels");
   require(!pixels_io || browser_rows, "pixel mode requires scanlines");
-  if (pixels_io || !strcmp(io, "memory")) {
+  if (pixels_io || typed_io || !strcmp(io, "memory")) {
     bind_memory_io(r);
   }
   require(r->program.entry >= 0, "ZX entry");

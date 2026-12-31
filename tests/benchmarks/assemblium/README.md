@@ -129,7 +129,7 @@ python3 tests/benchmarks/assemblium/browser.py --nasm-only
 The full comparison rotates `nasm direct` through the same rounds as the ZX
 executables. `native` runs the compiler's object. `reassembled` runs the
 exported `.s` assembled by `clang -c` and linked with the same host inputs.
-Each ZX executable uses two byte I/O bindings and a PNG-specific pixel binding.
+Each ZX executable supports the same byte I/O modes and PNG-specific pixel modes.
 
 - `console` uses the SDK stream functions and standard input pushback.
 - `memory` binds `__c_getchar_direct` and `__c_putchar_direct` to bounded
@@ -137,6 +137,12 @@ Each ZX executable uses two byte I/O bindings and a PNG-specific pixel binding.
   checks input consumption and captures the same output bytes. The generated
   assembly and all browser calculations stay unchanged. The reported I/O
   speedup is the median of paired console-time/memory-time ratios.
+- `bytes` passes the same byte stream through the checked i32 bridge in
+  `typed.asm`. It preserves every call, byte boundary and ZX instruction of
+  `memory` while avoiding argument boxing. HTML, CSS, PNG byte calls and PNG
+  scanlines all exercise this path. The host rejects calls through the boxed
+  bindings in this mode. The report compares paired times with `memory` and
+  direct NASM.
 - `pixels` binds those same two i32 slots to a benchmark-specific RGBA
   transport. This mode requires the memory host and runs only on PNG rows.
 
@@ -220,12 +226,13 @@ its warm-up buffer byte for byte outside the timer. The final buffer must
 also match direct NASM and the pinned digest. Add `--nasm-only` to measure
 the original assembly alone.
 
-### Typed PNG pixel I/O
+### Typed I/O
 
 `png-row typed` runs the same packed ZX loop and uses the same checked pixel
 buffers as `png-row pixels`. The Linux x86-64 benchmark host links `typed.asm`
 to pass the two i32 stream calls directly to the pixel reader and writer.
-This avoids building runtime frames and boxing each word. The host checks the
+The same bridge carries the byte stream in `bytes` mode. Both uses avoid
+building runtime frames and boxing each word. The host checks the
 slot names, arities and i32 signatures at startup and rejects boxed calls in
 this mode. Other calls retain the normal runtime dispatch. The direct NASM
 executable has no ZX host or dispatch wrapper.

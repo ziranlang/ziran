@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare fixed document bundles and reusable browser previews with an empty PATH."""
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -29,7 +30,11 @@ const item = document.createElement('li');
 item.textContent = doc.documentElement.tagName;
 console.log('edited', item.textContent);'''),
                         ('parser only', '''console.log(Document.parseHTMLUnsafe('<p>parser only</p>').body.textContent);''')]:
-        if hosted:
+        if hosted == 'storage':
+            body = '''import {service} from 'ziran';
+if (!JSON.parse(service('storage')('{"op":"ready"}') ?? '{}').ok) throw Error('storage did not run');
+''' + body
+        elif hosted:
             body = '''import {service} from 'ziran';
 if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not run');
 ''' + body
@@ -52,10 +57,20 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == 3 and actual == artifacts(reference), actual
+        assert len(actual) == (5 if hosted == 'storage' else 3) and actual == artifacts(reference), actual
         subprocess.run(['node', BROWSER, page, label], check=True)
         if label == 'first page':
             initial = actual
+            if hosted == 'storage':
+                wasm = (page / 'index.wasm').read_bytes()
+                target, = [f for f in packs.glob('*.pack') if f.read_bytes().endswith(wasm)]
+                original = target.read_bytes()
+                body = original[64:-len(wasm)] + b'xxxx' + wasm[4:]
+                target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+                result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+                assert result.returncode and b'invalid web SDK document service' in result.stderr, result.stderr
+                assert artifacts(page) == initial
+                target.write_bytes(original)
         elif preview and label == 'edited tree':
             assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
             subprocess.run(['node', BROWSER, work / 'initial', 'first page',
@@ -64,11 +79,12 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
             result = subprocess.run(['node', BROWSER, work / 'initial', 'first page',
                                      page / 'index-web.zx', label], capture_output=True, text=True)
             assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
-        print('PASS', 'scroll' if hosted else 'plain', 'preview' if preview else 'fixed', label, 'three identical files, no child tools or connections', flush=True)
+        print('PASS', hosted or 'plain', 'preview' if preview else 'fixed', label, len(actual), 'identical files, no child tools or connections', flush=True)
 
 
 if __name__ == '__main__':
     for preview in [False, True]:
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
             check(Path(folder), preview)
-            check(Path(folder), preview, hosted=True)
+            check(Path(folder), preview, hosted='scroll')
+            check(Path(folder), preview, hosted='storage')

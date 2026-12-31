@@ -108,7 +108,7 @@ function serviceProviders(
     });
 }
 
-export function saveDocument(
+export async function saveDocument(
   directory: string,
   output: string,
   image: Uint8Array,
@@ -164,18 +164,30 @@ export function saveDocument(
       files.push(file);
     }
   }
+  const payload: Buffer[] = [
+    fs.readFileSync(path.join(output, "index.html")),
+    fs.readFileSync(path.join(output, "main.js"))
+  ];
+  if (services.some((s) => s.native)) {
+    // The browser executes the document graph. The service module has no
+    // executable ZX functions to fit and must be kept intact.
+    const glue = path.join(output, "native-module.mjs");
+    const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
+    if (
+      nativeArtifacts.some(
+        (entry) =>
+          entry !== "native-module.mjs" &&
+          entry !== "native-module.wasm" &&
+          fs.existsSync(path.join(output, entry))
+      )
+    ) {
+      throw Error(`Unsupported document service artifact for ${name}`);
+    }
+    await checkEngine(name, glue, wasm);
+    payload.push(fs.readFileSync(glue), wasm);
+  }
   fs.mkdirSync(directory, { recursive: true });
-  pack(
-    directory,
-    name,
-    files,
-    [
-      fs.readFileSync(path.join(output, "index.html")),
-      fs.readFileSync(path.join(output, "main.js"))
-    ],
-    started,
-    providers
-  );
+  pack(directory, name, files, payload, started, providers);
 }
 
 async function checkEngine(name: string, provider: string, wasm: Buffer) {

@@ -230,7 +230,11 @@ void main(){color = view == 0u ? vec4(1,0,0,1) : vec4(0,1,0,1);}`;
     run(
       indexed + "." + method,
       extension(indexed, "webgl2") +
-        `gl.${method === "enableiOES" ? "disable" : "enable"}(gl.BLEND);ext.${method}(gl.BLEND,0);print(gl.isEnabled(gl.BLEND),gl.getError());ext.${method}(gl.DEPTH_TEST,0);print(gl.getError());`
+        `gl.${method === "enableiOES" ? "disable" : "enable"}(gl.BLEND);` +
+        `const state=()=>print(gl.isEnabled(gl.BLEND),gl.getParameter(gl.BLEND),gl.getError());` +
+        `ext.${method}(gl.BLEND,1);state();ext.${method}(gl.BLEND,0);state();` +
+        `ext.${method}(gl.BLEND,gl.getParameter(gl.MAX_DRAW_BUFFERS));state();` +
+        `ext.${method}(gl.DEPTH_TEST,0);print(gl.getError());`
     );
   }
   run(

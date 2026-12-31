@@ -313,6 +313,11 @@ for the LLVM source build or `@selected` to require direct compilation. Run
 `python3 -B tests/zx-image/web_compiled_list.py` to check both kinds of lists.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
+For groups with multiple functions, the driver caches unlinked Wasm bodies.
+After an edit it checks the operands, types, source lines and direct call
+signatures of each function and links unchanged bodies with the new indices.
+The local `web-typed-bodies` cache holds up to 32 snapshots of 4 MiB each.
+A missing or damaged snapshot causes a fresh compile.
 Hosted consoles can use these functions alongside browser services. A caller
 can wait for a host service between numeric calls and reuse the same provider
 pack after editing the numeric code. The selected functions and their callees

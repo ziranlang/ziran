@@ -22,3 +22,19 @@ python3 -B tests/benchmarks/web-stock.py build/web-stock view
 ```
 
 `web-stock-console-omega.jsonl` and `web-stock-view-omega.jsonl` include child CPU milliseconds, process and thread counts, summed RSS and private bytes, and the first output size and gzip size per case. The sampler waits up to 20 ms between observations. Short peaks may be missed and shared resident pages can be counted more than once.
+
+## Additional workloads
+
+`os_current_dir` and `loop_sendfile` measure ZX-to-web builds. Both modes
+receive the same image, with Python parsing and image generation outside the
+sample. `http` uses a browser request that needs a suspending service engine.
+`avif` links the native AVIF decoder and checks its license file along with the
+other five outputs. Both TypeScript workloads include frontend compilation.
+Provider preparation precedes the samples. Use a writable pack directory with
+current stock shells. A fresh AVIF source cache can require downloads and a
+library rebuild. Keep these costs separate from warm edits in any comparison.
+
+Add `--check` to verify each workload and an edit without collecting timings.
+This uses the normal source cache and an isolated offline cache. For example,
+`python3 -B tests/benchmarks/web-stock.py build/web-stock http --check`.
+These checks add no timing observations to the table above.

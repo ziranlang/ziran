@@ -56,41 +56,97 @@ def build(source, folder, env):
     return dict(ms=round(elapsed * 1000, 2), cpu_ms=round(cpu * 1000, 2), **peaks)
 
 
-def measure(work, packs, workload, cold, rounds):
-    source = work / ('entry.lua' if workload == 'console' else 'entry.tsx')
-    template = ('print(%d)\n' if workload == 'console' else
-                'export default <window title="Example" w={240} h={180}><p>value %d</p></window>;\n')
-    source.write_text(template % 42)
+PYTHON = ('os_current_dir', 'loop_sendfile')
+
+
+def entry(work, workload, number, env):
+    if workload in PYTHON:
+        # Stage the same verified input for both builders. The Python frontend
+        # still invokes Python 3, which is absent from the offline PATH.
+        fixture = ROOT / 'tests/coverage/python/programs' / (workload + '.py')
+        source = work / fixture.name
+        source.write_text(fixture.read_text() + f'\nprint({number})\n')
+        image = work / 'entry.zx'
+        subprocess.run([COMPILER, 'build', source, '-o', image], env=env,
+                       stdout=subprocess.DEVNULL, check=True)
+        return image
+    if workload == 'console':
+        source = work / 'entry.lua'
+        source.write_text(f'print({number})\n')
+    elif workload == 'view':
+        source = work / 'entry.tsx'
+        source.write_text(f'export default <window title="Example" w={{240}} h={{180}}><p>value {number}</p></window>;\n')
+    elif workload == 'http':
+        source = work / 'entry.ts'
+        request = json.dumps(dict(op='execute', url='http://127.0.0.1/reply.txt', method='GET',
+                                  body='', timeout=5000, maxBytes=1000, headers=[]))
+        source.write_text(f"""import {{ service }} from 'ziran';
+const http = service('http');
+console.log({number}, http('{request}'));
+""")
+    else:
+        source = work / 'entry.ts'
+        image = ROOT / 'examples/module-libraries/fixtures/qr.avif'
+        source.write_text(f"""import {{ decode }} from 'ziran/avif/avif';
+import image from '{os.path.relpath(image, work)}';
+const result = decode(image);
+console.log({number}, result?.width, result?.height);
+""")
+    return source
+
+
+def measure(work, packs, workload, cold, rounds, check):
+    base = {k: v for k, v in os.environ.items() if not k.startswith('ZIRAN_WEB_')}
+    base['ZIRAN_ROOT'] = str(ROOT)
+    source = entry(work, workload, 42, base)
+    if workload not in ('console', 'view'):
+        prepare = dict(base, ZIRAN_WEB_ENGINE='build', ZIRAN_WEB_PREPARE_PROVIDER=str(packs))
+        subprocess.run([COMPILER, 'build', source, '--target', 'web', '-o', work / 'prepare/app'],
+                       env=prepare, stdout=subprocess.DEVNULL, check=True)
     previous = None
-    for case, count in [('cold', cold), ('warm', rounds), ('edit', rounds)]:
+    cases = [('warm', 1), ('edit', 1)] if check else [('cold', cold), ('warm', rounds), ('edit', rounds)]
+    cache = work / 'cache'
+    if check:
+        cache.mkdir()
+    for case, count in cases:
         samples = {'stock': [], 'source': []}
         for i in range(count):
             if case == 'edit':
-                source.write_text(template % (100 + i))
+                source = entry(work, workload, 100 + i, base)
             if case == 'cold':
                 cache = work / f'cache-{i}'
                 cache.mkdir()
             pair = {}
             for mode in (reversed(samples) if i % 2 else samples):
                 folder = work / f'{case}-{i}-{mode}'
-                env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(cache / mode))
-                env.pop('ZIRAN_WEB_PREVIEW', None)
+                env = dict(base)
+                if not check or mode == 'stock':
+                    env['XDG_CACHE_HOME'] = str(cache / mode)
                 if mode == 'stock':
                     env.pop('ZIRAN_WEB_ENGINE', None)
                     env.update(PATH='', ZIRAN_WEB_STOCK=str(packs), HOME=str(work))
                 else:
                     env['ZIRAN_WEB_ENGINE'] = 'build'
-                samples[mode].append(build(source, folder, env))
+                if check:
+                    subprocess.run([COMPILER, 'build', source, '--target', 'web', '-o', folder / 'app'],
+                                   env=env, stdout=subprocess.DEVNULL, check=True)
+                else:
+                    samples[mode].append(build(source, folder, env))
                 pair[mode] = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in folder.iterdir()}
-            assert pair['stock'] == pair['source'] and len(pair['stock']) == 5, pair
+            assert pair['stock'] == pair['source'] and len(pair['stock']) == (6 if workload == 'avif' else 5), pair
             image = pair['stock']['app-web.zx']
             if previous:
                 assert (previous != image) == (case == 'edit')
             previous = image
+            if check:
+                print('PASS', workload, case, 'identical artifacts', flush=True)
+                continue
             if i == 0:
                 files = [f.read_bytes() for f in folder.iterdir()]
                 size = sum(map(len, files))
                 compressed = sum(len(gzip.compress(data, mtime=0)) for data in files)
+        if check:
+            continue
         for mode, rows in samples.items():
             values = sorted(row['ms'] for row in rows)
             print(json.dumps(dict(workload=workload, case=case, mode=mode,
@@ -103,14 +159,15 @@ def measure(work, packs, workload, cold, rounds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('packs', type=Path)
-    parser.add_argument('workload', choices=['console', 'view'])
+    parser.add_argument('workload', choices=['console', 'view', *PYTHON, 'http', 'avif'])
+    parser.add_argument('--check', action='store_true', help='Check parity across an edit without timing or fresh source caches')
     parser.add_argument('--cold', type=int, default=5)
     parser.add_argument('--rounds', type=int, default=20)
     args = parser.parse_args()
     if min(args.cold, args.rounds) < 1:
         parser.error('sample counts must be positive')
     with tempfile.TemporaryDirectory(prefix='web-stock-bench-') as tmp:
-        measure(Path(tmp), args.packs.resolve(), args.workload, args.cold, args.rounds)
+        measure(Path(tmp), args.packs.resolve(), args.workload, args.cold, args.rounds, args.check)
 
 
 if __name__ == '__main__':

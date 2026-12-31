@@ -403,6 +403,14 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
 #endif
       if (fn->native != enter) {
         *result = fn->native(r, *callee, arguments, count);
+#ifdef ZX_GUARDED_ENTRY
+      } else if (zx_frameless[id] == 2) {
+        /* x86_object marks private bodies accepting any argument tags.
+         * Only their return writes the result, after the last input read.
+         * Matching enter above also excludes a replacement from another image. */
+        count_frameless(r, id);
+        zx_bodies[id](ctx, result, arguments, NULL, count);
+#endif
       } else if (zx_frameless[id] && takes_arguments(fn, arguments, count)) {
         ZxValue value;
         count_frameless(r, id);

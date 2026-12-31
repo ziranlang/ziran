@@ -46,6 +46,10 @@ export function beforeOpen() {
     size: number,
     weight: number
   ) => unknown;
+  const panel = native("window.panel") as (id: string, title: string) => unknown;
+  if (panel("not-open", "") !== null) {
+    throw new Error("Unexpected panel");
+  }
   const detach = native("window.detachPopover") as (id: string) => boolean;
   const control = native("window.control") as (action: string) => boolean;
   const position = native("window.position") as () =>

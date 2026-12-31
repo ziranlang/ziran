@@ -414,6 +414,53 @@ static void wait_for_view(ZxRuntime *r) {
 #endif
 }
 
+/* Register or raise a persistent layer, or read its current client size. */
+static ZxValue panel_window(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  if (n != 2 || args[0].type != ZX_STRING || args[1].type != ZX_STRING) {
+    zx_error("window.panel expects id and title");
+  }
+#if defined(__linux__) && !defined(__ANDROID__)
+  int open = args[1].heap->length != 0;
+  PopoverState *p = &zx_ui.popovers;
+  char *id = zx_to_utf8_bytes(r, args[0], NULL);
+  int slot = -1;
+  for (int i = 0; i < APP_PANELS; i++) {
+    if (!p->panels[i].serial) {
+      if (slot < 0 && open) {
+        slot = i;
+      }
+    } else if (!strcmp(p->panels[i].id, id)) {
+      slot = i;
+      break;
+    }
+  }
+  if (!*id || strlen(id) >= sizeof p->panels[0].id) {
+    slot = -1;
+  }
+  if (slot >= 0 && open) {
+    char *title = zx_to_utf8_bytes(r, args[1], NULL);
+    if (!p->panels[slot].serial) {
+      strcpy(p->panels[slot].id, id);
+      p->panels[slot].serial = ++p->next_serial;
+      p->panels[slot].width = 960;
+      p->panels[slot].height = 680;
+    }
+    snprintf(p->panels[slot].title, sizeof p->panels[slot].title, "%s", title);
+    p->panels[slot].raise++;
+    free(title);
+  }
+  free(id);
+  if (slot >= 0) {
+    ZxValue keys[] = {zx_utf8(r, "width"), zx_utf8(r, "height")};
+    ZxValue values[] = {zx_number(p->panels[slot].width),
+                        zx_number(p->panels[slot].height)};
+    return zx_object(r, keys, values, 2);
+  }
+#endif
+  return zx_null();
+}
+
 /* Select the persistent popover to present in a second desktop window. The
  * layer owns its lifetime and its usual dismissal handler. */
 static ZxValue detach_popover(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -510,6 +557,7 @@ static void prepare_binding(ZxRuntime *r, const char *name, ZxNative function) {
 void zx_ui_prepare(ZxRuntime *r) {
   /* The runner resolves cold native imports before the first frame. */
   prepare_binding(r, "window.textSize", text_size);
+  prepare_binding(r, "window.panel", panel_window);
   prepare_binding(r, "window.detachPopover", detach_popover);
   prepare_binding(r, "window.control", window_control);
   prepare_binding(r, "window.position", window_position);
@@ -1152,6 +1200,26 @@ int zx_ui_run(ZxRuntime *r) {
     if ((event & ~PlatformScroll) && zx_ui_wheel_waits()) {
       last_wheel = zx_frame_clock();
       zx_ui_wheel_show();
+    }
+    if (event & (PlatformPanelClose | PlatformPanelResize)) {
+      PopoverState *p = &zx_ui.popovers;
+      for (int i = 0; i < APP_PANELS; i++) {
+        if (!key || key != p->panels[i].serial) {
+          continue;
+        }
+        if (event & PlatformPanelResize) {
+          p->panels[i].width = x;
+          p->panels[i].height = y;
+        } else {
+          int at = ui_node_find(zx_ui.bundle, p->panels[i].id);
+          if (at >= 0 && zx_ui.bundle->node[at].dismiss_event != 0xffff) {
+            zx_call(r, zx_ui.events.heap->items[zx_ui.bundle->node[at].dismiss_event],
+                    NULL, 0);
+          }
+        }
+        zx_ui_update();
+        break;
+      }
     }
     if ((event & PlatformPictureClose) && zx_ui.bundle->scene.picture.box.w) {
       int at = ui_node_find(zx_ui.bundle, zx_ui.popovers.picture_id);

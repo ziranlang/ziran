@@ -1222,6 +1222,54 @@ static void round_checks(void) {
   zx_ui_pointer_up(frame->x + 100, last - 20, 0);
 }
 
+/* The check mark of a checked box is a transform group, and the chip a fixed child
+ * of the scroll box, painted after its contents: neither costs the box its retained
+ * scroll. A frame moves the contents and the mark with them, in their own
+ * coordinates, without a layout; the chip stands on the window. */
+static void groups_checks(void) {
+  const App *scene = &zx_ui.bundle->scene;
+  ScrollBox *box = node("scroll")->scroll;
+  assert(box && box->retained == SCROLL_PAN);
+  int group = -1;
+  for (int i = 0; i < scene->npaint && group < 0; i++) {
+    if (app_transform_group(&scene->paint[i])) {
+      group = i;
+    }
+  }
+  assert(group >= 0 && scene->paint[group + 1].kind == PaintRect);
+  const AppPaint *open = &scene->paint[group], *stroke = &scene->paint[group + 1];
+  const AppRect *mark = &scene->rect[stroke->index];
+  const float *m = open->transform;
+  float mark_y = m[1] * mark->x + m[3] * mark->y + m[5];
+  int check_y = node("check")->y, chip_y = node("chip")->y, chip_x = node("chip")->x;
+  AppClip stroke_clip = stroke->clip;
+  int stroke_clipped = stroke->clipped;
+  assert(hit_in("chip", chip_x + 40, chip_y + 15));
+  unsigned long updates = zx_ui_update_count();
+  assert(zx_ui_frame(100) == ZX_UI_PIXELS);
+  assert(zx_ui_update_count() == updates);
+  assert(box->y == 100 && box->layout_y == 100);
+  assert(node("check")->y == check_y - 100);
+  assert(node("chip")->y == chip_y && node("chip")->x == chip_x);
+  /* The group opens where it did and maps the mark 100 higher. */
+  open = &scene->paint[group];
+  stroke = &scene->paint[group + 1];
+  assert(app_transform_group(open) && stroke->kind == PaintRect);
+  assert(fabs(m[1] * mark->x + m[3] * mark->y + m[5] - (mark_y - 100)) < .01);
+  assert(stroke->clipped == stroke_clipped);
+  assert(!stroke_clipped ||
+         (stroke->clip.y == stroke_clip.y - 100 && stroke->clip.x == stroke_clip.x &&
+          stroke->clip.h == stroke_clip.h));
+  /* The port clips the group as a whole, in the coordinates around it. */
+  assert(open->clipped && open->clip.y >= node("scroll")->y &&
+         open->clip.y + open->clip.h <= node("scroll")->y + node("scroll")->h);
+  assert(hit_in("chip", chip_x + 40, chip_y + 15));
+  assert(zx_ui_frame(100) == ZX_UI_UNCHANGED);
+  assert(zx_ui_frame(0) == ZX_UI_PIXELS);
+  assert(zx_ui_update_count() == updates && node("check")->y == check_y);
+  assert(fabs(m[1] * mark->x + m[3] * mark->y + m[5] - mark_y) < .01);
+}
+
 static int fired;
 
 static int input_after_first(void) {
@@ -1256,7 +1304,7 @@ int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
          !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel") ||
-         !strcmp(mode, "round") || !strcmp(mode, "bars"));
+         !strcmp(mode, "round") || !strcmp(mode, "bars") || !strcmp(mode, "groups"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -1301,6 +1349,15 @@ int main(int argc, char **argv) {
     free(bytes);
     puts("Native desktop bars: Chrome's sizes and colors, room in the padding, pages "
          "and a held thumb");
+    return 0;
+  }
+  if (!strcmp(mode, "groups")) {
+    groups_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native scroll groups: a transform group and a fixed child keep the retained "
+         "scroll");
     return 0;
   }
   if (!strcmp(mode, "round")) {

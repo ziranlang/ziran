@@ -53,6 +53,12 @@ assert m.gtk_tree_path_up(nested) == True, "m.gtk_tree_path_up(nested)"
 assert m.gtk_tree_path_to_string(nested) == "4:2", "m.gtk_tree_path_to_string(nested)"
 panel = m.gtk_box_new(1, 7)
 label = m.gtk_label_new("café 😀")
+caption = m.gtk_widget_get_accessible(label)
+field = m.gtk_widget_get_accessible(m.gtk_entry_new())
+links = m.atk_object_ref_relation_set(field)
+m.atk_relation_set_add(links, m.atk_relation_new([caption], 1, 4))
+link = m.atk_relation_set_get_relation_by_type(m.atk_object_ref_relation_set(field), 4)
+assert m.atk_object_get_name(m.atk_relation_get_target(link)[0]) == "café 😀", "m.atk_object_get_name(m.atk_relation_get_target(link)[0])"
 m.gtk_container_add(panel, label)
 m.gtk_widget_show_all(panel)
 assert m.gtk_widget_is_visible(label) == True, "m.gtk_widget_is_visible(label)"

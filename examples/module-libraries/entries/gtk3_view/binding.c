@@ -10,6 +10,29 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_atk_object_get_name = zx_import("ziran/gtk3/view", "atk_object_get_name");
+  zx_set(api, "atk_object_get_name", v_atk_object_get_name);
+  zxv_export("atk_object_get_name", v_atk_object_get_name);
+  Value v_atk_object_ref_relation_set =
+      zx_import("ziran/gtk3/view", "atk_object_ref_relation_set");
+  zx_set(api, "atk_object_ref_relation_set", v_atk_object_ref_relation_set);
+  zxv_export("atk_object_ref_relation_set", v_atk_object_ref_relation_set);
+  Value v_atk_relation_get_target =
+      zx_import("ziran/gtk3/view", "atk_relation_get_target");
+  zx_set(api, "atk_relation_get_target", v_atk_relation_get_target);
+  zxv_export("atk_relation_get_target", v_atk_relation_get_target);
+  Value v_atk_relation_new = zx_import("ziran/gtk3/view", "atk_relation_new");
+  zx_set(api, "atk_relation_new", v_atk_relation_new);
+  zxv_export("atk_relation_new", v_atk_relation_new);
+  Value v_atk_relation_set_add = zx_import("ziran/gtk3/view", "atk_relation_set_add");
+  zx_set(api, "atk_relation_set_add", v_atk_relation_set_add);
+  zxv_export("atk_relation_set_add", v_atk_relation_set_add);
+  Value v_atk_relation_set_get_relation_by_type =
+      zx_import("ziran/gtk3/view", "atk_relation_set_get_relation_by_type");
+  zx_set(api, "atk_relation_set_get_relation_by_type",
+         v_atk_relation_set_get_relation_by_type);
+  zxv_export("atk_relation_set_get_relation_by_type",
+             v_atk_relation_set_get_relation_by_type);
   Value v_g_signal_connect = zx_import("ziran/gtk3/view", "g_signal_connect");
   zx_set(api, "g_signal_connect", v_g_signal_connect);
   zxv_export("g_signal_connect", v_g_signal_connect);
@@ -78,6 +101,9 @@ static void zx_module_init(void) {
   Value v_gtk_drawing_area_new = zx_import("ziran/gtk3/view", "gtk_drawing_area_new");
   zx_set(api, "gtk_drawing_area_new", v_gtk_drawing_area_new);
   zxv_export("gtk_drawing_area_new", v_gtk_drawing_area_new);
+  Value v_gtk_entry_new = zx_import("ziran/gtk3/view", "gtk_entry_new");
+  zx_set(api, "gtk_entry_new", v_gtk_entry_new);
+  zxv_export("gtk_entry_new", v_gtk_entry_new);
   Value v_gtk_icon_view_convert_widget_to_bin_window_coords =
       zx_import("ziran/gtk3/view", "gtk_icon_view_convert_widget_to_bin_window_coords");
   zx_set(api, "gtk_icon_view_convert_widget_to_bin_window_coords",
@@ -265,6 +291,10 @@ static void zx_module_init(void) {
       zx_import("ziran/gtk3/view", "gtk_tree_view_set_cursor");
   zx_set(api, "gtk_tree_view_set_cursor", v_gtk_tree_view_set_cursor);
   zxv_export("gtk_tree_view_set_cursor", v_gtk_tree_view_set_cursor);
+  Value v_gtk_widget_get_accessible =
+      zx_import("ziran/gtk3/view", "gtk_widget_get_accessible");
+  zx_set(api, "gtk_widget_get_accessible", v_gtk_widget_get_accessible);
+  zxv_export("gtk_widget_get_accessible", v_gtk_widget_get_accessible);
   Value v_gtk_widget_get_allocated_width =
       zx_import("ziran/gtk3/view", "gtk_widget_get_allocated_width");
   zx_set(api, "gtk_widget_get_allocated_width", v_gtk_widget_get_allocated_width);

@@ -128,6 +128,19 @@ public class Main {
         };
         var panel = Library.gtk_box_new(1, 7);
         var label = Library.gtk_label_new("café 😀");
+        var caption = Library.gtk_widget_get_accessible(label);
+        var field = Library.gtk_widget_get_accessible(Library.gtk_entry_new());
+        var links = Library.atk_object_ref_relation_set(field);
+        Library.atk_relation_set_add(
+            links, Library.atk_relation_new(Values.array(caption), 1, 4));
+        var link = Library.atk_relation_set_get_relation_by_type(
+            Library.atk_object_ref_relation_set(field), 4);
+        if (!(Values.equal(Library.atk_object_get_name(
+                               Values.get(Library.atk_relation_get_target(link), 0)),
+                "café 😀"))) {
+            throw new RuntimeException(("m.atk_object_get_name(m.atk_re"
+                + "lation_get_target(link)[0])"));
+        };
         Library.gtk_container_add(panel, label);
         Library.gtk_widget_show_all(panel);
         if (!(Values.equal(Library.gtk_widget_is_visible(label), true))) {

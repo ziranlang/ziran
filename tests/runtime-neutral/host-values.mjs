@@ -84,3 +84,20 @@ assert.equal(names.__proto__, 4);
 assert.deepEqual(Object.keys(names), []);
 assert.throws(() => declare("zxFresh", undefined, undefined), SyntaxError);
 console.log("PASS atomic script declarations");
+
+// Registration may follow a script that saved or replaced a realm method.
+const patternRealm = new Runtime(program);
+const prototype = patternRealm.stringPrototype;
+const match = prototype.match;
+assert.equal(match.call("abc", "b")[0], "b");
+assert.notEqual(match, runtime.stringPrototype.match);
+Object.defineProperty(prototype, "match", {
+  get() {
+    throw Error("method registration observed a guest getter");
+  }
+});
+const dispatch = (receiver, args, method) => [receiver, args[0], method];
+patternRealm.builtin(287)(64, "match", 1, dispatch);
+assert.deepEqual(match.call("abc", "b"), ["abc", "b", match]);
+assert.equal(runtime.stringPrototype.match.call("abc", "b")[0], "b");
+console.log("PASS realm-local string method registration");

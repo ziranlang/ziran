@@ -49,8 +49,24 @@ def aarch64_sum(x):
     return low ^ int.from_bytes(mask, 'little')
 
 
+# The two calls contribute the caller mode bit from LR with different
+# weights for direct and indirect BLX. Both calls must restore r8-r11.
+def saved_arm(x):
+    probe = 11 + (3 if x < 127 else 5 if x == 127 else 7)
+    return ((x + 19 + 8 * probe - (47 + 32 * probe)) ^ 83) & 255
+
+
+def saved_thumb(x):
+    signed = x if x < 128 else x - 256
+    probe = 1 + (13 if signed < -1 else 23 if signed == -1 else 17)
+    return ((signed ^ 37) + 71 + 4 * probe - (109 + 32 * probe)) & 255
+
+
+BRANCH_INPUTS = (0, 1, 126, 127, 128, 129, 254, 255)
 INTERWORK_INPUTS = (0, 1, 73, 128, 255)
 CASES = (
+    ('saved-arm.arm.s', 'arm32', {bytes([x]): saved_arm(x) for x in BRANCH_INPUTS}),
+    ('saved-thumb.arm.s', 'arm32', {bytes([x]): saved_thumb(x) for x in BRANCH_INPUTS}),
     ('interwork.arm.s', 'arm32',
      {bytes([x]): (((x + 13) * 5 - 7) ^ 91) & 255 for x in INTERWORK_INPUTS}),
     ('interwork-thumb.arm.s', 'arm32',

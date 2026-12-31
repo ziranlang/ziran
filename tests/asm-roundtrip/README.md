@@ -1,33 +1,34 @@
 # Assembly round trips
 
 From the SDK root on x86-64 Linux, run `python3 tests/asm-roundtrip/verify.py`.
-Requires Python 3, Clang 19, `ld.lld-19`, GNU `nm`, NASM, `qemu-arm` and
-`qemu-aarch64`. Missing tools and failed commands fail the suite.
+Requires Python 3, GNU Make, Clang 19, `ld.lld-19`, NASM, `qemu-arm`,
+`qemu-aarch64` and static Linux development libraries for all three targets.
+On Debian 13 install `libc6-dev`, `libc6-dev-armhf-cross`, `libc6-dev-arm64-cross`,
+`linux-libc-dev-armhf-cross`, `linux-libc-dev-arm64-cross`,
+`libgcc-14-dev-armhf-cross` and `libgcc-14-dev-arm64-cross`. For a local
+installation, extract the six cross packages under one directory and set
+`ZIRAN_CROSS_ROOT` to that directory (the parent of `usr`). The default is
+`~/.local/opt/ziran-linux-cross` if present, otherwise `/`.
 
-ARM32 also needs an ARM EABI compiler-rt builtins archive for numeric conversions.
-Set `ARM_BUILTINS` to its path or use the installed LLVM archive under
-`~/Android/Sdk/ndk/`. The test links only required compiler helpers statically.
+Clang or NASM assembles each independent reference. Its exit status must
+match the known result for every input and both output streams must be empty.
+The test then builds one ZX image, deletes the input, runs the saved image and
+exports the same bytes to ARMv7, AArch64 and x86-64. Both ARM targets run
+under QEMU user mode. x86-64 runs directly on the host.
 
-Each case checks a known nonzero exit status. Clang or NASM assembles
-an independent reference, which must produce the known status without output.
-The test builds one ZX image, deletes its input, runs the image and exports
-that same image to all three architectures. Both ARM targets run under QEMU
-user mode. x86-64 runs directly on the host.
+`verify.py` builds the SDK portable runtime, context and native binding code
+once per architecture per run. Each executable links its own reassembled
+export and `initialized.c`. The host loads the embedded `zx_image`, binds
+native bodies with `zx_native_bind` and invokes `zx_initialize` to run the
+image's module initializers. These can be interpreted. The host rejects a
+missing or interpreted `__c_main` before calling it through `zx_call_direct`.
+Both the native stack pointer and the ZX shadow stack must be restored.
 
-The exported object contains ZX functions, not a Linux entry point. The test
-locates the single module's `__c_main` by its saved function index and links
-its generated typed body to a freestanding caller. LLD discards unreachable
-managed wrappers. The caller supplies the native ZX memory prefix, a zeroed static arena
-in module slot zero and a separate 1 MiB shadow stack. The test checks stack
-restoration. These programs require no managed module initializers or dynamic
-allocation. Unsupported runtime operations and generated guard failures trap.
-No reference object or ZX interpreter is linked into the exported run.
-
-Fixtures cover integer loops, unaligned accesses, nested calls with saved
-registers, VFP and AArch64 floating-point conversion, NEON lanes and SSE2
-stack transfers. `branch.s` runs the same binary with EOF and three input
-bytes to cover less-than, equal and greater-than paths. The test host binds
-only the image's `__c_getchar_direct` function to a Linux one-byte read.
+`rip-float.s` and `rip-double.s` read initialized `.rodata` through RIP-relative
+operands. `rip-index.s` selects four table entries using stdin. The expected
+results stay in the test driver. The linked host supplies no fixture data.
+Other cases cover nested calls, unaligned accesses, widening reductions,
+VFP, NEON, SSE2 and Clang-generated control flow on all three input ISAs.
 
 ## Compiler-generated inputs
 

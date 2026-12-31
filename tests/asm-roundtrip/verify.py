@@ -3,7 +3,6 @@
 
 import json
 import os
-import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ZIRAN = HERE.parents[1] / 'ziran'
 CLANG = os.environ.get('ZIRAN_CLANG', 'clang-19')
 # Keep the incoming native stack pointer in a callee-saved register. The
-# caller in entry.c checks the separate ZX shadow stack on generated runs.
+# caller in initialized.c checks the separate ZX shadow stack on generated runs.
 TARGETS = {
     'arm32': ('armv7-linux-gnueabihf', ['qemu-arm'],
               'mov r8, sp\nbl main\ncmp sp, r8\nbeq 1f\nudf #0\n'
@@ -28,6 +27,9 @@ CONTROL = {bytes([x]): status for x, status in (
     (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
 )}
 CASES = (
+    ('rip-index.s', 'x86_64', {b'0': 6, b'1': 11, b'2': 34, b'3': 70}),
+    ('rip-float.s', 'x86_64', 38),
+    ('rip-double.s', 'x86_64', 64),
     ('widen.aarch64.s', 'aarch64', 15),
     ('pairs.aarch64.s', 'aarch64', 72),
     ('memory-float.s', 'x86_64', 38),
@@ -67,34 +69,7 @@ def assemble(arch, src, obj):
         run(CLANG, '--target=' + TARGETS[arch][0], '-c', src, '-o', obj)
 
 
-def typed_entry(arch, obj, index, info):
-    symbols = run('nm', '--defined-only', obj).stdout.decode()
-    matches = re.findall(rf' T (zx_tu_[0-9a-f]{{64}}_{index})$', symbols, re.M)
-    if len(matches) != 1:
-        raise RuntimeError(f'{obj}: expected one generated __c_main, found {matches}')
-    flags = [f"-DSLOTS={info['modules'][0]['slots']}"]
-    for i, fn in enumerate(info['functionTable']):
-        if fn['name'] == '__c_getchar_direct':
-            flags.append(f'-DINPUT_ID={i}')
-    caller = obj.with_suffix('.caller.o')
-    run(CLANG, '--target=' + TARGETS[arch][0], '-ffreestanding', '-O2',
-        *flags, f'-DBODY="{matches[0]}"', '-c', HERE / 'entry.c', '-o', caller)
-    objects = [caller]
-    if arch == 'arm32':
-        # ARM EABI conversions (including __aeabi_d2ulz) use the base PCS.
-        builtins = os.environ.get('ARM_BUILTINS')
-        if not builtins:
-            ndk = Path.home() / 'Android/Sdk/ndk'
-            archives = sorted(ndk.glob('*/toolchains/llvm/prebuilt/linux-x86_64/'
-                                       'lib/clang/*/lib/linux/libclang_rt.builtins-arm-android.a'))
-            if not archives:
-                raise RuntimeError('Set ARM_BUILTINS to the ARM compiler-rt builtins archive')
-            builtins = archives[-1]
-        objects.append(builtins)
-    return objects
-
-
-def execute(arch, obj, expected, *extra):
+def execute(arch, obj, expected):
     _, emulator, startup = TARGETS[arch]
     entry = obj.with_suffix('.start.s')
     entry.write_text('.text\n.global _start\n_start:\n' + startup + '\n')
@@ -104,12 +79,46 @@ def execute(arch, obj, expected, *extra):
     assemble(arch, HERE / {'arm32': 'read.arm.s', 'aarch64': 'read.aarch64.s',
                            'x86_64': 'read.s'}[arch], reader)
     exe = obj.with_suffix('.elf')
-    run('ld.lld-19', '-static', '--gc-sections', '-e', '_start', start, obj, reader, *extra, '-o', exe)
+    run('ld.lld-19', '-static', '--gc-sections', '-e', '_start', start, obj, reader, '-o', exe)
     return {data: run(*emulator, exe, data=data, expected=status).returncode
             for data, status in expected.items()}
 
 
-def verify(work, name, arch, expected):
+def runtime_objects(arch, cache):
+    root = ZIRAN.parent
+    flags = ['-std=gnu11', '-DZX_PORTABLE', '-I', root / 'src',
+             '-ffunction-sections', '-fdata-sections']
+    if arch != 'x86_64':
+        sysroot = Path(os.environ.get('ZIRAN_CROSS_ROOT', Path.home() / '.local/opt/ziran-linux-cross'))
+        if not sysroot.is_dir():
+            sysroot = Path('/')
+        prefix = sysroot / 'usr'
+        triple = TARGETS[arch][0].replace('armv7-', 'arm-')
+        flags += ['--target=' + TARGETS[arch][0], f'--sysroot={sysroot}',
+                  '-isystem', prefix / triple / 'include',
+                  f'--gcc-install-dir={prefix}/lib/gcc-cross/{triple}/14']
+    sources = run('make', '-s', '-f', root / 'zx-runtime/portable.mk',
+                  '--eval=print:;@echo $(ZX_PORTABLE)', 'print').stdout.decode().split()
+    sources.extend(['src/zx/context.c', 'src/zx/compiled.c'])
+    objects = []
+    for source in sources:
+        part = cache / (arch + '-' + Path(source).stem + '.o')
+        run(CLANG, *flags, '-c', root / source, '-o', part)
+        objects.append(part)
+    return flags, objects
+
+
+def execute_export(arch, obj, index, expected, runtime):
+    flags, objects = runtime
+    exe = obj.with_suffix('.elf')
+    run(CLANG, *flags, '-fuse-ld=lld-19', '-static', '-Wl,--gc-sections',
+        f'-DMAIN_INDEX={index}', HERE / 'initialized.c', obj, *objects,
+        '-lm', '-pthread', '-o', exe)
+    for data, code in expected.items():
+        run(*TARGETS[arch][1], exe, data=data, expected=code)
+
+
+def verify(work, name, arch, expected, runtimes):
     src = work / name
     src.write_bytes((HERE / name).read_bytes())
     if src.suffix == '.c':
@@ -144,17 +153,23 @@ def verify(work, name, arch, expected):
         assemble(target, listing, obj)
         if image.read_bytes() != saved:
             raise RuntimeError(f'{target} export changed the saved image')
-        execute(target, obj, status, *typed_entry(target, obj, indices[0], info))
+        execute_export(target, obj, indices[0], status, runtimes[target])
         print(name, '-> ZX ->', target, status, flush=True)
 
 
-if __name__ == '__main__':
+def main(cache):
+    runtimes = {arch: runtime_objects(arch, cache) for arch in TARGETS}
     failures = []
     for case in CASES:
         try:
             with tempfile.TemporaryDirectory() as folder:
-                verify(Path(folder), *case)
+                verify(Path(folder), *case, runtimes)
         except RuntimeError as error:
             failures.append(f'{case[0]} ({case[1]}): {error}')
     if failures:
         raise SystemExit('\n'.join(failures))
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as folder:
+        main(Path(folder))

@@ -5,6 +5,25 @@ import * as m from "ziran/text/standards";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.boundaries("", 7).length == 1)) {
+    throw new Error('length(m.boundaries("", 7))');
+  }
+  const words: any = m.boundaries("a_b 3.14🇵🇾", 7);
+  if (!((words as any)[0] == 0)) {
+    throw new Error("words[0]");
+  }
+  if (!((words as any)[1] == 3)) {
+    throw new Error("words[1]");
+  }
+  if (!((words as any)[2] == 4)) {
+    throw new Error("words[2]");
+  }
+  if (!((words as any)[3] == 8)) {
+    throw new Error("words[3]");
+  }
+  if (!((words as any)[4] == 10)) {
+    throw new Error("words[4]");
+  }
   if (!(m.boundaries("", 5).length == 1)) {
     throw new Error('length(m.boundaries("", 5))');
   }

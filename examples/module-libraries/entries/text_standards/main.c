@@ -9,6 +9,34 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
+          zx_length(zx_call(zx_import("ziran/text/standards", "boundaries"), "", 7)),
+          1)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  Value words =
+      zx_call(zx_import("ziran/text/standards", "boundaries"), "a_b 3.14🇵🇾", 7);
+  if (!zx_equal(zx_get(words, 0), 0)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(words, 1), 3)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(words, 2), 4)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(words, 3), 8)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(words, 4), 10)) {
+    zxv_print(zx("FAIL text/standards: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
           zx_length(zx_call(zx_import("ziran/text/standards", "boundaries"), "", 5)),
           1)) {
     zxv_print(zx("FAIL text/standards: assertion"));

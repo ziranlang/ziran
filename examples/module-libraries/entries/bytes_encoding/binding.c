@@ -16,11 +16,17 @@ static void zx_module_init(void) {
   Value v_TextEncoder = zx_import("ziran/bytes/encoding", "TextEncoder");
   zx_set(api, "TextEncoder", v_TextEncoder);
   zxv_export("TextEncoder", v_TextEncoder);
+  Value v_decodeBase64 = zx_import("ziran/bytes/encoding", "decodeBase64");
+  zx_set(api, "decodeBase64", v_decodeBase64);
+  zxv_export("decodeBase64", v_decodeBase64);
   Value v_decodeUtf16 = zx_import("ziran/bytes/encoding", "decodeUtf16");
   zx_set(api, "decodeUtf16", v_decodeUtf16);
   zxv_export("decodeUtf16", v_decodeUtf16);
   Value v_decodeUtf32 = zx_import("ziran/bytes/encoding", "decodeUtf32");
   zx_set(api, "decodeUtf32", v_decodeUtf32);
   zxv_export("decodeUtf32", v_decodeUtf32);
+  Value v_encodeBase64 = zx_import("ziran/bytes/encoding", "encodeBase64");
+  zx_set(api, "encodeBase64", v_encodeBase64);
+  zxv_export("encodeBase64", v_encodeBase64);
   zxv_export("Library", api);
 }

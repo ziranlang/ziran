@@ -1463,6 +1463,106 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/encoding", "encodeBase64"),
+                        zx_list(251, 255), zx_bool(0)),
+                "+/8=")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/encoding", "encodeBase64"),
+                        zx_list(251, 255), zx_bool(1)),
+                "-_8")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "encodeBase64"),
+                                   zx_list(256), zx_bool(0)),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value strict =
+      zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"), "+/8=", zx_bool(0), 2);
+  if (!zx_equal(zx_length(strict), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(strict, 0), 251)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(strict, 1), 255)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value urlsafe =
+      zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"), "-_8", zx_bool(1), 2);
+  if (!zx_equal(zx_get(urlsafe, 1), 255)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "-_8", zx_bool(1), 1),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "+/8", zx_bool(0), 2),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "-_8=", zx_bool(1), 2),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "AB==", zx_bool(0), 1),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "éA", zx_bool(1), 1),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/bytes/encoding", "decodeBase64"),
+                                   "A A=", zx_bool(0), 2),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/encoding", "encodeBase64"),
+                        zxv_new_bytes(zx_list(0, 255, 1)), zx_bool(0)),
+                "AP8B")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/bytes/encoding", "encodeBase64"), zxv_array(),
+                        zx_bool(1)),
+                "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS bytes/encoding -> modules/bytes/encoding.c"));
   return 0;
 }

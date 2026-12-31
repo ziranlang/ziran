@@ -5,6 +5,26 @@ import * as m from "ziran/text/standards";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.boundaries("", 5).length == 1)) {
+    throw new Error('length(m.boundaries("", 5))');
+  }
+  const clusters: any = m.boundaries("👩🏽‍💻क्ष🇵🇾", 5);
+  if (!((clusters as any)[0] == 0)) {
+    throw new Error("clusters[0]");
+  }
+  if (!((clusters as any)[1] == 4)) {
+    throw new Error("clusters[1]");
+  }
+  if (!((clusters as any)[2] == 7)) {
+    throw new Error("clusters[2]");
+  }
+  if (!((clusters as any)[3] == 9)) {
+    throw new Error("clusters[3]");
+  }
+  const legacy: any = m.boundaries("क्ष", 6);
+  if (!((legacy as any)[1] == 2)) {
+    throw new Error("legacy[1]");
+  }
   if (!(m.boundaries("", 4).length == 0)) {
     throw new Error('length(m.boundaries("", 4))');
   }

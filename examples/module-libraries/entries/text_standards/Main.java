@@ -4,6 +4,26 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Values.get(Library.boundaries("", 5), "length"), 1))) {
+            throw new RuntimeException("length(m.boundaries(\"\", 5))");
+        };
+        var clusters = Library.boundaries("👩🏽‍💻क्ष🇵🇾", 5);
+        if (!(Values.equal(Values.get(clusters, 0), 0))) {
+            throw new RuntimeException("clusters[0]");
+        };
+        if (!(Values.equal(Values.get(clusters, 1), 4))) {
+            throw new RuntimeException("clusters[1]");
+        };
+        if (!(Values.equal(Values.get(clusters, 2), 7))) {
+            throw new RuntimeException("clusters[2]");
+        };
+        if (!(Values.equal(Values.get(clusters, 3), 9))) {
+            throw new RuntimeException("clusters[3]");
+        };
+        var legacy = Library.boundaries("क्ष", 6);
+        if (!(Values.equal(Values.get(legacy, 1), 2))) {
+            throw new RuntimeException("legacy[1]");
+        };
         if (!(Values.equal(Values.get(Library.boundaries("", 4), "length"), 0))) {
             throw new RuntimeException("length(m.boundaries(\"\", 4))");
         };

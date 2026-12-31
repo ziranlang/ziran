@@ -118,6 +118,14 @@ def reject_damaged(work, packs):
     changed = body[:start] + b'\0' + body[at:]
     target.write_bytes(hashlib.sha256(changed).hexdigest().encode() + changed)
     reject('invalid web SDK payload')
+    target.write_bytes(original)
+    env['ZIRAN_WEB_WAITS'] = 'invalid'
+    reject('ZIRAN_WEB_WAITS must be 0 or 1')
+    env['ZIRAN_WEB_WAITS'] = '0'
+    reject('missing web SDK pack')
+    env['ZIRAN_WEB_WAITS'] = '1'
+    subprocess.run(args, env=env, check=True)
+    assert {k: v for k, v in artifacts(damaged).items() if k.startswith('index')} == artifacts(work / 'plain/stock')
     print('PASS rejected missing provider, stale inputs, wrong ABI and malformed packs', flush=True)
 
 

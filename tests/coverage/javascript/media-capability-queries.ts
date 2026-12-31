@@ -75,10 +75,15 @@ export function mediaCapabilityQueries({
       const members = base.includes(entry)
         ? base.replace(entry, getter)
         : base + "," + getter;
+      const hdr =
+        key === "hdrMetadataType"
+          ? `for(const type of ['media-source','webrtc'] as const){const result=await m.decodingInfo({type,video:{...${video},contentType:type==='webrtc'?'video/VP8':'video/webm; codecs="vp8"',hdrMetadataType:'smpteSt2086'}});print(type,result.supported);}`
+          : "";
       run(
         (kind === "audio" ? "Audio" : "Video") + "Configuration." + key,
         setup +
-          `let read=false;try{const r=await m.decodingInfo({type:'file',${kind}:{${members}}});print(read,r.supported);}catch(e){print(read,(e as Error).name);}`,
+          `let read=false;try{const r=await m.decodingInfo({type:'file',${kind}:{${members}}});print(read,r.supported);}catch(e){print(read,(e as Error).name);}` +
+          hdr,
         true
       );
     }

@@ -33,7 +33,8 @@ try{const blocked=await m.decodingInfo({type:'media-source',video,keySystemConfi
 }finally{frame.remove();}
 const query=(keySystem:string)=>window.navigator.mediaCapabilities.decodingInfo({type:'media-source',video,keySystemConfiguration:{keySystem}});
 const unknown=await query('org.example.unsupported');print(unknown.supported,unknown.keySystemAccess===null);
-try{await query('');}catch(e){print((e as Error).name);}`
+try{await query('');}catch(e){print((e as Error).name);}
+const hdr=await window.navigator.mediaCapabilities.decodingInfo({type:'media-source',video:{...video,hdrMetadataType:'smpteSt2086'},keySystemConfiguration:{keySystem:'org.w3.clearkey'}});print(hdr.supported,hdr.keySystemAccess===null);`
   );
   run(
     "Audio",

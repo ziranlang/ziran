@@ -51,16 +51,20 @@ interface EngineInputs extends ZxExports {
 
 export function readEngineInputs(
   staging: string,
-  bindings: ReturnType<typeof webBindings>
+  bindings: ReturnType<typeof webBindings>,
+  image?: Uint8Array
 ) {
   const file = path.join(staging, "web-inputs.json");
-  const inputs: EngineInputs | { graph: true } = JSON.parse(
+  const inputs: EngineInputs | { graph: true; document?: string } = JSON.parse(
     fs.readFileSync(file, "utf8")
   );
   fs.unlinkSync(file);
   if ("graph" in inputs) {
     if (inputs.graph !== true) {
       throw Error("Invalid web graph selection");
+    }
+    if (inputs.document && image) {
+      return { ...decode(image, bindings), document: inputs.document };
     }
     return undefined;
   }
@@ -345,7 +349,7 @@ export async function buildWeb(
     documentPack &&
     (runner ||
       hasLiveProvider ||
-      selected.length ||
+      nativeServices.length ||
       unbound.size ||
       !("functions" in program))
   ) {
@@ -390,7 +394,20 @@ export async function buildWeb(
   );
   if (documentPack && dependencies) {
     const { saveDocument } = await import("./stock.ts");
-    saveDocument(prepare, output, image, preview, dependencies, started);
+    if (!("document" in program)) {
+      throw Error("Missing document pack identity");
+    }
+    saveDocument(
+      prepare,
+      output,
+      image,
+      preview,
+      dependencies,
+      started,
+      program.document,
+      selected,
+      directories
+    );
   }
   return hasC;
 }
@@ -757,7 +774,7 @@ export async function compileWeb(
   const image = fs.readFileSync(path.join(staging, "app.zx"));
   const bindings = webBindings();
   const program =
-    (engine ? readEngineInputs(staging, bindings) : undefined) ??
+    (engine ? readEngineInputs(staging, bindings, image) : undefined) ??
     decode(image, bindings);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&

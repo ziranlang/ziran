@@ -75,18 +75,60 @@ function pack(
   }
 }
 
+function cProviders(
+  services: ReturnType<typeof webServices>,
+  directories: Record<string, string | null>,
+  output: string
+) {
+  return services
+    .filter((s) => s.c)
+    .map((service) => {
+      const base = fs.realpathSync(directories[service.name]!) + path.sep;
+      const wasm = fs.readFileSync(path.join(output, service.artifact!));
+      const module = new WebAssembly.Module(wasm);
+      const exports = WebAssembly.Module.exports(module);
+      if (
+        WebAssembly.Module.imports(module).length ||
+        !["memory", "zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"].every(
+          (name) =>
+            exports.some(
+              (e) =>
+                e.name === name &&
+                e.kind === (name === "memory" ? "memory" : "function")
+            )
+        )
+      ) {
+        throw Error(`Invalid C service module: ${service.name}`);
+      }
+      return { base, name: service.name, wasm };
+    });
+}
+
 export function saveDocument(
   directory: string,
   output: string,
   image: Uint8Array,
   preview: boolean,
-  inputs: Set<string>,
-  started: number
+  inputs: PreviewInputs,
+  started: number,
+  name: string,
+  services: ReturnType<typeof webServices>,
+  directories: Record<string, string | null>
 ) {
   if (!directory) {
     throw Error("Missing web document pack directory");
   }
-  const name = preview ? "preview-document" : `document-${hash(Buffer.from(image))}`;
+  const base = preview ? "preview-document" : `document-${hash(Buffer.from(image))}`;
+  const names = Object.keys(directories);
+  if (
+    names.length !== services.length ||
+    (names.length
+      ? !new RegExp(`^${base}-services-[a-f0-9]{64}$`).test(name)
+      : name !== base)
+  ) {
+    throw Error("Invalid document pack selection");
+  }
+  const providers = cProviders(services, directories, output);
   const files = [
     "tools/web/stock.ts",
     "tools/web/build.ts",
@@ -101,16 +143,34 @@ export function saveDocument(
     "src/zx/reader.ts",
     "package-lock.json"
   ].map((file) => path.join(root, file));
+  for (const service of services) {
+    const directory = directories[service.name];
+    if (!directory) {
+      throw Error(`Missing document service: ${service.name}`);
+    }
+    if (!service.c) {
+      files.push(path.join(directory, "service.json"));
+    }
+  }
+  if (providers.length) {
+    files.push(path.join(root, "tools/web/c-service.ts"));
+  }
+  for (const file of inputs) {
+    if (!inputs.tools.has(file) && fs.statSync(file).isFile()) {
+      files.push(file);
+    }
+  }
   fs.mkdirSync(directory, { recursive: true });
   pack(
     directory,
     name,
-    [...files, ...inputs],
+    files,
     [
       fs.readFileSync(path.join(output, "index.html")),
       fs.readFileSync(path.join(output, "main.js"))
     ],
-    started
+    started,
+    providers
   );
 }
 
@@ -217,28 +277,7 @@ export async function saveProvider(
       }
     }
   }
-  const providers = services
-    .filter((s) => s.c)
-    .map((service) => {
-      const base = fs.realpathSync(directories[service.name]!) + path.sep;
-      const wasm = fs.readFileSync(path.join(output, service.artifact!));
-      const module = new WebAssembly.Module(wasm);
-      const exports = WebAssembly.Module.exports(module);
-      if (
-        WebAssembly.Module.imports(module).length ||
-        !["memory", "zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"].every(
-          (name) =>
-            exports.some(
-              (e) =>
-                e.name === name &&
-                e.kind === (name === "memory" ? "memory" : "function")
-            )
-        )
-      ) {
-        throw Error(`Invalid C service module: ${service.name}`);
-      }
-      return { base, name: service.name, wasm };
-    });
+  const providers = cProviders(services, directories, output);
   if (providers.length) {
     files.push(path.join(root, "tools/web/c-service.ts"));
   }
@@ -273,7 +312,7 @@ export async function saveProvider(
       throw Error(`Mismatched worker for ${name}`);
     }
   }
-  const payload = [fs.readFileSync(glue), wasm];
+  const payload: Buffer[] = [fs.readFileSync(glue), wasm];
   if (services.length) {
     const inputs = new Set<string>();
     const page = await shell(

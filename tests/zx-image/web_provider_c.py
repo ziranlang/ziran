@@ -10,7 +10,7 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
-def check(work, preview):
+def check(work, preview, document=False):
     provider = work / 'provider'
     provider.mkdir()
     manifest = provider / 'service.json'
@@ -35,14 +35,20 @@ int32_t run(const char *input, uint32_t n, char *reply, uint32_t size) {
     trace = work / 'trace'
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     for label, value in [('first', 'A'), ('edited', 'A'), ('rebuilt', 'B')]:
+        value_source = "const value = service('probe')('x');"
+        if document:
+            value_source += """
+const el = document.createElement('span');
+el.textContent = value ?? '';
+"""
         source.write_text(f'''import {{service}} from 'ziran';
-const probe = service('probe');
-console.log('{label}', probe('x'), service('alias')('x'));
+{value_source}
+console.log('{label}', {'el.textContent' if document else 'value'}, service('alias')('x'));
 ''')
         settings = dict(env, ZIRAN_WEB_ENGINE='build')
         if label == 'first':
             subprocess.run([ROOT / 'ziran', 'update'], cwd=work, env=env, check=True)
-        if label != 'edited':
+        if label != 'edited' or (document and not preview):
             settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
         subprocess.run([*args, reference / 'index'], cwd=work, env=settings, check=True)
         subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
@@ -50,7 +56,7 @@ console.log('{label}', probe('x'), service('alias')('x'));
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == 7 and actual == artifacts(reference), actual
+        assert len(actual) == (5 if document else 7) and actual == artifacts(reference), actual
         assert actual['index-service-probe.wasm'] == actual['index-service-alias.wasm']
         if preview and label == 'first':
             initial = actual
@@ -63,11 +69,12 @@ console.log('{label}', probe('x'), service('alias')('x'));
             print('PASS live preview replacement with both service names', flush=True)
         for folder in [reference, page]:
             subprocess.run(['node', BROWSER, folder, f'{label} {value} {value}'], check=True)
-        print('PASS', label, value, 'seven identical artifacts and offline C service', flush=True)
+        print('PASS', label, value, len(actual), 'identical artifacts and offline C service', flush=True)
         if label == 'edited':
             # With a valid outer digest, the driver must still check the module
             # header and resolve names against the selected service directories.
-            target, = packs.glob('*.pack')
+            pattern = f"document-{actual['index-web.zx']}-*.pack" if document and not preview else '*.pack'
+            target, = packs.glob(pattern)
             body = target.read_bytes()[64:]
             for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
                                      (b'@c-service/alias/', b'@c-service/other/', b'C service path')]:
@@ -88,3 +95,5 @@ if __name__ == '__main__':
     for preview in [False, True]:
         with tempfile.TemporaryDirectory(prefix='zx-web-c-') as folder:
             check(Path(folder), preview)
+        with tempfile.TemporaryDirectory(prefix='zx-document-c-') as folder:
+            check(Path(folder), preview, document=True)

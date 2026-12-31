@@ -139,7 +139,8 @@ def python_library_sources(compiler):
     yield from package_sources(pending)
 
 
-def package_sources(packages):
+def package_names(packages):
+    """Walk package manifests, including cyclic dependency graphs, once per package."""
     modules = ROOT / "modules"
     pending = list(packages)
     seen = set()
@@ -147,10 +148,18 @@ def package_sources(packages):
         package = pending.pop()
         if package in seen:
             continue
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', package):
+            raise ValueError(f"Invalid SDK package name: {package!r}")
         seen.add(package)
         manifest = json.loads((modules / package / "zx-package.json").read_text())
         pending.extend(name.removeprefix("ziran/") for name in manifest.get("dependencies", ())
                        if name.startswith("ziran/"))
+        yield package
+
+
+def package_sources(packages):
+    modules = ROOT / "modules"
+    for package in package_names(packages):
         files = subprocess.check_output(["git", "-C", str(modules / package), "ls-files"], text=True)
         yield from (f"modules/{package}/{file}" for file in files.splitlines()
                     if not file.endswith(".md") and "tests" not in Path(file).parts)
@@ -184,6 +193,54 @@ def directory_inputs(root, directory):
         relative = path.relative_to(root)
         if path not in generated and excluded.isdisjoint(relative.parts) and path.is_file():
             yield str(relative)
+
+
+def libgdx_runtime_sources():
+    """Files that can still be opened after the compiler and runners are staged."""
+    paths = {"examples/gdx/Catch.java", "tools/compiler-cache.py", "tools/native-env",
+             "tests/coverage/portable.ts", "tests/coverage/javascript/isolated-window.ts",
+             "tools/web-library.py", "tools/runner/sources.py", "tools/runner/register.c",
+             "src/compiler/shared/jvm/tables.bin", "src/compiler/frontends/java/numeric.c",
+             "src/compiler/frontends/java/archives.c", "src/compiler/shared/jvm/calendar.c",
+             "package.json", "tsconfig.json", "src/accessibility.c", "src/pcre2.c",
+             "src/platform/image.h", "src/platform/image_file.h", "src/platform/window.h",
+             "modules/color/names.h", "modules/crypto/sha256.h", "modules/tasks/fibers.h"}
+    if (ROOT / "ziran.toml").is_file():
+        paths.add("ziran.toml")
+    for folder in ("modules/raster", "modules/zip"):
+        paths.update(path for path in directory_inputs(ROOT, folder)
+                     if path.endswith((".h", ".c")) and "tests" not in Path(path).parts)
+    paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+    paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))
+    for folder in ("tests/coverage/libgdx", "src/compiler/frontends/c99/include", "src/zx",
+                   "src/ui/html", "src/platform/posix", "src/platform/web", "tools/web"):
+        paths.update(directory_inputs(ROOT, folder))
+    # The Java and TypeScript clients and the independent Lua replay import
+    # SDK packages at runtime. Include new, untracked sources that could affect
+    # module resolution. Exclude repository administration and unrelated tests.
+    for package in package_names(("gdx", "javascript", "lua", "pcre2")):
+        for path in directory_inputs(ROOT, "modules/" + package):
+            relative = Path(path).parts[2:]
+            if package == "pcre2" and relative != ("zx-package.json",) and not (
+                    relative[0] in {"src", "ziran"} and path.endswith((".c", ".h", ".inc"))):
+                continue
+            if (not {".gitea", ".github", "tests"}.isdisjoint(relative)
+                    or relative[-1] in {".gitignore", ".gitattributes", "LICENSE"}
+                    or path.endswith(".md")):
+                continue
+            paths.add(path)
+    return paths
+
+
+def libgdx_sources():
+    """Capture the compiler's actual build inputs as well as the live SDK files."""
+    build = {"tools/ziran-cc.sh", "zx-runner/desktop.mk", "zx-runner/hosts.mk", "zx-runtime/portable.mk",
+             "src/ui/graphical.mk", "modules/audio/tests/stubs/aaudio/AAudio.h"}
+    # tools/web/host-cache.ts reads all header candidates on a cache miss,
+    # including headers outside the native compiler's dependency list.
+    build.update(path for path in directory_inputs(ROOT, "src") if path.endswith((".h", ".inc", ".def")))
+    build.update(str(p.relative_to(ROOT)) for p in (ROOT / "src/compiler/frontends").glob("*/frontend.mk"))
+    return build | compiler_sources("java") | libgdx_runtime_sources()
 
 
 def capture(name):
@@ -445,12 +502,8 @@ def capture(name):
         paths.update({"modules/graphics/shader.h", "modules/graphics/shader_program.h",
                       "modules/graphics/glsl.h", "modules/graphics/wgsl.h", "modules/cpp/preprocess.h"})
     elif name == "libgdx":
-        paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py",
-                      "tests/coverage/portable.ts", "tools/native-env"})
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-        directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
-                        "src/platform/web", "tools/web", "modules/bytes",
-                        "modules/math", "modules/ui", "modules/gdx", "modules/host"]
+        directories.clear()  # the live set already includes the suite itself
+        paths.update(libgdx_sources())
     elif name == "love":
         paths.discard("tests/coverage/README.md")
         paths.update({"tests/coverage/raylib/drop.c", "tools/private-display",
@@ -516,7 +569,7 @@ def capture_inputs(name, paths):
     mounts = []
     module_roots = {'/'.join(path.split('/', 2)[:2])
                     for path in paths if path.startswith('modules/') and path.count('/') >= 2}
-    for repo in ('src/compiler', 'src/ui', 'src/platform', *sorted(module_roots)):
+    for repo in ('src/compiler', 'src/ui', 'src/platform', 'zx-runner', 'zx-runtime', *sorted(module_roots)):
         if any(path.startswith(repo + '/') for path in paths):
             entry = git('ls-tree', commit, '--', repo)
             if entry.startswith('160000 commit '):

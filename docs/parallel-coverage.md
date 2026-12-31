@@ -30,6 +30,16 @@ These records cannot predict changes to directory membership, generated inputs
 or build rules. A path with no recorded overlap may still enter a later capture.
 The runner checks its own live inputs and tool identity throughout the run.
 
+The libGDX manifest uses the Java compiler dependency list, browser header
+candidates and the packages reached by the Java, JavaScript and Lua clients.
+The staged tools retain their build identities. The live input check follows
+package manifests, new source files, local configuration and runtime reads.
+An unrelated compiler test or a package changelog can change independently.
+The browser host cache reads all header candidates under `src` on a miss, so
+even new `.h`, `.inc` and `.def` files there can change build inputs. File
+hashes and Git tracking metadata both matter. A traced read outside the
+manifest still fails verification.
+
 Continue independent edits, focused tests and pushes. Coordinate writes to the
 same file or output with its owner. An overlap matters during a measurement
 that reads those inputs. Keep heavy jobs within the host budget.

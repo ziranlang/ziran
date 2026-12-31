@@ -4,6 +4,10 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert len(m.boundaries("", 4)) == 0, "length(m.boundaries(\"\", 4))"
+lines = m.boundaries("$( 猫🐈", 4)
+assert lines[0] == 4, "lines[0]"
+assert lines[1] == 5, "lines[1]"
 assert m.transform("Straße", 4) == "strasse", "m.transform(\"Straße\", 4)"
 assert m.transform("Å", 1) == "Å", "m.transform(\"Å\", 1)"
 breaks = m.boundaries("ÅB", 0)

@@ -38,6 +38,8 @@ class LibgdxSources(unittest.TestCase):
                     'modules/gdx/fixture.c.d.ts', 'modules/other/java.bindings', 'src/app.h',
                     'modules/pcre2/src/pcre2_compile.c', 'src/platform/image.h', 'src/accessibility.c',
                     'modules/raster/png_core.h', 'modules/zip/codecs.c', 'modules/zip/archive.h',
+                    'modules/pcre2/src/config.h.generic', 'modules/pcre2/src/pcre2.h.generic',
+                    'modules/pcre2/src/pcre2_chartables.c.dist',
                     'src/compiler/frontends/c99/include/stdint.h', 'src/platform/web/native.ts',
                     'src/platform/posix/process.c', 'src/zx/run.c', 'src/ui/html/library/source.js',
                     'tests/coverage/libgdx/cases.py', 'tools/web/target.ts'}

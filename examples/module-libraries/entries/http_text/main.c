@@ -8,6 +8,36 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value parsed = zx_call(
+      zx_import("ziran/http/text", "parseEvents"),
+      zx_props("bytes", zx_list(105, 100, 58, 55, 13, 10, 101, 118, 101, 110, 116, 58,
+                                100, 101, 108, 116, 97, 13, 10, 114, 101, 116, 114, 121,
+                                58, 50, 48, 13, 10, 100, 97, 116, 97, 58, 195, 169, 13,
+                                10, 13, 10, 100, 97, 116, 97, 58, 98, 10, 10)));
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 0), "data"), "é")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 0), "event"), "delta")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 0), "retryMs"), "20")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 1), "id"), "7")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 1), "event"), "message")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(zx_get(parsed, "events"), 1), "retryMs"), "")) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
                         "Sun, 06 Nov 1994 08:49:37 GMT", 2069),
                 784111777)) {

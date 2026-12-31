@@ -4,6 +4,29 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var parsed = Library.parseEvents(Values.record("bytes",
+            Values.array(105, 100, 58, 55, 13, 10, 101, 118, 101, 110, 116, 58, 100,
+                101, 108, 116, 97, 13, 10, 114, 101, 116, 114, 121, 58, 50, 48, 13, 10,
+                100, 97, 116, 97, 58, 195, 169, 13, 10, 13, 10, 100, 97, 116, 97, 58,
+                98, 10, 10)));
+        if (!(Values.equal(Values.get(parsed.events, 0).data, "é"))) {
+            throw new RuntimeException("parsed.events[0].data");
+        };
+        if (!(Values.equal(Values.get(parsed.events, 0).event, "delta"))) {
+            throw new RuntimeException("parsed.events[0].event");
+        };
+        if (!(Values.equal(Values.get(parsed.events, 0).retryMs, "20"))) {
+            throw new RuntimeException("parsed.events[0].retryMs");
+        };
+        if (!(Values.equal(Values.get(parsed.events, 1).id, "7"))) {
+            throw new RuntimeException("parsed.events[1].id");
+        };
+        if (!(Values.equal(Values.get(parsed.events, 1).event, "message"))) {
+            throw new RuntimeException("parsed.events[1].event");
+        };
+        if (!(Values.equal(Values.get(parsed.events, 1).retryMs, ""))) {
+            throw new RuntimeException("parsed.events[1].retryMs");
+        };
         if (!(Values.equal(Library.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069),
                 784111777))) {
             throw new RuntimeException(("m.dateSeconds(\"Sun, 06 Nov 19"

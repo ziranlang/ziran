@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_executeBinary = zx_import("ziran/http/text", "executeBinary");
   zx_set(api, "executeBinary", v_executeBinary);
   zxv_export("executeBinary", v_executeBinary);
+  Value v_parseEvents = zx_import("ziran/http/text", "parseEvents");
+  zx_set(api, "parseEvents", v_parseEvents);
+  zxv_export("parseEvents", v_parseEvents);
   Value v_poll = zx_import("ziran/http/text", "poll");
   zx_set(api, "poll", v_poll);
   zxv_export("poll", v_poll);

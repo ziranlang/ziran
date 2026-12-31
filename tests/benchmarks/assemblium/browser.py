@@ -1,6 +1,7 @@
 """Compare complete Assemblium workloads with selected scalar blocks in ZX."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -254,8 +255,20 @@ def build(work, nasm_only):
     portable.unlink()
     run('./ziran', 'build', image, '--target', 'asm', '-o', work / 'blocks.s')
     run('clang', '-c', work / 'blocks.s', '-o', work / 'blocks.o')
+    # Resolve the checked, zero-argument typed body of this exact saved image.
+    # The reassembled object and compiler object must export the same symbol.
+    info = json.loads(subprocess.check_output(['./ziran', 'inspect', image, '--details'], cwd=ROOT))
+    entries = [i for i, fn in enumerate(info['functionTable'])
+               if fn['name'] == '__c_main' and not fn['parameters']]
+    if len(info['modules']) != 1 or len(entries) != 1:
+        raise ValueError('expected a single module with one scalar __c_main')
+    symbols = subprocess.check_output(['nm', '--defined-only', work / 'blocks.o'], text=True)
+    names = re.findall(rf' T (zx_tu_[0-9a-f]{{64}}_{entries[0]})$', symbols, re.M)
+    if len(names) != 1:
+        raise ValueError(f'expected one exported typed main, got {names}')
     host = work / 'host.o'
-    run('clang', '-O2', '-DEMBED_ZX', '-DZIRAN_NATIVE', '-Isrc', '-c', HERE / 'browser.c', '-o', host)
+    run('clang', '-O2', '-DEMBED_ZX', '-DZIRAN_NATIVE', f'-DBROWSER_ENTRY="{names[0]}"',
+        f'-DBROWSER_INDEX={entries[0]}', '-Isrc', '-c', HERE / 'browser.c', '-o', host)
     env = dict(os.environ, CC=str(HERE / 'measure-cc'), ASSEMBLIUM_CC=os.environ.get('CC', 'cc'),
                ASSEMBLIUM_OBJECT=str(work / 'blocks.o'), ASSEMBLIUM_PROGRAM=str(rebuilt),
                ASSEMBLIUM_SECTIONS=str(work / 'sections'),
@@ -276,7 +289,7 @@ def measure(paths, case):
     reference = (paths[0], case, 'direct')
     modes = [case, 'png-row'] if case == 'png' else [case]
     jobs = [reference] + [(path, mode, io) for mode in modes
-                          for io in ('bytes', 'memory', 'console') for path in paths[1:]]
+                          for io in ('entry', 'bytes', 'memory', 'console') for path in paths[1:]]
     if case == 'png':
         for path in paths[1:]:
             subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
@@ -323,11 +336,11 @@ def measure(paths, case):
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
-            if io in ('memory', 'bytes'):
-                baseline = 'memory' if io == 'bytes' else 'console'
+            if io in ('memory', 'bytes', 'entry'):
+                baseline = {'entry': 'bytes', 'bytes': 'memory', 'memory': 'console'}[io]
                 ratios = [a / b for a, b in zip(samples[path, mode, baseline], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs {baseline}'
-                if io == 'bytes':
+                if io in ('entry', 'bytes'):
                     relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                     cost += f', {relative:.3f}x NASM time'
         print(mode, path.name, io, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)

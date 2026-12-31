@@ -25,6 +25,10 @@ static unsigned calls;
 #include "zx/runtime.h"
 #include "zx/ops01.h"
 static ZxRuntime *runtime;
+/* The compiler exports this typed body with the saved image digest in its
+ * name. Its only calls are the two checked byte-stream bindings below. */
+extern int browser_entry(unsigned, ZxMemory *, void *) __asm__(BROWSER_ENTRY);
+static int entry_io, initialized;
 static int result;
 static int active;
 int browser_rows;
@@ -159,7 +163,20 @@ static void supply(unsigned char byte) {
 
 static void invoke(void) {
   ZxProgram *p = &runtime->program;
-  zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+  if (entry_io && initialized) {
+    ZxMemory *memory = &runtime->memory;
+    uint32_t stack = memory->stack;
+    require(browser_entry(128, memory, NULL) == 0, "typed entry result");
+    require(memory->stack == stack, "typed entry stack");
+  } else {
+    /* Run the first live block through normal module initialization. That
+     * block is part of the warmup decode in every mode. */
+    zx_call(runtime, *zx_global(runtime, p->root, p->entry), NULL, 0);
+    if (entry_io) {
+      require(runtime->memory.globals != NULL, "uninitialized typed entry");
+      initialized = 1;
+    }
+  }
   require(!pending, "unconsumed memory input");
 }
 
@@ -370,7 +387,14 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
   fused_io = !strcmp(io, "fused") || !strcmp(io, "check-paeth");
-  typed_io = fused_io || !strcmp(io, "typed") || !strcmp(io, "bytes");
+  entry_io = !strcmp(io, "entry");
+  if (entry_io) {
+    require(BROWSER_INDEX < r->program.function_count, "typed entry index");
+    ZxFunction *main = &r->program.functions[BROWSER_INDEX];
+    require(!main->arity && main->signature && main->signature[0] == ZX01_I32,
+            "typed entry signature");
+  }
+  typed_io = entry_io || fused_io || !strcmp(io, "typed") || !strcmp(io, "bytes");
   pixels_io = fused_io || !strcmp(io, "typed") || !strcmp(io, "pixels");
   require(!pixels_io || browser_rows, "pixel mode requires scanlines");
   if (pixels_io || typed_io || !strcmp(io, "memory")) {

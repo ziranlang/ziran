@@ -27,7 +27,8 @@ def saved_arguments(name, args):
         return args
     if not args or not args[0].endswith('.zx') or not Path(args[0]).is_file():
         raise ValueError(f'{name} requires an existing .zx file')
-    if name != 'zx2exe' and len(args) != 1 and not (
+    # zx2asm and zx2exe validate their own target-specific flags.
+    if name not in ('zx2exe', 'zx2asm') and len(args) != 1 and not (
         len(args) == 3 and args[1] == '-o' and args[2]
     ):
         raise ValueError(f'usage: {name} IMAGE.zx [-o OUTPUT]')

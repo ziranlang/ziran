@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Linux can load UTF-8 buffer services independently of the runtime layout.
+- Resident images reuse parameter data across functions. Linux can load UTF-8 buffer services independently of the runtime layout.
 - Python `hasattr` and `getattr` ignore inherited JavaScript object methods on built-ins. Python async generators expose their code, current frame and pending await through `ag_code`, `ag_frame` and `ag_await`. Explicit asyncio loops schedule tasks with custom factories, contexts and cancellation. Saved native stream methods retain their Python subclass receiver.
 - Service workers can exchange messages and serve cached requests. Dedicated workers can transfer `MediaSourceHandle` to a video element. Web APIs preserve `Date` values. Waiting tasks can release their stacks even when an app lists functions to compile.
 - Pages preserve Storage and DOM method identity, expose stored keys as own properties and report uncaught errors by kind. JavaScript and TypeScript compare imported C callbacks by identity. JavaScript honors replacements of `globalThis.Map`, `Date`, `Math` and `JSON`. Text selections collapse spaces across inline elements and preserve preformatted spacing.

@@ -419,6 +419,16 @@ test("api-love-audio-pause", "love.audio.pause", function()
     assert(a.play(s))
     local paused = a.pause()
     assert(#paused == 1 and paused[1] == s and not s:isPlaying())
+    -- Paused sources survive registry compaction. Stopped clones do not.
+    local other = s:clone()
+    for i = 1, 40 do
+        assert(other:play())
+        other:stop()
+    end
+    assert(a.play(paused))
+    a.setVolume(a.getVolume())
+    paused = a.pause()
+    assert(#paused == 1 and paused[1] == s and not other:isPlaying())
     a.stop()
 end)
 test("api-love-audio-stop", "love.audio.stop", function()

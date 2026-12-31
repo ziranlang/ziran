@@ -359,8 +359,10 @@ ZX_SERVICE_NAMES := audio clipboard desktop namespace process scroll terminal th
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
 $(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so $(BUILD_DIR)/zx-terminal.so: modules/namespace/path-codec.h
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
-$(BUILD_DIR)/zx-audio.so: private AUDIO_FLAGS := -Imodules/files
-$(BUILD_DIR)/zx-audio.so: modules/files/reader-native.h modules/files/workspace.h
+# Audio streams read workspace files, also in a program without the files module.
+FILES_HOST := $(addprefix modules/files/,workspace-native.c writer-native.c workspace.c writer.c)
+$(BUILD_DIR)/zx-audio.so: private AUDIO_FLAGS := -Imodules/files $(FILES_HOST)
+$(BUILD_DIR)/zx-audio.so: modules/files/reader-native.h modules/files/workspace.h $(FILES_HOST)
 $(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c $(ZX_JSON_HOST) modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	set -e; packages=$$(python3 tools/runner/sources.py --packages native modules/$*/service.json); \

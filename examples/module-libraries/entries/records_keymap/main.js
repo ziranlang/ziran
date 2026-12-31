@@ -5,6 +5,33 @@ import * as m from "ziran/records/keymap";
 const add = (a, b) => a + b;
 
 export function main() {
+  const one = m.recentSlots([], 2, -1);
+  if (!(one[0] == 0)) {
+    throw new Error("one[0]");
+  }
+  const two = m.recentSlots(one, 2, -1);
+  if (!(two[0] == 1)) {
+    throw new Error("two[0]");
+  }
+  const hit = m.recentSlots(two, 2, 0);
+  if (!(hit[0] == 0)) {
+    throw new Error("hit[0]");
+  }
+  if (!(hit[1] == 1)) {
+    throw new Error("hit[1]");
+  }
+  if (!(two[0] == 1)) {
+    throw new Error("two[0]");
+  }
+  if (!(m.recentSlots(hit, 2, -1)[0] == 1)) {
+    throw new Error("m.recentSlots(hit, 2, -1)[0]");
+  }
+  if (!((m.recentSlots([0, 0], 2, 0) === null) == true)) {
+    throw new Error("m.recentSlots([0, 0], 2, 0) is None");
+  }
+  if (!((m.recentSlots([0], 2, 1) === null) == true)) {
+    throw new Error("m.recentSlots([0], 2, 1) is None");
+  }
   const map = m.create(
     (key) => key.code,
     (stored, query) => stored.name === query.name

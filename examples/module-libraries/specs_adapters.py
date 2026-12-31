@@ -7,7 +7,7 @@ not produce PASS markers. Device-secret is owned by the crypto helper.
 
 FIXTURES = {name: ['examples/module-libraries/scratch-inputs.ts']
             for name in ('process/process', 'process/fs')}
-FIXTURES['records/keymap'] = ['modules/records/keymap.h']
+FIXTURES['records/keymap'] = ['modules/records/keymap.h', 'modules/records/lru.h']
 
 CASES = {
     'process/path': [
@@ -51,6 +51,15 @@ CASES = {
         ('order[0]', 1), ('order[1]', 2), ('order[2]', 0),
     ],
     'records/keymap': [
+        ('one = m.recentSlots([], 2, -1)', None),
+        ('one[0]', 0),
+        ('two = m.recentSlots(one, 2, -1)', None),
+        ('two[0]', 1),
+        ('hit = m.recentSlots(two, 2, 0)', None),
+        ('hit[0]', 0), ('hit[1]', 1), ('two[0]', 1),
+        ('m.recentSlots(hit, 2, -1)[0]', 1),
+        ('m.recentSlots([0, 0], 2, 0) is None', True),
+        ('m.recentSlots([0], 2, 1) is None', True),
         ('map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)', None),
         ('first = {"name": "first", "code": 7}', None),
         ('other = {"name": "other", "code": 7}', None),

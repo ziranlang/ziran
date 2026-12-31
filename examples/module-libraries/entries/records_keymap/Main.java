@@ -10,6 +10,39 @@ interface ExampleCallback2 {
 }
 public class Main {
     public static void main(String[] args) {
+        var one = Library.recentSlots(Values.array(), 2, -1);
+        if (!(Values.equal(Values.get(one, 0), 0))) {
+            throw new RuntimeException("one[0]");
+        };
+        var two = Library.recentSlots(one, 2, -1);
+        if (!(Values.equal(Values.get(two, 0), 1))) {
+            throw new RuntimeException("two[0]");
+        };
+        var hit = Library.recentSlots(two, 2, 0);
+        if (!(Values.equal(Values.get(hit, 0), 0))) {
+            throw new RuntimeException("hit[0]");
+        };
+        if (!(Values.equal(Values.get(hit, 1), 1))) {
+            throw new RuntimeException("hit[1]");
+        };
+        if (!(Values.equal(Values.get(two, 0), 1))) {
+            throw new RuntimeException("two[0]");
+        };
+        if (!(Values.equal(Values.get(Library.recentSlots(hit, 2, -1), 0), 1))) {
+            throw new RuntimeException("m.recentSlots(hit, 2, -1)[0]");
+        };
+        if (!(Values.equal(
+                Values.equal(Library.recentSlots(Values.array(0, 0), 2, 0), null),
+                true))) {
+            throw new RuntimeException(("m.recentSlots([0, 0], 2, 0) is"
+                + " None"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.recentSlots(Values.array(0), 2, 1), null),
+                true))) {
+            throw new RuntimeException(("m.recentSlots([0], 2, 1) is No"
+                + "ne"));
+        };
         ExampleCallback1 _callback_0 = (key) -> {
             return Values.get(key, "code");
         };
@@ -23,20 +56,20 @@ public class Main {
         var first = Values.record("name", "first", "code", 7);
         var other = Values.record("name", "other", "code", 7);
         if (!(Values.equal(Library.put(map, first, null).found, false))) {
-            throw new RuntimeException("Library.put(map, first, None).found");
+            throw new RuntimeException("m.put(map, first, None).found");
         };
         if (!(Values.equal(Library.lookup(map, first).found, true))) {
-            throw new RuntimeException("Library.lookup(map, first).found");
+            throw new RuntimeException("m.lookup(map, first).found");
         };
         if (!(Values.equal(
                 Values.equal(Library.lookup(map, first).value, null), true))) {
-            throw new RuntimeException(("Library.lookup(map, first).value is "
+            throw new RuntimeException(("m.lookup(map, first).value is "
                 + "None"));
         };
         if (!(Values.equal(
                 Library.put(map, Values.record("name", "first", "code", 7), 31).found,
                 true))) {
-            throw new RuntimeException(("Library.put(map, {\"name\": \"first"
+            throw new RuntimeException(("m.put(map, {\"name\": \"first"
                 + "\", \"code\": 7}, 31).found"));
         };
         Values.set(first, "name", "changed");
@@ -44,47 +77,47 @@ public class Main {
         if (!(Values.equal(
                 Library.lookup(map, Values.record("name", "changed", "code", 7)).value,
                 31))) {
-            throw new RuntimeException(("Library.lookup(map, {\"name\": \"cha"
+            throw new RuntimeException(("m.lookup(map, {\"name\": \"cha"
                 + "nged\", \"code\": 7}).value"));
         };
         if (!(Values.equal(Library.put(map, other, 19).found, false))) {
-            throw new RuntimeException("Library.put(map, other, 19).found");
+            throw new RuntimeException("m.put(map, other, 19).found");
         };
         if (!(Values.equal(Library.size(map), 2))) {
-            throw new RuntimeException("Library.size(map)");
+            throw new RuntimeException("m.size(map)");
         };
         if (!(Values.equal(
                 Values.get(Values.get(Library.entries(map), 0), 0).name, "changed"))) {
-            throw new RuntimeException("Library.entries(map)[0][0].name");
+            throw new RuntimeException("m.entries(map)[0][0].name");
         };
         if (!(Values.equal(Values.get(Values.get(Library.entries(map), 1), 1), 19))) {
-            throw new RuntimeException("Library.entries(map)[1][1]");
+            throw new RuntimeException("m.entries(map)[1][1]");
         };
         var copy = Library.copy(map);
         if (!(Values.equal(
                 Library.lookup(copy, Values.record("name", "changed", "code", 7)).value,
                 31))) {
-            throw new RuntimeException(("Library.lookup(copy, {\"name\": \"ch"
+            throw new RuntimeException(("m.lookup(copy, {\"name\": \"ch"
                 + "anged\", \"code\": 7}).value"));
         };
         if (!(Values.equal(
                 Library.erase(map, Values.record("name", "changed", "code", 7)).value,
                 31))) {
-            throw new RuntimeException(("Library.erase(map, {\"name\": \"chan"
+            throw new RuntimeException(("m.erase(map, {\"name\": \"chan"
                 + "ged\", \"code\": 7}).value"));
         };
         if (!(Values.equal(
                 Library.lookup(map, Values.record("name", "changed", "code", 7)).found,
                 false))) {
-            throw new RuntimeException(("Library.lookup(map, {\"name\": \"cha"
+            throw new RuntimeException(("m.lookup(map, {\"name\": \"cha"
                 + "nged\", \"code\": 7}).found"));
         };
         if (!(Values.equal(Library.size(copy), 2))) {
-            throw new RuntimeException("Library.size(copy)");
+            throw new RuntimeException("m.size(copy)");
         };
         Library.clear(map);
         if (!(Values.equal(Library.size(map), 0))) {
-            throw new RuntimeException("Library.size(map)");
+            throw new RuntimeException("m.size(map)");
         };
         System.out.println(("PASS records/keymap -> modules"
             + "/records/keymap.c"));

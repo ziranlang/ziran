@@ -23,6 +23,53 @@ static Value _callback_1(Value context, Value arguments) {
 }
 
 int main(void) {
+  Value one =
+      zx_call(zx_import("ziran/records/keymap", "recentSlots"), zxv_array(), 2, -1);
+  if (!zx_equal(zx_get(one, 0), 0)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  Value two = zx_call(zx_import("ziran/records/keymap", "recentSlots"), one, 2, -1);
+  if (!zx_equal(zx_get(two, 0), 1)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  Value hit = zx_call(zx_import("ziran/records/keymap", "recentSlots"), two, 2, 0);
+  if (!zx_equal(zx_get(hit, 0), 0)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(hit, 1), 1)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(two, 0), 1)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_call(zx_import("ziran/records/keymap", "recentSlots"), hit, 2, -1),
+                 0),
+          1)) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/records/keymap", "recentSlots"),
+                                   zx_list(0, 0), 2, 0),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(zx_call(zx_import("ziran/records/keymap", "recentSlots"),
+                                   zx_list(0), 2, 1),
+                           zx_null())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL records/keymap: assertion"));
+    return 1;
+  };
   Value map =
       zx_call(zx_import("ziran/records/keymap", "create"),
               zxv_bind(_callback_0, zx_object()), zxv_bind(_callback_1, zx_object()));

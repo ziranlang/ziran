@@ -62,6 +62,9 @@ try {
       output.push(message.text());
     }
   });
+  // The web host renders terminal failures in the page. Ordinary stderr
+  // (including expected probe diagnostics) alone does not imply failure.
+  const failure = page.locator('pre[role="alert"]').first();
   const address = server.address();
   assert.ok(address && typeof address === "object");
   const deadline = Date.now() + timeout;
@@ -69,6 +72,14 @@ try {
     timeout
   });
   while (output.length < expected && errors.length === 0 && Date.now() < deadline) {
+    if ((await failure.count()) && output.length < expected) {
+      const detail = await failure.textContent({
+        timeout: Math.max(1, deadline - Date.now())
+      });
+      throw new Error(
+        `Browser stopped after ${output.length}/${expected} results. ${detail?.slice(-1024)}`
+      );
+    }
     await page.waitForTimeout(50);
   }
   assert.deepEqual(errors, []);

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -142,6 +143,21 @@ class Stages(unittest.TestCase):
         first, second = [json.loads(p.read_text()) for p in sorted(self.root.glob('0*.json'))]
         self.assertNotEqual(first['key'], second['key'])
         self.assertEqual(second['inputs']['upstream'], {'001-clients': 'one'})
+
+
+@unittest.skipUnless(os.getenv('GDX_TEST_TARGETS') == '1', 'requires Chromium')
+class Browser(unittest.TestCase):
+    def test_stopped_client(self):
+        with TemporaryDirectory() as tmp:
+            entry = Path(tmp) / 'probe'
+            entry.with_suffix('.html').write_text('<script>console.error("warning"); console.log("one")</script>'
+                                                  '<pre role="alert">ziran: out of memory</pre>')
+            command = ['node', Path(__file__).with_name('browser.ts'), entry]
+            failure = subprocess.run([*command, '2', '60000'], capture_output=True, text=True, timeout=15)
+            self.assertNotEqual(failure.returncode, 0)
+            self.assertIn('Browser stopped after 1/2 results. ziran: out of memory', failure.stderr)
+            success = subprocess.run([*command, '1'], capture_output=True, text=True, timeout=15, check=True)
+            self.assertEqual(success.stdout, 'one\n')
 
 
 @unittest.skipUnless(os.getenv('ZIRAN_LUAJIT_REFERENCE'), 'requires the independent LuaJIT reference')

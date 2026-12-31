@@ -68,6 +68,27 @@ for cut in (1, 4, 6, 9):
     except EOFError as error:
         print(str(error), file.tell())
 
+# Adjacent 15-bit digits may cross a group boundary. Compare the exact
+# unshared wire bytes as well as the two readers and the stream position.
+for bits in (44, 45, 46, 89, 90, 91):
+    for value in ((1 << bits) - 1, -(1 << bits) - 1):
+        raw = marshal.dumps(value, 2)
+        file = io.BytesIO(raw + tail)
+        print(raw.hex(), marshal.loads(raw), marshal.load(file), file.tell(), marshal.load(file))
+
+# Report an invalid earlier digit before a missing final digit.
+for digits in (b'\0\x80', b'\1\0\0\x80', b'\1\0\1\0\0', b'\1\0\1\0\0\0'):
+    raw = b'l\3\0\0\0' + digits
+    for read, source in ((marshal.loads, raw), (marshal.load, io.BytesIO(raw))):
+        try:
+            read(source)
+        except (EOFError, ValueError) as error:
+            print(type(error).__name__, str(error))
+
+for text in ('a' * 254 + '\0', 'a' * 255 + '\x7f', 'a' * 255 + 'é'):
+    raw = marshal.dumps(text, 4)
+    print(raw[0] & 127, len(raw), marshal.loads(raw) == text)
+
 # The raw file and its descriptor must share one offset across reads.
 path = 'marshal-raw.bin'
 with open(path, 'wb+', buffering=0) as file:

@@ -23,6 +23,8 @@ TARGETS = {
                'mov %rsp, %r12\ncall main\ncmp %r12, %rsp\nje 1f\nud2\n'
                '1: mov %eax, %edi\nmov $60, %eax\nsyscall'),
 }
+# ARM and Thumb-2 use the same hard-float ABI and static runtime objects.
+EXPORTS = {'arm32': 'arm32', 'thumb2': 'arm32', 'aarch64': 'aarch64', 'x86_64': 'x86_64'}
 CONTROL = {bytes([x]): status for x, status in (
     (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
 )}
@@ -156,14 +158,16 @@ def verify_exports(image, name, status, runtimes, *, verbose=False):
                if fn['name'] == '__c_main' and not fn['parameters']]
     if len(info['modules']) != 1 or len(indices) != 1:
         raise RuntimeError(f'{name}: expected one module and one scalar __c_main')
-    for target in TARGETS:
+    for target, arch in EXPORTS.items():
         listing = work / (target + '.s')
         run(ZIRAN, 'build', image, '--target', 'asm', '--arch', target, '-o', listing)
         obj = listing.with_suffix('.o')
-        assemble(target, listing, obj)
+        if arch == 'arm32' and (b'.thumb_func' in listing.read_bytes()) != (target == 'thumb2'):
+            raise RuntimeError(f'{name}: wrong instruction set for {target}')
+        assemble(arch, listing, obj)
         if image.read_bytes() != saved:
             raise RuntimeError(f'{target} export changed the saved image')
-        execute_export(target, obj, indices[0], status, runtimes[target])
+        execute_export(arch, obj, indices[0], status, runtimes[arch])
         if verbose:
             print(name, '-> ZX ->', target, status, flush=True)
 

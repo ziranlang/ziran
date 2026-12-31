@@ -2,7 +2,7 @@
 
 From the SDK root on x86-64 Linux, run `python3 tests/asm-roundtrip/verify.py`.
 Requires Python 3, GNU Make, Clang 19, `ld.lld-19`, NASM, `qemu-arm`,
-`qemu-aarch64` and static Linux development libraries for all three targets.
+`qemu-aarch64` and static Linux development libraries for all three ABIs.
 On Debian 13 install `libc6-dev`, `libc6-dev-armhf-cross`, `libc6-dev-arm64-cross`,
 `linux-libc-dev-armhf-cross`, `linux-libc-dev-arm64-cross`,
 `libgcc-14-dev-armhf-cross` and `libgcc-14-dev-arm64-cross`. For a local
@@ -13,8 +13,8 @@ installation, extract the six cross packages under one directory and set
 Clang or NASM assembles each independent reference. Its exit status must
 match the known result for every input and both output streams must be empty.
 The test then builds one ZX image, deletes the input, runs the saved image and
-exports the same bytes to ARMv7, AArch64 and x86-64. Both ARM targets run
-under QEMU user mode. x86-64 runs directly on the host.
+exports the same bytes to ARMv7, Thumb-2, AArch64 and x86-64. The three ARM
+modes run under QEMU user mode. x86-64 runs directly on the host.
 
 `verify.py` builds the SDK portable runtime, context and native binding code
 once per architecture per run. Each executable links its own reassembled
@@ -38,9 +38,10 @@ The test also needs `llvm-mc-19` and `spec/zx-spec/build/zx01-check`.
 It runs nine programs in each mode on the bytes 0, 11, 129 and 255. Each
 native result must agree with an independent expression, then the saved image
 must agree on exit status and both output streams after source removal.
-Add `--exports` to build and run each source-free ZX image on all three output
-architectures using the same initialized host and stack checks as `verify.py`.
-The full matrix adds 432 native executions, with each runtime built once.
+Add `--exports` to build and run each source-free ZX image on all four output
+targets using the same initialized host and stack checks as `verify.py`.
+The full matrix adds 576 native executions. ARMv7 and Thumb-2 share a
+runtime. The test also checks the Thumb function markers before assembly.
 Any build failure or mismatch fails the suite. `--smoke` selects the x86-64
 linear case, and `--forms` lists the distinct LLVM opcode names per mode.
 These counts measure the instructions present in the test sources. Individual

@@ -111,6 +111,19 @@ class Stages(unittest.TestCase):
             v.publish(path, Interrupted([1]))
         self.assertEqual(json.loads(path.read_text()), ['previous'])
 
+    def test_interrupted_comparison_is_diagnostic_only(self):
+        probes = [('com.badlogic.gdx.utils.CharArray', 'append(int,int)', 'probe()')]
+        for expected, values in [([], ['1']), (['1'], []), (['1'], ['1', '2'])]:
+            with self.assertRaisesRegex(RuntimeError, 'Incomplete'):
+                run.compare_stage(self.run, 'Java on web', probes, expected, values)
+        self.assertEqual(self.run.outputs, {})
+        run.compare_stage(self.run, 'Java on web', probes, ['01'], ['1'])
+        record = json.loads((self.root / '001-comparison.json').read_text())
+        self.assertEqual(record['inputs']['arguments'], ['Java on web'])
+        self.assertEqual((record['count'], record['mismatches']), (1, 1))
+        self.assertEqual(record['examples'][0][-2:], ['01', '1'])
+        self.assertFalse((self.root / 'report.json').exists())
+
     def test_order_and_upstream_digest(self):
         self.run.record('clients', ['a', 'b'], 'one')
         self.run.record('clients', ['b', 'a'], 'two')

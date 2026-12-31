@@ -443,15 +443,17 @@ def client_image(directory, source):
     return image
 
 
-def target_results(image, count):
-    """Execute the interpreter's actual image on every additional target."""
+def native_results(image, count):
     native = image.with_name(image.stem + '-native')
-    web = image.with_name(image.stem + '-web')
-    results = {}
     # Even a focused client can spend over five minutes linking the native host.
     lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native, timeout=1800)
+    return {'native': lines(native, timeout=1800 if count > 10000 else 300)}
+
+
+def browser_results(image, count):
+    web = image.with_name(image.stem + '-web')
+    results = {}
     timeout = 1800 if count > 10000 else 300
-    results['native'] = lines(native, timeout=timeout)
     lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web, timeout=1800)
     if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
         raise RuntimeError('Browser package changed the portable image')
@@ -463,6 +465,21 @@ def target_results(image, count):
     if not web.with_name(web.name + '.wasm').is_file():
         results['portable'] = lines('node', HERE.parent / 'portable.ts', image, timeout=timeout)
     return results
+
+
+def target_results(image, count):
+    return browser_results(image, count) | native_results(image, count)
+
+
+def compare_stage(run, name, probes, expected, values):
+    """Keep diagnostics after interruption. Only final scoring grants credit."""
+    if len(values) != len(probes) or len(expected) != len(probes):
+        raise RuntimeError(f'Incomplete {name} results: {len(values)} vs {len(expected)} reference for {len(probes)} probes')
+    failures = []
+    for (owner, method, expr), ref, got in zip(probes, expected, values, strict=True):
+        if not probe_equal(owner, got, ref, method):
+            failures.append((owner, method, expr, ref, got))
+    run.record('comparison', [name], key(values), count=len(probes), mismatches=len(failures), examples=failures[:20])
 
 
 def frontend_checks(directory, targets, lua_reference=None):
@@ -967,13 +984,18 @@ def measure(args, run, jar, lua):
     # A client of 81,000 probes runs for about five minutes on a busy computer.
     actual = lines(ROOT / 'ziran', 'run', ts_image, timeout=1800)
     java_client = lines(ROOT / 'ziran', 'run', java_image, timeout=1800)
+    compare_stage(run, 'TypeScript on ZX', probes, expected, actual)
+    compare_stage(run, 'Java on ZX', probes, expected, java_client)
     targets = {}
     if args.targets:
-        for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
-            for target, values in target_results(image, len(probes)).items():
-                if len(values) != len(probes):
-                    raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
-                targets[f'{name} on {target}'] = values
+        # Finish both browser checks before starting the long native builds.
+        for execute in (browser_results, native_results):
+            for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
+                run.check(f'before {name} {execute.__name__}')
+                for target, values in execute(image, len(probes)).items():
+                    label = f'{name} on {target}'
+                    compare_stage(run, label, probes, expected, values)
+                    targets[label] = values
     game = replay(Path(tmp), jar)
     run.record('replay', [], key(game))
     run.phase = 'scoring'

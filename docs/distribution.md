@@ -67,14 +67,22 @@ the exclusion. `ZIRAN_DISTRIBUTION_TEST_WEB=1` additionally builds a WebZX host
 for browser verification. It does not publish, test payment, activate a merchant,
 or verify a released APK or device installation.
 
-## Static HTML websites
+## HTML websites
 
 For websites without scripts the compiler writes the linked HTML and assets
 from the ZX image directly. This requires neither Node nor SDK engine packs.
 A renamed entry keeps its original URL. The driver checks all routes before
 writing and removes an obsolete file only when its contents match the last
-build. Scripted pages still use the script bundler. Run
-`python3 -B tests/zx-image/web_static_site.py` to check transitions both ways.
+build.
+
+For scripted sites set `ZIRAN_WEB_PREPARE_PROVIDER` to a pack directory on a
+source build. The SDK bundles the script image there with the parser runtime.
+Set `ZIRAN_WEB_STOCK` to that directory to rebuild offline from HTML or ZX.
+Changes to text, styles and other asset contents can reuse the same pack
+when the script image, route list and bindings are unchanged. Rebuild the
+pack after script changes. The browser still controls classic and module
+script scheduling. Check both paths with
+`CHROMIUM=/usr/bin/chromium python3 -B tests/zx-image/web_static_site.py`.
 
 ## Stock web builds without child tools
 

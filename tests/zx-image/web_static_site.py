@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from web_stock import COMPILER, ENV
+from web_stock import BROWSER, COMPILER, ENV
 
 
 def files(folder):
@@ -82,6 +82,32 @@ def check(work):
             (folder / 'data').symlink_to(src / 'data')
         build(folder=folder, error=b'Conflicting website path')
         assert not (folder / 'start.html').exists()
+    packs = work / 'packs'
+    site = work / 'scripted'
+    settings = {'ZIRAN_WEB_STOCK': str(packs)}
+    for script in ['console.log("classic", 21)', 'console.log("classic", Math.sqrt(441))']:
+        (src / 'module.js').write_text('console.log("module", 42);')
+        scripted = page + f'<script>{script}</script><script type="module" src="module.js"></script>'
+        home.write_text(scripted)
+        original = build(folder=ref, offline=False, ZIRAN_WEB_PREPARE_PROVIDER=str(packs))
+        assert build(folder=site, **settings) == original
+        assert len([k for k in original if k.startswith('_zx/')]) == 3
+        subprocess.run(['node', BROWSER, site / 'start.html', 'classic 21'], check=True)
+        home.write_text(scripted.replace('First', 'Edited'))
+        style.write_text('body { color: navy }')
+        edited = build(folder=site, **settings)
+        assert edited == build(folder=ref, offline=False)
+        assert edited['_zx/runtime.js'] == original['_zx/runtime.js']
+        subprocess.run(['node', BROWSER, site / 'start.html', 'module 42'], check=True)
+        subprocess.run([COMPILER, 'build', home, '-o', image], env=env, check=True)
+        assert build(image, work / 'from-image', **settings) == edited
+        (src / 'module.js').write_text('console.log("module", 73);')
+        assert build(folder=site, error=b'missing web SDK pack', **settings) == edited
+    assert len(list(packs.glob('website-*.pack'))) == 2
+    for pack in packs.glob('website-*.pack'):
+        pack.write_bytes(pack.read_bytes()[:-1])
+    assert build(image, work / 'from-image', error=b'checksum mismatch', **settings) == edited
+    print('PASS offline classic and module scripts, numeric reader, asset edits, stale and damaged packs')
     print('PASS offline static site, image, renamed entry, shared files, conflicts and script transitions')
 
 

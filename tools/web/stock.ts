@@ -161,6 +161,25 @@ function documentPayload(output: string, runtimeIntegrity: string) {
   return payload;
 }
 
+// Script scheduling stays in the HTML parser. Bind the precompiled bootstrap
+// to its exact script image and the route, script and binding records.
+export function saveWebsite(
+  directory: string,
+  key: string,
+  inputs: string[],
+  runtime: Uint8Array,
+  started: number
+) {
+  fs.mkdirSync(directory, { recursive: true });
+  pack(
+    directory,
+    `website-${key}`,
+    [...documentInputs(), path.join(root, "tools/web/site.ts"), ...inputs],
+    [Buffer.from(runtime)],
+    started
+  );
+}
+
 // Plain pages have no service manifests or native module to compile. Build
 // both kinds of reusable shells directly from the SDK, with no sample image.
 async function stockDocument(

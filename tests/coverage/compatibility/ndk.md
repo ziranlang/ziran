@@ -77,10 +77,13 @@ Run `python3 tests/coverage/compatibility/ndk_imagereader_reference.py` with
 28 image queue checks for all four ABIs. The program posts RGBA8888 frames
 through the reader's window. On the Android 9 Moto, posting a second CPU
 frame replaces the pending one before either acquisition method gets it.
-The 71 checks distinguish this from discarding an already acquired frame.
-They check both acquisition methods, the two-image limit, slot reuse, plane
-layout, hardware buffer shape and invalidation when the reader closes.
-The reference checks calls and imports for 26 exports from `libmediandk.so`
+The 81 checks distinguish this from discarding an already acquired frame.
+They cover synchronous and asynchronous next and latest acquisition, the
+two-image limit, slot reuse, plane layout, hardware buffer shape and reader
+closure. Before reading async pixels, the caller waits on and closes any
+returned fence. The guest finishes CPU writes before posting and returns
+`-1` for an immediately readable frame.
+The reference checks calls and imports for 28 exports from `libmediandk.so`
 and `libnativewindow.so`. The guest supports CPU RGBA8888 frames only.
 
 All three commands check link stubs and imports. Add `--moto` to run the
@@ -92,7 +95,7 @@ shared memory and `libnativewindow.so` for the image reader.
 For paired measurements use `python3 tests/benchmarks/coverage/android_system.py
 imagereader --record-moto PATH`, then `imagereader --use-moto PATH` with the
 same driver. Select `nnapi` or `hardwarebuffer` for the other two programs.
-The Moto and both host executors agreed on all 153 checks. Only the additional
+The Moto and both host executors agreed on all 163 checks. Only the additional
 `--report FILE` option on the host records paired timings and coverage.
 
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The

@@ -15,6 +15,8 @@ def declarations():
     yield '''#include <media/NdkImageReader.h>
 #include <android/native_window.h>
 #include <android/hardware_buffer.h>
+#include <poll.h>
+#include <unistd.h>
 
 /* Keep a single queue alive across observations. The producer reports its
  * stride in pixels, while the consumer reports its row stride in bytes. */
@@ -22,6 +24,7 @@ struct report {
     int created, width, height, format, limit, window, win_width, win_height, win_format;
     int locked, posted, empty, next, latest, full, recycled, closed, drained, margin, replaced, exhausted;
     int image_width, image_height, image_format, crop, timestamp, planes, pixel, row, data, hardware;
+    int async_empty, async_next, async_latest, async_full, async_drained;
     int bad_pixel, bad_row, bad_data;
 };
 
@@ -90,6 +93,13 @@ static void inspect(AImage *img, int width, int height, struct report *r) {
     }
 }
 
+static int ready(int fence) {
+    if (fence < 0) return fence == -1;
+    struct pollfd fd = {fence, POLLIN, 0};
+    int signaled = poll(&fd, 1, 3000) == 1 && (fd.revents & POLLIN);
+    return close(fence) == 0 && signaled;
+}
+
 static void exercise(int width, int height, int explicit_usage, struct report *r) {
     AImageReader *reader = NULL;
     int format = AIMAGE_FORMAT_RGBA_8888;
@@ -143,6 +153,26 @@ static void exercise(int width, int height, int explicit_usage, struct report *r
     r->margin = pixels(b, width, height, 8) && pixels(a, width, height, 5);
     AImage_delete(b);
     b = NULL;
+    AImage_delete(a);
+    a = NULL;
+    int fence = -2;
+    r->async_empty = AImageReader_acquireNextImageAsync(reader, &extra, &fence) ==
+                     AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE && !extra;
+    if (!r->async_empty || !produce(w, width, height, 9, r)) goto done;
+    fence = -2;
+    if (AImageReader_acquireNextImageAsync(reader, &a, &fence) || !a || !ready(fence)) goto done;
+    r->async_next = pixels(a, width, height, 9);
+    if (!produce(w, width, height, 10, r) || !produce(w, width, height, 11, r)) goto done;
+    fence = -2;
+    if (AImageReader_acquireLatestImageAsync(reader, &b, &fence) || !b || !ready(fence)) goto done;
+    r->async_latest = pixels(b, width, height, 11) && pixels(a, width, height, 9);
+    r->async_full = AImageReader_acquireNextImageAsync(reader, &extra, &fence) ==
+                    AMEDIA_IMGREADER_MAX_IMAGES_ACQUIRED && !extra;
+    AImage_delete(b);
+    b = NULL;
+    if (!r->async_full) goto done;
+    r->async_drained = AImageReader_acquireLatestImageAsync(reader, &extra, &fence) ==
+                       AMEDIA_IMGREADER_NO_BUFFER_AVAILABLE && !extra;
     AImageReader_delete(reader);
     reader = NULL;
     r->closed = AImage_getWidth(a, &v) == AMEDIA_ERROR_INVALID_OBJECT;
@@ -173,8 +203,8 @@ def checks():
             yield check('AImage_get' + prop, 'image_' + prop.lower(), 'acquired ' + prop.lower())
         yield check('AImageReader_getMaxImages', 'limit', 'two outstanding frames')
         yield check('AImageReader_getWindow', 'window', 'same borrowed producer')
-        yield check('ANativeWindow_lock', 'locked == 8', 'eight writable buffers with valid stride')
-        yield check('ANativeWindow_unlockAndPost', 'posted == 8', 'eight frames posted')
+        yield check('ANativeWindow_lock', 'locked == 11', 'eleven writable buffers with valid stride')
+        yield check('ANativeWindow_unlockAndPost', 'posted == 11', 'eleven frames posted')
         yield check('AImageReader_acquireNextImage', 'empty', 'empty queue')
         yield check('AImageReader_acquireNextImage', 'next', 'sequential reads and stable earlier frame')
         yield check('AImageReader_acquireNextImage', 'full', 'acquisition limit')
@@ -184,6 +214,11 @@ def checks():
         yield check('AImageReader_acquireLatestImage', 'margin', 'one free slot preserves the held frame')
         yield check('AImageReader_acquireNextImage', 'replaced', 'CPU post replaces the pending frame')
         yield check('AImageReader_acquireNextImage', 'exhausted', 'no superseded frame remains')
+        yield check('AImageReader_acquireNextImageAsync', 'async_empty', 'empty queue')
+        yield check('AImageReader_acquireNextImageAsync', 'async_next', 'CPU pixels after acquire fence')
+        yield check('AImageReader_acquireLatestImageAsync', 'async_latest', 'newest ready frame and stable held pixels')
+        yield check('AImageReader_acquireNextImageAsync', 'async_full', 'acquisition limit')
+        yield check('AImageReader_acquireLatestImageAsync', 'async_drained', 'no superseded frame remains')
         yield check('AImageReader_delete', 'closed', 'outstanding image invalidated')
         yield check('AImage_getCropRect', 'crop', 'exclusive full frame bounds')
         yield check('AImage_getTimestamp', 'timestamp', 'stable positive producer time')

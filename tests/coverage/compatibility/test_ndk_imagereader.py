@@ -10,7 +10,7 @@ import ndk_targets as targets
 
 class ImageReader(unittest.TestCase):
     def test_libraries_and_helper(self):
-        self.assertEqual(len(probe.groups()), 26)
+        self.assertEqual(len(probe.groups()), 28)
         self.assertEqual(probe.LIBRARIES.keys(), probe.groups().keys())
         for name, library in probe.LIBRARIES.items():
             expected = 'libnativewindow.so' if name.startswith('ANativeWindow_') else 'libmediandk.so'

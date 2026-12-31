@@ -31,7 +31,7 @@ class ContractsTest(unittest.TestCase):
         cls.records = {}
         for start, end in zip(offsets, offsets[1:]):
             key, *values = data[start:end - 1].decode('ascii').split('\0')
-            if key[:2] in ('!C', '!R', '!M'):
+            if key[:2] in ('!C', '!R', '!M', '!L'):
                 cls.records[key] = tuple(values)
 
     def test_stored_callback_records(self):
@@ -500,6 +500,62 @@ public class Click implements InstantSource {
     }
 }
 """, 'Instant', 'String')
+
+    def test_unary_android_observers(self):
+        observers = [(key[2:], *fields) for key, fields in self.records.items() if key.startswith('!L')]
+        self.assertIn(('android.media.ImageReader.OnImageAvailableListener', 'onImageAvailable',
+                       'android.media.ImageReader'), observers)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'Observers.java'
+            body = ['public class Observers { public static void main(String[] args) {']
+            for i, (owner, method, parameter) in enumerate(observers):
+                body.append(f'{owner} cb{i} = ({parameter} value) -> {{ if (value == null) System.out.println({i}); }};')
+                body.append(f'{parameter} arg{i} = null; cb{i}.{method}(arg{i});')
+            source.write_text('\n'.join([*body, '} }']))
+            subprocess.run(['javac', '--release', '21', '-cp', self.jar, '-d', root, source], check=True)
+            expected = subprocess.check_output(['java', '-cp', f'{root}{os.pathsep}{self.jar}',
+                                                source.stem], text=True)
+            self.assertEqual(expected.splitlines(), list(map(str, range(len(observers)))))
+            for profile in ('android-37.0', 'android-37.0-source'):
+                with self.subTest(profile=profile):
+                    dispatch_reference.check_zx(root, source.stem, expected, profile)
+
+    def test_image_listener_lambdas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'Images.java'
+            source.write_text("""import android.media.ImageReader.OnImageAvailableListener;
+import android.media.ImageWriter.OnImageReleasedListener;
+import android.media.ImageReader;
+public class Images {
+    static void received(ImageReader r) { System.out.println(r == null); }
+    public static void main(String[] args) {
+        OnImageAvailableListener read = (ImageReader r) -> { received(r); };
+        OnImageReleasedListener release = w -> System.out.println(w != null);
+        OnImageAvailableListener ref = Images::received;
+        read.onImageAvailable(null);
+        release.onImageReleased(null);
+        ref.onImageAvailable(null);
+    }
+}
+""")
+            javac = ['javac', '--release', '21', '-cp', self.jar, '-d', root, source]
+            subprocess.run(javac, check=True)
+            expected = subprocess.check_output(['java', '-cp', f'{root}{os.pathsep}{self.jar}',
+                                                source.stem], text=True)
+            self.assertEqual(expected.splitlines(), ['true', 'false', 'true'])
+            for profile in ('android-37.0', 'android-37.0-source'):
+                with self.subTest(profile=profile):
+                    dispatch_reference.check_zx(root, source.stem, expected, profile)
+            source.write_text(source.read_text().replace('w ->', '(ImageReader w) ->'))
+            self.assertNotEqual(subprocess.run(javac, capture_output=True).returncode, 0)
+            sdk = generate.JVM.parents[3]
+            result = subprocess.run([sdk / 'build/ziran-compile', 'source', source,
+                                     '-o', root / 'bad.zx'], capture_output=True, text=True,
+                                    env=dict(os.environ, ZIRAN_ROOT=str(sdk), ZIRAN_JAVA_ENUM_SDK='android-37.0'))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('lambda parameter type mismatch', result.stderr)
 
     def test_image_reader_listener_argument_identity(self):
         self.check_identity("onImageAvailable", """import android.media.ImageReader;

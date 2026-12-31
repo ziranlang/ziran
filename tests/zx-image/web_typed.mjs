@@ -77,6 +77,12 @@ try {
     helpers
   );
   const cache = path.join(env.XDG_CACHE_HOME, "ziran", "web-typed");
+  const bodies = `${cache}-bodies`;
+  const snapshots = fs.readdirSync(bodies);
+  assert.equal(snapshots.length, 1);
+  const snapshot = path.join(bodies, snapshots[0]);
+  const before = fs.readFileSync(snapshot);
+  fs.utimesSync(snapshot, 100, 100);
   const slots = fs.readdirSync(cache);
   assert.equal(slots.length, 1);
   const slot = path.join(cache, slots[0]);
@@ -87,13 +93,27 @@ try {
   assert.notEqual(unrelated.output, single.output);
   assert.deepEqual(unrelated.code, single.code);
   assert.equal(fs.statSync(slot).mtimeMs, 100000);
+  assert.equal(fs.statSync(snapshot).mtimeMs, 100000);
   assert.equal(fs.readdirSync(cache).length, 1);
   const damaged = Buffer.from(record);
   damaged[damaged.length - 1] ^= 1;
   fs.writeFileSync(slot, damaged);
   assert.deepEqual(build(0), single);
   assert.deepEqual(fs.readFileSync(slot), record);
-  assert.notDeepEqual(build(1).code, single.code);
+  const incremental = build(1);
+  assert.notDeepEqual(incremental.code, single.code);
+  assert.deepEqual(fs.readdirSync(bodies), snapshots);
+  const after = fs.readFileSync(snapshot);
+  assert.deepEqual(after.subarray(0, 64), before.subarray(0, 64));
+  assert.notDeepEqual(after.subarray(128), before.subarray(128));
+  // Force relinking with a damaged snapshot, then compare a fully cold build.
+  fs.rmSync(cache, { recursive: true });
+  fs.writeFileSync(snapshot, after.subarray(0, after.length - 1));
+  assert.deepEqual(build(1), incremental);
+  assert.deepEqual(fs.readFileSync(snapshot), after);
+  fs.rmSync(cache, { recursive: true });
+  fs.unlinkSync(snapshot);
+  assert.deepEqual(build(1), incremental);
   assert.deepEqual(build(0), single);
 
   for (const [name, reason] of [

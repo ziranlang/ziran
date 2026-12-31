@@ -107,6 +107,10 @@ export async function buildWeb(
     view || linked.features?.includes("c-executor"),
     linked.engine
   );
+  const runtimeDocument = process.env.ZIRAN_WEB_DOCUMENT === "runtime";
+  if (runtimeDocument && (preview || view || cExecutor)) {
+    throw Error("ZIRAN_WEB_DOCUMENT=runtime requires a fixed browser document");
+  }
   if (!("functions" in program) && !cExecutor) {
     throw Error("Browser bundle requires the ZX instruction graph");
   }
@@ -374,20 +378,20 @@ export async function buildWeb(
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
   const compiled =
-    !runner && !preview && !cExecutor && "functions" in program
+    !runtimeDocument && !runner && !preview && !cExecutor && "functions" in program
       ? compileBundle(program)
       : undefined;
   const factory = compiled?.source;
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity =
-    factory || units.length || hostedView
+    runtimeDocument || factory || units.length || hostedView
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
   const emitShell = (assets: boolean) =>
     writeShell(
       output,
       program.view,
-      bindings.builtins.has(VALUE_BUILTIN.LOCALE),
+      runtimeDocument || bindings.builtins.has(VALUE_BUILTIN.LOCALE),
       documentPack ? dependencies : inputs,
       {
         runner,
@@ -400,6 +404,7 @@ export async function buildWeb(
         hasNatives,
         nativeAudio,
         cExecutor,
+        runtimeDocument,
         compiled,
         integrity,
         hosted,
@@ -423,6 +428,7 @@ export async function buildWeb(
       output,
       image,
       preview,
+      runtimeDocument ? integrity : "",
       dependencies,
       started,
       program.document,
@@ -459,6 +465,7 @@ export async function writeShell(
         hasNatives: boolean;
         nativeAudio: boolean;
         cExecutor: boolean;
+        runtimeDocument: boolean;
         compiled?: ReturnType<typeof compileBundle>;
         integrity: string;
         hosted: ReturnType<typeof webServices>;
@@ -486,6 +493,7 @@ export async function writeShell(
     hasNatives: true,
     nativeAudio: false,
     cExecutor: true,
+    runtimeDocument: false,
     integrity: "",
     hosted: stockServices.filter((s) => !s.native),
     nativeServices: stockServices.filter((s) => s.native),
@@ -506,6 +514,7 @@ export async function writeShell(
     hasNatives,
     nativeAudio,
     cExecutor,
+    runtimeDocument,
     compiled,
     integrity,
     hosted,
@@ -519,7 +528,12 @@ export async function writeShell(
   const command = hosted.some((s) => s.name === "process");
   const hasC = hosted.some((s) => s.c);
   const factory = compiled?.source;
-  const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
+  // esbuild chooses short names by character frequency. Supply a stable
+  // marker so an image edit cannot rename unrelated variables in the shell.
+  const marker = "sha256-" + "_".repeat(44);
+  const request = integrity
+    ? `,{integrity:${JSON.stringify(runtimeDocument ? marker : integrity)}}`
+    : "";
   const documents = viewIndex < 0 && !engineOnly;
   // Hosted consoles keep Runtime for service adapters but run the same C
   // executor as standalone pages. Bind typed functions before starting it.
@@ -735,10 +749,20 @@ if(factory.zxTyped){
       }
     }
   }
-  fs.writeFileSync(
-    path.join(output, runner ? "guest.js" : "main.js"),
-    bundle.outputFiles![0].contents
-  );
+  const bytes = bundle.outputFiles![0].contents;
+  const script = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (runtimeDocument) {
+    const at = script.indexOf(marker);
+    if (
+      at < 0 ||
+      at !== script.lastIndexOf(marker) ||
+      integrity.length !== marker.length
+    ) {
+      throw Error("Missing or ambiguous document digest marker");
+    }
+    script.write(integrity, at, "ascii");
+  }
+  fs.writeFileSync(path.join(output, runner ? "guest.js" : "main.js"), script);
 }
 
 /** What the page's runner itself uses of the language. */

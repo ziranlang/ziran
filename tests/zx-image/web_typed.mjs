@@ -130,6 +130,11 @@ try {
     ),
     ["run", "run1"]
   );
+  // The default stock path must compile the whole list without a toolchain.
+  delete env.ZIRAN_WEB_TYPED;
+  assert.deepEqual(build(1), edited);
+  assert.deepEqual(build(0), original);
+  env.ZIRAN_WEB_TYPED = "@selected";
   fs.appendFileSync(list, "test.c\tprint_result\n");
   const bad = spawnSync(compiler, args, { env });
   assert.notEqual(bad.status, 0);

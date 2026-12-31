@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const [entry, count, budget = "120000"] = process.argv.slice(2);
+const [entry, count, budget = "120000", port] = process.argv.slice(2);
 const expected = Number(count);
 assert.ok(Number.isSafeInteger(expected) && expected > 0);
 // Full clients emit over 81,000 console events. Include synchronous work during
@@ -46,9 +46,14 @@ try {
   });
   const page = await browser.newPage();
   // FileHandle uses the browser filesystem's home for external storage.
-  await page.addInitScript(() => {
-    Object.assign(window, { ziranCommandEnvironment: { HOME: "/home/web_user" } });
-  });
+  await page.addInitScript((fixturePort) => {
+    Object.assign(window, {
+      ziranCommandEnvironment: { HOME: "/home/web_user" },
+      ziranHttpMetadataOrigin: fixturePort
+        ? `http://127.0.0.1:${fixturePort}`
+        : undefined
+    });
+  }, port);
   const errors: string[] = [];
   const output: string[] = [];
   page.on("pageerror", (error: Error) => errors.push(error.message));

@@ -1,5 +1,6 @@
 """Sockets, HTTP requests, and input sent from one program to another. Both sides run against the same small web server, and
 sockets only reach servers of the same program."""
+import json
 import re
 import socket
 import threading
@@ -48,12 +49,23 @@ class Pages(BaseHTTPRequestHandler):
         pass
 
     def answer(self, status, body=b'', *headers):
+        # Fetch cannot expose a manual redirect or repeated field lines. Send
+        # the same response metadata explicitly to clients that request it.
+        if self.headers.get('Ziran-Accept-Metadata') == '1':
+            metadata = json.dumps(dict(status=status, headers=headers))
+            headers = (*headers, ('Ziran-Http-Metadata', metadata))
+            if 300 <= status < 400:
+                status = 200
         self.send_response(status)
         for name, value in (*headers, ('Access-Control-Allow-Origin', '*'), ('Access-Control-Expose-Headers', '*'), ('Content-Length', str(len(body)))):
             if name != 'Content-Length' or status != 204:
                 self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.answer(204, b'', ('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS'),
+                    ('Access-Control-Allow-Headers', 'Content-Type, X-Ask, Ziran-Accept-Metadata'))
 
     def serve(self):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))

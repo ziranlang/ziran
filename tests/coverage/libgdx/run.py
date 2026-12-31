@@ -457,7 +457,7 @@ def target_results(image, count):
         raise RuntimeError('Browser package changed the portable image')
     # Include navigation in the browser budget and allow time for startup and shutdown.
     results['web'] = lines('node', HERE / 'browser.ts', web, str(count),
-                           str((timeout - 60) * 1000), timeout=timeout)
+                           str((timeout - 60) * 1000), str(network_cases.WEB), timeout=timeout)
     # A web build picks the C/Wasm engine for an image with built-ins that the
     # JavaScript runtime lacks. The browser run has then covered its only engine.
     if not web.with_name(web.name + '.wasm').is_file():

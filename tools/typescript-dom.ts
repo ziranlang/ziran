@@ -85,8 +85,14 @@ function record(name: string, fields: string[], kind = "0") {
   );
 }
 
-// The memory descriptor lives inside the namespace. Resolve its address
-// aliases there, preserving the required initial count and optional limits.
+// Resolve namespace-local address, table and tag aliases in the pinned DOM
+// library before emitting the fully qualified WebAssembly records.
+const wasmRecords = new Set([
+  "MemoryDescriptor",
+  "TableDescriptor",
+  "ExceptionOptions",
+  "TagType"
+]);
 for (const node of statements) {
   if (
     !ts.isModuleDeclaration(node) ||
@@ -97,21 +103,24 @@ for (const node of statements) {
     continue;
   }
   for (const member of node.body.statements) {
-    if (!ts.isInterfaceDeclaration(member) || member.name.text !== "MemoryDescriptor") {
+    if (!ts.isInterfaceDeclaration(member) || !wasmRecords.has(member.name.text)) {
       continue;
     }
     record(
       `WebAssembly.${member.name.text}`,
       member.members.map((field) => {
         if (!ts.isPropertySignature(field) || !field.type) {
-          throw Error("Unexpected memory descriptor member");
+          throw Error(`Unexpected WebAssembly.${member.name.text} member`);
         }
         const type = render(checker.getTypeFromTypeNode(field.type));
         if (!type) {
-          throw Error(`Unsupported memory descriptor field ${field.getText()}`);
+          throw Error(
+            `Unsupported WebAssembly.${member.name.text} field ${field.getText()}`
+          );
         }
         return `${field.name.getText()}${field.questionToken ? "?" : ""}: ${type};`;
-      })
+      }),
+      "LIBRARY_ALIAS"
     );
   }
 }

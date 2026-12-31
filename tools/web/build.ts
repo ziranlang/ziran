@@ -254,7 +254,8 @@ export async function buildWeb(
         !program.provider ||
         !cExecutor ||
         hasLiveProvider ||
-        (hosted.length && (preview || hasC || (view ? !hostedView : units.length))) ||
+        (hosted.length &&
+          (hasC || (!preview && (view ? !hostedView : units.length)))) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         natives.features?.includes("host-suspension") ||
@@ -408,7 +409,8 @@ export async function writeShell(
     view: viewIndex >= 0,
     engineOnly:
       options !== "preview" && (viewIndex >= 0 || stockServices.every((s) => s.native)),
-    hostedView: viewIndex >= 0 && stockServices.some((s) => !s.native),
+    hostedView:
+      options !== "preview" && viewIndex >= 0 && stockServices.some((s) => !s.native),
     hasLiveProvider: false,
     hasNatives: true,
     nativeAudio: false,

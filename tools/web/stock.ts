@@ -143,10 +143,10 @@ export async function saveProvider(
     const inputs = new Set<string>();
     const page = await shell(
       output,
-      name.includes("view-"),
+      /^(assets-)?(preview-)?view-/.test(name),
       locale,
       inputs,
-      false,
+      name.includes("preview-"),
       name.startsWith("assets-"),
       services
     );

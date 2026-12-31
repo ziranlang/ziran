@@ -153,6 +153,20 @@ class EvidenceChecks(unittest.TestCase):
         report['campaign_replay']['levels'][-1]['level'] = 175
         self.reject_changed_report(report, 'campaign level order')
 
+    def test_capture_rejects_source_drift_between_stages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'generic_types.h'
+            source.write_text('old')
+            manifest = Path(folder) / 'before.json'
+            capture.save(manifest, {'files': {str(source): run.sha256(source)}})
+            run.check_capture_sources(manifest, 'rendered replay')
+            source.write_text('new')
+            with self.assertRaisesRegex(ValueError, 'before rendered replay.*generic_types.h'):
+                run.check_capture_sources(manifest, 'rendered replay')
+            source.unlink()
+            with self.assertRaisesRegex(ValueError, 'before campaign replay.*generic_types.h'):
+                run.check_capture_sources(manifest, 'campaign replay')
+
     def test_implicit_lua_source_is_frozen(self):
         # An empty dependency graph still consumes the compiler's Lua module.
         with tempfile.TemporaryDirectory() as name, patch.object(run, 'APP', Path(name)):

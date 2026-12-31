@@ -19,6 +19,21 @@ def snapshot(*files, commit='a'):
 
 
 class CoverageScope(unittest.TestCase):
+    def test_javascript_separates_build_inputs_after_resolving_all_consumers(self):
+        site = scope.site
+        asm = 'modules/asm/portable_mapping.inc'
+        shared = 'modules/bytes/shared.h'
+        package = 'modules/javascript/number.c'
+        header = 'modules/crypto/sha256.h'
+        compiler = {asm, shared, package, header, 'src/compiler/core.c'}
+        with patch.object(site, 'javascript_inputs', return_value=(compiler, {shared})), \
+                patch.object(site, 'directory_inputs', return_value=set()), \
+                patch.object(site, 'package_sources', return_value={package}), \
+                patch.object(site, 'capture_inputs', side_effect=lambda name, paths: {'inputs': paths}):
+            result = site.capture('javascript')
+        self.assertTrue(compiler <= result['inputs'])
+        self.assertEqual(result['compiler_modules'], [asm])
+
     def manifest(self):
         capture = snapshot(('modules/a/a.c', '1' * 64), commit='b' * 40)
         capture['inputs'][0].update(tracked=True, modified=True)

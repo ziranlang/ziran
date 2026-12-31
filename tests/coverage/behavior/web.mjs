@@ -141,7 +141,7 @@ async function run(work, browser, origin) {
     try {
       const { stdout } = await execute(compiler, ["run", source], {
         cwd: work,
-        env: { ...process.env, ZIRAN_ROOT: root },
+        env: { ...process.env, ZIRAN_ROOT: root, ZIRAN_HTML_ADDRESS: origin },
         timeout: 60000
       });
       return { value: stdout.replace(/\r?\n$/, "") };

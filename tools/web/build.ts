@@ -170,12 +170,13 @@ export async function buildWeb(
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
   // Window imports use the built-in C host, with no module initializer.
+  const pinch = program.strings.includes("onPinch");
   const hasNatives =
     cExecutor ||
     // The page's runtime has html.document itself.
     [...bindings.natives].some((name) => name !== "html.document") ||
     natives.initializers.length > 0 ||
-    program.strings.includes("onPinch");
+    pinch;
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
@@ -277,7 +278,7 @@ export async function buildWeb(
       !("document" in program) ||
       !program.document ||
       unsupportedPort ||
-      (hasNatives && !nativeServices.length))
+      (hasNatives && !nativeServices.length && !pinch))
   ) {
     throw Error("This document requires a source build");
   }
@@ -426,6 +427,7 @@ export async function buildWeb(
       dependencies,
       started,
       program.document,
+      pinch,
       selected,
       directories
     );

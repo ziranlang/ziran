@@ -53,7 +53,12 @@ def compare(work, packs, source, expected, *, view=False, preview=False):
     edit = []
     if preview:
         updated = 'changed view' if view else '73'
-        source.write_text(source.read_text().replace(expected, updated))
+        text = source.read_text().replace(expected, updated)
+        if source.stem == 'console':
+            # A console already has an engine. Merely printing this string
+            # should not trigger the document gesture provider reload.
+            text += 'console.log("onPinch");\n'
+        source.write_text(text)
         changed = output / 'changed.zx'
         subprocess.run([COMPILER, 'build', source, '-o', changed], env=offline, check=True)
         edit = [changed, updated]

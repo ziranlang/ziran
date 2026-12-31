@@ -17,6 +17,8 @@ async function scriptFiles(
   bindings: Binding[],
   files: Map<string, Uint8Array>
 ) {
+  const started = Date.now();
+  const prepare = process.env.ZIRAN_WEB_PREPARE_PROVIDER;
   const modules = new Map(program.modules.map((m) => [program.strings[m.id], m]));
   const ids = new Set<number>();
   for (const entry of entries) {
@@ -50,7 +52,14 @@ async function scriptFiles(
   // The script image has no resources. Validate and decode it once at export,
   // so the parser-blocking bootstrap only has to read ZX instruction data.
   const file = path.resolve(staging, "scripts.zx");
-  const image = decode(fs.readFileSync(file));
+  const bytes = fs.readFileSync(file);
+  let reader: { file: string; inputs: string[]; sha256: string } | undefined;
+  const setup = prepare
+    ? readerSetup("", false, (info) => {
+        reader = info;
+      })
+    : undefined;
+  const image = decode(bytes);
   if (image.resources?.length) {
     throw Error("Unexpected resources in website script image");
   }
@@ -62,17 +71,20 @@ async function scriptFiles(
   const { numeric, ...graph } = image;
   const calculates = [...webBindings(image).builtins].some((id) => numeric!.shape(id));
   const load = calculates
-    ? `${readerSetup()}
+    ? `${setup ?? readerSetup()}
         import {decode} from "./src/zx/format.ts";
         import bytes from ${JSON.stringify(file)};
         const image = decode(bytes);`
     : `const image = JSON.parse(${JSON.stringify(JSON.stringify(graph))});`;
   const root = path.resolve(import.meta.dirname, "../..");
   const bundle = await build({
+    absWorkingDir: root,
+    metafile: !!prepare,
     stdin: {
       contents: `import {install} from "./src/platform/web/website.ts";
         ${load}
         install(image, ${JSON.stringify(entries)}, ${JSON.stringify(bindings)}, ${factory ?? "undefined"});`,
+      sourcefile: "site-entry.js",
       resolveDir: root
     },
     loader: { ".wasm": "binary", ".zx": "binary" },
@@ -84,7 +96,26 @@ async function scriptFiles(
     target: "es2022",
     minify: true
   });
-  files.set("_zx/runtime.js", bundle.outputFiles[0].contents);
+  const runtime = bundle.outputFiles[0].contents;
+  if (prepare && reader) {
+    const digest = (data: Uint8Array) =>
+      createHash("sha256").update(data).digest("hex");
+    if (digest(fs.readFileSync(reader.file)) !== reader.sha256) {
+      throw Error("ZX reader changed during website preparation");
+    }
+    const inputs = Object.keys(bundle.metafile!.inputs)
+      .filter((input) => input !== "site-entry.js")
+      .map((input) => path.resolve(root, input))
+      .filter((input) => input !== reader!.file && input !== file);
+    const index = program.resources!.at(-1)!;
+    const key = createHash("sha256")
+      .update(digest(index.bytes))
+      .update(bytes)
+      .digest("hex");
+    const { saveWebsite } = await import("./stock.ts");
+    saveWebsite(prepare, key, [...inputs, ...reader.inputs], runtime, started);
+  }
+  files.set("_zx/runtime.js", runtime);
 }
 
 export async function publishSite(program: ZxProgram, staging: string, output: string) {

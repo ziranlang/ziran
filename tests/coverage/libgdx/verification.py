@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 
 active = ContextVar('libgdx_verification', default=None)
 # These clients are headless. The optional DOM provider is not loaded.
-SDK_TOOLS = ('ziran-compile', 'ziran-run', 'zx-modules.so', 'zx-process.so')
+SDK_TOOLS = ('ziran-compile', 'ziran-run', 'zx-modules.so', 'zx-process.so', 'zx-http.so', 'zx-audio.so')
 
 
 def digest(path):

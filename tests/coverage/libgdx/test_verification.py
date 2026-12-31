@@ -80,6 +80,19 @@ class Stages(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'tool changed'):
             self.execute()
 
+    def test_client_providers_are_staged_and_verified(self):
+        for name in v.SDK_TOOLS:
+            if name != self.tool.name:
+                self.write('build/' + name)
+        self.run.tools = v.stage_tools(self.tool.parent, self.root)
+        for name in ('zx-http.so', 'zx-audio.so'):
+            provider = self.root / name
+            self.assertIn(provider, self.run.tools)
+            provider.unlink()
+            with self.assertRaisesRegex(RuntimeError, name):
+                self.execute()
+            provider.write_text('initial')
+
     def test_mid_command_replacement_preserves_evidence(self):
         self.execute()
         with self.assertRaisesRegex(RuntimeError, 'tool changed'), self.run.session():

@@ -40,7 +40,11 @@ native result must agree with an independent expression, then the saved image
 must agree on exit status and both output streams after source removal.
 Add `--exports` to build and run each source-free ZX image on all four output
 targets using the same initialized host and stack checks as `verify.py`.
-The full matrix adds 576 native executions. ARMv7 and Thumb-2 share a
+The default export run adds 576 native executions. Use `--matrix --exports`
+for all 108 programs at `-O0`, `-Os` and `-O2`, yielding 1,728 native executions.
+At `-O0`, ARMv7 and Thumb-2 use Cortex-A15 instructions so the freestanding
+reference can divide integers without the external EABI runtime. Each mode
+and optimization level has a minimum opcode count. ARMv7 and Thumb-2 share a
 runtime. The test also checks the Thumb function markers before assembly.
 Any build failure or mismatch fails the suite. `--smoke` selects the x86-64
 linear case, and `--forms` lists the distinct LLVM opcode names per mode.

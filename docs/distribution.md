@@ -92,13 +92,16 @@ same process and compares a console edit and view with source builds. Omit
 `--launcher` to start the SDK launcher directly. Supply `--packs DIR` only
 when testing a separately prepared pack directory.
 
-For a DOM page without extra providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to
+For a DOM page, set `ZIRAN_WEB_PREPARE_PROVIDER` to
 an absolute pack directory and `ZIRAN_WEB_ENGINE=build` for the source build.
 Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. A fixed
 bundle includes JavaScript compiled from that exact image. Prepare it again
 after editing. Set `ZIRAN_WEB_PREVIEW=1` on both builds to reuse the document
-shell across compatible edits. A change in native bindings requires reloading
-the page. Run `python3 -B tests/zx-image/web_documents.py` to check both modes.
+shell across compatible edits. The shell includes the selected SDK browser
+adapters and can load freestanding C services. Changing the service selection
+requires its own pack. A change in native bindings requires reloading the page.
+Run `python3 -B tests/zx-image/web_documents.py` and
+`python3 -B tests/zx-image/web_provider_c.py` to check both modes.
 
 For editor previews, run the same preparation command with `--preview`.
 It adds four engines and two shells to the directory. Each preview engine

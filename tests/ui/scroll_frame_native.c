@@ -1276,6 +1276,50 @@ static void round_checks(void) {
   zx_ui_pointer_up(frame->x + 100, last - 20, 0);
 }
 
+/* The paints of the contents keep the corners that cut them: the box's own stay on
+ * the window, and those of the card move with it. */
+static void corner_paints(const AppShape *port) {
+  const App *scene = &zx_ui.bundle->scene;
+  const LayoutContents *content = &node("scroll")->scroll->content;
+  const AppShape *card = &node("card")->shape;
+  int inner = 0, outer = 0, wrong = 0;
+  for (int i = content->from.paint; i < content->to.paint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    int of_card = !memcmp(&paint->shape, card, sizeof *card);
+    int of_port = !memcmp(&paint->shape, port, sizeof *port);
+    inner += paint->shape_count && of_card;
+    outer += paint->shape_count && of_port;
+    wrong += !paint->shape_count || (!of_card && !of_port);
+  }
+  if (!inner || !outer || wrong) {
+    fprintf(stderr, "paints: %d in the card, %d in the box, %d wrong\n", inner, outer,
+            wrong);
+    abort();
+  }
+}
+
+/* A scroll box with round corners of its own keeps its retained scroll: a frame
+ * moves the contents without a layout, within corners that stay in place. */
+static void corners_checks(void) {
+  const Node *scroll = node("scroll");
+  ScrollBox *box = scroll->scroll;
+  assert(box && box->retained == SCROLL_PAN);
+  assert(box->shape.kind == APP_SHAPE_ROUND && box->shape.radius == 24);
+  AppShape port = box->shape;
+  corner_paints(&port);
+  int card_y = node("card")->y, card_shape = node("card")->shape.y;
+  unsigned long updates = zx_ui_update_count();
+  assert(zx_ui_frame(100) == ZX_UI_PIXELS);
+  assert(zx_ui_update_count() == updates);
+  assert(box->layout_y == 100 && box->retained == SCROLL_PAN);
+  assert(node("card")->y == card_y - 100 && node("card")->shape.y == card_shape - 100);
+  assert(!memcmp(&box->shape, &port, sizeof port));
+  corner_paints(&port);
+  int last = port.y + port.h - 1;
+  assert(hit_in("below", port.x + port.w / 2, last));
+  assert(!hit_in("below", port.x, last));
+}
+
 /* The check mark of a checked box is a transform group, and the chip a fixed child
  * of the scroll box, painted after its contents: neither costs the box its retained
  * scroll. A frame moves the contents and the mark with them, in their own
@@ -1358,7 +1402,8 @@ int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
          !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel") ||
-         !strcmp(mode, "round") || !strcmp(mode, "bars") || !strcmp(mode, "groups"));
+         !strcmp(mode, "round") || !strcmp(mode, "bars") || !strcmp(mode, "groups") ||
+         !strcmp(mode, "corners"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -1420,6 +1465,15 @@ int main(int argc, char **argv) {
     zx_dispose(&runtime);
     free(bytes);
     puts("Native round clips: grid rows and retained scrolls keep their corners");
+    return 0;
+  }
+  if (!strcmp(mode, "corners")) {
+    corners_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native round scroll box: its contents pan without a layout within its "
+         "corners");
     return 0;
   }
   if (!strcmp(mode, "field")) {

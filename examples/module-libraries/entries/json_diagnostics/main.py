@@ -4,6 +4,18 @@ from binding import _record
 def add(a, b):
     return a + b
 
+root = m.pointerTokens("")
+assert root.ok == True, "root.ok"
+parts = m.pointerTokens("/😀~1café//~01/~0/")
+assert parts.ok == True, "parts.ok"
+assert parts.tokens[0] == "😀/café", "parts.tokens[0]"
+assert parts.tokens[1] == "", "parts.tokens[1]"
+assert parts.tokens[2] == "~1", "parts.tokens[2]"
+assert parts.tokens[3] == "~", "parts.tokens[3]"
+assert parts.tokens[4] == "", "parts.tokens[4]"
+assert m.pointerTokens("missing").ok == False, "m.pointerTokens(\"missing\").ok"
+assert m.pointerTokens("/a/b/~").ok == False, "m.pointerTokens(\"/a/b/~\").ok"
+assert m.pointerTokens("/a/b/~2").ok == False, "m.pointerTokens(\"/a/b/~2\").ok"
 valid = m.validate("{\"n\":1e9999,\"n\":[true,false,null,\"\\uD800\"]}")
 assert valid.ok == True, "valid.ok"
 assert valid.code == "ok", "valid.code"

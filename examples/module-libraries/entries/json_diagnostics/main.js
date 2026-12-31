@@ -5,6 +5,38 @@ import * as m from "ziran/json/diagnostics";
 const add = (a, b) => a + b;
 
 export function main() {
+  const root = m.pointerTokens("");
+  if (!(root.ok == true)) {
+    throw new Error("root.ok");
+  }
+  const parts = m.pointerTokens("/😀~1café//~01/~0/");
+  if (!(parts.ok == true)) {
+    throw new Error("parts.ok");
+  }
+  if (!(parts.tokens[0] == "😀/café")) {
+    throw new Error("parts.tokens[0]");
+  }
+  if (!(parts.tokens[1] == "")) {
+    throw new Error("parts.tokens[1]");
+  }
+  if (!(parts.tokens[2] == "~1")) {
+    throw new Error("parts.tokens[2]");
+  }
+  if (!(parts.tokens[3] == "~")) {
+    throw new Error("parts.tokens[3]");
+  }
+  if (!(parts.tokens[4] == "")) {
+    throw new Error("parts.tokens[4]");
+  }
+  if (!(m.pointerTokens("missing").ok == false)) {
+    throw new Error('m.pointerTokens("missing").ok');
+  }
+  if (!(m.pointerTokens("/a/b/~").ok == false)) {
+    throw new Error('m.pointerTokens("/a/b/~").ok');
+  }
+  if (!(m.pointerTokens("/a/b/~2").ok == false)) {
+    throw new Error('m.pointerTokens("/a/b/~2").ok');
+  }
   const valid = m.validate('{"n":1e9999,"n":[true,false,null,"\\uD800"]}');
   if (!(valid.ok == true)) {
     throw new Error("valid.ok");

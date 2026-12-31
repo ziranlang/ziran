@@ -125,6 +125,12 @@ CASES = {
     'json/members': [('members = m.objectMembers(\'{"n":1e2,"n":3}\')', None), ('members[0].text', '1e2'), ('members[1].name', 'n'), ('m.memberText(members, "n")', '1e2')],
     'json/patch': [('value = m.mergePatch({"nested": {"a": 1}, "old": 9}, {"nested": {"b": 2}, "old": None})', None), ('value.nested.a', 1), ('value.nested.b', 2)],
     'json/diagnostics': [
+        ('root = m.pointerTokens("")', None), ('root.ok', True),
+        ('parts = m.pointerTokens("/😀~1café//~01/~0/")', None),
+        ('parts.ok', True), ('parts.tokens[0]', '😀/café'), ('parts.tokens[1]', ''),
+        ('parts.tokens[2]', '~1'), ('parts.tokens[3]', '~'), ('parts.tokens[4]', ''),
+        ('m.pointerTokens("missing").ok', False), ('m.pointerTokens("/a/b/~").ok', False),
+        ('m.pointerTokens("/a/b/~2").ok', False),
         ('valid = m.validate(\'{"n":1e9999,"n":[true,false,null,"\\\\uD800"]}\')', None),
         ('valid.ok', True), ('valid.code', 'ok'),
         ('astral = m.validate(\'{"😀": 1,}\')', None),

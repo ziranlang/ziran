@@ -10,6 +10,63 @@ import type { Binding, ScriptEntry } from "../../src/platform/web/website.ts";
 
 const siteIndex = "application/vnd.ziran.site+json";
 
+// HTML parser scripts must be ready synchronously. Keep the verified script
+// image and its index inside the bootstrap, never in an asynchronous fetch.
+const websiteMarker = "ZX_WEBSITE_INLINE_IMAGE_AND_INDEX";
+
+export async function websiteShell() {
+  const root = path.resolve(import.meta.dirname, "../..");
+  let reader: { file: string; inputs: string[]; sha256: string } | undefined;
+  const setup = readerSetup("", false, (info) => {
+    reader = info;
+  });
+  const bundle = await build({
+    absWorkingDir: root,
+    metafile: true,
+    stdin: {
+      contents: `${setup}
+        import {install} from "./src/platform/web/website.ts";
+        import {decode} from "./src/zx/format.ts";
+        const [graph,index] = "${websiteMarker}".split(".");
+        function bytes(data){return Uint8Array.from(atob(data),c=>c.charCodeAt(0));}
+        const {scripts,bindings}=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes(index)));
+        install(decode(bytes(graph)), scripts, bindings);`,
+      sourcefile: "website-shell.js",
+      resolveDir: root
+    },
+    loader: { ".wasm": "binary" },
+    bundle: true,
+    write: false,
+    platform: "browser",
+    format: "iife",
+    // The parser loads a classic script. The bundled reader never needs its
+    // Node-only URL for locating SDK files.
+    define: { __ZIRAN_PRECOMPILED_IMAGE__: "true", "import.meta.url": "undefined" },
+    target: "es2022",
+    minify: true
+  });
+  if (
+    !reader ||
+    createHash("sha256").update(fs.readFileSync(reader.file)).digest("hex") !==
+      reader.sha256
+  ) {
+    throw Error("ZX reader changed during website preparation");
+  }
+  const inputs = Object.keys(bundle.metafile.inputs)
+    .filter((input) => input !== "website-shell.js")
+    .map((input) => path.resolve(root, input))
+    .filter((input) => input !== reader!.file);
+  const body = Buffer.from(bundle.outputFiles[0].contents);
+  const at = body.indexOf(websiteMarker);
+  if (at < 1 || at !== body.lastIndexOf(websiteMarker)) {
+    throw Error("Missing or ambiguous website image slot");
+  }
+  return {
+    inputs: [...inputs, ...reader.inputs],
+    payload: [body.subarray(0, at), body.subarray(at + websiteMarker.length)]
+  };
+}
+
 async function scriptFiles(
   program: ZxProgram,
   staging: string,
@@ -53,6 +110,24 @@ async function scriptFiles(
   // so the parser-blocking bootstrap only has to read ZX instruction data.
   const file = path.resolve(staging, "scripts.zx");
   const bytes = fs.readFileSync(file);
+  if (process.env.ZIRAN_WEB_DOCUMENT === "runtime") {
+    const shell = await websiteShell();
+    const [before, after] = shell.payload;
+    const index = Buffer.from(program.resources!.at(-1)!.bytes);
+    files.set(
+      "_zx/runtime.js",
+      Buffer.concat([
+        before,
+        Buffer.from(bytes.toString("base64") + "." + index.toString("base64")),
+        after
+      ])
+    );
+    if (prepare) {
+      const { saveWebsiteShell } = await import("./stock.ts");
+      saveWebsiteShell(prepare, shell, started);
+    }
+    return;
+  }
   let reader: { file: string; inputs: string[]; sha256: string } | undefined;
   const setup = prepare
     ? readerSetup("", false, (info) => {
@@ -92,7 +167,9 @@ async function scriptFiles(
     write: false,
     platform: "browser",
     format: "iife",
-    define: { __ZIRAN_PRECOMPILED_IMAGE__: "true" },
+    // The parser loads a classic script. The bundled reader never needs its
+    // Node-only URL for locating SDK files.
+    define: { __ZIRAN_PRECOMPILED_IMAGE__: "true", "import.meta.url": "undefined" },
     target: "es2022",
     minify: true
   });

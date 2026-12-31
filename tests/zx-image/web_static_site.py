@@ -107,6 +107,19 @@ def check(work):
     for pack in packs.glob('website-*.pack'):
         pack.write_bytes(pack.read_bytes()[:-1])
     assert build(image, work / 'from-image', error=b'checksum mismatch', **settings) == edited
+    # One reusable shell handles different code, script IDs and bindings.
+    runtime = {'ZIRAN_WEB_DOCUMENT': 'runtime'}
+    reusable = work / 'reusable'
+    expected = build(folder=ref, offline=False, ZIRAN_WEB_PREPARE_PROVIDER=str(packs), **runtime)
+    assert build(folder=reusable, **settings, **runtime) == expected
+    subprocess.run(['node', BROWSER, reusable / 'start.html', 'module 73'], check=True)
+    home.write_text('<script>var value=20;</script><script>console.log("answer", value + 22);</script>')
+    changed = build(folder=reusable, **settings, **runtime)
+    assert changed == build(folder=ref, offline=False, **runtime)
+    assert changed['_zx/runtime.js'] != expected['_zx/runtime.js']
+    subprocess.run(['node', BROWSER, reusable / 'start.html', 'answer 42'], check=True)
+    assert build(image, work / 'runtime-image', **settings, **runtime) == build(image, work / 'image-ref', offline=False, **runtime)
+    print('PASS offline website runtime through module, binding, script and image edits')
     print('PASS offline classic and module scripts, numeric reader, asset edits, stale and damaged packs')
     print('PASS offline static site, image, renamed entry, shared files, conflicts and script transitions')
 

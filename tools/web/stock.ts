@@ -6,6 +6,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { usesWindowHost, type webServices } from "./services.ts";
+import { websiteShell } from "./site.ts";
 import { documentIntegrityMarker, writeShell } from "./build.ts";
 import { buildEngines, staleInput, sourcePath } from "./engines.ts";
 import { nativeArtifacts, type PreviewInputs } from "./natives.ts";
@@ -176,6 +177,21 @@ export function saveWebsite(
     `website-${key}`,
     [...documentInputs(), path.join(root, "tools/web/site.ts"), ...inputs],
     [Buffer.from(runtime)],
+    started
+  );
+}
+
+export function saveWebsiteShell(
+  directory: string,
+  shell: Awaited<ReturnType<typeof websiteShell>>,
+  started: number
+) {
+  fs.mkdirSync(directory, { recursive: true });
+  pack(
+    directory,
+    "runtime-website",
+    [...documentInputs(), path.join(root, "tools/web/site.ts"), ...shell.inputs],
+    shell.payload,
     started
   );
 }
@@ -512,6 +528,9 @@ export async function buildStock(
     }
     if (!assets && !names) {
       await stockDocument(directory, scratch, preview, started);
+      if (!preview) {
+        saveWebsiteShell(directory, await websiteShell(), started);
+      }
       if (documentsOnly) {
         return;
       }

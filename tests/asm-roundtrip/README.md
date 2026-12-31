@@ -28,3 +28,16 @@ registers, VFP and AArch64 floating-point conversion, NEON lanes and SSE2
 stack transfers. `branch.s` runs the same binary with EOF and three input
 bytes to cover less-than, equal and greater-than paths. The test host binds
 only the image's `__c_getchar_direct` function to a Linux one-byte read.
+
+## Compiler-generated inputs
+
+Run `python3 -B tests/asm-roundtrip/exposure.py` to compare unmodified
+Clang 19 `-O2` assembly for x86-64, ARMv7, Thumb-2 and AArch64 with saved ZX.
+The test also needs `llvm-mc-19` and `spec/zx-spec/build/zx01-check`.
+It runs nine programs in each mode on the bytes 0, 11, 129 and 255. Each
+native result must agree with an independent expression, then the saved image
+must agree on exit status and both output streams after source removal.
+Any build failure or mismatch fails the suite. `--smoke` selects the x86-64
+linear case, and `--forms` lists the distinct LLVM opcode names per mode.
+These counts measure the instructions present in the test sources. Individual
+branches can remain unexecuted, and the corpus covers only part of each ISA.

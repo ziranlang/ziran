@@ -3,7 +3,7 @@
 
 Run python3 -B tests/asm-roundtrip/exposure.py from the built SDK root.
 Requires llvm-mc-19, clang-19, ld.lld-19, qemu-arm, qemu-aarch64 and zx01-check.
-Use --exports to execute native exports on all four targets too.
+Use --exports to execute native exports on all six targets too.
 Use --matrix to include unoptimized and size-optimized sources.
 Every generated case must match the reference. --smoke runs just the raw
 x86 linear program and requires it to return 5, 82,

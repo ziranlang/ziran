@@ -12,10 +12,11 @@ ZIRAN = HERE.parents[1] / 'ziran'
 CLANG = os.environ.get('ZIRAN_CLANG', 'clang-19')
 # Keep the incoming native stack pointer in a callee-saved register. The
 # caller in initialized.c checks the separate ZX shadow stack on generated runs.
+ARM32_START = ('mov r8, sp\nbl main\ncmp sp, r8\nbeq 1f\nudf #0\n'
+               '1: mov r7, #1\nsvc #0')
 TARGETS = {
-    'arm32': ('armv7-linux-gnueabihf', ['qemu-arm'],
-              'mov r8, sp\nbl main\ncmp sp, r8\nbeq 1f\nudf #0\n'
-              '1: mov r7, #1\nsvc #0'),
+    'arm32': ('armv7-linux-gnueabihf', ['qemu-arm'], ARM32_START),
+    'armel': ('armv7-linux-gnueabi', ['qemu-arm'], ARM32_START),
     'aarch64': ('aarch64-linux-gnu', ['qemu-aarch64'],
                 'mov x19, sp\nbl main\ncmp sp, x19\nb.eq 1f\nbrk #0\n'
                 '1: mov x8, #93\nsvc #0'),
@@ -23,8 +24,24 @@ TARGETS = {
                'mov %rsp, %r12\ncall main\ncmp %r12, %rsp\nje 1f\nud2\n'
                '1: mov %eax, %edi\nmov $60, %eax\nsyscall'),
 }
-# ARM and Thumb-2 use the same hard-float ABI and static runtime objects.
-EXPORTS = {'arm32': 'arm32', 'thumb2': 'arm32', 'aarch64': 'aarch64', 'x86_64': 'x86_64'}
+# ARM and Thumb-2 interoperate within each ABI, never across float ABIs.
+EXPORTS = {'arm32': 'arm32', 'thumb2': 'arm32', 'armel': 'armel',
+           'thumb2-soft': 'armel', 'aarch64': 'aarch64', 'x86_64': 'x86_64'}
+
+
+def arm_mode(target):
+    if EXPORTS[target] not in ('arm32', 'armel'):
+        return []
+    return ['-mthumb' if target in ('thumb2', 'thumb2-soft') else '-marm']
+
+
+def target_flags(arch):
+    flags = ['--target=' + TARGETS[arch][0]]
+    if arch == 'armel':
+        flags.append('-mfloat-abi=soft')
+    return flags
+
+
 CONTROL = {bytes([x]): status for x, status in (
     (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
 )}
@@ -116,7 +133,7 @@ def assemble(arch, src, obj):
     if src.suffix == '.asm':
         run('nasm', '-f', 'elf64', src, '-o', obj)
     else:
-        run(CLANG, '--target=' + TARGETS[arch][0], '-c', src, '-o', obj)
+        run(CLANG, *target_flags(arch), '-c', src, '-o', obj)
 
 
 def execute(arch, obj, expected):
@@ -126,8 +143,8 @@ def execute(arch, obj, expected):
     start = entry.with_suffix('.o')
     assemble(arch, entry, start)
     reader = obj.with_suffix('.read.o')
-    assemble(arch, HERE / {'arm32': 'read.arm.s', 'aarch64': 'read.aarch64.s',
-                           'x86_64': 'read.s'}[arch], reader)
+    assemble(arch, HERE / {'arm32': 'read.arm.s', 'armel': 'read.arm.s',
+                           'aarch64': 'read.aarch64.s', 'x86_64': 'read.s'}[arch], reader)
     exe = obj.with_suffix('.elf')
     run('ld.lld-19', '-static', '--gc-sections', '-e', '_start', start, obj, reader, '-o', exe)
     return {data: run(*emulator, exe, data=data, expected=status).returncode
@@ -144,7 +161,7 @@ def runtime_objects(arch, cache):
             sysroot = Path('/')
         prefix = sysroot / 'usr'
         triple = TARGETS[arch][0].replace('armv7-', 'arm-')
-        flags += ['--target=' + TARGETS[arch][0], f'--sysroot={sysroot}',
+        flags += [*target_flags(arch), f'--sysroot={sysroot}',
                   '-isystem', prefix / triple / 'include',
                   f'--gcc-install-dir={prefix}/lib/gcc-cross/{triple}/14']
     sources = run('make', '-s', '-f', root / 'zx-runtime/portable.mk',
@@ -172,9 +189,10 @@ def verify(work, name, arch, expected, runtimes):
     src = work / name
     src.write_bytes((HERE / name).read_bytes())
     if src.suffix == '.c':
-        suffix = {'arm32': '.arm.s', 'aarch64': '.aarch64.s', 'x86_64': '.s'}[arch]
+        suffix = {'arm32': '.arm.s', 'armel': '.arm.s',
+                  'aarch64': '.aarch64.s', 'x86_64': '.s'}[arch]
         listing = src.with_suffix(suffix)
-        run(CLANG, '--target=' + TARGETS[arch][0], '-ffreestanding', '-O2',
+        run(CLANG, *target_flags(arch), '-ffreestanding', '-O2',
             '-fno-unroll-loops', '-S', src, '-o', listing)
         src.unlink()
         src = listing
@@ -206,9 +224,14 @@ def verify_exports(image, name, status, runtimes, *, verbose=False):
         listing = work / (target + '.s')
         run(ZIRAN, 'build', image, '--target', 'asm', '--arch', target, '-o', listing)
         obj = listing.with_suffix('.o')
-        if arch == 'arm32' and (b'.thumb_func' in listing.read_bytes()) != (target == 'thumb2'):
-            raise RuntimeError(f'{name}: wrong instruction set for {target}')
         assemble(arch, listing, obj)
+        mode = arm_mode(target)
+        if mode:
+            if (b'.thumb_func' in listing.read_bytes()) != (mode == ['-mthumb']):
+                raise RuntimeError(f'{name}: wrong instruction set for {target}')
+            attrs = run('env', 'LC_ALL=C', 'readelf', '-A', obj).stdout
+            if (b'Tag_ABI_VFP_args: VFP registers' in attrs) != (arch == 'arm32'):
+                raise RuntimeError(f'{name}: wrong float ABI for {target}')
         if image.read_bytes() != saved:
             raise RuntimeError(f'{target} export changed the saved image')
         execute_export(arch, obj, indices[0], status, runtimes[arch])

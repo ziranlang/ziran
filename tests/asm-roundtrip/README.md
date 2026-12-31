@@ -1,23 +1,31 @@
 # Assembly round trips
 
 From the SDK root on x86-64 Linux, run `python3 tests/asm-roundtrip/verify.py`.
-Requires Python 3, GNU Make, Clang 19, `ld.lld-19`, NASM, `qemu-arm`,
-`qemu-aarch64` and static Linux development libraries for all three ABIs.
-On Debian 13 install `libc6-dev`, `libc6-dev-armhf-cross`, `libc6-dev-arm64-cross`,
-`linux-libc-dev-armhf-cross`, `linux-libc-dev-arm64-cross`,
-`libgcc-14-dev-armhf-cross` and `libgcc-14-dev-arm64-cross`. For a local
-installation, extract the six cross packages under one directory and set
+Requires Python 3, GNU Make, Clang 19, `ld.lld-19`, GNU `readelf`, NASM,
+`qemu-arm`, `qemu-aarch64` and static Linux libraries for four ABIs.
+On Debian 13 install `libc6-dev` and the following cross packages for each
+of `armel`, `armhf` and `arm64`.
+
+```sh
+for arch in armel armhf arm64; do
+  apt install "libc6-dev-$arch-cross" "linux-libc-dev-$arch-cross" "libgcc-14-dev-$arch-cross"
+done
+```
+
+For a local installation, extract the cross packages under one directory and set
 `ZIRAN_CROSS_ROOT` to that directory (the parent of `usr`). The default is
 `~/.local/opt/ziran-linux-cross` if present, otherwise `/`.
 
 Clang or NASM assembles each independent reference. Its exit status must
 match the known result for every input and both output streams must be empty.
 The test then builds one ZX image, deletes the input, runs the saved image and
-exports the same bytes to ARMv7, Thumb-2, AArch64 and x86-64. The three ARM
-modes run under QEMU user mode. x86-64 runs directly on the host.
+exports the same bytes to six targets. ARMv7 and Thumb-2 each run with hard
+and software floating point. These four exports and AArch64 run under QEMU
+user mode. x86-64 runs directly on the host. The test checks the Thumb function
+markers and the object’s floating-point calling convention before linking.
 
 `verify.py` builds the SDK portable runtime, context and native binding code
-once per architecture per run. Each executable links its own reassembled
+once per ABI per run. Each executable links its own reassembled
 export and `initialized.c`. The host loads the embedded `zx_image`, binds
 native bodies with `zx_native_bind` and invokes `zx_initialize` to run the
 image's module initializers. These can be interpreted. The host rejects a
@@ -32,11 +40,11 @@ VFP, NEON, SSE2 and Clang-generated control flow on all three input ISAs.
 
 ## Exporting a C99 program from ZX
 
-Run `python3 -B tests/asm-roundtrip/reverse.py` to check the four assembly
-exporters independently of the assembly input parsers. The test compiles
+Run `python3 -B tests/asm-roundtrip/reverse.py` to check all six assembly
+outputs independently of the assembly input parsers. The test compiles
 `reverse.c`, removes the input, then checks the saved image and every linked
 export against a Python calculation and the native Clang executable. Eight
-inputs each check four result bytes, for 32 saved-image and 128 native export
+inputs each check four result bytes, for 32 saved-image and 192 native export
 executions. The program updates an initialized table twice, sometimes through
 the same slot. Each export must retain a call with twelve arguments so that
 the test exercises the target ABI's register and stack argument passing.
@@ -49,19 +57,19 @@ The test also needs `llvm-mc-19` and `spec/zx-spec/build/zx01-check`.
 It runs fifteen programs in each mode on the bytes 0, 11, 129 and 255. Each
 native result must agree with an independent expression, then the saved image
 must agree on exit status and both output streams after source removal.
-Add `--exports` to build and run each source-free ZX image on all four output
+Add `--exports` to build and run each source-free ZX image on all six output
 targets using the same initialized host and stack checks as `verify.py`.
-The default export run adds 960 native executions. Use `--matrix --exports`
-for all 180 builds at `-O0`, `-Os` and `-O2`, yielding 2,880 native executions.
+The default export run adds 1,440 native executions. Use `--matrix --exports`
+for all 180 builds at `-O0`, `-Os` and `-O2`, yielding 4,320 native executions.
 At `-O0`, ARMv7 and Thumb-2 use Cortex-A15 instructions so the freestanding
 reference can divide integers without the external EABI runtime. Each mode
 and optimization level has a minimum opcode count. ARMv7 and Thumb-2 share a
-runtime. The test also checks the Thumb function markers before assembly.
+runtime within each floating-point ABI. The test also checks the Thumb function markers before assembly.
 Any build failure or mismatch fails the suite. `--smoke` selects the x86-64
 linear case, and `--forms` lists the distinct LLVM opcode names per mode.
 For a focused check, repeat `--case` with the desired names. For example,
 `--case cross_word --case variable_shift --matrix --exports` exercises
-64-bit products, carries and variable shifts on the four architectures.
+64-bit products, carries and variable shifts in all four input modes.
 The `borrow` and `signed_half` programs also exercise ARM UXTAB and SMLABB
 instructions generated by Clang.
 A focused run omits the unrelated controls and whole-suite opcode minimum.

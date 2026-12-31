@@ -41,15 +41,34 @@ static void move(int x, int y) {
   XFlush(display);
 }
 
+/* Every window of an app needs the cursor, not only its first one. */
+static void windows(char **names, XFixesCursorImage *hand, XFixesCursorImage *text,
+                    XFixesCursorImage *arrow) {
+  for (; *names; names++) {
+    window = strtoul(*names, NULL, 10);
+    XRaiseWindow(display, window);
+    move(100, 25);
+    expect("button in another window", hand);
+    move(100, 75);
+    expect("input in another window", text);
+    move(100, 150);
+    expect("blank part of another window", arrow);
+  }
+}
+
 int main(int argc, char **argv) {
-  assert(argc == 2 && getenv("XAUTHORITY") &&
+  assert(argc >= 2 && getenv("XAUTHORITY") &&
          strstr(getenv("XAUTHORITY"), "/xvfb-run."));
   display = XOpenDisplay(NULL);
   assert(display);
   window = strtoul(argv[1], NULL, 10);
-  XWarpPointer(display, None, DefaultRootWindow(display), 0, 0, 0, 0, 1200, 900);
+  XWarpPointer(display, None, DefaultRootWindow(display), 0, 0, 0, 0, 1270, 1010);
   XFixesCursorImage *hand = sample(XC_hand2), *text = sample(XC_xterm),
                     *arrow = sample(XC_left_ptr);
+  if (argc > 2) {
+    windows(argv + 1, hand, text, arrow);
+    return 0;
+  }
   move(300, 20);
   expect("background", arrow);
   move(250, 80);

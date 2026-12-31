@@ -30,7 +30,7 @@ function pack(
   files: string[],
   payload: Buffer[],
   started = Infinity,
-  providers: { base: string; name: string; wasm: Buffer }[] = []
+  providers: { base: string; name: string; wasm?: Buffer }[] = []
 ) {
   function input(file: string, relative: string) {
     if (!relative || relative.startsWith("../") || path.isAbsolute(relative)) {
@@ -44,14 +44,15 @@ function pack(
   }
   // Multiple service names can resolve to a single manifest. Emit one module
   // per name even when the source and header inputs are shared.
-  const inputs = providers.flatMap(({ base, name, wasm }) => [
-    input(base + "service.json", `@c-service/${name}/service.json`),
-    chunk(wasm)
-  ]);
+  const inputs = providers.flatMap(({ base, name, wasm }) =>
+    wasm
+      ? [input(base + "service.json", `@c-service/${name}/service.json`), chunk(wasm)]
+      : [input(base + "service.json", `@provider/${name}/service.json`)]
+  );
   for (const file of [...new Set(files)].sort()) {
     const provider = providers.find(({ base }) => file.startsWith(base));
     const relative = provider
-      ? `@c-service/${provider.name}/${file.slice(provider.base.length)}`
+      ? `@provider/${provider.name}/${file.slice(provider.base.length)}`
       : file.startsWith(zoneRoot)
         ? "@zoneinfo/" + file.slice(zoneRoot.length)
         : path.relative(root, file).split(path.sep).join("/");
@@ -75,15 +76,18 @@ function pack(
   }
 }
 
-function cProviders(
+function serviceProviders(
   services: ReturnType<typeof webServices>,
   directories: Record<string, string | null>,
   output: string
 ) {
   return services
-    .filter((s) => s.c)
+    .filter((s) => s.c || !fs.realpathSync(directories[s.name]!).startsWith(root))
     .map((service) => {
       const base = fs.realpathSync(directories[service.name]!) + path.sep;
+      if (!service.c) {
+        return { base, name: service.name, wasm: undefined };
+      }
       const wasm = fs.readFileSync(path.join(output, service.artifact!));
       const module = new WebAssembly.Module(wasm);
       const exports = WebAssembly.Module.exports(module);
@@ -128,7 +132,7 @@ export function saveDocument(
   ) {
     throw Error("Invalid document pack selection");
   }
-  const providers = cProviders(services, directories, output);
+  const providers = serviceProviders(services, directories, output);
   const files = [
     "tools/web/stock.ts",
     "tools/web/build.ts",
@@ -152,7 +156,7 @@ export function saveDocument(
       files.push(path.join(directory, "service.json"));
     }
   }
-  if (providers.length) {
+  if (providers.some((p) => p.wasm)) {
     files.push(path.join(root, "tools/web/c-service.ts"));
   }
   for (const file of inputs) {
@@ -277,8 +281,8 @@ export async function saveProvider(
       }
     }
   }
-  const providers = cProviders(services, directories, output);
-  if (providers.length) {
+  const providers = serviceProviders(services, directories, output);
+  if (providers.some((p) => p.wasm)) {
     files.push(path.join(root, "tools/web/c-service.ts"));
   }
   for (const file of inputs) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check freestanding C services with no compiler or network at consumption."""
+"""Check mixed browser and freestanding C services with no compiler or network at consumption."""
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +13,12 @@ from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 def check(work, preview, document=False):
     provider = work / 'provider'
     provider.mkdir()
+    adapter = work / 'adapter'
+    adapter.mkdir()
+    (adapter / 'service.json').write_text(json.dumps({'web': 'web.ts'}))
+    (adapter / 'web.ts').write_text("import {tag} from './tag.ts'; export function prepare(){return {call(input:string){return tag + input}}}")
+    imported = adapter / 'tag.ts'
+    imported.write_text("export const tag = 'one';")
     manifest = provider / 'service.json'
     manifest.write_text(json.dumps({'c': {'abi': 1, 'entry': 'run', 'sources': ['run.c']}}))
     (provider / 'run.c').write_text('''#include <stdint.h>
@@ -25,7 +31,7 @@ int32_t run(const char *input, uint32_t n, char *reply, uint32_t size) {
 ''')
     header = provider / 'value.h'
     header.write_text("#define VALUE 'A'\n")
-    (work / 'ziran.toml').write_text('[app]\nsource = "main.ts"\n[services]\nprobe = "provider"\nalias = "provider"\n[dependencies]\n')
+    (work / 'ziran.toml').write_text('[app]\nsource = "main.ts"\n[services]\nprobe = "provider"\nalias = "provider"\ntag = "adapter"\n[dependencies]\n')
     source = work / 'main.ts'
     packs, page, reference = work / 'packs', work / 'offline', work / 'reference'
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
@@ -43,7 +49,7 @@ el.textContent = value ?? '';
 """
         source.write_text(f'''import {{service}} from 'ziran';
 {value_source}
-console.log('{label}', {'el.textContent' if document else 'value'}, service('alias')('x'));
+console.log('{label}', {'el.textContent' if document else 'value'}, service('alias')('x'), service('tag')('!'));
 ''')
         settings = dict(env, ZIRAN_WEB_ENGINE='build')
         if label == 'first':
@@ -64,11 +70,12 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
             continue
         if preview and label == 'edited':
             assert {k for k in actual if initial[k] != actual[k]} == {'index-web.zx'}
-            subprocess.run(['node', BROWSER, work / 'offline', 'first A A',
-                            page / 'index-web.zx', 'edited A A'], check=True)
+            subprocess.run(['node', BROWSER, work / 'offline', 'first A A one!',
+                            page / 'index-web.zx', 'edited A A one!'], check=True)
             print('PASS live preview replacement with both service names', flush=True)
+        tag = "two" if label == "rebuilt" else "one"
         for folder in [reference, page]:
-            subprocess.run(['node', BROWSER, folder, f'{label} {value} {value}'], check=True)
+            subprocess.run(['node', BROWSER, folder, f'{label} {value} {value} {tag}!'], check=True)
         print('PASS', label, value, len(actual), 'identical artifacts and offline C service', flush=True)
         if label == 'edited':
             # With a valid outer digest, the driver must still check the module
@@ -77,6 +84,7 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
             target, = packs.glob(pattern)
             body = target.read_bytes()[64:]
             for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
+                                     (b'@provider/tag/', b'@provider/bad/', b'web service path'),
                                      (b'@c-service/alias/', b'@c-service/other/', b'C service path')]:
                 bad = body.replace(old, new, 1)
                 assert bad != body
@@ -85,10 +93,16 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
                 assert result.returncode and reason in result.stderr, result.stderr
                 assert artifacts(page) == actual
             target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+            imported.write_text("export const tag = 'two';")
+            result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
+            assert result.returncode and b'stale web SDK input' in result.stderr and b'tag.ts' in result.stderr, result.stderr
+            assert artifacts(page) == actual
+            imported.write_text("export const tag = 'one';")
             header.write_text("#define VALUE 'B'\n")
             result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
             assert result.returncode and b'stale web SDK input' in result.stderr and b'value.h' in result.stderr, result.stderr
             assert artifacts(page) == actual
+            imported.write_text("export const tag = 'two';")
 
 
 if __name__ == '__main__':

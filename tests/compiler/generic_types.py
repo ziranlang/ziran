@@ -189,6 +189,34 @@ export function main() {
         saved.unlink()
         forwarded.rename(work / "api.zx")
         verify("zx")
+        # Import a named template and a constrained function after deleting
+        # both the source and the language views. Their binders share names.
+        shapes = work / "shapes.ts"
+        shapes.write_text("""export type Box<T extends string | number = number> = {
+  readonly value: T;
+  other?: T[];
+};
+export function choose<T extends string | number>(value: T, other?: T): T {
+  return value;
+}
+""")
+        package = image(shapes)
+        erase(shapes, package)
+        imports = 'import { choose, type Box } from "./shapes.zx";\n'
+        consumer.write_text(imports + """const first: Box = {value: 42};
+const second: Box<string> = {value: 'ok', other: ['x']};
+const text: string = choose<string>(second.value, 'other');
+console.log(choose<number>(first.value));
+""")
+        target = image(consumer)
+        assert subprocess.check_output([build / "ziran-run", target], cwd=ROOT,
+                                       env=env, timeout=30) == b"42\n"
+        for bad in ("const bad: Box = {value: 'wrong'};", "choose<boolean>(true);",
+                    "const bad: Box<boolean> = {value: false};",
+                    "const box: Box = {value: 1}; box.value = 2;"):
+            consumer.write_text(imports + bad)
+            result = command("check", consumer)
+            assert result.returncode and "TS" in result.stderr, (bad, result.stderr)
     print("PASS generic C signatures: source, two image boundaries, runtime, tuple positions and typed negatives")
 
 

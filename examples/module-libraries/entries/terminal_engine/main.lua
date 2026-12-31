@@ -2,6 +2,12 @@
 local m = require("ziran/terminal/engine")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.colorLevel(table.torecord({["TERM"] = "xterm-256color"}), true, false) == 2, "m.colorLevel({\"TERM\": \"xterm-256color\"}, True, False)")
+assert(m.colorLevel(table.torecord({["TERM"] = "xterm-256color"}), false, false) == 0, "m.colorLevel({\"TERM\": \"xterm-256color\"}, False, False)")
+assert(m.colorLevel(table.torecord({["NO_COLOR"] = "", ["FORCE_COLOR"] = "3"}), false, false) == 3, "m.colorLevel({\"NO_COLOR\": \"\", \"FORCE_COLOR\": \"3\"}, False, False)")
+assert(m.colorLevel(table.torecord({["CI"] = "woodpecker"}), true, false) == 1, "m.colorLevel({\"CI\": \"woodpecker\"}, True, False)")
+assert(m.colorLevel(table.torecord({["GITHUB_ACTION"] = ""}), true, false) == 1, "m.colorLevel({\"GITHUB_ACTION\": \"\"}, True, False)")
+assert(m.colorLevel(table.torecord({["TERM"] = "cygwin"}), true, true) == 0, "m.colorLevel({\"TERM\": \"cygwin\"}, True, True)")
 local engine = m.create(3, 12, 20)
 assert(m.feed(engine, table.array(65, 66, 67)) == true, "m.feed(engine, [65, 66, 67])")
 local screen = m.snapshot(engine)

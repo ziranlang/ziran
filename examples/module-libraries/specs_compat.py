@@ -112,6 +112,12 @@ CASES = {
         ('plain[2]', 65), ('plain[3]', 66), ('plain[4]', 65), ('plain[5]', 66),
     ],
     'terminal/engine': [
+        ('m.colorLevel({"TERM": "xterm-256color"}, True, False)', 2),
+        ('m.colorLevel({"TERM": "xterm-256color"}, False, False)', 0),
+        ('m.colorLevel({"NO_COLOR": "", "FORCE_COLOR": "3"}, False, False)', 3),
+        ('m.colorLevel({"CI": "woodpecker"}, True, False)', 1),
+        ('m.colorLevel({"GITHUB_ACTION": ""}, True, False)', 1),
+        ('m.colorLevel({"TERM": "cygwin"}, True, True)', 0),
         ('engine = m.create(3, 12, 20)', None),
         ('m.feed(engine, [65, 66, 67])', True),
         ('screen = m.snapshot(engine)', None),

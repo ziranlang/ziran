@@ -674,6 +674,10 @@ void zx_ui_frame_interval(double milliseconds) {
   zx_ui.frame_interval = milliseconds;
 }
 
+void zx_ui_frame_phase(double time) {
+  zx_ui.frame_phase = time;
+}
+
 void (*zx_ui_prepared)(const App *);
 int (*zx_ui_input_waiting)(void);
 

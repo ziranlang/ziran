@@ -1081,6 +1081,20 @@ static double display_tick(void) {
   return zx_ui.frame_interval > 0 ? zx_ui.frame_interval : 1000.0 / 60;
 }
 
+/* The frame after the one at AFTER, in step with the display. The compositor took
+ * the UI's last picture at zx_ui.frame_phase and takes one every TICK; a frame right
+ * after that has the whole interval to be drawn and presented before the next, so
+ * each refresh shows one new picture, none two and none the old one again. Half an
+ * interval of slack keeps a late frame or a shifted phase from adding a frame. A
+ * display whose compositor says nothing keeps its own cadence. */
+static double display_frame(double after, double tick) {
+  double phase = zx_ui.frame_phase;
+  if (!(phase > 0)) {
+    return after + tick;
+  }
+  return phase + (floor((after + tick / 2 - phase) / tick) + 1) * tick;
+}
+
 #ifdef _WIN32
 /* Each size of a frame drag, laid out and drawn inside Windows' size loop. A size that
  * keeps the layout units still has new pixels to draw. */
@@ -1275,7 +1289,8 @@ int zx_ui_run(ZxRuntime *r) {
       if (!next_frame || now - next_frame >= interval) {
         next_frame = now;
       }
-      next_frame += interval;
+      next_frame =
+          delay > 0 ? next_frame + interval : display_frame(next_frame, interval);
     }
     batch_keys = 0;
   }

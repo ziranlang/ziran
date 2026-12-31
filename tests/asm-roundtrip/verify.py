@@ -27,6 +27,10 @@ CONTROL = {bytes([x]): status for x, status in (
     (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
 )}
 CASES = (
+    ('writable.arm.s', 'arm32', {b"\x00": 93, b"\x7f": 156, b"\x80": 29, b"\xff": 92}),
+    ('writable.aarch64.s', 'aarch64', {b"\x00": 93, b"\x7f": 156, b"\x80": 29, b"\xff": 92}),
+    ('transfer.arm.s', 'arm32', 106),
+    ('transfer.aarch64.s', 'aarch64', 114),
     ('rip-index.s', 'x86_64', {b'0': 6, b'1': 11, b'2': 34, b'3': 70}),
     ('rip-float.s', 'x86_64', 38),
     ('rip-double.s', 'x86_64', 64),

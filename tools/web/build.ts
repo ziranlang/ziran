@@ -340,6 +340,17 @@ export async function buildWeb(
   // Only a standalone host knows its program at build time. The same ZX
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
+  const documentPack = prepare !== undefined && !hasNatives;
+  if (
+    documentPack &&
+    (runner ||
+      hasLiveProvider ||
+      selected.length ||
+      unbound.size ||
+      !("functions" in program))
+  ) {
+    throw Error("This document requires a source build");
+  }
   const compiled =
     !runner && !preview && !cExecutor && "functions" in program
       ? compileBundle(program)
@@ -354,7 +365,7 @@ export async function buildWeb(
     output,
     program.view,
     bindings.builtins.has(VALUE_BUILTIN.LOCALE),
-    inputs,
+    documentPack ? dependencies : inputs,
     {
       runner,
       preview,
@@ -377,6 +388,10 @@ export async function buildWeb(
         : []
     }
   );
+  if (documentPack && dependencies) {
+    const { saveDocument } = await import("./stock.ts");
+    saveDocument(prepare, output, image, preview, dependencies, started);
+  }
   return hasC;
 }
 

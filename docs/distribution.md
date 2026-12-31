@@ -78,11 +78,19 @@ For a stock console or view application the compiler checks the selected
 packs, their input hashes and ABI, fits the engine and writes the HTML,
 JavaScript, provider, Wasm and portable ZX image. A missing or stale selected
 pack stops the build. Rebuild the packs after changing their inputs.
-Applications with unprepared custom providers or compiled units, DOM graphs,
+Applications with unprepared custom providers or compiled units, unpacked DOM pages,
 or special build options can still require the script packager. `ZIRAN_WEB_ENGINE=build`
 requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
+
+For a DOM page without extra providers, set `ZIRAN_WEB_PREPARE_PROVIDER` to
+an absolute pack directory and `ZIRAN_WEB_ENGINE=build` for the source build.
+Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. A fixed
+bundle includes JavaScript compiled from that exact image. Prepare it again
+after editing. Set `ZIRAN_WEB_PREVIEW=1` on both builds to reuse the document
+shell across compatible edits. A change in native bindings requires reloading
+the page. Run `python3 -B tests/zx-image/web_documents.py` to check both modes.
 
 For editor previews, run the same preparation command with `--preview`.
 It adds four engines and two shells to the directory. Each preview engine

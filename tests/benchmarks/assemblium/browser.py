@@ -103,7 +103,7 @@ def split(files, abi):
     # Paeth chooses the closest of a,b,c to a+b-c. The midpoints between
     # c and the two endpoints give thresholds for t = 3*c - a - b.
     # At either boundary the endpoint wins the tie over c.
-    threshold = channel.format(predictor='''    mov eax, r8d
+    select = '''    mov eax, r8d
     mov esi, r9d
     cmp r8d, r9d
     cmovg eax, r9d
@@ -117,7 +117,8 @@ def split(files, abi):
     cmp edi, eax
     cmovle r11d, esi
     cmp edi, esi
-    cmovge r11d, eax''') * 4
+    cmovge r11d, eax'''
+    threshold = channel.format(predictor=select) * 4
     program = f''' .text
 .globl main
 main:
@@ -158,7 +159,11 @@ scalar_word:
     movzx r9d, al
     shr eax, 8
     mov r10d, eax
-    jmp choose
+    cmp ecx, 8
+    je choose
+{select}
+    mov eax, r11d
+    jmp scalar_result
 color:
     call getchar
 {hex_body}
@@ -316,6 +321,7 @@ def measure(paths, case):
                           for io in ('entry', 'bytes', 'memory', 'console') for path in paths[1:]]
     jobs[1:1] = [(path, case, 'word') for path in paths[1:]]
     if case == 'png':
+        jobs[1:1] = [(path, case, 'word-select') for path in paths[1:]]
         for path in paths[1:]:
             for check in ('check-paeth', 'check-row-entry'):
                 subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
@@ -363,11 +369,12 @@ def measure(paths, case):
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
-            if io in ('memory', 'bytes', 'entry', 'word'):
-                baseline = {'word': 'entry', 'entry': 'bytes', 'bytes': 'memory', 'memory': 'console'}[io]
+            if io in ('memory', 'bytes', 'entry', 'word', 'word-select'):
+                baseline = {'word-select': 'word', 'word': 'entry', 'entry': 'bytes',
+                            'bytes': 'memory', 'memory': 'console'}[io]
                 ratios = [a / b for a, b in zip(samples[path, mode, baseline], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs {baseline}'
-                if io in ('word', 'entry', 'bytes'):
+                if io in ('word-select', 'word', 'entry', 'bytes'):
                     relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                     cost += f', {relative:.3f}x NASM time'
         print(mode, path.name, io, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)

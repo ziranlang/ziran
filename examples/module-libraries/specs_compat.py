@@ -112,6 +112,11 @@ CASES = {
         ('plain[2]', 65), ('plain[3]', 66), ('plain[4]', 65), ('plain[5]', 66),
     ],
     'terminal/engine': [
+        ('parts = m.wrapWords("漢字  a", False)', None),
+        ('length(parts)', 9), ('parts[0]', 2), ('parts[4]', 2), ('parts[6]', 1),
+        ('lines = m.wrapEnds(parts, 2, 2, False)', None), ('length(lines)', 3),
+        ('joined = m.wrapWords("漢字  a", True)', None),
+        ('length(joined)', 6), ('joined[0]', 4), ('joined[1]', 2),
         ('metrics = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0]', None),
         ('greedy = m.wrapEnds(metrics, 11, 6, False)', None),
         ('length(greedy)', 5), ('greedy[0]', 1),
@@ -175,4 +180,4 @@ CASES = {
     ],
 }
 
-FIXTURES = {'terminal/engine': ['modules/terminal/wrap.h', 'modules/terminal/width16.h', 'modules/terminal/width16-data.h']}
+FIXTURES = {'terminal/engine': ['modules/terminal/wrap-words.h', 'modules/text/linebreak15.h', 'modules/text/linebreak15-data.h', 'modules/text/ziran_text.h', 'modules/terminal/wrap.h', 'modules/terminal/width16.h', 'modules/terminal/width16-data.h']}

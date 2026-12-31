@@ -4,6 +4,17 @@ from binding import _record
 def add(a, b):
     return a + b
 
+parts = m.wrapWords("漢字  a", False)
+assert len(parts) == 9, "length(parts)"
+assert parts[0] == 2, "parts[0]"
+assert parts[4] == 2, "parts[4]"
+assert parts[6] == 1, "parts[6]"
+lines = m.wrapEnds(parts, 2, 2, False)
+assert len(lines) == 3, "length(lines)"
+joined = m.wrapWords("漢字  a", True)
+assert len(joined) == 6, "length(joined)"
+assert joined[0] == 4, "joined[0]"
+assert joined[1] == 2, "joined[1]"
 metrics = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0]
 greedy = m.wrapEnds(metrics, 11, 6, False)
 assert len(greedy) == 5, "length(greedy)"

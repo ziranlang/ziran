@@ -5,6 +5,33 @@ import * as m from "ziran/terminal/engine";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const parts: any = m.wrapWords("漢字  a", false);
+  if (!(parts.length == 9)) {
+    throw new Error("length(parts)");
+  }
+  if (!((parts as any)[0] == 2)) {
+    throw new Error("parts[0]");
+  }
+  if (!((parts as any)[4] == 2)) {
+    throw new Error("parts[4]");
+  }
+  if (!((parts as any)[6] == 1)) {
+    throw new Error("parts[6]");
+  }
+  const lines: any = m.wrapEnds(parts, 2, 2, false);
+  if (!(lines.length == 3)) {
+    throw new Error("length(lines)");
+  }
+  const joined: any = m.wrapWords("漢字  a", true);
+  if (!(joined.length == 6)) {
+    throw new Error("length(joined)");
+  }
+  if (!((joined as any)[0] == 4)) {
+    throw new Error("joined[0]");
+  }
+  if (!((joined as any)[1] == 2)) {
+    throw new Error("joined[1]");
+  }
   const metrics: any = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0];
   const greedy: any = m.wrapEnds(metrics, 11, 6, false);
   if (!(greedy.length == 5)) {

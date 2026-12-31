@@ -8,6 +8,44 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value parts =
+      zx_call(zx_import("ziran/terminal/engine", "wrapWords"), "漢字  a", zx_bool(0));
+  if (!zx_equal(zx_length(parts), 9)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(parts, 0), 2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(parts, 4), 2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(parts, 6), 1)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  Value lines =
+      zx_call(zx_import("ziran/terminal/engine", "wrapEnds"), parts, 2, 2, zx_bool(0));
+  if (!zx_equal(zx_length(lines), 3)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  Value joined =
+      zx_call(zx_import("ziran/terminal/engine", "wrapWords"), "漢字  a", zx_bool(1));
+  if (!zx_equal(zx_length(joined), 6)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(joined, 0), 4)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(joined, 1), 2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
   Value metrics = zx_list(0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0);
   Value greedy = zx_call(zx_import("ziran/terminal/engine", "wrapEnds"), metrics, 11, 6,
                          zx_bool(0));

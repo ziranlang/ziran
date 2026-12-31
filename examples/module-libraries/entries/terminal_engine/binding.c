@@ -49,5 +49,8 @@ static void zx_module_init(void) {
   Value v_wrapEnds = zx_import("ziran/terminal/engine", "wrapEnds");
   zx_set(api, "wrapEnds", v_wrapEnds);
   zxv_export("wrapEnds", v_wrapEnds);
+  Value v_wrapWords = zx_import("ziran/terminal/engine", "wrapWords");
+  zx_set(api, "wrapWords", v_wrapWords);
+  zxv_export("wrapWords", v_wrapWords);
   zxv_export("Library", api);
 }

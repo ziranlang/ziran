@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-304 example entries / 359 manifest library entries outside the Python compatibility inventory.
+305 example entries / 360 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -114,6 +114,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/host:host` | [host/host.ts](../../modules/host/host.ts) | P | P | P | P | P | P |
 | `ziran/http:text` | [http/text.c](../../modules/http/text.c) | P | P | P | P | P | P |
 | `ziran/http:mime` | [http/mime.c](../../modules/http/mime.c) | P | P | P | P | P | P |
+| `ziran/i18n:decimal` | [i18n/decimal.c](../../modules/i18n/decimal.c) | P | P | P | P | P | P |
 | `ziran/i18n:i18n` | [i18n/i18n.ts](../../modules/i18n/i18n.ts) | P | P | P | P | P | P |
 | `ziran/i18n:languages` | [i18n/languages.ts](../../modules/i18n/languages.ts) | P | P | P | P | P | P |
 | `ziran/icons:catalog` | [icons/catalog.ts](../../modules/icons/catalog.ts) | P | P | P | P | P | P |
@@ -366,6 +367,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 304}; ts {'passed': 304}; js {'passed': 304}; lua {'passed': 304}; c99 {'passed': 304}; java {'passed': 304}.
+Per frontend: python {'passed': 305}; ts {'passed': 305}; js {'passed': 305}; lua {'passed': 305}; c99 {'passed': 305}; java {'passed': 305}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

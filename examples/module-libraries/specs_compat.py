@@ -147,6 +147,16 @@ CASES = {
         ('view.children[0][0].props.alt', ''),
         ('view.children[0][1]', 'empty'),
     ],
+    'i18n/decimal': [
+        ('m.formatInteger("en-US", "-9223372036854775808")', '-9,223,372,036,854,775,808'),
+        ('m.formatInteger("hi-IN", "12345678")', '1,23,45,678'),
+        ('m.formatInteger("es-PY", "1234567")', '1.234.567'),
+        ('m.formatInteger("es-MX", "1234567")', '1,234,567'),
+        ('m.formatInteger("fr", "1234567")', '1\u202f234\u202f567'),
+        ('m.formatInteger("ar-EG", "-1234")', '\u061c-١٬٢٣٤'),
+        ('m.formatInteger("en-u-nu-hanidec", "1200")', '一,二〇〇'),
+        ('m.formatInteger("en", "9223372036854775808") == None', True),
+    ],
     'i18n/languages': [
         ('language = m.systemLanguage()', None),
         ('contains(m.languageCodes, language)', True),

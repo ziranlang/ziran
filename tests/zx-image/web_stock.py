@@ -157,7 +157,38 @@ def locales(work, packs):
         compare(work, packs, source, '42,000', view=view)
 
 
+def check_cached_preview(work, packs):
+    # A source build can leave both a per-output record and a shared editor host.
+    # Neither should serve a later request for a specific stock directory.
+    source = work / 'warm.ts'
+    source.write_text('console.log(42)')
+    output = work / 'warm'
+    empty = work / 'empty'
+    empty.mkdir()
+    env = dict(ENV, ZIRAN_WEB_PREVIEW='1', XDG_CACHE_HOME=str(work / 'warm-cache'))
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    subprocess.run([*args, output / 'index'], env=dict(env, ZIRAN_WEB_ENGINE='build'), check=True)
+    initial = artifacts(output)
+    source.write_text('console.log(73)')
+    env.pop('ZIRAN_WEB_ENGINE', None)
+    trace = work / 'warm-trace'
+    for folder in [output, work / 'other']:
+        result = subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                                 '-o', trace, *args, folder / 'index'], capture_output=True,
+                                env=dict(env, ZIRAN_WEB_STOCK=str(empty)))
+        assert result.returncode and str(empty).encode() in result.stderr, result.stderr
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        assert artifacts(output) == initial
+    subprocess.run([*args, output / 'index'], env=dict(env, ZIRAN_WEB_STOCK=str(packs), PATH=''), check=True)
+    assert {name for name, digest in artifacts(output).items() if digest != initial[name]} == {'index-web.zx'}
+    subprocess.run(['node', BROWSER, output, '73'], check=True,
+                   env=dict(env, CHROMIUM=env.get('CHROMIUM') or shutil.which('chromium')))
+    print('PASS explicit packs override cached previews and preserve output on refusal', flush=True)
+
+
 def previews(work, packs):
+    check_cached_preview(work, packs)
     for view, wait in product([False, True], repeat=2):
         name = ('view' if view else 'console') + ('-async' if wait else '')
         source = work / f'{name}.tsx'

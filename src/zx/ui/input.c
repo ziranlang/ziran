@@ -77,6 +77,73 @@ void zx_ui_input_asked(void) {
   }
 }
 
+unsigned zx_ui_node_window(int index) {
+  PopoverState *p = &zx_ui.popovers;
+  if (!p->next_serial) {
+    return 0;
+  }
+  for (; index >= 0; index = zx_ui.bundle->node[index].parent) {
+    const char *id = zx_ui_node_string(&zx_ui.bundle->node[index], SEM_ID);
+    if (!*id) {
+      continue;
+    }
+    for (int i = 0; i < APP_PANELS; i++) {
+      if (p->panels[i].serial && !strcmp(id, p->panels[i].id)) {
+        return p->panels[i].serial;
+      }
+    }
+  }
+  return 0;
+}
+
+static int window_slot(unsigned serial) {
+  if (!serial) {
+    return 0;
+  }
+  for (int i = 0; i < APP_PANELS; i++) {
+    if (zx_ui.popovers.panels[i].serial == serial) {
+      return i + 1;
+    }
+  }
+  return -1;
+}
+
+/* Alt-Tab does not send a pointer press. Route before key handlers, including
+ * Enter and paste, and never restore an editor into a reused panel slot. */
+int zx_ui_route_key(unsigned serial) {
+  int slot = window_slot(serial);
+  if (slot < 0) {
+    return 0;
+  }
+  int switched = zx_ui.key_window != serial;
+  zx_ui.key_window = serial;
+  if (!zx_ui.popovers.next_serial) {
+    return 1;
+  }
+  int target = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+  Node *input = zx_ui_input_node();
+  if (input) {
+    target = (int)(input - zx_ui.bundle->node);
+  }
+  if (target < 0 ? !switched : zx_ui_node_window(target) == serial) {
+    return 1;
+  }
+  int restore = -1;
+  if (zx_ui.window_inputs[slot].serial == serial && zx_ui.window_inputs[slot].id) {
+    restore = ui_node_find(zx_ui.bundle, zx_ui.window_inputs[slot].id);
+    if (restore >= 0 && (zx_ui_node_window(restore) != serial ||
+                         !ui_dialog_focusable(zx_ui.bundle, restore))) {
+      restore = -1;
+    }
+  }
+  if (target >= 0 || restore >= 0) {
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, restore, 0);
+    zx_ui_input_focus_at(restore, zx_ui.window_inputs[slot].caret);
+    zx_ui_update();
+  }
+  return 1;
+}
+
 static void input_focus(int index, int caret, int notify) {
   if (index >= 0 && index < zx_ui.bundle->nnode &&
       (choice_kind(&zx_ui.bundle->node[index]) ||
@@ -95,6 +162,15 @@ static void input_focus(int index, int caret, int notify) {
     return;
   }
   if (previous && !same) {
+    if (zx_ui.popovers.next_serial) {
+      unsigned serial = zx_ui_node_window((int)(previous - zx_ui.bundle->node));
+      int slot = window_slot(serial);
+      free(zx_ui.window_inputs[slot].id);
+      zx_ui.window_inputs[slot].id = strdup(zx_ui.focused_input);
+      zx_ui.window_inputs[slot].serial = serial;
+      zx_ui.window_inputs[slot].caret =
+          (int)text_input_utf16(zx_ui.editor.value, zx_ui.editor.cursor);
+    }
     focus_changed(previous, previous->blur_event);
     zx_ui_focus_leaves();
   }

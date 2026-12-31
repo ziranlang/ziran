@@ -421,6 +421,9 @@ static int key_handlers(unsigned long key, const char *text) {
     if (focused < 0) {
       index = zx_ui.bundle->rootkids[root++];
     }
+    if (zx_ui.popovers.next_serial && zx_ui_node_window(index) != zx_ui.key_window) {
+      break;
+    }
     const Node *node = &zx_ui.bundle->node[index];
     index = node->parent;
     if (node->key_event == EVENT_ENTRY || zx_ui_node_flag(node, SEM_DISABLED)) {
@@ -435,7 +438,8 @@ static int key_handlers(unsigned long key, const char *text) {
   }
   for (int i = 0; !handled && i < zx_ui.bundle->nnode; i++) {
     const Node *node = &zx_ui.bundle->node[i];
-    if (node->document_key_event == EVENT_ENTRY) {
+    if (node->document_key_event == EVENT_ENTRY ||
+        (zx_ui.popovers.next_serial && zx_ui_node_window(i) != zx_ui.key_window)) {
       continue;
     }
     invoked++;

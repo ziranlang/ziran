@@ -47,6 +47,14 @@ typedef struct {
 
   TextInput editor;
   TextRun *editor_runs;
+  unsigned key_window;
+
+  struct {
+    unsigned serial;
+    char *id;
+    int caret;
+  } window_inputs[APP_PANELS + 1];
+
   char *focused_input, *pending_focus, *paste_target, *editor_display, *editor_compose;
   int selecting, editor_scroll, editor_scroll_y, editor_told_x, editor_told_y,
       editor_upstream, editor_preferred_x;
@@ -346,6 +354,8 @@ void zx_ui_motion_dispose(void);
 Node *zx_ui_input_node(void);
 const CssNode *zx_ui_css_node(int index);
 const Style *zx_ui_document_style(int body);
+unsigned zx_ui_node_window(int index);
+int zx_ui_route_key(unsigned serial);
 void zx_ui_input_focus(int index);
 void zx_ui_input_focus_at(int index, int caret);
 void zx_ui_input_selection(Node *node);

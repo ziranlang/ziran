@@ -130,6 +130,7 @@ export async function saveDocument(
   output: string,
   image: Uint8Array,
   preview: boolean,
+  runtimeIntegrity: string,
   inputs: PreviewInputs,
   started: number,
   name: string,
@@ -144,7 +145,11 @@ export async function saveDocument(
   const prefix = process.env.ZIRAN_WEB_PREPARE_ASSETS === "1" ? "assets-" : "";
   const base =
     prefix +
-    (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`) +
+    (preview
+      ? "preview-document"
+      : runtimeIntegrity
+        ? "runtime-document"
+        : `document-${hash(Buffer.from(image))}`) +
     (pinch ? "-pinch" : "") +
     (nativeImports ? "-linked" : "");
   const servicesPresent = services.length || Object.keys(directories).length;
@@ -200,10 +205,21 @@ export async function saveDocument(
       }
     }
   }
-  const payload: Buffer[] = [
-    fs.readFileSync(path.join(output, "index.html")),
-    fs.readFileSync(path.join(output, "main.js"))
-  ];
+  const payload: Buffer[] = [fs.readFileSync(path.join(output, "index.html"))];
+  const script = fs.readFileSync(path.join(output, "main.js"));
+  if (runtimeIntegrity) {
+    // Only the digest changes. Preserve esbuild's exact bytes around it.
+    const at = script.indexOf(runtimeIntegrity);
+    if (at < 0 || at !== script.lastIndexOf(runtimeIntegrity)) {
+      throw Error("Missing or ambiguous document integrity slot");
+    }
+    payload.push(
+      script.subarray(0, at + "sha256-".length),
+      script.subarray(at + runtimeIntegrity.length)
+    );
+  } else {
+    payload.push(script);
+  }
   if (engine) {
     // A browser document executes its own graph. Preserve the service module whole.
     payload.push(...engine.payload);

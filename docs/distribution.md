@@ -96,10 +96,17 @@ when testing a separately prepared pack directory.
 
 For a DOM page, set `ZIRAN_WEB_PREPARE_PROVIDER` to
 an absolute pack directory and `ZIRAN_WEB_ENGINE=build` for the source build.
-Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. A fixed
-bundle includes JavaScript compiled from that exact image. Prepare it again
-after editing. Set `ZIRAN_WEB_PREVIEW=1` on both builds to reuse the document
-shell across compatible edits. The shell includes the selected SDK browser
+Use `ZIRAN_WEB_STOCK` pointing to that directory on subsequent builds. By default,
+the bundle includes JavaScript compiled from that exact image. Prepare it
+again after editing. To reuse a pack across compatible edits, set one of
+these options on both preparation and subsequent builds.
+
+- `ZIRAN_WEB_DOCUMENT=runtime` builds a standalone page. The browser compiles
+  the ZX graph on startup. The driver updates the SHA-256 fetch integrity
+  check for each image. The page has no hot reload interface.
+- `ZIRAN_WEB_PREVIEW=1` builds an editor preview that accepts image updates.
+
+The shell includes the selected SDK browser
 adapters and can load freestanding C services. For services such as storage,
 the browser runs the document code and the pack supplies the intact Wasm
 service module and its loader. Document services use the same port checks as
@@ -115,7 +122,7 @@ that pack. `python3 -B tests/zx-image/web_document_assets.py` verifies file
 edits and archive checksums. Changing the service selection requires its own
 pack. A change in native bindings requires reloading the page.
 Run `python3 -B tests/zx-image/web_documents.py` and
-`python3 -B tests/zx-image/web_provider_c.py` to check both modes.
+`python3 -B tests/zx-image/web_provider_c.py` to check document builds.
 
 For editor previews, run the same preparation command with `--preview`.
 It adds four engines and two shells to the directory. Each preview engine

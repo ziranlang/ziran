@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare fixed document bundles and reusable browser previews with an empty PATH."""
+import base64
 import hashlib
 import os
 from pathlib import Path
@@ -10,13 +11,15 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
-def check(work, preview, hosted=False):
+def check(work, preview, hosted=False, runtime=False):
     packs = work / 'packs'
     source = work / 'page.ts'
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     trace = work / 'trace'
     reference = work / 'reference'
     env = {key: value for key, value in ENV.items() if not key.startswith('ZIRAN_WEB_')}
+    if runtime:
+        env['ZIRAN_WEB_DOCUMENT'] = 'runtime'
     if preview:
         env['ZIRAN_WEB_PREVIEW'] = '1'
     offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
@@ -63,13 +66,13 @@ if (!JSON.parse(service('storage')('{"op":"ready"}') ?? '{}').ok) throw Error('s
 if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not run');
 ''' + body
         source.write_text(body + '\n')
-        if label == 'edited tree' and not preview:
+        if label == 'edited tree' and not (preview or runtime):
             result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
             assert result.returncode and artifacts(page) == initial, result.stderr
         page = work / ('initial' if label == 'first page' else 'changed')
-        if preview and hosted and label == 'first page':
+        if (preview or runtime) and hosted and label == 'first page':
             # There is a plain document shell in the same pack directory.
-            if hosted == 'pinch':
+            if preview and hosted == 'pinch':
                 # An edit adding the gesture host must request a page reload
                 # before disposing the plain preview or running the new image.
                 edit = work / 'pinch.zx'
@@ -81,7 +84,7 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
             result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
             assert result.returncode and artifacts(page) == previous, result.stderr
         settings = dict(env, ZIRAN_WEB_ENGINE='build')
-        if label == 'first page' or not preview:
+        if label == 'first page' or not (preview or runtime):
             settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
         subprocess.run([*args, reference / 'index'], env=settings, check=True)
         subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
@@ -90,10 +93,38 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
         counts = {'storage': 5, 'paint': 6, 'pinch': 5, 'clock': 5, 'avif': 6, 'avif-scroll': 6}
-        assert len(actual) == counts.get(hosted, 3) and actual == artifacts(reference), actual
+        expected = artifacts(reference)
+        assert len(actual) == counts.get(hosted, 3) and actual == expected, (
+            hosted, label, [k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k)])
         subprocess.run(['node', BROWSER, page, label], check=True)
+        if runtime:
+            image = (page / 'index-web.zx').read_bytes()
+            script = (page / 'index.js').read_bytes()
+            integrity = b'sha256-' + base64.b64encode(hashlib.sha256(image).digest())
+            assert script.count(integrity) == 1 and b'ziranHotReload' not in script
+            if label == 'edited tree':
+                assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx', 'index.js'}
+                if not hosted:
+                    (page / 'index-web.zx').write_bytes((work / 'initial/index-web.zx').read_bytes())
+                    result = subprocess.run(['node', BROWSER, page, 'first page'], capture_output=True)
+                    assert result.returncode and b'integrity' in result.stderr, result.stderr
+                    (page / 'index-web.zx').write_bytes(image)
         if label == 'first page':
             initial = actual
+            if runtime and not hosted:
+                for invalid in [dict(ZIRAN_WEB_PREVIEW='1'), dict(ZIRAN_WEB_DOCUMENT='unknown'),
+                                dict(ZIRAN_WEB_AOT='1'), dict(ZIRAN_WEB_RUNNER='1')]:
+                    result = subprocess.run([*args, page / 'index'], env=offline | invalid, capture_output=True)
+                    assert result.returncode and b'ZIRAN_WEB_DOCUMENT' in result.stderr, result.stderr
+                    assert artifacts(page) == initial
+                target = packs / 'runtime-document.pack'
+                original = target.read_bytes()
+                body = original[64:].replace(b'sha256-', b'sha000-')
+                target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+                result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+                assert result.returncode and b'document integrity slot' in result.stderr, result.stderr
+                assert artifacts(page) == initial
+                target.write_bytes(original)
             if hosted in ('avif', 'avif-scroll'):
                 assert (page / 'index-native-avif-licenses.txt').stat().st_size
             if hosted == 'paint':
@@ -129,18 +160,11 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
             result = subprocess.run(['node', BROWSER, work / 'initial', 'first page',
                                      page / 'index-web.zx', label], capture_output=True, text=True)
             assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
-        print('PASS', hosted or 'plain', 'preview' if preview else 'fixed', label, len(actual), 'identical files, no child tools or connections', flush=True)
+        print('PASS', hosted or 'plain', 'preview' if preview else 'runtime' if runtime else 'fixed', label, len(actual), 'identical files, no child tools or connections', flush=True)
 
 
 if __name__ == '__main__':
-    for preview in [False, True]:
+    for preview, runtime in [(False, False), (True, False), (False, True)]:
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
-            check(Path(folder), preview)
-            check(Path(folder), preview, hosted='pinch')
-            check(Path(folder), preview, hosted='clock')
-            check(Path(folder), preview, hosted='avif')
-            check(Path(folder), preview, hosted='avif-scroll')
-            check(Path(folder), preview, hosted='apps')
-            check(Path(folder), preview, hosted='scroll')
-            check(Path(folder), preview, hosted='storage')
-            check(Path(folder), preview, hosted='paint')
+            for host in [False, 'pinch', 'clock', 'avif', 'avif-scroll', 'apps', 'scroll', 'storage', 'paint']:
+                check(Path(folder), preview, host, runtime)

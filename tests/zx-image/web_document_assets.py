@@ -44,8 +44,10 @@ console.log('read', el.textContent);
     subprocess.run([ROOT / 'ziran', 'update'], cwd=work, env=env, check=True)
 
 
-def check(work, preview, linked):
+def check(work, preview, linked, runtime=False):
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if runtime:
+        env['ZIRAN_WEB_DOCUMENT'] = 'runtime'
     if preview:
         env['ZIRAN_WEB_PREVIEW'] = '1'
     source = work / 'main.ts'
@@ -68,6 +70,8 @@ console.log('read', el.textContent);
     offline = dict(env, PATH='', ZIRAN_WEB_STOCK=str(packs), ZIRAN_WEB_ASSETS=str(assets))
     trace = work / 'trace'
     for value in ['A', 'B']:
+        if runtime and value == 'B':
+            source.write_text(source.read_text().replace("'read'", "'edited'"))
         (assets / 'data/value.txt').write_text(value)
         subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
                         '-o', trace, *args, page / 'index'], cwd=work, env=offline, check=True)
@@ -77,22 +81,26 @@ console.log('read', el.textContent);
         if value == 'A':
             initial = actual
         else:
-            assert {k for k in actual if actual[k] != initial[k]} == {'index.js', 'index-assets.bin'}
+            changed = {'index.js', 'index-assets.bin'}
+            if runtime:
+                changed.add('index-web.zx')
+            assert {k for k in actual if actual[k] != initial[k]} == changed
         reference = work / 'reference'
         settings = dict(env, ZIRAN_WEB_ENGINE='build', ZIRAN_WEB_ASSETS=str(assets))
         subprocess.run([*args, reference / 'index'], cwd=work, env=settings, check=True)
         assert actual['index-web.zx'] == artifacts(reference)['index-web.zx']
+        label = 'edited' if runtime and value == 'B' else 'read'
         for folder in [page, reference]:
-            subprocess.run(['node', BROWSER, folder, f'read {value}'], check=True)
+            subprocess.run(['node', BROWSER, folder, f'{label} {value}'], check=True)
     archive = page / 'index-assets.bin'
     archive.write_bytes(archive.read_bytes()[:-1])
     result = subprocess.run(['node', BROWSER, page, 'read B'], capture_output=True, text=True)
     assert result.returncode and 'ZX asset checksum mismatch' in result.stderr, result.stderr
-    print('PASS document archive edit', 'import' if linked else 'service', 'preview' if preview else 'fixed', flush=True)
+    print('PASS document archive edit', 'import' if linked else 'service', 'preview' if preview else 'runtime' if runtime else 'fixed', flush=True)
 
 
 if __name__ == '__main__':
-    for preview in [False, True]:
+    for preview, runtime in [(False, False), (True, False), (False, True)]:
         for linked in [True, False]:
             with tempfile.TemporaryDirectory(prefix='zx-document-files-') as folder:
-                check(Path(folder), preview, linked)
+                check(Path(folder), preview, linked, runtime)

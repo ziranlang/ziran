@@ -29,12 +29,27 @@ try {
   const env = { PATH: "", HOME: work };
   const memory = new WebAssembly.Memory({ initial: 1 });
   let base = 80;
+  let arenaSize = 128;
+  let globalBase = 4;
   const helpers = {
     memory,
+    zx_global_bits(module, slot) {
+      assert.equal(module, 0);
+      assert.equal(slot, 0);
+      return BigInt(globalBase);
+    },
+    zx_ir_memory(op, at, value, count) {
+      assert.equal(at, globalBase + 9600);
+      assert.equal(count, 5000);
+      assert(at + count <= arenaSize);
+      assert.equal(value, 1);
+      new Uint8Array(memory.buffer, base + at, count).fill(value);
+      return at;
+    },
     zx_memory_base: () => base,
-    zx_memory_size: () => 128,
+    zx_memory_size: () => arenaSize,
     zx_wasm_memory_check(address, width, line, id) {
-      if ((address >>> 0) + width > 128) {
+      if ((address >>> 0) + width > arenaSize) {
         throw Error(`bounds ${width} line ${line} function ${id}`);
       }
     },
@@ -90,13 +105,18 @@ try {
     assert.throws(() => add(0, 117, 3), /bounds 4 line/);
     assert.throws(() => add(0, -1, 1), /bounds 4 line/);
   }
-  for (const name of ["primes"]) {
+  const primes = compile("primes");
+  arenaSize = 32768;
+  assert.equal(primes(0, 100), 25);
+  globalBase = 4096;
+  assert.equal(primes(0, 5000), 669);
+  for (const name of ["printf"]) {
     const refused = spawnSync(executable, [image, name], { env });
     assert.equal(refused.status, 2, refused.stderr.toString());
     assert.equal(refused.stdout.length, 0);
   }
   console.log(
-    "PASS direct Wasm from verified ZX: recursion, depth trap, i32, f32, i64, checked memory growth and refusals"
+    "PASS direct Wasm from verified ZX: recursion, depth trap, i32, f32, i64, global relocation, checked memory growth and refusals"
   );
 } finally {
   fs.rmSync(work, { recursive: true, force: true });

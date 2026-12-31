@@ -232,8 +232,10 @@ Without this option, synchronous lists still use the LLVM path.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
 Hosted consoles can use these functions alongside browser services. The
-browser checks the image and module before starting those adapters. Globals,
-service calls and suspension inside the selected functions remain unsupported.
+browser checks the image and module before starting those adapters. Numeric
+globals are resolved by module and slot at runtime. They share their values
+with interpreted code. Dynamic globals, service calls and suspension inside
+the selected functions remain unsupported.
 Typed loads and stores use the engine’s checked C memory. The module imports
 the shared memory only when needed and reloads the arena location after calls
 that can grow it.

@@ -27,10 +27,18 @@ function build(base, label = "fib") {
   fs.writeFileSync(
     source,
     `#include <stdio.h>
+static unsigned counter = 0x80000001u;
+static long long total = 9007199254740993LL;
+static double extra = -3.25;
+static float step = 0.125f;
 static int fib(int n){return n < 2 ? n + ${base} : fib(n-1)+fib(n-2);}
-static int compute(int *values){values[1]=fib(values[0]);return values[1]+1;}
+static int compute(int *values){
+  counter += values[0]; total -= values[0]; extra += step; step *= 2;
+  values[1]=fib(values[0]);return values[1]+1;
+}
 static void print_result(int n){printf("${label} %d\\n",n);}
-int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]+fib(10));return 0;}`
+int main(void){int values[2];values[0]=20;int result=compute(values);print_result(result+values[1]+fib(10)+(counter==0x80000015u)+
+(total==9007199254740973LL)+(extra==-3.125)+(step==0.25f));return 0;}`
   );
   execFileSync(
     "/usr/bin/strace",
@@ -61,6 +69,13 @@ int main(void){int values[2];values[0]=20;int result=compute(values);print_resul
 let browser;
 try {
   const single = build(0);
+  const helpers = WebAssembly.Module.imports(new WebAssembly.Module(single.code)).map(
+    (i) => i.name
+  );
+  assert(
+    helpers.includes("zx_global_bits") && helpers.includes("zx_set_global_bits"),
+    helpers
+  );
   const cache = path.join(env.XDG_CACHE_HOME, "ziran", "web-typed");
   const slots = fs.readdirSync(cache);
   assert.equal(slots.length, 1);

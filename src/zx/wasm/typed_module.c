@@ -4,9 +4,10 @@
 #include <string.h>
 
 static const char *const helpers[] = {
-    "zx_ir_typed_trap", "zx_ir_missing_return", "zx_wasm_word", "zx_wasm_remainder",
-    "zx_wasm_power",    "zx_wasm_fmodf",        "zx_wasm_fmod", "zx_memory_base",
-    "zx_memory_size",   "zx_wasm_memory_check", "zx_ir_memory"};
+    "zx_ir_typed_trap",  "zx_ir_missing_return", "zx_wasm_word", "zx_wasm_remainder",
+    "zx_wasm_power",     "zx_wasm_fmodf",        "zx_wasm_fmod", "zx_memory_base",
+    "zx_memory_size",    "zx_wasm_memory_check", "zx_ir_memory", "zx_global_bits",
+    "zx_set_global_bits"};
 
 static uint32_t helper_id(const char *name) {
   for (uint32_t i = 0; i < sizeof helpers / sizeof *helpers; i++) {
@@ -42,15 +43,6 @@ unsigned char *zx_wasm_typed_group(ZxRuntime *runtime, const uint32_t *ids,
   Body *bodies = good ? calloc(count, sizeof *bodies) : NULL;
   good = good && bodies;
   for (uint32_t i = 0; good && i < count; i++) {
-    const ZxFunction *f = runtime->program.functions + m.typed[i];
-    for (uint32_t pc = 0; good && pc < f->length; pc++) {
-      switch (f->code[pc].op) {
-      case ZX_OP_GLOBAL_GET:
-      case ZX_OP_GLOBAL_SET:
-        good = 0;
-        break;
-      }
-    }
     good =
         good && function(&m, m.typed[i], 0, 1, 0, bodies + i) && m.typed_count == count;
   }

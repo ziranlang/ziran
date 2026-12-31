@@ -61,10 +61,45 @@ static void name_field(Work *w, uint32_t reg) {
   }
 }
 
+#ifndef ZX_WASM_TYPED_MODULE
 /* The address of a module slot. The runtime keeps its module table fixed. */
 static uint32_t slot_address(const Work *w, uint32_t module, uint32_t slot) {
   return (uint32_t)(uintptr_t)(w->m->r->program.modules[module].globals + slot);
 }
+
+#else
+/* Portable modules carry slot coordinates, never host pointers or frame offsets.
+   Use the same scalar bit patterns as zx_typed_bits and zx_typed_value. */
+static void typed_global(Work *w, uint32_t module, uint32_t slot, uint32_t reg,
+                         int write, unsigned mask) {
+  unsigned form = slot_form(w, module, slot);
+  if (form == ANY || (write && known(w, reg) == ANY)) {
+    refuse(w, "dynamic global requires the engine");
+    return;
+  }
+  constant(w, module);
+  constant(w, slot);
+  if (write) {
+    push(w, reg, form);
+    if (form == SINGLE || form == FLOAT) {
+      op(w, form == SINGLE ? 0xbc : 0xbd);
+    }
+    if (form == SINGLE || form == UNSIGNED) {
+      op(w, 0xad);
+    }
+    call(w, FUNCTION(zx_set_global_bits), "iil");
+  } else {
+    call(w, FUNCTION(zx_global_bits), "ii:l");
+    if (form == SINGLE || form == UNSIGNED) {
+      op(w, 0xa7);
+    }
+    if (form == SINGLE || form == FLOAT) {
+      op(w, form == SINGLE ? 0xbe : 0xbf);
+    }
+    finish(w, reg, form, mask);
+  }
+}
+#endif
 
 /* Push the address of the captured cell's value. */
 static void capture_address(Work *w, uint32_t index) {
@@ -193,6 +228,14 @@ static void instruction(Work *w, uint32_t pc, Result result) {
       store_known(w, a[1], LOCALS, a[0] * (uint32_t)sizeof(ZxValue));
     }
     return;
+#ifdef ZX_WASM_TYPED_MODULE
+  case ZX_OP_GLOBAL_GET:
+    typed_global(w, a[1], a[2], a[0], 0, mask);
+    return;
+  case ZX_OP_GLOBAL_SET:
+    typed_global(w, a[0], a[1], a[2], 1, 0);
+    return;
+#else
   case ZX_OP_GLOBAL_GET: {
     uint32_t at = slot_address(w, a[1], a[2]);
     if (result.form == ANY) {
@@ -227,6 +270,7 @@ static void instruction(Work *w, uint32_t pc, Result result) {
     store_known(w, a[2], base, 0);
     return;
   }
+#endif
   case ZX_OP_CAPTURE_GET:
     if (mask) {
       uint32_t base = scratch(w, I32);

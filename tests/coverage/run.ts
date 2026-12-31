@@ -1005,19 +1005,21 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   if (!only) {
     results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
   }
-  const upstream = only
-    ? []
-    : conformance(
-        directory,
-        compiler,
-        reference.sources[1].sha256,
-        new Set(
-          reference.features
-            .filter((f) => f.category === "Conformance files")
-            .map((f) => f.id)
-        ),
-        sourceRoot
-      );
+  const upstream =
+    probes.upstream?.length === 0
+      ? []
+      : conformance(
+          directory,
+          compiler,
+          reference.sources[1].sha256,
+          new Set(
+            reference.features
+              .filter((f) => f.category === "Conformance files")
+              .map((f) => f.id)
+          ),
+          sourceRoot,
+          probes.upstream
+        );
   results.push(...upstream);
   const observations = [
     ...probes.programs.map(({ id }) => {

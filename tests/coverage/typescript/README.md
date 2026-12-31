@@ -24,6 +24,17 @@ A compiler crash, timeout, unexpected acceptance or different first error fails
 the file. A broken reference project or inventory mismatch stops measurement.
 The suite records the expected and observed outcomes for each checked file.
 
+To repeat a comparison, pass the report ID directly to the runner.
+
+```sh
+node tests/coverage/run.ts typescript --only conformance/ambient/ambientDeclarationsPatterns_merging1.ts
+```
+
+A comma-separated list can mix upstream files with API and diagnostic IDs.
+Each selected project keeps all its files. The runner verifies the archive and
+inventory before filtering and rejects unknown or excluded files. Filtered runs
+cannot be published as full coverage.
+
 The TypeScript suite runs the emitted ESNext modules in the pinned Node with
 `--js-decorators` so V8 parses class auto-accessors. The JavaScript library
 and date comparisons keep their default Node options.

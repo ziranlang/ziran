@@ -57,8 +57,14 @@ export function suite(only?: string[]) {
   probes.programs = probes.programs.filter(
     ({ id, feature }, index) => index < boundary || original.get(id) !== feature
   );
-  if (only) {
+  // Report IDs for upstream files are checked against the pinned archive,
+  // independently of the executable and declaration probes.
+  const upstream = only?.filter((id) => id.startsWith("conformance/"));
+  if (only && upstream) {
     const ids = new Set(only);
+    for (const id of upstream) {
+      ids.delete(id);
+    }
     const selected = ({ id }: { id: string }) => ids.has(id);
     probes.programs = probes.programs.filter(selected);
     probes.contracts = probes.contracts.filter(selected);
@@ -74,5 +80,5 @@ export function suite(only?: string[]) {
       throw Error(`Unknown TypeScript fixture: ${[...ids].join(", ")}`);
     }
   }
-  return probes;
+  return Object.assign(probes, { upstream });
 }

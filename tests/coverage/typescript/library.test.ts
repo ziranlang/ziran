@@ -70,7 +70,15 @@ test("selected TypeScript programs retain distinct device requirements and diagn
   const gpu = "run-GPUDeviceDescriptor.requiredLimits";
   const check = "recursive-callable-interface";
   const reject = "optional-generic-return";
-  const selected = suite([gpu, astc, reject, check]);
+  const upstream = "conformance/ambient/ambientDeclarationsPatterns_merging1.ts";
+  const selected = suite([gpu, astc, reject, check, upstream]);
+  assert.deepEqual(selected.upstream, [upstream]);
+  const focused = suite([upstream]);
+  assert.deepEqual(focused.upstream, [upstream]);
+  assert.equal(
+    focused.programs.length + focused.rejections.length + focused.contracts.length,
+    0
+  );
   assert.deepEqual(
     selected.programs.filter(hardware).map((p) => p.id),
     [gpu]

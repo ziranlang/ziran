@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { compareFixtures } from "./conformance.ts";
+import { compareFixtures, selectFixtures } from "./conformance.ts";
 
 test("compare every virtual root and isolate repeated module paths", () => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "ts-projects-"));
@@ -44,4 +44,26 @@ test("compare every virtual root and isolate repeated module paths", () => {
   } finally {
     fs.rmSync(cwd, { recursive: true });
   }
+});
+
+test("report IDs select whole upstream projects and scripts in inventory order", () => {
+  const cases = ["a", "b", "c"].map((name) => ({
+    id: `tests/cases/conformance/${name}.ts`,
+    source: "export {};"
+  }));
+  const project = {
+    id: "tests/cases/conformance/jsx/project.tsx",
+    files: { "dep.ts": "export const x = 1;", "main.tsx": 'import {x} from "./dep";' }
+  };
+  const ids = ["conformance/c.ts", "conformance/jsx/project.tsx", "conformance/a.ts"];
+  assert.deepEqual(selectFixtures(cases, [project], ids), {
+    cases: [cases[0], cases[2]],
+    projects: [project]
+  });
+  assert.deepEqual(selectFixtures(cases, [project]), { cases, projects: [project] });
+  assert.throws(
+    () => selectFixtures(cases, [project], [...ids, "conformance/no.ts"]),
+    /Unknown TypeScript conformance fixture: conformance\/no.ts/
+  );
+  assert.throws(() => selectFixtures(cases, [project], []), /Unknown TypeScript/);
 });

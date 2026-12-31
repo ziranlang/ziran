@@ -6,12 +6,30 @@ import { execFileSync, spawnSync } from "node:child_process";
 type Script = { id: string; source: string };
 type Fixture = { id: string; files: Record<string, string> };
 
+function reportId(id: string) {
+  return `conformance/${id.slice("tests/cases/conformance/".length)}`;
+}
+
+export function selectFixtures(cases: Script[], projects: Fixture[], only?: string[]) {
+  if (!only) {
+    return { cases, projects };
+  }
+  const remaining = new Set(only);
+  const take = ({ id }: Script | Fixture) => remaining.delete(reportId(id));
+  const result = { cases: cases.filter(take), projects: projects.filter(take) };
+  if (remaining.size || !only.length) {
+    throw Error(`Unknown TypeScript conformance fixture: ${[...remaining].join(", ")}`);
+  }
+  return result;
+}
+
 export function conformance(
   directory: string,
   compiler: string,
   archive: string,
   ids: Set<string>,
-  sourceRoot: string
+  sourceRoot: string,
+  only?: string[]
 ) {
   const cwd = path.join(directory, "conformance");
   fs.mkdirSync(cwd);
@@ -37,7 +55,9 @@ export function conformance(
   ) {
     throw Error("TypeScript conformance inventory drift");
   }
-  return compareFixtures(cwd, compiler, profile.cases, profile.projects, sourceRoot);
+  // Validate the entire archive first. Filtering must not hide inventory drift.
+  const { cases, projects } = selectFixtures(profile.cases, profile.projects, only);
+  return compareFixtures(cwd, compiler, cases, projects, sourceRoot);
 }
 
 export function compareFixtures(
@@ -137,7 +157,7 @@ export function compareFixtures(
             .map((file, i) => `${path.relative(directory, file)}: ${values[i]}`)
             .join(", ");
     return {
-      id: `conformance/${id.slice("tests/cases/conformance/".length)}`,
+      id: reportId(id),
       feature: id,
       status: pass ? ("pass" as const) : ("fail" as const),
       expected: summary(codes),

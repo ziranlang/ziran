@@ -4,49 +4,76 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.preferredMimeType("PNG"), "image/png"))) {
+            throw new RuntimeException("m.preferredMimeType(\"PNG\")");
+        };
+        if (!(Values.equal(Library.preferredMimeType("cſs"), "text/css"))) {
+            throw new RuntimeException("m.preferredMimeType(\"cſs\")");
+        };
+        if (!(Values.equal(
+                Values.equal(Library.preferredMimeType(".txt"), null), true))) {
+            throw new RuntimeException(("equal(m.preferredMimeType(\".t"
+                + "xt\"), None)"));
+        };
+        if (!(Values.equal(
+                Values.equal(Library.preferredMimeType("unknown-suffix"), null),
+                true))) {
+            throw new RuntimeException(("equal(m.preferredMimeType(\"un"
+                + "known-suffix\"), None)"));
+        };
         var db = Library.createMimeDatabase();
         if (!(Values.equal(Values.equal(db.resolve("a.txt").type, null), true))) {
-            throw new RuntimeException("equal(db.resolve(\"a.txt\").type, None)");
+            throw new RuntimeException(("equal(db.resolve(\"a.txt\").ty"
+                + "pe, None)"));
         };
-        db.read(("text/café😀 café😀 alt alt # skip\r\napplication"
-            + "/x-tar tar\ntext/plain txt"));
+        db.read((("text/café😀 café😀 alt alt # ski"
+                     + "p\r\nappl")
+            + ("ication/x-tar tar\ntext/plain "
+                + "txt")));
         db.addEncoding(".gz", "gzip");
         db.addAlias(".TgZ", ".tar.gz");
         db.addAlias(".bundle", ".TGZ");
         if (!(Values.equal(db.resolve("dir/file.BUNDLE").type, "application/x-tar"))) {
-            throw new RuntimeException("db.resolve(\"dir/file.BUNDLE\").type");
+            throw new RuntimeException(("db.resolve(\"dir/file.BUNDLE\""
+                + ").type"));
         };
         if (!(Values.equal(db.resolve("dir/file.BUNDLE").encoding, "gzip"))) {
-            throw new RuntimeException("db.resolve(\"dir/file.BUNDLE\").encoding");
+            throw new RuntimeException(("db.resolve(\"dir/file.BUNDLE\""
+                + ").encoding"));
         };
         if (!(Values.equal(db.resolve("café😀.CAFé😀").type, "text/café😀"))) {
-            throw new RuntimeException("db.resolve(\"café😀.CAFé😀\").type");
+            throw new RuntimeException(("db.resolve(\"café😀.CAFé😀\").ty"
+                + "pe"));
         };
         if (!(Values.equal(db.resolve("café😀.txt.gz").type, "text/plain"))) {
-            throw new RuntimeException("db.resolve(\"café😀.txt.gz\").type");
+            throw new RuntimeException(("db.resolve(\"café😀.txt.gz\").t"
+                + "ype"));
         };
         if (!(Values.equal(db.resolve("unknown.gz").encoding, "gzip"))) {
-            throw new RuntimeException("db.resolve(\"unknown.gz\").encoding");
+            throw new RuntimeException(("db.resolve(\"unknown.gz\").enc"
+                + "oding"));
         };
         if (!(Values.equal(Values.equal(db.resolve("unknown.gz").type, null), true))) {
-            throw new RuntimeException("equal(db.resolve(\"unknown.gz\").type, None)");
+            throw new RuntimeException(("equal(db.resolve(\"unknown.gz"
+                + "\").type, None)"));
         };
         if (!(Values.equal(
                 Values.equal(db.resolve("café😀.txt.GZ").encoding, null), true))) {
-            throw new RuntimeException(
-                "equal(db.resolve(\"café😀.txt.GZ\").encoding, None)");
+            throw new RuntimeException(("equal(db.resolve(\"café😀.txt.G"
+                + "Z\").encoding, None)"));
         };
         if (!(Values.equal(
                 Values.equal(db.resolve("folder.txt/.txt").type, null), true))) {
-            throw new RuntimeException(
-                "equal(db.resolve(\"folder.txt/.txt\").type, None)");
+            throw new RuntimeException(("equal(db.resolve(\"folder.txt/"
+                + ".txt\").type, None)"));
         };
         db.addType("text/other", ".ALT");
         if (!(Values.equal(db.resolve("x.alt").type, "text/other"))) {
             throw new RuntimeException("db.resolve(\"x.alt\").type");
         };
         if (!(Values.equal(Values.get(db.extensions("text/other"), 0), ".alt"))) {
-            throw new RuntimeException("db.extensions(\"text/other\")[0]");
+            throw new RuntimeException(("db.extensions(\"text/other\")["
+                + "0]"));
         };
         var history = db.extensions("TEXT/café😀");
         if (!(Values.equal(Values.get(history, "length"), 2))) {
@@ -59,12 +86,15 @@ public class Main {
             throw new RuntimeException("history[1]");
         };
         if (!(Values.equal(Values.get(db.extensions("x/missing"), "length"), 0))) {
-            throw new RuntimeException("length(db.extensions(\"x/missing\"))");
+            throw new RuntimeException(("length(db.extensions(\"x/missi"
+                + "ng\"))"));
         };
         var other = Library.createMimeDatabase();
         if (!(Values.equal(Values.equal(other.resolve("a.txt").type, null), true))) {
-            throw new RuntimeException("equal(other.resolve(\"a.txt\").type, None)");
+            throw new RuntimeException(("equal(other.resolve(\"a.txt\")"
+                + ".type, None)"));
         };
-        System.out.println("PASS http/mime -> modules/http/mime.c");
+        System.out.println(("PASS http/mime -> modules/http"
+            + "/mime.c"));
     }
 }

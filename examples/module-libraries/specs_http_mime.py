@@ -1,5 +1,9 @@
 """Shared MIME database behavior, with caller-owned mappings."""
-CASES = {'http/mime': [('db = m.createMimeDatabase()', None),
+CASES = {'http/mime': [('m.preferredMimeType("PNG")', 'image/png'),
+               ('m.preferredMimeType("cſs")', 'text/css'),
+               ('equal(m.preferredMimeType(".txt"), None)', True),
+               ('equal(m.preferredMimeType("unknown-suffix"), None)', True),
+               ('db = m.createMimeDatabase()', None),
                ('equal(db.resolve("a.txt").type, None)', True),
                ('db.read("text/café😀 café😀 alt alt # skip\\r\\napplication/x-tar tar\\ntext/plain '
                 'txt")',

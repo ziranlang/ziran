@@ -13,5 +13,8 @@ static void zx_module_init(void) {
   Value v_createMimeDatabase = zx_import("ziran/http/mime", "createMimeDatabase");
   zx_set(api, "createMimeDatabase", v_createMimeDatabase);
   zxv_export("createMimeDatabase", v_createMimeDatabase);
+  Value v_preferredMimeType = zx_import("ziran/http/mime", "preferredMimeType");
+  zx_set(api, "preferredMimeType", v_preferredMimeType);
+  zxv_export("preferredMimeType", v_preferredMimeType);
   zxv_export("Library", api);
 }

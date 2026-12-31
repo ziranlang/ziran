@@ -4,6 +4,10 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.preferredMimeType("PNG") == "image/png", "m.preferredMimeType(\"PNG\")"
+assert m.preferredMimeType("cſs") == "text/css", "m.preferredMimeType(\"cſs\")"
+assert (m.preferredMimeType(".txt") == None) == True, "equal(m.preferredMimeType(\".txt\"), None)"
+assert (m.preferredMimeType("unknown-suffix") == None) == True, "equal(m.preferredMimeType(\"unknown-suffix\"), None)"
 db = m.createMimeDatabase()
 assert (db.resolve("a.txt").type == None) == True, "equal(db.resolve(\"a.txt\").type, None)"
 db.read("text/café😀 café😀 alt alt # skip\r\napplication/x-tar tar\ntext/plain txt")

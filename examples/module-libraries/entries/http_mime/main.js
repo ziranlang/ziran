@@ -5,6 +5,18 @@ import * as m from "ziran/http/mime";
 const add = (a, b) => a + b;
 
 export function main() {
+  if (!(m.preferredMimeType("PNG") == "image/png")) {
+    throw new Error('m.preferredMimeType("PNG")');
+  }
+  if (!(m.preferredMimeType("cſs") == "text/css")) {
+    throw new Error('m.preferredMimeType("cſs")');
+  }
+  if (!((m.preferredMimeType(".txt") == null) == true)) {
+    throw new Error('equal(m.preferredMimeType(".txt"), None)');
+  }
+  if (!((m.preferredMimeType("unknown-suffix") == null) == true)) {
+    throw new Error('equal(m.preferredMimeType("unknown-suffix"), None)');
+  }
   const db = m.createMimeDatabase();
   if (!((db.resolve("a.txt").type == null) == true)) {
     throw new Error('equal(db.resolve("a.txt").type, None)');

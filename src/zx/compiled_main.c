@@ -100,8 +100,10 @@ int main(void) {
   zx_windows_error_log();
 #endif
   ZxRuntime r = {0};
-  /* The linker keeps zx_image read-only for the life of this process. */
-  zx_load_static(&r, zx_image, zx_image_size);
+  /* The linker keeps the compiled image immutable through disposal.
+   * Load initializers now. Native and interpreted entries both request
+   * checked function bodies on first use, so cold code can stay encoded. */
+  zx_load_resident(&r, zx_image, zx_image_size, NULL);
   zx_host_prepare(&r);
   /* Leave ordinary stdout with the runtime so explicit flushes and write
    * failures reach the stream. Installed app requests redirect below. */

@@ -433,7 +433,7 @@ export async function saveRunner(
   services: ReturnType<typeof webServices>,
   directories: Record<string, string | null>
 ) {
-  if (!directory || !/^runner-(zones|provider)-[a-f0-9]{64}$/.test(name)) {
+  if (!directory || !/^(assets-)?runner-(zones|provider)-[a-f0-9]{64}$/.test(name)) {
     throw Error("Invalid runner pack request");
   }
   const { files, providers, payload, notices } = await providerModule(
@@ -620,12 +620,12 @@ export async function buildStock(
         );
       }
     }
-    if (!preview && !assets && engines.has("view-async-patterns")) {
+    if (!preview && engines.has("view-async-patterns")) {
       const inputs = new Set<string>();
-      await writeShell(scratch, 0, true, inputs, "runner");
+      await writeShell(scratch, 0, true, inputs, "runner", assets);
       pack(
         directory,
-        "shell-runner",
+        prefix + "shell-runner",
         [...generators, ...inputs],
         runnerShell(scratch),
         started

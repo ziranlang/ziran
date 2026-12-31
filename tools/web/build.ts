@@ -289,7 +289,9 @@ export async function buildWeb(
   if (documentAssets && !nativeServices.length && !nativeImports) {
     throw Error("Document assets require a native filesystem");
   }
-  if (documentAssets) {
+  const runnerAssets =
+    runner && dependencies && process.env.ZIRAN_WEB_PREPARE_ASSETS === "1";
+  if (documentAssets || runnerAssets) {
     natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
   }
   if (hasNatives) {
@@ -420,7 +422,10 @@ export async function buildWeb(
       },
       assets
     );
-  await emitShell(documentAssets);
+  if (runner) {
+    fs.unlinkSync(path.join(output, "app.zx"));
+  }
+  await emitShell(documentAssets || runnerAssets);
   if (runner && dependencies) {
     if (!("provider" in program) || !program.provider) {
       throw Error("Missing runner pack identity");
@@ -455,10 +460,10 @@ export async function buildWeb(
       selected,
       directories
     );
-    // The source build has no archive. Only the consuming driver supplies it.
-    if (documentAssets) {
-      await emitShell(false);
-    }
+  }
+  // The source build has no archive. Only the consuming driver supplies it.
+  if (documentAssets || runnerAssets) {
+    await emitShell(false);
   }
   return hasC;
 }
@@ -696,13 +701,11 @@ if(factory.zxTyped){
         nativeStringServices.map((s) => s.name),
         nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name),
         [...unbound],
-        engine ?? []
+        engine ?? [],
+        assets
       )
     : applicationEntry;
   if (runner) {
-    if (options !== "runner") {
-      fs.unlinkSync(path.join(output, "app.zx"));
-    }
     // Keep the picker independent of the VM. Only a guest document that
     // receives an image needs to import its executor and provider graph.
     const picker = await build({
@@ -841,7 +844,8 @@ function runnerEntry(
   nativeServices: string[],
   executorServices: string[],
   unbound: string[],
-  engine: string[]
+  engine: string[],
+  assets: boolean
 ) {
   const imports = [
     `import {openImage} from './src/platform/web/runner.ts'`,
@@ -861,9 +865,14 @@ function runnerEntry(
     }
     return `[${JSON.stringify(service.name)},${prepare}]`;
   });
-  const loader = natives
-    ? `async()=>(await import('./native-module.mjs')).default`
-    : "undefined";
+  if (assets) {
+    imports.push(`import {withAssets} from './tools/web/assets.ts'`);
+  }
+  const loader = assets
+    ? `async()=>{const factory=(await import('./native-module.mjs')).default;return withAssets(factory,zxRunnerAssetDigest)}`
+    : natives
+      ? `async()=>(await import('./native-module.mjs')).default`
+      : "undefined";
   return [
     ...imports,
     `const services = new Map([${services.join(",")}])`,

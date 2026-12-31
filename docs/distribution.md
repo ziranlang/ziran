@@ -97,7 +97,8 @@ to check modules, event handlers, shared globals and numeric operations.
 ## Stock web builds without child tools
 
 From the SDK root, run `node --experimental-transform-types tools/web/stock.ts build/web-stock`
-to prepare eight engine packs, four engine shells and the DOM and HTML runtimes. This SDK production
+to prepare eight engine packs, four engine shells, the standalone runner
+and the DOM and HTML runtimes. This SDK production
 step uses Node, esbuild and Emscripten. Ship `build/web-stock` alongside the
 matching SDK sources or point `ZIRAN_WEB_STOCK` at the pack directory.
 
@@ -120,6 +121,19 @@ PATH. It checks that the launcher executes the expected SDK compiler in the
 same process and compares a console edit and view with source builds. Omit
 `--launcher` to start the SDK launcher directly. Supply `--packs DIR` only
 when testing a separately prepared pack directory.
+
+Set `ZIRAN_WEB_RUNNER=1` to build a standalone picker. The input program
+selects providers. The picker loads a guest image at runtime, so its output
+omits the input image and keeps the full asynchronous view engine. A DOM
+guest that needs no native bindings skips the engine download. For custom
+providers, keep `ZIRAN_WEB_RUNNER=1` set during both provider preparation
+and offline builds. Prepare staged files as described below. The guest script
+checks the archive before mounting it for a native guest.
+
+Run `node tests/zx-image/web_runner.mjs build/web-stock` to compare the
+stock picker with a source build and open DOM, console and view images in
+Chromium. Replace the directory with `--services` to prepare and test a
+custom runner. Append `--assets` to either command to exercise file edits.
 
 For plain DOM pages the standard SDK packs include the reusable shell. To
 prepare the DOM and HTML runtimes without a sample app or a C engine, run

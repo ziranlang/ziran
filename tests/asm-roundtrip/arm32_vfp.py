@@ -81,14 +81,14 @@ def results(mode):
                          (x * 2 & 0xffffffff) / 2**32, 65535, control | 17)
 
 
-def check(work, mode, runtimes):
+def check(work, mode, runtimes, main=MAIN, expected=results):
     header = '.text\n.syntax unified\n.arch armv7-a\n.fpu neon-vfpv4\n.global main\n'
     header += '.thumb\n.thumb_func\n' if mode == 'thumb' else '.arm\n'
     src = work / f'vfp-{mode}.arm.s'
-    src.write_text(header + MAIN)
+    src.write_text(header + main)
     obj = work / 'reference.o'
     assemble('arm32', src, obj)
-    cases = {bytes([m, offset]): code for m in range(4) for offset, code in enumerate(results(m))}
+    cases = {bytes([m, offset]): code for m in range(4) for offset, code in enumerate(expected(m))}
     status = execute('arm32', obj, cases)
     image = work / 'saved.zx'
     run(ZIRAN, 'build', src, '-o', image)

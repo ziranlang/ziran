@@ -278,6 +278,13 @@ export async function buildWeb(
   ) {
     throw Error("This document requires a source build");
   }
+  const documentAssets = documentPack && process.env.ZIRAN_WEB_PREPARE_ASSETS === "1";
+  if (documentAssets && !nativeServices.length) {
+    throw Error("Document assets require a native service filesystem");
+  }
+  if (documentAssets) {
+    natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
+  }
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
@@ -371,33 +378,36 @@ export async function buildWeb(
     factory || units.length || hostedView
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
-  await writeShell(
-    output,
-    program.view,
-    bindings.builtins.has(VALUE_BUILTIN.LOCALE),
-    documentPack ? dependencies : inputs,
-    {
-      runner,
-      preview,
-      view,
-      opens,
-      engineOnly,
-      hostedView,
-      hasLiveProvider,
-      hasNatives,
-      nativeAudio,
-      cExecutor,
-      compiled,
-      integrity,
-      hosted,
-      nativeServices,
-      unbound: [...unbound],
-      engine: linked.engine,
-      exportNames: hostedView
-        ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
-        : []
-    }
-  );
+  const emitShell = (assets: boolean) =>
+    writeShell(
+      output,
+      program.view,
+      bindings.builtins.has(VALUE_BUILTIN.LOCALE),
+      documentPack ? dependencies : inputs,
+      {
+        runner,
+        preview,
+        view,
+        opens,
+        engineOnly,
+        hostedView,
+        hasLiveProvider,
+        hasNatives,
+        nativeAudio,
+        cExecutor,
+        compiled,
+        integrity,
+        hosted,
+        nativeServices,
+        unbound: [...unbound],
+        engine: linked.engine,
+        exportNames: hostedView
+          ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
+          : []
+      },
+      assets
+    );
+  await emitShell(documentAssets);
   if (documentPack && dependencies) {
     const { saveDocument } = await import("./stock.ts");
     if (!("document" in program)) {
@@ -414,6 +424,10 @@ export async function buildWeb(
       selected,
       directories
     );
+    // The source build has no archive. Only the consuming driver supplies it.
+    if (documentAssets) {
+      await emitShell(false);
+    }
   }
   return hasC;
 }

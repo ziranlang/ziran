@@ -122,7 +122,9 @@ export async function saveDocument(
   if (!directory) {
     throw Error("Missing web document pack directory");
   }
-  const base = preview ? "preview-document" : `document-${hash(Buffer.from(image))}`;
+  const prefix = process.env.ZIRAN_WEB_PREPARE_ASSETS === "1" ? "assets-" : "";
+  const base =
+    prefix + (preview ? "preview-document" : `document-${hash(Buffer.from(image))}`);
   const names = Object.keys(directories);
   if (
     names.length !== services.length ||

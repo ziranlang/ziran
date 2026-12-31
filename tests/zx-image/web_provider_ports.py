@@ -13,7 +13,9 @@ from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 def check(work, packs, port):
     fixture = ROOT / 'examples/module-libraries/fixtures/qr.avif'
     source = work / 'app.ts'
-    if port == 'openssl':
+    if port == 'libpng':
+        source = ROOT / 'tests/zx-image/view-three/main.tsx'
+    elif port == 'openssl':
         source = ROOT / 'examples/module-libraries/entries/ed25519_keys/main.ts'
         expected = 'PASS ed25519/keys'
     elif port == 'theora':
@@ -76,7 +78,12 @@ console.log('paint', page.width, page.height);
         subprocess.run([*args, reference / 'index'], env=dict(env, ZIRAN_WEB_ENGINE='build'), check=True)
         assert actual['index-web.zx'] == artifacts(reference)['index-web.zx']
     else:
-        assert actual == artifacts(reference) and len(actual) == (5 if port == 'openssl' else 6), list(actual)
+        assert actual == artifacts(reference), list(actual)
+        assert len(actual) == (5 if port in ('openssl', 'libpng') else 6), list(actual)
+    if port == 'libpng':
+        subprocess.run(['node', ROOT / 'tests/zx-image/view_three.mjs', page], check=True)
+        print('PASS libpng source and offline texture artifacts match', flush=True)
+        return
     if port != 'openssl':
         name = f'index-native-{port}-licenses.txt'
         assert actual[name] == artifacts(reference)[name]
@@ -93,6 +100,6 @@ console.log('paint', page.width, page.height);
 
 
 if __name__ == '__main__':
-    for port in sys.argv[2:] or ['avif', 'cairo', 'openssl', 'theora']:
+    for port in sys.argv[2:] or ['avif', 'cairo', 'openssl', 'theora', 'libpng']:
         with tempfile.TemporaryDirectory(prefix='zx-port-') as work:
             check(Path(work), Path(sys.argv[1]).resolve(), port)

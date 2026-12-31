@@ -4,6 +4,7 @@
 #include "../../src/zx/heap.h"
 #include "../../src/ui/layout/internal.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -140,6 +141,18 @@ static Node *node(const char *id) {
 
 int main(int argc, char **argv) {
   assert(argc == 2);
+  /* A clock phase can be ahead of a delayed caller or thousands of ticks old. */
+  zx_ui_frame_interval(16);
+  zx_ui_frame_phase(100);
+  assert(zx_ui_display_frame(99, 16) == 116);
+  assert(zx_ui_display_frame(100, 16) == 116);
+  assert(zx_ui_display_frame(109, 16) == 132);
+  assert(zx_ui_display_frame(16101, 16) == 16116);
+  zx_ui_frame_interval(8);
+  assert(zx_ui_display_frame(108, 8) == 116);
+  zx_ui_frame_phase(INFINITY);
+  assert(zx_ui_display_frame(98, 8) == 106);
+  zx_ui_frame_interval(0);
   FILE *file = fopen(argv[1], "rb");
   assert(file);
   fseek(file, 0, SEEK_END);

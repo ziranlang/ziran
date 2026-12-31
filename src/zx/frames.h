@@ -45,6 +45,9 @@ int zx_frames_call_with_types(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue
                               double time, ZxFrameRequests *);
 double zx_frame_clock(void);
 void zx_ui_frame_interval(double milliseconds);
+/* The display's compositor finished taking the UI's picture at TIME, of the frame
+ * clock. The frames to come keep that cadence, one interval apart. */
+void zx_ui_frame_phase(double time);
 void zx_ui_frame_span(const char *phase, double start);
 void zx_frames_dispose(ZxUiFrames *);
 #endif

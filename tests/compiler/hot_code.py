@@ -76,6 +76,7 @@ def short_launches(compiler, temp, env):
                                 env=dict(env, XDG_CACHE_HOME=str(cache), ZIRAN_HOT_CODE=after))
         return result.returncode, result.stdout, result.stderr
 
+    run('0')  # The first launch of a new build may print warnings of host libraries.
     expected = run('0')
     assert expected[0] == 1 and 'RangeError: last' in expected[2], expected
     assert not list(native.glob('aot-*')), 'ZIRAN_HOT_CODE=0 must leave nothing'

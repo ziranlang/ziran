@@ -374,6 +374,10 @@ lines.push(
 // Keep the type parameters in the declaration so each read retains its chunk type.
 for (const name of [
   "Body",
+  "CSSRule",
+  "CSSFontFaceRule",
+  "CSSFontFeatureValuesRule",
+  "CSSFontPaletteValuesRule",
   "ImportMeta",
   "FileSystem",
   "FileSystemEntry",

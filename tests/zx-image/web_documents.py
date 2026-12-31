@@ -38,6 +38,10 @@ import image from '{os.path.relpath(image, work)}';
 const result = decode(image);
 if (result?.width !== 148 || result?.height !== 148) throw Error('decode');
 """ + body
+        elif hosted == 'clock':
+            body = '''import {monotonicMilliseconds} from 'ziran/time/clock';
+if (!(monotonicMilliseconds() >= 0)) throw Error('clock');
+''' + body
         elif hosted == 'pinch':
             body = "const handlers = {onPinch: () => 42}; if (handlers.onPinch() !== 42) throw Error('gesture');\n" + body
         elif hosted == 'apps':
@@ -85,7 +89,8 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == {'storage': 5, 'paint': 6, 'pinch': 5, 'avif': 6, 'avif-scroll': 6}.get(hosted, 3) and actual == artifacts(reference), actual
+        counts = {'storage': 5, 'paint': 6, 'pinch': 5, 'clock': 5, 'avif': 6, 'avif-scroll': 6}
+        assert len(actual) == counts.get(hosted, 3) and actual == artifacts(reference), actual
         subprocess.run(['node', BROWSER, page, label], check=True)
         if label == 'first page':
             initial = actual
@@ -132,6 +137,7 @@ if __name__ == '__main__':
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
             check(Path(folder), preview)
             check(Path(folder), preview, hosted='pinch')
+            check(Path(folder), preview, hosted='clock')
             check(Path(folder), preview, hosted='avif')
             check(Path(folder), preview, hosted='avif-scroll')
             check(Path(folder), preview, hosted='apps')

@@ -1,14 +1,15 @@
 // A standalone picker selects its guest at run time, including view images.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
 const compiler = path.resolve("build/ziran-compile");
-const packs = path.resolve(process.argv[2]);
+const custom = process.argv[2] === "--services";
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "zx-web-runner-"));
+const packs = custom ? path.join(work, "packs") : path.resolve(process.argv[2]);
 const source = path.join(work, "app.tsx");
 const env = {
   ZIRAN_ROOT: process.cwd(),
@@ -22,7 +23,26 @@ const trace = path.join(work, "trace");
 const output = path.join(work, "page");
 const reference = path.join(work, "reference");
 try {
-  fs.writeFileSync(source, "console.log(17);\n");
+  const imports = custom
+    ? `import { service } from 'ziran';
+const storage = service('storage');
+const scroll = service('scroll');
+const ready = JSON.parse(storage('{"op":"ready"}') ?? '{}').ok;
+const result = scroll('["absent",1]');
+`
+    : "";
+  fs.writeFileSync(source, imports + "console.log(17);\n");
+  execFileSync(compiler, [...args, path.join(reference, "runner")], {
+    env: {
+      ...process.env,
+      ZIRAN_ROOT: process.cwd(),
+      ZIRAN_WEB_RUNNER: "1",
+      ZIRAN_WEB_ENGINE: "build",
+      ...(custom ? { ZIRAN_WEB_PREPARE_PROVIDER: packs } : {})
+    },
+    stdio: "inherit"
+  });
+  fs.writeFileSync(source, imports + "console.log(23);\n");
   execFileSync(
     "/usr/bin/strace",
     [
@@ -39,15 +59,20 @@ try {
     { env }
   );
   assert.match(fs.readFileSync(trace, "utf8").trim(), /^\d+\s+execve\(.*= 0$/);
-  execFileSync(compiler, [...args, path.join(reference, "runner")], {
-    env: {
-      ...process.env,
-      ZIRAN_ROOT: process.cwd(),
-      ZIRAN_WEB_RUNNER: "1",
-      ZIRAN_WEB_ENGINE: "build"
-    },
-    stdio: "inherit"
-  });
+  if (custom) {
+    // Changing the provider set must reject the pack and preserve the last output.
+    fs.writeFileSync(
+      source,
+      `import {service} from 'ziran';
+const theme = service('theme'); console.log(theme('{"op":"read"}'));`
+    );
+    const changed = spawnSync(compiler, [...args, path.join(output, "runner")], {
+      env,
+      encoding: "utf8"
+    });
+    assert.notEqual(changed.status, 0);
+    assert.match(changed.stderr, /missing web SDK pack: .*runner-provider-/);
+  }
   const files = [
     "runner-guest.js",
     "runner-native-module.mjs",
@@ -94,7 +119,7 @@ try {
     await page.goto("http://127.0.0.1/runner.html");
     assert.equal(await page.title(), "ZX Runner");
     for (const [view, text] of [
-      [false, "console.log(42);"],
+      [false, custom ? imports + "console.log(42,ready,result);" : "console.log(42);"],
       [
         true,
         'export default <window title="test" w={200} h={200}><p>offline view</p></window>;'
@@ -131,7 +156,7 @@ try {
       );
       assert.equal(result.view, view);
       assert.ok(
-        result.text.includes(view ? "offline view" : "42"),
+        result.text.includes(view ? "offline view" : custom ? "42 true false" : "42"),
         JSON.stringify(result)
       );
       assert.deepEqual(errors, []);
@@ -139,7 +164,10 @@ try {
   } finally {
     await browser.close();
   }
-  console.log("PASS offline runner, five identical files, console and view guests");
+  console.log(
+    "PASS offline runner, five identical files, console and view guests",
+    custom ? "with services" : "without services"
+  );
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
 }

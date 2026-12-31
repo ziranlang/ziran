@@ -17,11 +17,14 @@ def main():
         source.write_text('''
 function makeCounter() {
   let count = 0;
-  return function increment() { return ++count; };
+  return function increment(delta: any, enabled: any) {
+    if (enabled) count += delta;
+    return count;
+  };
 }
 const counter = makeCounter();
 let sum = 0;
-for (let i = 0; i < 37; i++) sum += counter();
+for (let i = 0; i < 37; i++) sum += counter(1, true);
 console.log(sum);
 ''')
         package = folder / 'app'
@@ -32,10 +35,12 @@ console.log(sum);
         info = json.loads(subprocess.check_output([COMPILER, 'inspect', image, '--details'], env=env))
         index, = [str(i) for i, f in enumerate(info['functionTable']) if f['name'] == 'increment']
         profile = folder / 'entries.tsv'
-        result = subprocess.check_output(['./ziran-run', '--config', 'launch.json', image.name],
-                                         cwd=package, text=True,
+        command = ['./ziran-run', '--config', 'launch.json', image.name]
+        env.pop('ZIRAN_EXECUTION_PROFILE', None)
+        plain = subprocess.check_output(command, cwd=package, text=True, env=env)
+        result = subprocess.check_output(command, cwd=package, text=True,
                                          env=dict(env, ZIRAN_EXECUTION_PROFILE=str(profile)))
-        assert result == '703\n', result
+        assert plain == result == '703\n', (plain, result)
         entries = {i: (int(a), int(b)) for i, a, b in
                    (row.split() for row in profile.read_text().splitlines()[1:])}
         assert entries.get(index) == (0, 37), entries.get(index)

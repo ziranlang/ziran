@@ -35,6 +35,8 @@ current stock shells. A fresh AVIF source cache can require downloads and a
 library rebuild. Keep these costs separate from warm edits in any comparison.
 
 Add `--check` to verify each workload and an edit without collecting timings.
-This uses the normal source cache and an isolated offline cache. For example,
+This uses the normal source cache and an isolated offline cache. It requires
+`strace` to check that only the compiler runs and no connection is attempted
+during each offline build. Timed builds run without tracing. For example,
 `python3 -B tests/benchmarks/web-stock.py build/web-stock http --check`.
 These checks add no timing observations to the table above.

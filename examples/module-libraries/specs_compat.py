@@ -112,6 +112,13 @@ CASES = {
         ('plain[2]', 65), ('plain[3]', 66), ('plain[4]', 65), ('plain[5]', 66),
     ],
     'terminal/engine': [
+        ('metrics = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0]', None),
+        ('greedy = m.wrapEnds(metrics, 11, 6, False)', None),
+        ('length(greedy)', 5), ('greedy[0]', 1),
+        ('balanced = m.wrapEnds(metrics, 11, 6, True)', None),
+        ('length(balanced)', 4), ('balanced[0]', 2), ('balanced[3]', 5),
+        ('m.wrapEnds([1, 1], 8, 8, True) == None', True),
+        ('m.wrapEnds([1, -1, 0], 8, 8, True) == None', True),
         ('m.columns16("")', 0),
         ('m.columns16("a\\r\\n界")', 4),
         ('m.columns16("é👩🏽‍🚀🇵🇾")', 5),
@@ -168,4 +175,4 @@ CASES = {
     ],
 }
 
-FIXTURES = {'terminal/engine': ['modules/terminal/width16.h', 'modules/terminal/width16-data.h']}
+FIXTURES = {'terminal/engine': ['modules/terminal/wrap.h', 'modules/terminal/width16.h', 'modules/terminal/width16-data.h']}

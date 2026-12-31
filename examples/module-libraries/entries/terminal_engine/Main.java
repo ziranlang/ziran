@@ -4,6 +4,37 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var metrics = Values.array(0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0);
+        var greedy = Library.wrapEnds(metrics, 11, 6, false);
+        if (!(Values.equal(Values.get(greedy, "length"), 5))) {
+            throw new RuntimeException("length(greedy)");
+        };
+        if (!(Values.equal(Values.get(greedy, 0), 1))) {
+            throw new RuntimeException("greedy[0]");
+        };
+        var balanced = Library.wrapEnds(metrics, 11, 6, true);
+        if (!(Values.equal(Values.get(balanced, "length"), 4))) {
+            throw new RuntimeException("length(balanced)");
+        };
+        if (!(Values.equal(Values.get(balanced, 0), 2))) {
+            throw new RuntimeException("balanced[0]");
+        };
+        if (!(Values.equal(Values.get(balanced, 3), 5))) {
+            throw new RuntimeException("balanced[3]");
+        };
+        if (!(Values.equal(
+                Values.equal(Library.wrapEnds(Values.array(1, 1), 8, 8, true), null),
+                true))) {
+            throw new RuntimeException(("m.wrapEnds([1, 1], 8, 8, True)"
+                + " == None"));
+        };
+        if (!(Values.equal(
+                Values.equal(
+                    Library.wrapEnds(Values.array(1, -1, 0), 8, 8, true), null),
+                true))) {
+            throw new RuntimeException(("m.wrapEnds([1, -1, 0], 8, 8, T"
+                + "rue) == None"));
+        };
         if (!(Values.equal(Library.columns16(""), 0))) {
             throw new RuntimeException("m.columns16(\"\")");
         };

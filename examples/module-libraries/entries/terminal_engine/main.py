@@ -4,6 +4,16 @@ from binding import _record
 def add(a, b):
     return a + b
 
+metrics = [0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0]
+greedy = m.wrapEnds(metrics, 11, 6, False)
+assert len(greedy) == 5, "length(greedy)"
+assert greedy[0] == 1, "greedy[0]"
+balanced = m.wrapEnds(metrics, 11, 6, True)
+assert len(balanced) == 4, "length(balanced)"
+assert balanced[0] == 2, "balanced[0]"
+assert balanced[3] == 5, "balanced[3]"
+assert (m.wrapEnds([1, 1], 8, 8, True) == None) == True, "m.wrapEnds([1, 1], 8, 8, True) == None"
+assert (m.wrapEnds([1, -1, 0], 8, 8, True) == None) == True, "m.wrapEnds([1, -1, 0], 8, 8, True) == None"
 assert m.columns16("") == 0, "m.columns16(\"\")"
 assert m.columns16("a\r\n界") == 4, "m.columns16(\"a\\r\\n界\")"
 assert m.columns16("é👩🏽‍🚀🇵🇾") == 5, "m.columns16(\"é👩🏽‍🚀🇵🇾\")"

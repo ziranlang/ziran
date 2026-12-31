@@ -163,8 +163,10 @@ separate packs for calls that wait for a response and calls that return immediat
 SQLite is linked into its provider engine during preparation. A first preparation
 can download the Emscripten SQLite port. With asset shells prepared, run
 `python3 -B tests/zx-image/web_provider_sqlite.py build/web-stock` to compare
-queries against two versions of a packaged database. Other external ports and
-freestanding C services still require the source builder.
+queries against two versions of a packaged database. AVIF and Cairo engines
+include their upstream license notices. Check the decoders and paint service
+with `python3 -B tests/zx-image/web_provider_ports.py build/web-stock`. Other
+external ports and freestanding C services still require the source builder.
 
 The SDK key derivation worker ships with its
 verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`

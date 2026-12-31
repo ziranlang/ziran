@@ -261,7 +261,9 @@ export async function buildWeb(
         Boolean(natives.features?.includes("host-suspension")) !==
           program.provider.includes("-suspend-") ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
-        natives.ports.some((port) => port !== "crypto_worker" && port !== "sqlite3") ||
+        natives.ports.some(
+          (port) => !["crypto_worker", "sqlite3", "libavif", "cairo"].includes(port)
+        ) ||
         ahead ||
         preview !== program.provider.includes("preview-") ||
         opens

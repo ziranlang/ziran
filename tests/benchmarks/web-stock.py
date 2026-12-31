@@ -96,6 +96,27 @@ console.log({number}, result?.width, result?.height);
     return source
 
 
+def verify_page(folder, workload, number, env):
+    if workload == 'view':
+        expected = f'value {number}'
+    elif workload == 'http':
+        expected = f'local-response-{number}'
+        (folder / 'reply.txt').write_text(expected)
+    else:
+        # Run the exact portable image from the offline build in an isolated cwd.
+        run = folder / 'native'
+        run.mkdir()
+        result = subprocess.run([COMPILER, 'run', folder / 'app-web.zx'], cwd=run,
+                                env=env, stdout=subprocess.PIPE, text=True, timeout=90, check=True)
+        expected = result.stdout.rstrip('\n')
+        if workload == 'avif':
+            assert expected == f'{number} 148 148', expected
+        else:
+            assert expected.splitlines()[-1] == str(number), expected
+    subprocess.run(['node', ROOT / 'tests/zx-image/web_engines.mjs', folder / 'app.html', expected],
+                   env=env, check=True, timeout=90)
+
+
 def measure(work, packs, workload, cold, rounds, check):
     base = {k: v for k, v in os.environ.items() if not k.startswith('ZIRAN_WEB_')}
     base['ZIRAN_ROOT'] = str(ROOT)
@@ -150,7 +171,8 @@ def measure(work, packs, workload, cold, rounds, check):
                 assert (previous != image) == (case == 'edit')
             previous = image
             if check:
-                print('PASS', workload, case, 'identical artifacts, one offline exec, no connections', flush=True)
+                verify_page(work / f'{case}-{i}-stock', workload, 100 + i if case == 'edit' else 42, base)
+                print('PASS', workload, case, 'identical artifacts, one offline exec, no connections, Chromium', flush=True)
                 continue
             if i == 0:
                 files = [f.read_bytes() for f in folder.iterdir()]

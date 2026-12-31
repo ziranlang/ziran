@@ -40,3 +40,9 @@ This uses the normal source cache and an isolated offline cache. It requires
 during each offline build. Timed builds run without tracing. For example,
 `python3 -B tests/benchmarks/web-stock.py build/web-stock http --check`.
 These checks add no timing observations to the table above.
+
+`--check` also opens the offline `app.html` in Chromium. For Lua, Python and
+AVIF it checks for the native output of the same `app-web.zx` image. The view
+must show the new text and the HTTP request must return a local fixture served
+by the browser harness. Set `CHROMIUM` to the browser executable if needed.
+These runtime checks run after artifact comparison and outside the compiler trace.

@@ -83,7 +83,16 @@ console.log('{label}', {'el.textContent' if document else 'value'}, service('ali
             pattern = f"document-{actual['index-web.zx']}-*.pack" if document and not preview else '*.pack'
             target, = packs.glob(pattern)
             body = target.read_bytes()[64:]
+            # Swap just the function names. Both are valid Wasm function
+            # exports, but the call and the accessor take different arguments.
+            module = (page / 'index-service-probe.wasm').read_bytes()
+            call, reply = b'\x09zx_c_call', b'\x0azx_c_reply'
+            swapped = module.replace(call, b'@swap@', 1).replace(reply, call, 1).replace(b'@swap@', reply, 1)
+            subprocess.run(['node', '-e', "new WebAssembly.Module(require('fs').readFileSync(0))"],
+                           input=swapped, check=True)
             for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
+                                     (module, swapped, b'invalid web SDK C service module'),
+                                     (b'zx_c_capacity', b'zx_c_capacitX', b'invalid web SDK C service module'),
                                      (b'@provider/tag/', b'@provider/bad/', b'web service path'),
                                      (b'@c-service/alias/', b'@c-service/other/', b'C service path')]:
                 bad = body.replace(old, new, 1)

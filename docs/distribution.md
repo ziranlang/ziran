@@ -208,8 +208,9 @@ to check the decoders, paint service and Ed25519 example in Chromium.
 
 For freestanding C services, preparation uses Clang and wasm-ld once and checks
 that each module exports memory and the four service functions without imports.
-The driver verifies the selected manifest, source files and non-system headers
-before using that module offline. Keep project dependencies within the declared
+Before using that module offline, the driver checks the selected manifest,
+source files, non-system headers, memory export and function signatures.
+It rejects imports and start functions. Keep project dependencies within the declared
 provider directory or SDK. Prepare again when those inputs change. An explicit
 `ZIRAN_WASM_CC` selects source compilation. Run
 `python3 -B tests/zx-image/web_provider_c.py` to compare two service names

@@ -34,3 +34,12 @@ for name in ('D:', 'D:name', 'file.txt'):
     relative = p.WindowsPath.relative_to(p.PureWindowsPath('C:/dir/' + name), 'c:/dir')
     for result in (replaced, relative):
         print(repr(result), result.drive, result.name, result.parts, result.parent)
+
+# A stem without a suffix goes through the same validation as a new name.
+for item in (p.PureWindowsPath('file'), p.PureWindowsPath('file.txt')):
+    for value in (None, False, 0.0, 42, b'', b'raw', bytearray(b'x'), [], ('x',)):
+        for method in (p.WindowsPath.with_name, p.WindowsPath.with_stem, p.WindowsPath.with_suffix):
+            try:
+                print(method(item, value))
+            except (ValueError, TypeError, AttributeError) as error:
+                print(type(error).__name__, str(error))

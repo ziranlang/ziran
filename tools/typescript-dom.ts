@@ -289,6 +289,7 @@ for (const name of [
   "HTMLOrSVGElement",
   "HTMLScriptElement",
   "ElementCSSInlineStyle",
+  "RTCCertificate",
   "RTCRtpScriptTransform",
   "RTCSetParameterOptions",
   "EncodedAudioChunk",
@@ -677,6 +678,8 @@ for (const node of statements) {
         "EventListenerOrEventListenerObject",
         "OnErrorEventHandler",
         "DOMHighResTimeStamp",
+        "EpochTimeStamp",
+        "URLPatternInput",
         "ImageDataArray",
         "RTCRtpReceiverTransform",
         "RTCRtpSenderTransform",
@@ -732,6 +735,9 @@ for (const node of statements) {
     algorithmDictionary(type) ||
     node.name.text.startsWith("GPU") ||
     node.name.text === "FileSystemFlags" ||
+    node.name.text === "RTCConfiguration" ||
+    node.name.text === "URLPatternComponentResult" ||
+    node.name.text === "URLPatternResult" ||
     /^PublicKeyCredential(CreationOptions|RequestOptions|Descriptor|UserEntity)(JSON)?$/.test(
       node.name.text
     ) ||

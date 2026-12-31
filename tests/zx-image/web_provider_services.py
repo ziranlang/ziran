@@ -10,13 +10,15 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, artifacts
 
 
-def check(work, hosted, view=False):
+def check(work, hosted, view=False, preview=False):
     packs = work / 'packs'
     source = work / ('app.tsx' if view else 'app.ts')
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     reference = work / 'reference'
     page = work / 'offline'
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
     offline = dict(env, PATH='', HOME=str(work), ZIRAN_WEB_STOCK=str(packs),
                    XDG_CACHE_HOME=str(work / 'cache'))
     trace = work / 'trace'
@@ -52,6 +54,18 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
         actual = artifacts(page)
         wanted = artifacts(reference)
         assert len(actual) == 5
+        if preview:
+            assert actual == wanted, [k for k in actual if actual[k] != wanted.get(k)]
+            expected = version + ' theme browser' if view else label + ' true' + (' false' if hosted else '')
+            if version == 'first':
+                initial = actual
+                first = expected
+                page = work / 'changed'
+            else:
+                assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
+                subprocess.run(['node', BROWSER, work / 'offline', first, page / 'index-web.zx', expected], check=True)
+                print('PASS', expected, 'preview live reload and offline parity', flush=True)
+            continue
         if view:
             assert actual.keys() == wanted.keys()
             assert {k for k in actual if actual[k] != wanted[k]} == {'index.js'}
@@ -66,6 +80,8 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
         expected = label + ' true' + (' false' if hosted else '')
         subprocess.run(['node', BROWSER, page, expected], check=True)
         print('PASS', expected, 'five identical artifacts with no child tools or connections', flush=True)
+    if view and preview:
+        return
     if view:
         image = page / 'index-web.zx'
         image.write_bytes(image.read_bytes()[:-1])
@@ -79,8 +95,7 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
 
 
 if __name__ == '__main__':
-    for hosted in [False, True]:
-        with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
-            check(Path(work), hosted)
-    with tempfile.TemporaryDirectory(prefix='zx-theme-') as work:
-        check(Path(work), True, view=True)
+    for preview in [False, True]:
+        for hosted, view in [(False, False), (True, False), (True, True)]:
+            with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
+                check(Path(work), hosted, view, preview)

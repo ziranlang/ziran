@@ -39,6 +39,21 @@ void *memset(void *dest, int value, size_t count) {
   return dest;
 }
 
+float truncf(float value) {
+  union {
+    float number;
+    uint32_t bits;
+  } x = {value};
+
+  int exponent = (int)((x.bits >> 23) & 255) - 127;
+  if (exponent < 0) {
+    x.bits &= UINT32_C(1) << 31;
+  } else if (exponent < 23) {
+    x.bits &= ~((UINT32_C(1) << (23 - exponent)) - 1);
+  }
+  return x.number;
+}
+
 double trunc(double value) {
   union {
     double number;

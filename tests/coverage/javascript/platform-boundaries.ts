@@ -1,6 +1,6 @@
 import type { secureBrowser } from "./secure-browser.ts";
 // The iframe permissions policy denies both operations in this frame.
-const policy = `const frame=window.document.createElement('iframe');frame.allow="clipboard-read 'none'; clipboard-write 'none'";window.document.body.appendChild(frame);try{const child=frame.contentWindow as Window & typeof globalThis;const clipboard=child.navigator.clipboard;`;
+const policy = `const frame=window.document.createElement('iframe');frame.allow="clipboard-read 'none'; clipboard-write 'none'";window.document.body.appendChild(frame);try{const child=frame.contentWindow as Window & typeof globalThis;const clipboard:Clipboard=child.navigator.clipboard;`;
 const denied = `try{await result;throw Error('Clipboard policy was not enforced');}catch(e){if(!(e instanceof child.DOMException))throw e;print(e.name);}}finally{frame.remove();}`;
 
 export function platformBoundaries({ group, run }: ReturnType<typeof secureBrowser>) {

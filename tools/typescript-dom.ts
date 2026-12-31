@@ -389,6 +389,11 @@ lines.push(
 // Keep the type parameters in the declaration so each read retains its chunk type.
 for (const name of [
   "Body",
+  "Credential",
+  "MediaDeviceInfo",
+  "InputDeviceInfo",
+  "Clipboard",
+  "ClipboardItem",
   "RTCAnswerOptions",
   "RTCOfferAnswerOptions",
   "CSSRule",
@@ -709,6 +714,7 @@ for (const node of statements) {
         "CSSNumberish",
         "ReadableStreamType",
         "BodyInit",
+        "ClipboardItems",
         "HeadersInit",
         "XMLHttpRequestBodyInit",
         "BufferSource",

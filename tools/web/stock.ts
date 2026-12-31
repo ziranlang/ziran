@@ -86,7 +86,7 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(assets-)?(console|view)(-async)?(-patterns)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {
@@ -138,10 +138,7 @@ export async function buildStock(
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
     const engines = new Map<string, [Buffer, Buffer]>();
-    if (preview && assets) {
-      throw Error("Asset packs require a fixed build");
-    }
-    const prefix = preview ? "preview-" : assets ? "assets-" : "";
+    const prefix = (assets ? "assets-" : "") + (preview ? "preview-" : "");
     const variants =
       names ??
       (preview
@@ -182,7 +179,8 @@ export async function buildStock(
           view ? 123456789 : -1,
           locale,
           inputs,
-          preview ? "preview" : assets ? "assets" : undefined
+          preview ? "preview" : undefined,
+          assets
         );
         const js = fs.readFileSync(path.join(scratch, "main.js"));
         const marker = Buffer.from("123456789");
@@ -235,10 +233,11 @@ if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const preview = process.argv[3] === "--preview";
-  const assets = process.argv[3] === "--assets";
-  if (process.argv.length !== (preview || assets ? 4 : 3)) {
-    throw Error("Usage: stock.ts DIRECTORY [--preview|--assets]");
+  const options = process.argv.slice(3);
+  const preview = options.includes("--preview");
+  const assets = options.includes("--assets");
+  if (!process.argv[2] || options.length !== Number(preview) + Number(assets)) {
+    throw Error("Usage: stock.ts DIRECTORY [--preview] [--assets]");
   }
   await buildStock(path.resolve(process.argv[2]), undefined, preview, assets);
 }

@@ -167,6 +167,12 @@ Serve the page over HTTPS or localhost for Web Crypto. The directory may
 contain regular files and directories, including empty ones. Symbolic links
 are rejected. Check with `python3 -B tests/zx-image/web_assets.py build/web-stock`.
 
+For editor builds combine `--preview --assets` when preparing the shells.
+Set `ZIRAN_WEB_PREVIEW=1` for both provider preparation and application builds.
+The preview engine keeps pattern support and mounts the same archive into
+each new instance on hot reload. Rebuild the page after changing files. Add
+`--preview` to the asset check to exercise Lua file reads across a live edit.
+
 ### Compile a numeric function directly to Wasm
 
 For a fixed stock build, set `ZIRAN_WEB_TYPED` to one unique function name

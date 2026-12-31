@@ -251,13 +251,13 @@ export async function buildWeb(
       if (
         !("provider" in program) ||
         !program.provider ||
-        !engineOnly ||
+        (!engineOnly && !(preview && cExecutor && !hasLiveProvider)) ||
         hosted.length ||
         nativeServices.length ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
         natives.ports.length ||
         ahead ||
-        preview ||
+        preview !== program.provider.includes("preview-") ||
         opens
       ) {
         throw Error("This web engine cannot be saved as a provider pack");
@@ -354,7 +354,6 @@ export async function writeShell(
   inputs?: Set<string>,
   options:
     | "preview"
-    | "assets"
     | {
         runner: boolean;
         preview: boolean;
@@ -374,7 +373,8 @@ export async function writeShell(
         engine?: string[];
         exportNames: string[][];
       }
-    | undefined = undefined
+    | undefined = undefined,
+  assets = false
 ) {
   const stock = {
     runner: false,
@@ -430,9 +430,7 @@ export async function writeShell(
     })
     .join(",")}])`;
   const applicationEntry =
-    (options === "assets"
-      ? `import {withAssets} from './tools/web/assets.ts';\n`
-      : "") +
+    (assets ? `import {withAssets} from './tools/web/assets.ts';\n` : "") +
     (engineOnly
       ? `import {PageHost,pageServices} from './src/platform/web/page-host.ts';\n`
       : `import {decodeWeb} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
@@ -498,10 +496,10 @@ if(factory.zxTyped){
 }
 `
           : "") +
-        (options === "assets"
-          ? `factory=await withAssets(factory,createNativeModule.zxAssets);\n`
+        (assets
+          ? `${engineOnly ? "" : "const "}factory=await withAssets(${engineOnly ? "factory" : "createNativeModule"},createNativeModule.zxAssets);\n`
           : "") +
-        `const natives=await prepareNatives(${engineOnly ? "factory" : "createNativeModule"},()=>runtime${cExecutor ? ",bytes" : ""});\n${engineOnly ? "if(zxTyped&&!zxTyped.bound)throw Error('Compiled ZX binding unavailable');\n" : ""}runtime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+        `const natives=await prepareNatives(${engineOnly || assets ? "factory" : "createNativeModule"},()=>runtime${cExecutor ? ",bytes" : ""});\n${engineOnly ? "if(zxTyped&&!zxTyped.bound)throw Error('Compiled ZX binding unavailable');\n" : ""}runtime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (hostedView
           ? `natives.syncResources(program.resources);natives.syncResources(serviceResources);\nfor(const [name,service] of ${prepareServices})services.set(name,service);\n`
           : "") +

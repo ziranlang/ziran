@@ -85,6 +85,46 @@ function record(name: string, fields: string[], kind = "0") {
   );
 }
 
+// The memory descriptor lives inside the namespace. Resolve its address
+// aliases there, preserving the required initial count and optional limits.
+for (const node of statements) {
+  if (
+    !ts.isModuleDeclaration(node) ||
+    node.name.text !== "WebAssembly" ||
+    !node.body ||
+    !ts.isModuleBlock(node.body)
+  ) {
+    continue;
+  }
+  for (const member of node.body.statements) {
+    if (!ts.isInterfaceDeclaration(member) || member.name.text !== "MemoryDescriptor") {
+      continue;
+    }
+    record(
+      `WebAssembly.${member.name.text}`,
+      member.members.map((field) => {
+        if (!ts.isPropertySignature(field) || !field.type) {
+          throw Error("Unexpected memory descriptor member");
+        }
+        const type = render(checker.getTypeFromTypeNode(field.type));
+        if (!type) {
+          throw Error(`Unsupported memory descriptor field ${field.getText()}`);
+        }
+        return `${field.name.getText()}${field.questionToken ? "?" : ""}: ${type};`;
+      })
+    );
+  }
+}
+
+// Both bitmap overloads belong to the shared window and worker mixin.
+record(
+  "WindowOrWorkerGlobalScope",
+  interfaces
+    .get("WindowOrWorkerGlobalScope")!
+    .members.filter((member) => member.name?.getText() === "createImageBitmap")
+    .map((member) => member.getText())
+);
+
 // Read every event map from the pinned library. Inherited keys come from the
 // checker, including maps such as MIDIInputEventMap with multiple sources.
 for (const map of interfaces.keys()) {
@@ -514,6 +554,9 @@ for (const node of statements) {
     } else if (
       node.name.text.startsWith("GPU") ||
       [
+        "CanvasImageSource",
+        "HTMLOrSVGImageElement",
+        "ImageBitmapSource",
         "EventListenerOrEventListenerObject",
         "OnErrorEventHandler",
         "DOMHighResTimeStamp",

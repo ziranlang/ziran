@@ -282,8 +282,8 @@ export async function buildWeb(
     throw Error("This document requires a source build");
   }
   const documentAssets = documentPack && process.env.ZIRAN_WEB_PREPARE_ASSETS === "1";
-  if (documentAssets && !nativeServices.length) {
-    throw Error("Document assets require a native service filesystem");
+  if (documentAssets && !nativeServices.length && !nativeImports) {
+    throw Error("Document assets require a native filesystem");
   }
   if (documentAssets) {
     natives.features = [...new Set([...(natives.features ?? []), "command-files"])];

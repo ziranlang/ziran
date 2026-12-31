@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise /app asset reads through a project-local document service."""
+"""Exercise /app asset reads through native imports and a document service."""
 import json
 from pathlib import Path
 import shutil
@@ -9,7 +9,7 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
-def check(work, preview):
+def register_service(work, env):
     provider = work / 'reader'
     provider.mkdir()
     (provider / 'service.json').write_text(json.dumps({'web': {
@@ -41,10 +41,24 @@ el.textContent = service('reader')('read') ?? '';
 console.log('read', el.textContent);
 ''')
     (work / 'ziran.toml').write_text('[app]\nsource = "main.ts"\n[services]\nreader = "reader"\n[dependencies]\n')
+    subprocess.run([ROOT / 'ziran', 'update'], cwd=work, env=env, check=True)
+
+
+def check(work, preview, linked):
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
     if preview:
         env['ZIRAN_WEB_PREVIEW'] = '1'
-    subprocess.run([ROOT / 'ziran', 'update'], cwd=work, env=env, check=True)
+    source = work / 'main.ts'
+    if linked:
+        source.write_text('''import 'ziran/host';
+const f = native('host.fopen')('/app/data/value.txt', 'rb');
+const el = document.createElement('span');
+el.textContent = native('host.fread')(f, 1024);
+native('host.fclose')(f);
+console.log('read', el.textContent);
+''')
+    else:
+        register_service(work, env)
     packs, assets, page = work / 'packs', work / 'assets', work / 'offline'
     (assets / 'data').mkdir(parents=True)
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
@@ -74,10 +88,11 @@ console.log('read', el.textContent);
     archive.write_bytes(archive.read_bytes()[:-1])
     result = subprocess.run(['node', BROWSER, page, 'read B'], capture_output=True, text=True)
     assert result.returncode and 'ZX asset checksum mismatch' in result.stderr, result.stderr
-    print('PASS document service archive edit', 'preview' if preview else 'fixed', flush=True)
+    print('PASS document archive edit', 'import' if linked else 'service', 'preview' if preview else 'fixed', flush=True)
 
 
 if __name__ == '__main__':
     for preview in [False, True]:
-        with tempfile.TemporaryDirectory(prefix='zx-document-files-') as folder:
-            check(Path(folder), preview)
+        for linked in [True, False]:
+            with tempfile.TemporaryDirectory(prefix='zx-document-files-') as folder:
+                check(Path(folder), preview, linked)

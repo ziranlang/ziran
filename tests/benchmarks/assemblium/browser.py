@@ -276,7 +276,7 @@ def measure(paths, case):
     reference = (paths[0], case, 'direct')
     modes = [case, 'png-row'] if case == 'png' else [case]
     jobs = [reference] + [(path, mode, io) for mode in modes
-                          for io in ('console', 'memory') for path in paths[1:]]
+                          for io in ('bytes', 'memory', 'console') for path in paths[1:]]
     if case == 'png':
         for path in paths[1:]:
             subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
@@ -323,9 +323,13 @@ def measure(paths, case):
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'
-            if io == 'memory':
-                ratios = [a / b for a, b in zip(samples[path, mode, 'console'], times)]
-                cost += f', {statistics.median(ratios):.2f}x vs console'
+            if io in ('memory', 'bytes'):
+                baseline = 'memory' if io == 'bytes' else 'console'
+                ratios = [a / b for a, b in zip(samples[path, mode, baseline], times)]
+                cost += f', {statistics.median(ratios):.2f}x vs {baseline}'
+                if io == 'bytes':
+                    relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
+                    cost += f', {relative:.3f}x NASM time'
         print(mode, path.name, io, f'{statistics.median(times):.3f} us/operation{cost}', flush=True)
 
 

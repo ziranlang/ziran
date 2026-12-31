@@ -459,6 +459,20 @@ test("extra-screenshot", "love.graphics.captureScreenshot", function()
     sample(image, 4, h - 5, 1, 0, 0, 1)
 end)
 
+test("extra-screenshot-queue", "love.graphics.captureScreenshot", function()
+    local order = ""
+    g.captureScreenshot(function()
+        order = order .. "a"
+        g.captureScreenshot(function() order = order .. "c" end)
+        collectgarbage()
+    end)
+    g.captureScreenshot(function() order = order .. "b" end)
+    g.present()
+    assert(order == "ab", order)
+    g.present()
+    assert(order == "abc", order)
+end)
+
 test("extra-discard", "love.graphics.discard", function()
     local first, second = g.newCanvas(12, 12), g.newCanvas(12, 12)
     first:renderTo(function() g.clear(0, 1, 0, 1) end)

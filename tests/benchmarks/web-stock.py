@@ -8,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import resource
+import shutil
 import statistics
 import subprocess
 import tempfile
@@ -107,6 +108,10 @@ def measure(work, packs, workload, cold, rounds, check):
     cases = [('warm', 1), ('edit', 1)] if check else [('cold', cold), ('warm', rounds), ('edit', rounds)]
     cache = work / 'cache'
     if check:
+        tracer = shutil.which('strace')
+        if not tracer:
+            raise RuntimeError('--check requires strace to verify offline compilation')
+        trace = work / 'offline.trace'
         cache.mkdir()
     for case, count in cases:
         samples = {'stock': [], 'source': []}
@@ -128,8 +133,14 @@ def measure(work, packs, workload, cold, rounds, check):
                 else:
                     env['ZIRAN_WEB_ENGINE'] = 'build'
                 if check:
-                    subprocess.run([COMPILER, 'build', source, '--target', 'web', '-o', folder / 'app'],
-                                   env=env, stdout=subprocess.DEVNULL, check=True)
+                    command = [COMPILER, 'build', source, '--target', 'web', '-o', folder / 'app']
+                    if mode == 'stock':
+                        command = [tracer, '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                                   '-o', trace, *command]
+                    subprocess.run(command, env=env, stdout=subprocess.DEVNULL, check=True)
+                    if mode == 'stock':
+                        events = trace.read_text().splitlines()
+                        assert len(events) == 1 and 'execve(' in events[0], events[:6]
                 else:
                     samples[mode].append(build(source, folder, env))
                 pair[mode] = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in folder.iterdir()}
@@ -139,7 +150,7 @@ def measure(work, packs, workload, cold, rounds, check):
                 assert (previous != image) == (case == 'edit')
             previous = image
             if check:
-                print('PASS', workload, case, 'identical artifacts', flush=True)
+                print('PASS', workload, case, 'identical artifacts, one offline exec, no connections', flush=True)
                 continue
             if i == 0:
                 files = [f.read_bytes() for f in folder.iterdir()]

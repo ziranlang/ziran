@@ -1,5 +1,6 @@
 .text
 .global getchar
+.type getchar,%function
 getchar:
     push {r4, r7}
     mov r0, #0

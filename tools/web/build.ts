@@ -250,10 +250,26 @@ export async function buildWeb(
   } else if (cExecutor && !runner && !preview && !waits) {
     units = compiledUnits(listed);
   }
+  const documentPack = prepare !== undefined && !cExecutor;
+  if (
+    documentPack &&
+    (runner ||
+      hasLiveProvider ||
+      unbound.size ||
+      !("functions" in program) ||
+      !("document" in program) ||
+      !program.document ||
+      natives.ports.length ||
+      (hasNatives && !nativeServices.length))
+  ) {
+    throw Error("This document requires a source build");
+  }
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    if (prepare !== undefined && dependencies) {
+    if (documentPack) {
+      buildNatives(root, output, natives, dependencies);
+    } else if (prepare !== undefined && dependencies) {
       if (
         !("provider" in program) ||
         !program.provider ||
@@ -344,17 +360,6 @@ export async function buildWeb(
   // Only a standalone host knows its program at build time. The same ZX
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
-  const documentPack = prepare !== undefined && !hasNatives;
-  if (
-    documentPack &&
-    (runner ||
-      hasLiveProvider ||
-      nativeServices.length ||
-      unbound.size ||
-      !("functions" in program))
-  ) {
-    throw Error("This document requires a source build");
-  }
   const compiled =
     !runner && !preview && !cExecutor && "functions" in program
       ? compileBundle(program)
@@ -397,7 +402,7 @@ export async function buildWeb(
     if (!("document" in program)) {
       throw Error("Missing document pack identity");
     }
-    saveDocument(
+    await saveDocument(
       prepare,
       output,
       image,

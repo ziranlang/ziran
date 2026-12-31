@@ -44,9 +44,24 @@ CASES = {
     'loop': ('unsigned s=1; while (x) {s=s*3+x; --x;} return s;',
              lambda x: sum(i * 3**(i-1) for i in range(1, x+1)) + 3**x),
     'float': ('volatile float f=x; return (unsigned)(f*0.5f+9.0f);', lambda x: x // 2 + 9),
+    # These operations force Clang to move values across register pairs on
+    # ARM32. Fold high bits into the independently checked process status.
+    'cross_word': ('volatile unsigned long long n=x; '
+                   'n=n*0x1122334455667789ull+0xfedcba9876543210ull; return (n>>31)^n;',
+                   lambda x: fold_product(x * 0x1122334455667789 + 0xfedcba9876543210)),
+    'variable_shift': ('unsigned long long n=0xe675120ad0218431ull; return n>>(x&63);',
+                       lambda x: 0xe675120ad0218431 >> (x & 63)),
+    'halfword': ('volatile unsigned short h=x*499u+31; return (h>>8)^h;',
+                 lambda x: ((x * 499 + 31) >> 8) ^ (x * 499 + 31)),
+    'double': ('volatile double f=x; return (int)(f*0.25-13.5);',
+               lambda x: int(x / 4 - 13.5)),
     'count': ('return __builtin_popcount(x*0x10101u);', lambda x: x.bit_count() * 3),
     'reverse': ('return __builtin_bitreverse32(x)>>24;', lambda x: int(f'{x:08b}'[::-1], 2)),
 }
+
+
+def fold_product(n):
+    return (n >> 31) ^ n
 
 
 def sdk(*command, data=b''):
@@ -159,11 +174,15 @@ def main():
     parser.add_argument('--require-complete', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--forms', action='store_true', help='list all exposed LLVM opcode names')
     parser.add_argument('--smoke', action='store_true', help='require the raw x86 linear case')
+    parser.add_argument('--case', choices=CASES, action='append',
+                        help='select a generated program (repeat for several)')
     parser.add_argument('--matrix', action='store_true',
                         help='compile each program at -O0, -Os and -O2')
     parser.add_argument('--exports', action='store_true',
                         help='execute each generated image as ARMv7, Thumb-2, AArch64 and x86-64')
     args = parser.parse_args()
+    if args.case and args.smoke:
+        parser.error('--case and --smoke select different programs')
     if args.matrix and args.smoke:
         parser.error('--smoke selects a single -O2 case')
     with tempfile.TemporaryDirectory(prefix='asm-runtime-') as tmp:
@@ -173,9 +192,10 @@ def main():
 
 def check(args, runtimes):
     failures = []
-    if not args.smoke:
+    if not args.smoke and not args.case:
         controls()
-    cases = {'linear': CASES['linear']} if args.smoke else CASES
+    names = ['linear'] if args.smoke else args.case or CASES
+    cases = {name: CASES[name] for name in names}
     levels = ('O0', 'Os', 'O2') if args.matrix else ('O2',)
     for mode in (['x86_64'] if args.smoke else MODES):
         for level in levels:
@@ -200,7 +220,7 @@ def check(args, runtimes):
                 print('  exposed:', ' '.join(sorted(exposed)))
             if exposed - matched:
                 print('  outside matching programs:', ' '.join(sorted(exposed - matched)))
-            if not args.smoke and len(exposed) < MIN_FORMS[mode][level]:
+            if not args.smoke and not args.case and len(exposed) < MIN_FORMS[mode][level]:
                 failures.append(f'{mode} {level}: LLVM inventory shrank below {MIN_FORMS[mode][level]} forms')
     if failures:
         raise SystemExit('Failing cases: ' + ', '.join(failures))

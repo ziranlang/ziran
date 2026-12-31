@@ -1,7 +1,25 @@
 function function
 SecurityError
 SecurityError
+-1
+TypeError
+SecurityError
+1 SecurityError
+true SecurityError
 SecurityError
 SecurityError
 SecurityError
+-1
+TypeError
+SecurityError
+1 SecurityError
+true SecurityError
+SecurityError
+SecurityError
+SecurityError
+-1
+TypeError
+SecurityError
+1 SecurityError
+true SecurityError
 SecurityError

@@ -75,7 +75,7 @@ if __name__ == '__main__':
     check('web_gl')
     check('web_streams')
     check('web_bodies')
-    check('web_indexed_db')
+    check('web_indexed_db', ZIRAN_HTML_ADDRESS='http://127.0.0.1:9/app/')
     check('web_observers')
     check('web_scheduler')
     check('web_addresses')

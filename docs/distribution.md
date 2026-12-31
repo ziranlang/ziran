@@ -297,8 +297,11 @@ for the LLVM source build or `@selected` to require direct compilation. Run
 `python3 -B tests/zx-image/web_compiled_list.py` to check both kinds of lists.
 The native driver emits `NAME-typed.wasm` alongside the unchanged ZX image.
 The function and all direct callees must use supported numeric operations.
-Hosted consoles can use these functions alongside browser services. The
-browser checks the image and module before starting those adapters. Numeric
+Hosted consoles can use these functions alongside browser services. A caller
+can wait for a host service between numeric calls and reuse the same provider
+pack after editing the numeric code. The selected functions and their callees
+must still be synchronous. `python3 -B tests/zx-image/web_provider_waits.py`
+checks a recursive function on both sides of a browser wait. The browser checks the image and module before starting those adapters. Numeric
 globals are resolved by module and slot at runtime. They share their values
 with interpreted code. Dynamic globals, service calls and suspension inside
 the selected functions remain unsupported.

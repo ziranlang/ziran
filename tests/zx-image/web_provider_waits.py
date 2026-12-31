@@ -73,6 +73,37 @@ void register_value(ZxRuntime *runtime, void *host) {
         subprocess.run(['node', BROWSER, page, expected], check=True)
         print('PASS', expected, 'offline provider', flush=True)
 
+    if executor:
+        return
+    # Only the caller waits. Numeric callees can bind to this same engine
+    # before and after a ticket completes, including after a code edit.
+    source = work / 'numbers.c'
+    args = [COMPILER, 'build', source, '--target', 'web', '-o']
+    for factor in [6, 9]:
+        source.write_text(f"""#include <stdio.h>
+#include <ziran_value.h>
+static int multiply(int n) {{return n ? {factor} + multiply(n - 1) : 0;}}
+int main(void) {{
+  int before = multiply(7);
+  zx_value result = zxv_call1(zxv_service("delay"), zxv_string("test"));
+  printf("%d %d %d\\n", before, zxv_equal(result, zxv_string("ok")), multiply(7));
+  return 0;
+}}
+""")
+        if factor == 6:
+            prepare = dict(settings, ZIRAN_WEB_PREPARE_PROVIDER=str(packs))
+            subprocess.run([*args, reference / 'index'], cwd=work, env=prepare, check=True)
+            subprocess.run(['node', BROWSER, reference, '42 1 42'], check=True)
+            (work / 'compiled-functions.txt').write_text('# ziran-compiled-functions-v1\nnumbers.c\tmultiply\n')
+        subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                        '-o', trace, *args, page / 'index'], cwd=work, env=offline, check=True)
+        lines = trace.read_text().splitlines()
+        assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+        assert (page / 'index-typed.wasm').is_file()
+        expected = f'{7 * factor} 1 {7 * factor}'
+        subprocess.run(['node', BROWSER, page, expected], check=True)
+        print('PASS', expected, 'direct Wasm across host suspension', flush=True)
+
 
 if __name__ == '__main__':
     for executor in [False, True]:

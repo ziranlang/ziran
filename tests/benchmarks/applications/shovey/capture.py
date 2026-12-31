@@ -155,6 +155,16 @@ def unchanged(before, after, allow_build=False):
                    {k: v for k, v in after['tools'].items() if k not in allowed}, 'Toolchain changed')
 
 
+def stable_inputs(folder):
+    """Reject drift during source discovery before starting the shared build."""
+    initial = snapshot()
+    save(folder / 'preflight.json', initial)
+    before = snapshot()
+    save(folder / 'before.json', before)
+    unchanged(initial, before)
+    return before
+
+
 def command(arguments, log, *, manifest=None):
     """Stream bounded lines and retain full output without hiding failures."""
     environment = os.environ.copy()
@@ -210,8 +220,9 @@ def main():
             verify.require(available >= (options.memory_mib + options.headroom_mib) * 1048576 and disk >= options.scratch_mib * 1048576, 'Insufficient resources for the full capture')
             run.love_version()
             run.luajit_headers()
-            before = snapshot()
-            save(folder / 'before.json', before)
+            state['status'] = 'preflight'
+            save(receipt, state)
+            before = stable_inputs(folder)
             state['status'] = 'scoring'
             save(receipt, state)
             report_path = folder / 'shovey-benchmarks-linux.json'

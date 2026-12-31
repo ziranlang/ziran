@@ -199,6 +199,9 @@ CASES = {
         ('thrown_literal[0]', False), ('thrown_literal[1]', 'NaN'),
     ],
     'text/standards': [
+        ('length(m.boundaries("", 7))', 1),
+        ('words = m.boundaries("a_b 3.14🇵🇾", 7)', None),
+        ('words[0]', 0), ('words[1]', 3), ('words[2]', 4), ('words[3]', 8), ('words[4]', 10),
         ('length(m.boundaries("", 5))', 1),
         ('clusters = m.boundaries("👩🏽‍💻क्ष🇵🇾", 5)', None),
         ('clusters[0]', 0), ('clusters[1]', 4), ('clusters[2]', 7), ('clusters[3]', 9),
@@ -296,3 +299,4 @@ FIXTURES = {'time/instants': ['modules/time/gregorian.h', 'modules/time/tzif.h']
     'examples/module-libraries/entries/time_sky/round.ts',
     'modules/time/sky.c', 'modules/time/sky.h', 'modules/time/gregorian.h',
 ]}
+FIXTURES['text/standards'] = ['modules/text/word16.h', 'modules/text/word16-data.h', 'modules/text/ziran_text.h']

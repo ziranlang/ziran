@@ -4,6 +4,25 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Values.get(Library.boundaries("", 7), "length"), 1))) {
+            throw new RuntimeException("length(m.boundaries(\"\", 7))");
+        };
+        var words = Library.boundaries("a_b 3.14🇵🇾", 7);
+        if (!(Values.equal(Values.get(words, 0), 0))) {
+            throw new RuntimeException("words[0]");
+        };
+        if (!(Values.equal(Values.get(words, 1), 3))) {
+            throw new RuntimeException("words[1]");
+        };
+        if (!(Values.equal(Values.get(words, 2), 4))) {
+            throw new RuntimeException("words[2]");
+        };
+        if (!(Values.equal(Values.get(words, 3), 8))) {
+            throw new RuntimeException("words[3]");
+        };
+        if (!(Values.equal(Values.get(words, 4), 10))) {
+            throw new RuntimeException("words[4]");
+        };
         if (!(Values.equal(Values.get(Library.boundaries("", 5), "length"), 1))) {
             throw new RuntimeException("length(m.boundaries(\"\", 5))");
         };

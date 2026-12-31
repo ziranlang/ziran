@@ -2,6 +2,13 @@
 local m = require("ziran/text/standards")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(#(m.boundaries("", 7)) == 1, "length(m.boundaries(\"\", 7))")
+local words = m.boundaries("a_b 3.14🇵🇾", 7)
+assert(values.get(words, 0) == 0, "words[0]")
+assert(values.get(words, 1) == 3, "words[1]")
+assert(values.get(words, 2) == 4, "words[2]")
+assert(values.get(words, 3) == 8, "words[3]")
+assert(values.get(words, 4) == 10, "words[4]")
 assert(#(m.boundaries("", 5)) == 1, "length(m.boundaries(\"\", 5))")
 local clusters = m.boundaries("👩🏽‍💻क्ष🇵🇾", 5)
 assert(values.get(clusters, 0) == 0, "clusters[0]")

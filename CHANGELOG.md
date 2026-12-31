@@ -4,6 +4,7 @@
 
 - `ziran cc` runs short loops without counters, keeps nested sums in vector registers and compares short strings in place.
 - Scroll areas with rounded corners or sticky headers move without a new layout. CPU rendering keeps moving them at fractional display scales.
+- On Linux, the cursor changes over buttons and text fields in every window of an app, not only the first one.
 
 ## [0.14.0] - 2026-12-31
 

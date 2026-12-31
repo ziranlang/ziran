@@ -1276,6 +1276,54 @@ static void round_checks(void) {
   zx_ui_pointer_up(frame->x + 100, last - 20, 0);
 }
 
+/* Where the text that begins with WORDS is drawn. */
+static int text_y(const char *words) {
+  const App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->npaint; i++) {
+    const AppPaint *paint = &scene->paint[i];
+    if (paint->kind == PaintText &&
+        !strncmp(scene->text[paint->index].text, words, strlen(words))) {
+      return (int)scene->text[paint->index].y;
+    }
+  }
+  abort();
+}
+
+/* A frame that moves the contents of a box with sticky headers, without a rebuild.
+ * Only one in which a header starts or stops sticking takes a layout. */
+static void sticky_frame(double time, int layout) {
+  unsigned long updates = zx_ui_update_count();
+  assert(zx_ui_frame(time) == (layout ? ZX_UI_CHANGED : ZX_UI_PIXELS));
+  assert(zx_ui_update_count() == updates);
+  assert(node("scroll")->scroll->layout_y == (int)time);
+}
+
+/* Sticky headers keep the retained scroll of their box: a frame that moves the
+ * contents places the stuck ones again, where a layout would, and the pointer finds
+ * them there. */
+static void sticky_checks(void) {
+  ScrollBox *box = node("scroll")->scroll;
+  assert(box && box->retained == SCROLL_PAN && box->sticks);
+  int top = node("scroll")->y, a1 = node("a1")->y, b = node("b")->y, b1 = node("b1")->y;
+  int a_text = text_y("A head") - top, b_text = text_y("B head") - b;
+  int x = node("scroll")->x + 100;
+  sticky_frame(10, 1);
+  sticky_frame(40, 0);
+  assert(node("a")->y == top && text_y("A head") == top + a_text);
+  assert(node("a1")->y == a1 - 40 && node("b")->y == b - 40 &&
+         node("b1")->y == b1 - 40);
+  assert(text_y("B head") == b - 40 + b_text);
+  sticky_frame(130, 0);
+  assert(node("a")->y == top && text_y("A head") == top + a_text);
+  assert(node("b")->y == b - 130 && node("b1")->y == b1 - 130);
+  assert(hit_in("b", x, b - 130 + 15));
+  sticky_frame(150, 1);
+  sticky_frame(160, 0);
+  assert(node("a")->y == top && node("b")->y == top && node("b1")->y == b1 - 160);
+  assert(text_y("B head") == top + b_text);
+  assert(box->retained == SCROLL_PAN);
+}
+
 /* The check mark of a checked box is a transform group, and the chip a fixed child
  * of the scroll box, painted after its contents: neither costs the box its retained
  * scroll. A frame moves the contents and the mark with them, in their own
@@ -1358,7 +1406,8 @@ int main(int argc, char **argv) {
   const char *mode = argc == 3 ? argv[2] : "";
   assert(argc == 2 || !strcmp(mode, "dialog") || !strcmp(mode, "field") ||
          !strcmp(mode, "glide") || !strcmp(mode, "stock") || !strcmp(mode, "wheel") ||
-         !strcmp(mode, "round") || !strcmp(mode, "bars") || !strcmp(mode, "groups"));
+         !strcmp(mode, "round") || !strcmp(mode, "bars") || !strcmp(mode, "groups") ||
+         !strcmp(mode, "sticky"));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -1420,6 +1469,16 @@ int main(int argc, char **argv) {
     zx_dispose(&runtime);
     free(bytes);
     puts("Native round clips: grid rows and retained scrolls keep their corners");
+    return 0;
+  }
+  if (!strcmp(mode, "sticky")) {
+    sticky_checks();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts(
+        "Native sticky scroll: stuck headers stay in place as their box pans without a "
+        "layout");
     return 0;
   }
   if (!strcmp(mode, "field")) {

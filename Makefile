@@ -243,6 +243,16 @@ $(BUILD_DIR)/web-library.inc: $(WEB_LIBRARY) tools/web-library.py $(ZX_HEADERS) 
 	@mkdir -p $(BUILD_DIR)
 	python3 tools/web-library.py $(BUILD_DIR)/ziran-compile "$(PARTIAL)" $(WEB_LIBRARY) && $(PUBLISH)
 
+# Linux WebTransport clients ship this HTTP/3 companion alongside zx-html.so.
+# Keep the QUIC toolchain out of the core and ordinary HTML builds.
+WEBTRANSPORT_DIR := src/ui/html/webtransport
+$(BUILD_DIR)/libzx-webtransport.so: $(addprefix $(WEBTRANSPORT_DIR)/,bridge.go go.mod go.sum) Makefile
+	@mkdir -p "$(@D)"
+	@set -e; output="$(abspath $(BUILD_DIR))/.$$$$-libzx-webtransport.so"; \
+	  trap 'rm -- "$$output" "$${output%.so}.h" 2>/dev/null || true' EXIT; \
+	  go -C $(WEBTRANSPORT_DIR) build -mod=readonly -p 1 -buildmode=c-shared -o "$$output" .; \
+	  mv -f "$$output" "$@"
+
 $(BUILD_DIR)/zx-html.so: $(BUILD_DIR)/web-library.inc modules/ip/ip.h $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -I$(BUILD_DIR) $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \

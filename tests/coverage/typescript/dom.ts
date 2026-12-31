@@ -10,6 +10,32 @@ export function dom(p: Probes) {
       }
     }
   }
+  fields('"max-bundle"', '"other"', { RTCConfiguration: "bundlePolicy" });
+  fields('"relay"', '"other"', { RTCConfiguration: "iceTransportPolicy" });
+  fields('"require"', '"other"', { RTCConfiguration: "rtcpMuxPolicy" });
+  fields("1", '"1"', { RTCConfiguration: "iceCandidatePoolSize" });
+  fields('[{urls: ["stun:example.org"]}]', "[{urls: 1}]", {
+    RTCConfiguration: "iceServers"
+  });
+  fields("[]", "[42]", { RTCConfiguration: "certificates" });
+  fields('["/item", {pathname: "/item"}]', "[42]", { URLPatternResult: "inputs" });
+  fields('{id: "42", missing: undefined}', "{id: 42}", {
+    URLPatternComponentResult: "groups"
+  });
+  p.result(
+    "URLPatternResult.pathname",
+    "hit.pathname",
+    "URLPatternComponentResult",
+    "hit: URLPatternResult",
+    "string"
+  );
+  p.result(
+    "RTCCertificate.expires",
+    "cert.expires",
+    "number",
+    "cert: RTCCertificate",
+    "string"
+  );
   fields("true", "42", { PerformanceEventTiming: "cancelable" });
   fields("42", '"invalid"', {
     PerformanceEventTiming: "interactionId processingStart processingEnd"

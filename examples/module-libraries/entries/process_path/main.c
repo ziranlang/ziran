@@ -37,6 +37,23 @@ int main(void) {
     zxv_print(zx("FAIL process/path: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_call(zx_import("ziran/process/path", "relativeLexical"),
+                        "/var//log/.", "/var/lib/../é"),
+                "../lib/../é")) {
+    zxv_print(zx("FAIL process/path: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("ziran/process/path", "relativeLexical"), "/a/b", "/a"),
+          "..")) {
+    zxv_print(zx("FAIL process/path: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/process/path", "relativeLexical"), "/", "/"),
+                "")) {
+    zxv_print(zx("FAIL process/path: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS process/path -> modules/process/path.ts"));
   return 0;
 }

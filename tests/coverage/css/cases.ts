@@ -1087,5 +1087,138 @@ export const cases = [
     "properties/place-items",
     "place-items:end center",
     { align: 2, justify_items: 2 }
+  ],
+  ["object-fit-none", "properties/object-fit", "object-fit:none", { object_fit: 3 }],
+  [
+    "object-fit-scale-down",
+    "properties/object-fit",
+    "object-fit:scale-down",
+    { object_fit: 4 }
+  ],
+  [
+    "text-decoration-overline",
+    "properties/text-decoration-line",
+    "text-decoration-line:underline overline",
+    { decoration: 33, decoration_set: 1 }
+  ],
+  [
+    "text-underline-offset-px",
+    "properties/text-underline-offset",
+    "text-underline-offset:6px",
+    { underline_offset: [1, 6] }
+  ],
+  [
+    "text-underline-offset-percent",
+    "properties/text-underline-offset",
+    "text-underline-offset:50%",
+    { underline_offset: [2, 0.5] }
+  ],
+  [
+    "text-underline-offset-inherited",
+    "properties/text-underline-offset",
+    ".container{text-underline-offset:3px}",
+    { underline_offset: [1, 3] },
+    "sheet"
+  ],
+  [
+    "text-underline-offset-auto",
+    "properties/text-underline-offset",
+    "text-underline-offset:6px;text-underline-offset:auto",
+    { underline_offset: [0, 0] }
+  ],
+  [
+    "rotate-angle",
+    "properties/rotate",
+    "rotate:20deg",
+    { individual: [2, 0, 0, 20, 0, 0] }
+  ],
+  [
+    "rotate-axis-ignored",
+    "properties/rotate",
+    "rotate:x 20deg",
+    { individual: [0, 0, 0, 0, 0, 0] }
+  ],
+  [
+    "scale-one",
+    "properties/scale",
+    "scale:1.25",
+    { individual: [4, 0, 0, 0, 1.25, 1.25] }
+  ],
+  [
+    "scale-two",
+    "properties/scale",
+    "scale:2 50%",
+    { individual: [4, 0, 0, 0, 2, 0.5] }
+  ],
+  [
+    "translate-lengths",
+    "properties/translate",
+    "translate:10px -6px",
+    { individual: [1, 10, -6, 0, 0, 0] }
+  ],
+  [
+    "individual-none",
+    "properties/rotate",
+    "rotate:20deg;scale:2;rotate:none",
+    { individual: [4, 0, 0, 20, 2, 2] }
+  ],
+  [
+    "light-dark-light",
+    "functions/light-dark()",
+    "color:light-dark(#111111, #eeeeee)",
+    { color: 0x111111 }
+  ],
+  [
+    "light-dark-dark",
+    "functions/light-dark()",
+    "color-scheme:dark;color:light-dark(#111111, #eeeeee)",
+    { color: 0xeeeeee }
+  ],
+  [
+    "light-dark-later-scheme",
+    "functions/light-dark()",
+    "color:light-dark(#111111, #eeeeee);color-scheme:dark",
+    { color: 0xeeeeee }
+  ],
+  [
+    "light-dark-overridden-scheme",
+    "functions/light-dark()",
+    "color-scheme:light;color:light-dark(red,blue);color-scheme:dark",
+    { color: 0x0000ff }
+  ],
+  [
+    "light-dark-inherited-scheme",
+    "functions/light-dark()",
+    ".container{color-scheme:dark}.card{background:light-dark(#111111, #eeeeee)}",
+    { bg: 0xeeeeee },
+    "sheet"
+  ],
+  [
+    "grid-area-name",
+    "properties/grid-template-areas",
+    '.container{display:grid;grid-template-areas:"a b" "c d"}.card{grid-area:d}',
+    { grid_row: [2, 3], grid_column: [2, 3] },
+    "sheet"
+  ],
+  [
+    "grid-column-start-name",
+    "properties/grid-column",
+    '.container{display:grid;grid-template-areas:"a b" "c d"}.card{grid-column:b-start}',
+    { grid_column: [2, 0] },
+    "sheet"
+  ],
+  [
+    "grid-row-start-name",
+    "properties/grid-row",
+    '.container{display:grid;grid-template-areas:"a a" "b b"}.card{grid-row:b-start}',
+    { grid_row: [2, 0] },
+    "sheet"
+  ],
+  [
+    "grid-area-unknown",
+    "properties/grid-area",
+    '.container{display:grid;grid-template-areas:"a b"}.card{grid-area:z}',
+    { grid_row: [0, 0], grid_column: [0, 0] },
+    "sheet"
   ]
 ] as const;

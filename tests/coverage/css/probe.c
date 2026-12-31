@@ -328,6 +328,11 @@ int main(int argc, char **argv) {
          style.translate_percent[0], style.translate_percent[1],
          style.translate_percent[2], style.translate_percent[3], style.origin_x_mode,
          style.origin_x, style.origin_y_mode, style.origin_y);
+  printf("\"object_fit\":%u,\"underline_offset\":[%u,%g],"
+         "\"individual\":[%u,%g,%g,%g,%g,%g],",
+         style.object_fit, style.underline_offset_mode, style.underline_offset,
+         style.individual_set, style.individual[0], style.individual[1],
+         style.individual[2], style.individual[3], style.individual[4]);
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],

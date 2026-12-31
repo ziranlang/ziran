@@ -3,6 +3,20 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Result } from "../conformance/adapter.ts";
 
+// Keep compiler dependencies in the original capture. Once Make and the
+// staged imports have been verified, compare just the modules still used by
+// other targets. Classify each capture independently so a new runtime edge
+// to a previously compiler-only module is always detected.
+export function stagedHashes(snapshot: {
+  inputs: { path: string; sha256: string }[];
+  compiler_modules: string[];
+}) {
+  const built = new Set(snapshot.compiler_modules);
+  return snapshot.inputs
+    .filter((item) => !item.path.startsWith("modules/") || !built.has(item.path))
+    .map((item) => [item.path, item.sha256]);
+}
+
 // After the freeze, execution uses the preprocessed native runtime, copied
 // headers and CSS/DOM providers. Build and capture tools are checked again
 // by the site against the recorded Git revision. The before/after capture

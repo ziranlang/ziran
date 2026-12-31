@@ -7,7 +7,13 @@ import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
 import { freezeApiWorker } from "./api-worker.ts";
-import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress.ts";
+import {
+  checkTest262Inputs,
+  lateInput,
+  liveInput,
+  stagedHashes,
+  test262Log
+} from "./progress.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import {
@@ -265,21 +271,17 @@ export async function javascript(
     time.web
   );
   const reader = freezeImageReader(root, scratch, requireCommand);
-  const hashes = (value: typeof captured) =>
-    value.inputs.map((item: { path: string; sha256: string }) => [
-      item.path,
-      item.sha256
-    ]);
-  const baseline = hashes(captured);
+  const baseline = stagedHashes(captured);
   function verifyInputs(name: string, phase: string, afterExecution = false) {
     if (zoneFingerprint() !== zones) {
       throw Error(`JavaScript time zone data changed ${phase}. Rerun measurement.`);
     }
     tools.verifyCompiler();
+    imports.verify();
     const live = ([file]: string[]) =>
       !compilerOnly(file) && (!afterExecution || liveInput(file, frozenInput));
     const before = baseline.filter(live);
-    const current = hashes(capture(name)).filter(live);
+    const current = stagedHashes(capture(name)).filter(live);
     if (afterExecution) {
       requireCommand("python3", [
         "-B",

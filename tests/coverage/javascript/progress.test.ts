@@ -7,7 +7,38 @@ import test from "node:test";
 import { Worker } from "node:worker_threads";
 import { freezeApiWorker } from "./api-worker.ts";
 import { commands } from "./commands.ts";
-import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress.ts";
+import {
+  checkTest262Inputs,
+  lateInput,
+  liveInput,
+  stagedHashes,
+  test262Log
+} from "./progress.ts";
+
+test("staging ignores only compiler-exclusive module inputs", () => {
+  const asm = "modules/asm/portable_mapping.inc";
+  const shared = "modules/bytes/ieee754.h";
+  const driver = "tests/coverage/javascript/run.ts";
+  const capture = (hash: string, built = [asm]) => ({
+    inputs: [
+      { path: asm, sha256: hash },
+      { path: shared, sha256: "runtime" },
+      { path: driver, sha256: "driver" }
+    ],
+    compiler_modules: built
+  });
+  const before = stagedHashes(capture("old"));
+  assert.deepEqual(before, [
+    [shared, "runtime"],
+    [driver, "driver"]
+  ]);
+  assert.deepEqual(stagedHashes(capture("new")), before);
+  assert.notDeepEqual(stagedHashes(capture("old", [])), before);
+  assert.deepEqual(stagedHashes(capture("new", [asm, driver])), before);
+  const changed = capture("new");
+  changed.inputs[1].sha256 = "changed";
+  assert.notDeepEqual(stagedHashes(changed), before);
+});
 
 test("interrupted Test262 diagnostics retain case identity and frozen inputs", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "test262-log-"));

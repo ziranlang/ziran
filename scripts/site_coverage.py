@@ -61,12 +61,15 @@ def javascript_inputs():
                    "$(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS)\n"
                    "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
                    "$(ZX_CORE) src/zx/execute.c src/zx/compiled.c src/zx/compiled_main.c $(ZX_POSIX_HOST)\n")
-    paths = set()
-    for args in (["make", "-s", "ziran-compiler-inputs"],
-                 ["make", "-s", "--eval=" + runner_rule, "coverage-javascript-inputs"]):
-        text = subprocess.check_output(args, cwd=ROOT, text=True)
+    def dependencies(*args):
+        text = subprocess.check_output(["make", "-s", *args], cwd=ROOT, text=True)
+        files = set()
         for rule in text.replace("\\\n", " ").splitlines():
-            paths.update(shlex.split(rule.split(":", 1)[1]))
+            files.update(os.path.normpath(p) for p in shlex.split(rule.split(":", 1)[1]))
+        return files
+
+    compiler = dependencies("ziran-compiler-inputs")
+    paths = dependencies("--eval=" + runner_rule, "coverage-javascript-inputs")
     # The build makes this header of the page engine from JavaScript.
     paths.remove("web-library.inc")
     paths.update(str(path.relative_to(ROOT)) for path in (ROOT / "src/ui/html/library").glob("*.js"))
@@ -84,7 +87,7 @@ def javascript_inputs():
     paths.update(json.loads(subprocess.check_output(
         ["node", "--input-type=module", "-e", script], cwd=ROOT, text=True)))
     # Compiler dependency lists can spell the same header via multiple ../ paths.
-    return {os.path.normpath(path) for path in paths}
+    return compiler, {os.path.normpath(path) for path in paths}
 
 
 def compiler_sources(name):
@@ -515,7 +518,8 @@ def capture(name):
                         "modules/files", "modules/host", "modules/raster",
                         "modules/bytes", "modules/zip", "modules/crypto", "src/ui/html"]
     elif name == "javascript":
-        paths.update(javascript_inputs())
+        build_inputs, runtime_inputs = javascript_inputs()
+        paths.update(runtime_inputs)
     elif name == "lua":
         paths.update({'zx-runtime/portable.mk', 'zx-runner/desktop.mk', 'tools/compiler-cache.py'})
         paths.update({'tools/native-env', 'tools/runner/register.c', 'tools/runner/sources.py'})
@@ -560,6 +564,15 @@ def capture(name):
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
         if name == "lua":
             paths.add("src/zx/ui/timers.c")
+    if name == "javascript":
+        # Keep the entire compiler graph in the capture. Once the compiler and
+        # SDK import tree have been sealed, only the modules used by another
+        # target or probe must still match the checkout. Subtract those after
+        # collecting every runtime, fixture, package and driver dependency.
+        result = capture_inputs(name, paths | build_inputs)
+        result["compiler_modules"] = sorted(path for path in build_inputs - paths
+                                            if path.startswith("modules/"))
+        return result
     return capture_inputs(name, paths)
 
 

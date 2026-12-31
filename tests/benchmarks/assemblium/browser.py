@@ -315,11 +315,12 @@ def measure(paths, case):
     jobs[1:1] = [(path, case, 'word') for path in paths[1:]]
     if case == 'png':
         for path in paths[1:]:
-            subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
-                           env=dict(os.environ, BROWSER_CASE='png-row', BROWSER_IO='check-paeth'))
-            print(path.name, 'verified all 16,777,216 Paeth triples', flush=True)
+            for check in ('check-paeth', 'check-row-entry'):
+                subprocess.run([path], cwd=ROOT, check=True, timeout=60, stdin=subprocess.DEVNULL,
+                               env=dict(os.environ, BROWSER_CASE='png-row', BROWSER_IO=check))
+                print(path.name, check, 'verified all 16,777,216 Paeth triples', flush=True)
         # Keep the fastest paths together as the order rotates.
-        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'fused', 'pixels') for path in paths[1:]]
+        jobs[1:1] = [(path, 'png-row', io) for io in ('typed', 'fused', 'fused-entry', 'pixels') for path in paths[1:]]
     samples = {job: [] for job in jobs}
     for i in range(12):
         offset = i % len(jobs)
@@ -348,14 +349,15 @@ def measure(paths, case):
             # the replacement block itself as well as crossing the runtime.
             delta = statistics.median(t - ref for t, ref in zip(times, samples[reference]))
             cost = f', {CALLS[mode]} calls, {1000 * delta / CALLS[mode]:+.1f} ns/block vs NASM'
-            if io in ('pixels', 'typed', 'fused'):
+            if io in ('pixels', 'typed', 'fused', 'fused-entry'):
                 relative = statistics.median(t / ref for t, ref in zip(times, samples[reference]))
                 cost += f', {relative:.3f}x NASM time'
                 ratios = [a / b for a, b in zip(samples[path, mode, 'memory'], times)]
                 cost += f', {statistics.median(ratios):.2f}x vs byte-stream rows'
-                if io == 'fused':
-                    speedup = statistics.median(a / b for a, b in zip(samples[path, mode, 'typed'], times))
-                    cost += f', {speedup:.3f}x speedup vs typed'
+                if io in ('fused', 'fused-entry'):
+                    baseline = 'typed' if io == 'fused' else 'fused'
+                    speedup = statistics.median(a / b for a, b in zip(samples[path, mode, baseline], times))
+                    cost += f', {speedup:.3f}x speedup vs {baseline}'
             elif mode == 'png-row':
                 ratios = [byte / row for byte, row in zip(samples[path, 'png', io], times)]
                 cost += f', {statistics.median(ratios):.2f}x speedup vs byte calls'

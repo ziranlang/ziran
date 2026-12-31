@@ -269,3 +269,10 @@ prediction and reconstruction still run in ZX. Before timing, the harness
 runs all 256³ neighbor triples through each compiled fused loop and checks
 the reconstructed bytes against the distance-based Paeth rule. The reported
 speedup over `typed` is the median of paired full-decode time ratios.
+
+`png-row fused-entry` calls the same fused body through its typed entry after
+one normal warmup call initializes the module. It checks the entry signature,
+return status, restored ZX stack and every scanline boundary. The driver runs
+all 256³ Paeth triples through both entry paths and checks the pinned PNG and
+all 62 row calls on every decode. Its paired ratio against `fused` isolates
+the cost of entering the same saved image for each row.

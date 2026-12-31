@@ -430,9 +430,10 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
-  fused_io = !strcmp(io, "fused") || !strcmp(io, "check-paeth");
+  int row_entry = !strcmp(io, "fused-entry") || !strcmp(io, "check-row-entry");
+  fused_io = row_entry || !strcmp(io, "fused") || !strcmp(io, "check-paeth");
   word_io = !strcmp(io, "word") || !strcmp(io, "check-word");
-  entry_io = word_io || !strcmp(io, "entry");
+  entry_io = row_entry || word_io || !strcmp(io, "entry");
   if (entry_io) {
     require(BROWSER_INDEX < r->program.function_count, "typed entry index");
     ZxFunction *main = &r->program.functions[BROWSER_INDEX];
@@ -448,7 +449,7 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   require(r->program.entry >= 0, "ZX entry");
   if (!strcmp(io, "check-word")) {
     check_words();
-  } else if (!strcmp(io, "check-paeth")) {
+  } else if (!strcmp(io, "check-paeth") || !strcmp(io, "check-row-entry")) {
     check_paeth();
   } else {
     benchmark();

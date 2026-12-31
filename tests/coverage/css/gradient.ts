@@ -392,3 +392,21 @@ sample(
   "repeating-linear-gradient(red 0px,blue 1e-300px)",
   [128, 0, 128]
 );
+sample(
+  "oklab-midpoint",
+  "types/color-interpolation-method",
+  "linear-gradient(in oklab 90deg,#ef4444,#3b82f6)",
+  [167, 117, 165]
+);
+sample(
+  "oklch-shorter-midpoint",
+  "types/color-interpolation-method",
+  "linear-gradient(in oklch 90deg,#ef4444,#3b82f6)",
+  [191, 86, 205]
+);
+sample(
+  "oklch-longer-midpoint",
+  "types/hue-interpolation-method",
+  "linear-gradient(in oklch longer hue 90deg,#ef4444,#3b82f6)",
+  [36, 165, 33]
+);

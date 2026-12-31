@@ -88,6 +88,9 @@ product performance and use platform traces for scheduling/presentation work.
 `tree` and `layout` repeat for measured passes. `submit` is a redraw request.
 `capture` covers scene preparation after paint indexing up to GPU submission.
 `frame` covers the runtime callback and can enclose tree and layout work.
+`data-commit` measures SQLite COMMIT in the app's scalar data store. It
+excludes transaction setup, row changes and any rollback. The span contains
+only timestamps, with no namespaces, keys, values or paths.
 Compare these spans with the corresponding `ZX_INPUT` event and first
 presented scene. Overlapping spans must be counted only once.
 

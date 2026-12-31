@@ -213,6 +213,14 @@ test("an accepted script stays unresolved with its original parser identity", ()
   }
 });
 
+// The module imports runScript from Ziran. Execute nested scripts against
+// this test's own globals, as the host does for $262.evalScript.
+function runTarget(source: string, globals: vm.Context = {}) {
+  const context = vm.createContext(globals);
+  context.runScript = (text: string) => vm.runInContext(text, context);
+  return vm.runInContext(source, context);
+}
+
 test("pinned helpers count successful checks and require async completion", () => {
   const directory = mkdtempSync(path.join(tmpdir(), "javascript-profile-"));
   try {
@@ -305,7 +313,7 @@ test("pinned helpers count successful checks and require async completion", () =
     const window = {};
     assert.throws(
       () =>
-        vm.runInNewContext(nonblocking, {
+        runTarget(nonblocking, {
           window,
           document: { defaultView: window },
           Atomics: {}
@@ -317,11 +325,11 @@ test("pinned helpers count successful checks and require async completion", () =
     assert.match(documents.duplicate.error, /Repeated \$DONE/);
     const target = scriptProgram(documentCase, scriptHarness(harness, [], "ziran"));
     assert.match(target, /IsHTMLDDA: document\.all/);
-    assert.throws(() => vm.runInNewContext(target), /document is not defined/);
+    assert.throws(() => runTarget(target), /document is not defined/);
     class HTMLAllCollection {}
     assert.throws(
       () =>
-        vm.runInNewContext(target, {
+        runTarget(target, {
           HTMLAllCollection,
           document: { all: new HTMLAllCollection() }
         }),
@@ -347,7 +355,7 @@ test("pinned helpers count successful checks and require async completion", () =
         scriptHarness(harness, includes, "ziran")
       );
       const counts: number[] = [];
-      vm.runInNewContext(`"use strict"; (function(){\n${program}\n})();`, {
+      runTarget(`"use strict"; (function(){\n${program}\n})();`, {
         print: (count: number) => counts.push(count)
       });
       assert.deepEqual(counts, [2], shell);
@@ -391,7 +399,7 @@ test("pinned helpers count successful checks and require async completion", () =
       scriptHarness(harness, timers.includes, "ziran")
     );
     const counts: string[] = [];
-    vm.runInNewContext(`"use strict"; (function(){\n${installed}\n})();`, {
+    runTarget(`"use strict"; (function(){\n${installed}\n})();`, {
       setTimeout,
       print: (value: string) => counts.push(value)
     });

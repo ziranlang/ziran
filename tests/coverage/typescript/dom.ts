@@ -10,6 +10,24 @@ export function dom(p: Probes) {
       }
     }
   }
+  fields("true", "42", { PerformanceEventTiming: "cancelable" });
+  fields("42", '"invalid"', {
+    PerformanceEventTiming: "interactionId processingStart processingEnd"
+  });
+  p.result(
+    "PerformanceEntry.startTime",
+    "event.startTime",
+    "number",
+    "event: PerformanceEventTiming",
+    "string"
+  );
+  p.result(
+    "PerformanceEventTiming.target",
+    "event.target",
+    "Node | null",
+    "event: PerformanceEventTiming",
+    "string"
+  );
   fields('"SHA-256"', "42", {
     EcdsaParams: "hash",
     HkdfParams: "hash",

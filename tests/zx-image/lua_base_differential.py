@@ -68,6 +68,64 @@ case("gc-setstepmul", function() return collectgarbage("setstepmul", 300), colle
 case("gc-invalid", function() local r = collectgarbage("bogus") return r end)
 case("gc-option-type", function() local r = collectgarbage(true) return r end)
 case("gc-value-type", function() local r = collectgarbage("setpause", "x") return r end)
+case("gc-mode-change", function()
+  local meta = {}
+  local t = setmetatable({}, meta)
+  local function fill() t[1], t.field = {}, {} end
+  fill()
+  meta.__mode = "v"
+  collectgarbage()
+  local dropped = next(t) == nil
+  meta.__mode = nil
+  fill()
+  collectgarbage()
+  -- End the observation frame before checking whether its values can die.
+  local function present() return t[1] ~= nil and t.field ~= nil end
+  local kept = present()
+  meta.__mode = "v"
+  collectgarbage()
+  return dropped, kept, next(t) == nil
+end)
+case("gc-weak-value-key", function()
+  local keys = setmetatable({}, {__mode = "k"})
+  local values = setmetatable({}, {__mode = "v"})
+  local function fill()
+    local k = {}
+    keys[k], values[k] = true, {}
+  end
+  fill()
+  collectgarbage()
+  collectgarbage()
+  return next(values) == nil, next(keys) == nil
+end)
+case("gc-weak-pairs", function()
+  local t, live = setmetatable({}, {__mode = "kv"}), {}
+  local function populate()
+    for i = 1, 320 do
+      local key, value = setmetatable({}, {}), {i}
+      t[key] = value
+      if i % 2 == 0 then live[i] = {key, value} end
+    end
+  end
+  populate()
+  collectgarbage()
+  local count = 0
+  for k, v in pairs(t) do count = count + 1 end
+  for i = 2, 320, 2 do assert(t[live[i][1]] == live[i][2]) end
+  return count
+end)
+case("gc-proxy-order", function()
+  local log = ""
+  local function make(n)
+    local proxy = newproxy(true)
+    getmetatable(proxy).__gc = function(p) log = log .. n .. type(p) end
+  end
+  make(1)
+  make(2)
+  collectgarbage()
+  collectgarbage()
+  return log
+end)
 case("gcinfo", function() local n = gcinfo() return type(n), n == math.floor(n), n > 0 end)
 
 -- select, unpack and tonumber edges

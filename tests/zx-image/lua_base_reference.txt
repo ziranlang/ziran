@@ -9,6 +9,10 @@ gc-setstepmul -> 2 200 300
 gc-invalid !! bad argument #1 to 'collectgarbage' (invalid option 'bogus')
 gc-option-type !! bad argument #1 to 'collectgarbage' (string expected, got boolean)
 gc-value-type !! bad argument #2 to 'collectgarbage' (number expected, got string)
+gc-mode-change -> 3 boolean:true boolean:true boolean:true
+gc-weak-value-key -> 2 boolean:true boolean:true
+gc-weak-pairs -> 1 160
+gc-proxy-order -> 1 string:2userdata1userdata
 gcinfo -> 3 string:number boolean:true boolean:true
 select-count -> 1 4
 select-negative -> 1 string:c

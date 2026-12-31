@@ -6,6 +6,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import struct
 import subprocess
 import sys
 import tempfile
@@ -94,6 +95,34 @@ def script(folder, base):
     assert plain[0] and plain[1].count(b'\n') == 3 and b'top:16: in <init>' in plain[2], plain
     for _ in range(3):
         assert run('1') == plain, (run('1'), plain)
+
+    # A closure captures a different value on each call. Its checked instructions
+    # may be shared across launches, but the captured values must stay live.
+    source.write_text("""function add(n: number) {
+  return (i: number) => n + i;
+}
+const one = add(1), two = add(2);
+console.log(one(10), two(10), one(20));
+""")
+    subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '--target', 'zx', '-o', image],
+                   env=base, check=True, timeout=60)
+    plain = run('0')
+    assert plain == (0, b'11 12 21\n', b''), plain
+    assert run('1') == plain and run('1') == plain
+    digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
+    store = Path(base['XDG_CACHE_HOME']) / 'ziran/native'
+    path, = [p for p in store.glob('*.code') if p.read_bytes()[128:192] == digest]
+    data = bytearray(path.read_bytes())
+    assert data[192:200] == b'ZXCODE3\0'
+    count, = struct.unpack_from('<I', data, 200)
+    offsets = struct.unpack_from(f'<{count}I', data, 192 + 40)
+    bodies = [192 + at * 8 for at in offsets if at > 1 and
+              struct.unpack_from('<I', data, 192 + at * 8 + 16)[0] == 0]
+    assert bodies, 'no decoded closure saved'
+    for offset in bodies:
+        data[offset + 64] ^= 0x40
+    path.write_bytes(data)
+    assert run('1') == plain, 'damaged decoded instructions affected the output'
 
 
 def main():

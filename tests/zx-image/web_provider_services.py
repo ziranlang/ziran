@@ -10,6 +10,17 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, artifacts
 
 
+def missing_pack(args, page, offline, trace, actual):
+    # A normal PATH makes a mistaken invocation of Node visible even if it succeeds.
+    settings = dict(offline, PATH=ENV['PATH'])
+    result = subprocess.run([shutil.which('strace'), '-f', '-qq', '-e', 'trace=execve,execveat,connect',
+                             '-o', trace, *args, page / 'index'], env=settings, capture_output=True)
+    lines = trace.read_text().splitlines()
+    assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
+    assert result.returncode and b'missing web SDK pack:' in result.stderr, result.stderr
+    assert artifacts(page) == actual
+
+
 def check(work, hosted, view=False, preview=False):
     packs = work / 'packs'
     source = work / ('app.tsx' if view else 'app.ts')
@@ -90,8 +101,7 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
         return
     # A different service selection cannot reuse the old registration table.
     source.write_text(program.replace("service('storage')", "service('namespace')"))
-    result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
-    assert result.returncode and artifacts(page) == actual
+    missing_pack(args, page, offline, trace, actual)
 
 
 def check_typed(work):
@@ -206,8 +216,7 @@ console.log('version {i}', {call});
         settings = dict(env, ZIRAN_WEB_ENGINE='build')
         if i == 1:
             # An edit that now needs a suspended stack cannot use the first pack.
-            result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
-            assert result.returncode and artifacts(page) == actual
+            missing_pack(args, page, offline, trace, actual)
         if i < 2:
             settings['ZIRAN_WEB_PREPARE_PROVIDER'] = str(packs)
         subprocess.run([*args, reference / 'index'], env=settings, check=True)

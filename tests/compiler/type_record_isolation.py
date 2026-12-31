@@ -33,9 +33,6 @@ EXPECTED = {
 }
 TREE_PROJECTION = (LOADER, 'declared_types_text', 'type_views_ts_roots')
 PENDING = {
-    (RECORDS, 'read_declaration', 'source_parse'),
-    (RECORDS, 'read_declaration', 'type_views_ts_signature'),
-    (RECORDS, 'read_declaration', 'type_views_ts_template'),
     (LOADER, 'library_declarations', 'load_module'),
     (LOADER, 'declared_types_text', 'type_records_source'),
     (LOADER, 'compile_source', 'type_records_source'),

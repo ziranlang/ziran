@@ -802,9 +802,22 @@ void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
 #endif
 }
 
-static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
-                      size_t argc, int guest_entry) {
+enum EntryKind { CHECKED_ENTRY, UNTYPED_ENTRY, GUEST_ENTRY };
+
+/* Specialize each entry before laying out its frame. Passing the entry kind
+ * through a second call adds stack traffic on every invocation. */
+#if defined(__GNUC__)
+__attribute__((always_inline))
+#endif
+static inline ZxValue
+invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc,
+       enum EntryKind entry) {
   uint32_t id = closure.heap->function;
+#ifdef ZIRAN_NATIVE_COUNTS
+  if (entry != GUEST_ENTRY) {
+    __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+  }
+#endif
 #ifdef ZX_RESUMABLE
   /* The call can wait while this function is left, so its record is on the value stack
      below the registers. */
@@ -818,15 +831,17 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
   const ZxFunction *fn = entered_function(r, id);
   invocation_start(ctx, r, args, argc);
 #ifdef ZIRAN_GUEST_LLVM
-  if (guest_entry) {
+  if (entry == GUEST_ENTRY) {
     ctx->guest = zx_guest_state(r);
     ctx->guest_owner = id;
   }
-#else
-  (void)guest_entry;
 #endif
   ZxFrame *f = &ctx->native.frame;
-  zx_enter_checked(r, f, closure, args, argc, fn);
+  if (entry == UNTYPED_ENTRY) {
+    zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, fn->arity);
+  } else {
+    zx_enter_checked(r, f, closure, args, argc, fn);
+  }
 #ifdef ZX_RESUMABLE
   f->stack = stack;
   f->stack_used = used;
@@ -844,17 +859,36 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
 
 static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   uint32_t id = closure.heap->function;
-#ifdef ZIRAN_NATIVE_COUNTS
-  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
-#endif
-  return invoke(zx_bodies[id], r, closure, args, argc, 0);
+  return invoke(zx_bodies[id], r, closure, args, argc, CHECKED_ENTRY);
+}
+
+static ZxValue enter_any(ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                         size_t argc) {
+  uint32_t id = closure.heap->function;
+  return invoke(zx_bodies[id], r, closure, args, argc, UNTYPED_ENTRY);
+}
+
+/* The image reader installs immutable signatures before lazy body decoding.
+ * Select the entry once. Keep frameless bodies on the normal call path so
+ * zx_ir_call can still pass them a single result slot. Both frame entries
+ * check depth, argument count and stack space. */
+static ZxNative compiled_entry(const ZxFunction *fn, uint32_t id) {
+  if (zx_frameless[id]) {
+    return enter;
+  }
+  for (uint32_t i = 0; i < fn->arity; i++) {
+    if (fn->parameters[i] != 255) {
+      return enter;
+    }
+  }
+  return enter_any;
 }
 
 #ifdef ZIRAN_GUEST_LLVM
 ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
                        size_t argc) {
   Body body = (Body)zx_guest_address(zx_guest_state(r), closure.heap->function);
-  return invoke(body, r, closure, args, argc, 1);
+  return invoke(body, r, closure, args, argc, GUEST_ENTRY);
 }
 
 /* Only the operations available to the ordinary compiled executor can be
@@ -934,8 +968,9 @@ void zx_native_bind(ZxRuntime *r) {
 #endif
   for (uint32_t i = 0; i < zx_body_count; i++) {
     /* A null slot occurs only for explicitly unselected profile entries. */
-    r->program.functions[i].native = zx_bodies[i] ? enter : zx_interpret;
-    r->program.functions[i].leaf = NULL;
+    ZxFunction *fn = &r->program.functions[i];
+    fn->native = zx_bodies[i] ? compiled_entry(fn, i) : zx_interpret;
+    fn->leaf = NULL;
   }
   bind_leaves(r);
 }
@@ -959,7 +994,7 @@ zx_bind_hot_v1(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
   }
   for (uint32_t i = 0; i < zx_body_count; i++) {
     if (zx_bodies[i]) {
-      zx_steps_replace(r, i, enter);
+      zx_steps_replace(r, i, compiled_entry(&r->program.functions[i], i));
     }
   }
   bind_leaves(r);

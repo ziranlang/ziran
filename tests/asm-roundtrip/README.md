@@ -30,6 +30,17 @@ results stay in the test driver. The linked host supplies no fixture data.
 Other cases cover nested calls, unaligned accesses, widening reductions,
 VFP, NEON, SSE2 and Clang-generated control flow on all three input ISAs.
 
+## Exporting a C99 program from ZX
+
+Run `python3 -B tests/asm-roundtrip/reverse.py` to check the four assembly
+exporters independently of the assembly input parsers. The test compiles
+`reverse.c`, removes the input, then checks the saved image and every linked
+export against a Python calculation and the native Clang executable. Eight
+inputs each check four result bytes, for 32 saved-image and 128 native export
+executions. The program updates an initialized table twice, sometimes through
+the same slot. Each export must retain a call with twelve arguments so that
+the test exercises the target ABI's register and stack argument passing.
+
 ## Compiler-generated inputs
 
 Run `python3 -B tests/asm-roundtrip/exposure.py` to compare unmodified

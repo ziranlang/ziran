@@ -29,7 +29,7 @@ function pack(
   name: string,
   files: string[],
   payload: Buffer[],
-  started = Infinity,
+  started: number,
   providers: { base: string; name: string; wasm?: Buffer }[] = []
 ) {
   function input(file: string, relative: string) {
@@ -37,7 +37,7 @@ function pack(
       throw Error(`External stock input ${file}`);
     }
     const digest = hash(fs.readFileSync(file));
-    if (started !== Infinity && fs.statSync(file).ctimeMs >= started) {
+    if (fs.statSync(file).ctimeMs >= started) {
       throw Error(`Provider input changed during preparation: ${file}`);
     }
     return Buffer.concat([chunk(Buffer.from(relative)), Buffer.from(digest)]);
@@ -441,6 +441,9 @@ export async function buildStock(
   preview = false,
   assets = false
 ) {
+  // A dependency discovered after compilation may already have changed before
+  // its first digest. Check even when only one variant uses that dependency.
+  const started = Date.now();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zx-stock-"));
   try {
     const engines = new Map<string, [Buffer, Buffer]>();
@@ -485,7 +488,8 @@ export async function buildStock(
           directory,
           `${prefix}shell-${view ? "view" : "console"}${locale ? "-locale" : ""}`,
           [...generators, ...inputs],
-          page
+          page,
+          started
         );
       }
     }
@@ -509,7 +513,8 @@ export async function buildStock(
         directory,
         prefix + name,
         record.variants![name].inputs.map((file) => path.join(root, file)),
-        payload
+        payload,
+        started
       );
     }
   } finally {

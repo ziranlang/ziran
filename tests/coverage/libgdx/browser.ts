@@ -45,6 +45,10 @@ try {
     args: ["--no-sandbox"]
   });
   const page = await browser.newPage();
+  // FileHandle uses the browser filesystem's home for external storage.
+  await page.addInitScript(() => {
+    Object.assign(window, { ziranCommandEnvironment: { HOME: "/home/web_user" } });
+  });
   const errors: string[] = [];
   const output: string[] = [];
   page.on("pageerror", (error: Error) => errors.push(error.message));

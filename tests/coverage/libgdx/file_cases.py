@@ -76,7 +76,8 @@ def read_cases():
             yield HANDLE, f'reader({S})', room(f + f'return FileProbe.text(f.reader("{charset}"));')
             yield HANDLE, f'reader(int,{S})', room(f + f'return FileProbe.lines(f.reader(16,"{charset}"));')
         for method in ('length()', 'exists()', 'isDirectory()'):
-            yield HANDLE, method, room(f + f'return f.{method};')
+            answer = 'FileProbe.directoryLength(f)' if name == 'dir' and method == 'length()' else f'f.{method}'
+            yield HANDLE, method, room(f + f'return {answer};')
         yield HANDLE, 'lastModified()', room(f + 'return FileProbe.recent(f.lastModified());')
         for offset, size in ((0, 6), (2, 4), (0, 0), (5, 3), (-1, 2), (6, 0)):
             yield HANDLE, 'readBytes(byte[],int,int)', room(f + f'var b=new byte[6]; var n=f.readBytes(b,{offset},{size}); return n+FileProbe.list(b);')
@@ -84,7 +85,8 @@ def read_cases():
             typed = f'var f=t.of({lit(name)},FileType.{kind}); '
             yield HANDLE, 'readString()', room(typed + 'return FileProbe.units(f.readString());')
             for method in ('length()', 'exists()', 'isDirectory()'):
-                yield HANDLE, method, room(typed + f'return f.{method};')
+                answer = 'FileProbe.directoryLength(f)' if name == 'dir' and kind != 'Classpath' and method == 'length()' else f'f.{method}'
+                yield HANDLE, method, room(typed + f'return {answer};')
     for size in (0, -1):
         for call, method in ((f'read({size})', 'read(int)'), (f'reader({size})', 'reader(int)'), (f'reader({size},"UTF-8")', f'reader(int,{S})')):
             yield HANDLE, method, room(f'return t.at("a.txt").{call}==null;')
@@ -287,10 +289,18 @@ public class FileProbe {
         if (type == Files.FileType.Local) path = up(Gdx.files.getLocalStoragePath()) + path;
         return Gdx.files.getFileHandle(path, type);
     }
+    // Directory sizes depend on the filesystem. Check against its own metadata.
+    static long size(File file) {
+        try { return java.nio.file.Files.size(file.toPath()); }
+        catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    public static long directoryLength(FileHandle f) { return f.length() - size(f.file()); }
     public String clean(String text) {
         if (text == null) return "null";
         if (root != null) text = text.replace(root.path(), "D");
-        return text.replace(up(Gdx.files.getExternalStoragePath()) + "D", "D").replace(up(Gdx.files.getLocalStoragePath()) + "D", "D").replace("\n", "|");
+        String home = up(Gdx.files.getExternalStoragePath()), here = up(Gdx.files.getLocalStoragePath());
+        boolean localFirst = here.length() > home.length();
+        return text.replace((localFirst ? here : home) + "D", "D").replace((localFirst ? home : here) + "D", "D").replace("\n", "|");
     }
     public String roots(String path) {
         String home = Gdx.files.getExternalStoragePath(), here = Gdx.files.getLocalStoragePath();
@@ -351,7 +361,7 @@ public class FileProbe {
     public String sorted() { Collections.sort(seen); return String.join(";", seen); }
     public FileFilter byFile(String part) {
         return new FileFilter() { public boolean accept(File file) {
-            seen.add(clean(file.getPath()) + file.isDirectory() + file.length() + file.getName() + clean(file.getParent()));
+            seen.add(clean(file.getPath()) + file.isDirectory() + (file.isDirectory() ? file.length() - size(file) : file.length()) + file.getName() + clean(file.getParent()));
             return file.getName().contains(part);
         } };
     }
@@ -383,7 +393,9 @@ public class FileProbe {
 '''
 
 TS = r'''
+import {statSync} from "ziran/process/fs";
 export class FileProbe {
+    static directoryLength(f:any):number { return f.length()-statSync(f.file().getPath()).size; }
     log = "";
     seen:string[] = [];
     base:any = null;
@@ -417,7 +429,9 @@ export class FileProbe {
         if(text===null || text===undefined) return "null";
         if(this.base!==null) text=text.split(this.base.path()).join("D");
         const files=new Files();
-        return text.split(FileProbe.up(files.getExternalStoragePath())+"D").join("D").split(FileProbe.up(files.getLocalStoragePath())+"D").join("D").split("\n").join("|");
+        const home=FileProbe.up(files.getExternalStoragePath()), here=FileProbe.up(files.getLocalStoragePath());
+        const localFirst=here.length>home.length;
+        return text.split((localFirst ? here : home)+"D").join("D").split((localFirst ? home : here)+"D").join("D").split("\n").join("|");
     }
     roots(path:string):string {
         const files=new Files();
@@ -445,7 +459,7 @@ export class FileProbe {
     byFile(part:string):any {
         const probe=this;
         return {accept(file:any){
-            probe.seen.push(probe.clean(file.getPath())+file.isDirectory()+file.length()+file.getName()+probe.clean(file.getParent()));
+            probe.seen.push(probe.clean(file.getPath())+file.isDirectory()+(file.isDirectory() ? file.length()-statSync(file.getPath()).size : file.length())+file.getName()+probe.clean(file.getParent()));
             return file.getName().includes(part);
         }};
     }

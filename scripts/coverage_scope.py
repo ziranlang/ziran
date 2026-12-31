@@ -61,8 +61,10 @@ def read_manifest(path):
     if staged:
         for group in ('additional', 'observation'):
             files = manifest.get(group)
-            if not isinstance(files, dict) or not files:
-                raise ValueError(f'Missing or empty {group} inputs in stage manifest')
+            # Verification.prepare records only the difference between live
+            # runtime inputs and the site capture in the additional group.
+            if not isinstance(files, dict) or (group == 'observation' and not files):
+                raise ValueError(f'Missing or invalid {group} inputs in stage manifest')
             groups[group] = files
     seen = {}
     for files in groups.values():

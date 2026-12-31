@@ -42,9 +42,23 @@ class CoverageScope(unittest.TestCase):
             path.write_text(json.dumps(self.manifest()['capture']))
             self.assertEqual(scope.read_manifest(path)[1], {'capture': {'modules/a/a.c': '1' * 64}})
 
+    def test_runtime_inputs_already_in_capture(self):
+        manifest = self.manifest()
+        manifest['capture']['suite'] = 'libgdx'
+        manifest['additional'] = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'manifest.json'
+            path.write_text(json.dumps(manifest))
+            _, groups = scope.read_manifest(path)
+            self.assertEqual(groups['additional'], {})
+            self.assertEqual(groups['observation'], manifest['observation'])
+            self.assertEqual(groups['capture'], {'modules/a/a.c': '1' * 64})
+
     def test_reject_incomplete_or_ambiguous_scope(self):
         valid = self.manifest()
-        bad = [dict(capture=valid['capture']), dict(valid, additional={}),
+        bad = [dict(capture=valid['capture']), dict(valid, observation={}),
+               dict(capture=valid['capture'], observation=valid['observation']),
+               dict(valid, additional=[]), dict(valid, additional=None),
                dict(valid, observation={'../outside': 'a' * 64}),
                dict(valid, observation={'modules/a/a.c': 'b' * 64}),
                dict(valid, observation={'modules/b/io.c': 'invalid'}),

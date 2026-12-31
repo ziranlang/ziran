@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Compare fixed document bundles and reusable browser previews with an empty PATH."""
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from web_stock import BROWSER, COMPILER, ENV, artifacts
+from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
 def check(work, preview, hosted=False):
@@ -30,7 +31,14 @@ const item = document.createElement('li');
 item.textContent = doc.documentElement.tagName;
 console.log('edited', item.textContent);'''),
                         ('parser only', '''console.log(Document.parseHTMLUnsafe('<p>parser only</p>').body.textContent);''')]:
-        if hosted == 'pinch':
+        if hosted in ('avif', 'avif-scroll'):
+            image = ROOT / 'examples/module-libraries/fixtures/qr.avif'
+            body = f"""import {{decode}} from 'ziran/avif/avif';
+import image from '{os.path.relpath(image, work)}';
+const result = decode(image);
+if (result?.width !== 148 || result?.height !== 148) throw Error('decode');
+""" + body
+        elif hosted == 'pinch':
             body = "const handlers = {onPinch: () => 42}; if (handlers.onPinch() !== 42) throw Error('gesture');\n" + body
         elif hosted == 'apps':
             body = '''import {service} from 'ziran';
@@ -46,7 +54,7 @@ if (page.width !== 720 || page.height !== 960) throw Error('paint did not run');
             body = '''import {service} from 'ziran';
 if (!JSON.parse(service('storage')('{"op":"ready"}') ?? '{}').ok) throw Error('storage did not run');
 ''' + body
-        elif hosted:
+        if hosted in ('scroll', 'avif-scroll'):
             body = '''import {service} from 'ziran';
 if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not run');
 ''' + body
@@ -77,10 +85,12 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == {'storage': 5, 'paint': 6, 'pinch': 5}.get(hosted, 3) and actual == artifacts(reference), actual
+        assert len(actual) == {'storage': 5, 'paint': 6, 'pinch': 5, 'avif': 6, 'avif-scroll': 6}.get(hosted, 3) and actual == artifacts(reference), actual
         subprocess.run(['node', BROWSER, page, label], check=True)
         if label == 'first page':
             initial = actual
+            if hosted in ('avif', 'avif-scroll'):
+                assert (page / 'index-native-avif-licenses.txt').stat().st_size
             if hosted == 'paint':
                 notice = (page / 'index-native-cairo-licenses.txt').read_bytes()
                 assert notice
@@ -122,6 +132,8 @@ if __name__ == '__main__':
         with tempfile.TemporaryDirectory(prefix='zx-document-') as folder:
             check(Path(folder), preview)
             check(Path(folder), preview, hosted='pinch')
+            check(Path(folder), preview, hosted='avif')
+            check(Path(folder), preview, hosted='avif-scroll')
             check(Path(folder), preview, hosted='apps')
             check(Path(folder), preview, hosted='scroll')
             check(Path(folder), preview, hosted='storage')

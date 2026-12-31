@@ -104,6 +104,8 @@ adapters and can load freestanding C services. For services such as storage,
 the browser runs the document code and the pack supplies the intact Wasm
 service module and its loader. Document services use the same port checks as
 console engines. Paint includes its fonts and the Cairo license notice.
+Pages importing a native library such as AVIF include its Wasm module, loader
+and notices, with or without a separate browser service.
 A page that names `onPinch` uses a separate pack with the native gesture
 provider, even without a service declaration. Adding or removing that binding
 in a document preview requires reloading the page.

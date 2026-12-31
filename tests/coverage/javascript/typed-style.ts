@@ -258,7 +258,8 @@ function propertyMaps(browser: Browser) {
   const setup = el + `const a=el.attributeStyleMap;`;
   run(
     "ElementCSSInlineStyle.attributeStyleMap",
-    setup +
+    el +
+      `const styled:ElementCSSInlineStyle=el;const a=styled.attributeStyleMap;` +
       `print(a===el.attributeStyleMap,String(a.get('width')));el.style.width='8px';print(String(a.get('width')));`
   );
   run(

@@ -222,6 +222,7 @@ for (const name of [
 // function so contextual typing also applies inside options dictionaries.
 for (const name of [
   "EventListener",
+  "OnErrorEventHandlerNonNull",
   "ViewTransitionUpdateCallback",
   "VideoFrameRequestCallback",
   "NavigationInterceptHandler",
@@ -235,6 +236,11 @@ for (const name of [
 for (const name of [
   "Gamepad",
   "EventListenerObject",
+  "EventTarget",
+  "WindowEventHandlers",
+  "GlobalEventHandlers",
+  "HTMLOrSVGElement",
+  "ElementCSSInlineStyle",
   "RTCRtpScriptTransform",
   "RTCSetParameterOptions",
   "EncodedAudioChunk",
@@ -286,6 +292,16 @@ function mediaMember(member: ts.TypeElement) {
 
 for (const name of ["StyleSheetList", "TextTrackCueList", "MediaKeyStatusMap"]) {
   record(name, listMembers(name).map(mediaMember));
+}
+// The legacy cell interfaces specialize the listener receiver. Keep the
+// inherited cell fields without duplicating the base listener overloads.
+for (const name of ["HTMLTableHeaderCellElement", "HTMLTableDataCellElement"]) {
+  record(name, [
+    ...listMembers("HTMLTableCellElement")
+      .filter((member) => !member.name?.getText().endsWith("EventListener"))
+      .map(mediaMember),
+    ...listMembers(name).map(mediaMember)
+  ]);
 }
 // IndexedDB returns IDBRequest<T> throughout the store and cursor APIs. Keep
 // its type parameter and default on the declaration, including recursive uses.
@@ -454,6 +470,7 @@ for (const node of statements) {
       node.name.text.startsWith("GPU") ||
       [
         "EventListenerOrEventListenerObject",
+        "OnErrorEventHandler",
         "DOMHighResTimeStamp",
         "ImageDataArray",
         "RTCRtpReceiverTransform",

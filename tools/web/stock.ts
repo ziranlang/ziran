@@ -581,6 +581,19 @@ export async function buildStock(
         );
       }
     }
+    if (!preview && !assets && engines.has("view-async-patterns")) {
+      const inputs = new Set<string>();
+      await writeShell(scratch, 0, true, inputs, "runner");
+      pack(
+        directory,
+        "shell-runner",
+        [...generators, ...inputs],
+        ["index.html", "main.js", "guest.js"].map((file) =>
+          fs.readFileSync(path.join(scratch, file))
+        ),
+        started
+      );
+    }
     for (const [name, payload] of engines) {
       const [glue, wasm] = payload;
       if (

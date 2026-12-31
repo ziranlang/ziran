@@ -16,6 +16,9 @@ static void zx_module_init(void) {
   Value v_colorLevel = zx_import("ziran/terminal/engine", "colorLevel");
   zx_set(api, "colorLevel", v_colorLevel);
   zxv_export("colorLevel", v_colorLevel);
+  Value v_columns16 = zx_import("ziran/terminal/engine", "columns16");
+  zx_set(api, "columns16", v_columns16);
+  zxv_export("columns16", v_columns16);
   Value v_create = zx_import("ziran/terminal/engine", "create");
   zx_set(api, "create", v_create);
   zxv_export("create", v_create);

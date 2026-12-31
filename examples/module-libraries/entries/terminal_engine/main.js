@@ -5,6 +5,21 @@ import * as m from "ziran/terminal/engine";
 const add = (a, b) => a + b;
 
 export function main() {
+  if (!(m.columns16("") == 0)) {
+    throw new Error('m.columns16("")');
+  }
+  if (!(m.columns16("a\r\n界") == 4)) {
+    throw new Error('m.columns16("a\\r\\n界")');
+  }
+  if (!(m.columns16("é👩🏽‍🚀🇵🇾") == 5)) {
+    throw new Error('m.columns16("é👩🏽‍🚀🇵🇾")');
+  }
+  if (!(m.columns16("لَا") == 1)) {
+    throw new Error('m.columns16("لَا")');
+  }
+  if (!(m.columns16("#️⃣") == 2)) {
+    throw new Error('m.columns16("#️⃣")');
+  }
   if (!(m.visibleText("α\r\n中\t👩🏽‍🚀") == "α\n中\t👩🏽‍🚀")) {
     throw new Error('m.visibleText("α\\r\\n中\\t👩🏽‍🚀")');
   }

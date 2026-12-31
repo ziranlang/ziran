@@ -8,6 +8,29 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"), ""), 0)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"), "a\r\n界"),
+                4)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"),
+                        "é👩🏽‍🚀🇵🇾"),
+                5)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"), "لَا"), 1)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "columns16"), "#️⃣"), 2)) {
+    zxv_print(zx("FAIL terminal/engine: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_call(zx_import("ziran/terminal/engine", "visibleText"),
                         "α\r\n中\t👩🏽‍🚀"),
                 "α\n中\t👩🏽‍🚀")) {

@@ -2,6 +2,11 @@
 local m = require("ziran/terminal/engine")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.columns16("") == 0, "m.columns16(\"\")")
+assert(m.columns16("a\r\n界") == 4, "m.columns16(\"a\\r\\n界\")")
+assert(m.columns16("é👩🏽‍🚀🇵🇾") == 5, "m.columns16(\"é👩🏽‍🚀🇵🇾\")")
+assert(m.columns16("لَا") == 1, "m.columns16(\"لَا\")")
+assert(m.columns16("#️⃣") == 2, "m.columns16(\"#️⃣\")")
 assert(m.visibleText("α\r\n中\t👩🏽‍🚀") == "α\n中\t👩🏽‍🚀", "m.visibleText(\"α\\r\\n中\\t👩🏽‍🚀\")")
 assert(m.visibleText("a31mred0m!") == "ared!", "m.visibleText(\"a\\u009b31mred\\u009b0m!\")")
 assert(m.visibleText("btitleend") == "bend", "m.visibleText(\"b\\u009dtitle\\u009cend\")")

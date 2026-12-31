@@ -178,14 +178,19 @@ def byte_string_sources():
     # functions behind Lua's io, os and package. native.h: text for LOVE. dense.h:
     # texts of Lua, which has the C executor. time: names of zones and errors, and
     # zone files. opus: encoded packets. window.c: the pixels of a frame, for windows,
-    # which run in the engine. namespace, process and sqlite: contents of files, pipes
-    # and databases. The bridge gives a page those as ordinary texts.
+    # which run in the engine. window-web.h: the same pixels for windows in the C
+    # executor. namespace, process and sqlite: contents of files, pipes, sockets and
+    # databases. audio/client.c: chunks of encoded sound. The bridge gives a page those
+    # as ordinary texts.
     known = {"zx-runtime/src/zx/value.c": 5, "zx-runtime/src/zx/typed.h": 1,
              "modules/host/clib.c": 1, "modules/lua/native.h": 1, "modules/lua/dense.h": 1,
              "modules/time/clock-host.c": 1, "modules/time/zone-file.h": 1,
-             "modules/audio/opus-provider.h": 1, "modules/host/window.c": 2,
+             "modules/audio/client.c": 1, "modules/audio/opus-provider.h": 1,
+             "modules/host/window.c": 2, "modules/host/window-web.h": 1,
              "modules/namespace/filesystem-host.h": 1, "modules/process/file-host.h": 1,
-             "modules/process/spawn-pipe.h": 1, "modules/sqlite/statement_provider.h": 1}
+             "modules/process/inet-host.h": 2, "modules/process/pair-host.h": 1,
+             "modules/process/spawn-pipe.h": 1, "modules/process/unix-stream-host.h": 2,
+             "modules/sqlite/statement_provider.h": 1}
     return "" if found == known else f"byte strings are created in {found}, expected {known}"
 
 

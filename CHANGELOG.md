@@ -5,7 +5,8 @@
 - Python, TypeScript and other programs that end within a second start running compiled functions after some launches with `ziran run`.
 - A web app that fails on its first screen now closes fully. It no longer catches clicks meant for the page around it.
 - Apps with much data stop for less time while memory is cleaned up. Freeing happens in small steps, and on Linux and Android several processor cores share the search.
-- Radial gradients draw much faster on 64-bit ARM. A small glow behind a full page took two seconds on a Pixel 4a and now takes under 0.1 seconds.
+- Radial gradients draw much faster on ARM. A small glow behind a full page took two seconds on a Pixel 4a and now takes under 0.1 seconds. Large glows are four times as fast again on 32-bit phones.
+- TypeScript web pages that use `globalThis` and `Function` start again. They stopped with a stack overflow.
 - `ziran cc` runs short loops without counters, keeps nested sums in vector registers and compares short strings in place.
 - Scroll areas with rounded corners or sticky headers move without a new layout. CPU rendering keeps moving them at fractional display scales.
 - On Linux, the cursor changes over buttons and text fields in every window of an app, not only the first one.

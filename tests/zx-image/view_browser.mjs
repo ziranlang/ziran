@@ -60,9 +60,10 @@ try {
   await page.goto("http://127.0.0.1/index.html");
   await expectReport(["dark", "still", "mouse", "sharp"], []);
   assert.equal(await page.evaluate(() => window.graphReaders), 0);
+  // Browsers ignore integrity on the preload hint, so the fetch checks the image.
   assert.match(
-    await page.locator('link[href$=".zx"]').getAttribute("integrity"),
-    /^sha256-/
+    fs.readFileSync(path.join(directory, "index.js"), "utf8"),
+    /integrity:\s*["'`]sha256-/
   );
   await page.emulateMedia({ colorScheme: "light" });
   await expectReport(["still", "mouse", "sharp"], []);

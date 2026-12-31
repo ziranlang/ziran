@@ -4,7 +4,9 @@
 
 static void check(ZxRuntime *r, double expected) {
   ZxValue globals = zlua_globals(r);
-  assert(zlua_is_table(globals) && !r->frontend && r->describers.type == ZX_VOID);
+  assert(zlua_is_table(globals) && !r->frontend);
+  /* Each runtime has its own hook that describes errors of Lua tables. */
+  assert(r->describers.type == ZX_ARRAY && r->describers.heap->length == 1);
   ZxValue value = zlua_table_get(globals, zx_utf8(r, "isolated"));
   assert(value.type == ZX_NUMBER && value.number == expected);
 }

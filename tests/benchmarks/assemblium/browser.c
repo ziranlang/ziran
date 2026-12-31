@@ -57,7 +57,7 @@ static size_t pending;
 
 /* The pixel binding exchanges full i32 values in the same two host slots.
  * Each residual must be read before the reconstructed pixel overwrites it. */
-static int pixels_io, typed_io, fused_io;
+static int pixels_io, typed_io, fused_io, lanes_io;
 uint32_t browser_read_id = UINT32_MAX, browser_write_id = UINT32_MAX;
 static const unsigned char *previous;
 
@@ -78,7 +78,7 @@ uint64_t browser_read_word(void) {
   require(row && emitted < ROW_BYTES && phase != RECONSTRUCTED, "pixel input");
   if (phase == SELECT_ROW) {
     phase = RESIDUAL;
-    return fused_io ? 5 : 4;
+    return lanes_io ? 10 : fused_io ? 5 : 4;
   }
   const unsigned char *src = phase == RESIDUAL ? row : previous;
   phase = phase == RESIDUAL ? ABOVE : RECONSTRUCTED;
@@ -231,12 +231,18 @@ static int scalar_word(int kind, int a, int b, int c) {
 /* Exercise all byte triples outside the timer. Each seed pixel sets left
  * to a. Each probe reconstructs b, so the next seed's left and upper-left
  * match and its predictor is exactly c (also true at the row boundary). */
-static void check_paeth(void) {
+static void check_paeth(unsigned rotation) {
   unsigned char current[ROW_BYTES], above[ROW_BYTES], expected[ROW_BYTES];
-  for (int a = 0; a < 256; a++) {
-    for (int b = 0; b < 256; b++) {
+  for (int x = 0; x < 256; x++) {
+    for (int y = 0; y < 256; y++) {
       for (int c = 0; c < 256; c++) {
-        int seed = (c / 4) * 8 + c % 4;
+        /* Rotate the lanes so each component independently sees every
+         * possible triple. Permute both endpoints to stress cross-lane
+         * carries even when adjacent c values differ by only one. */
+        int lane = (c + rotation) % 4;
+        int seed = (c / 4) * 8 + lane;
+        int a = x ^ (85 * lane);
+        int b = y ^ (51 * lane);
         int p = a + b - c;
         int da = abs(p - a), db = abs(p - b), dc = abs(p - c);
         int predictor = da <= db && da <= dc ? a : db <= dc ? b : c;
@@ -288,9 +294,9 @@ static void check_words(void) {
       require(scalar_word(kind, i, 0, 0) == expected, "scalar tag or hex check");
     }
   }
-  check_paeth();
+  check_paeth(0);
   select_io = 1;
-  check_paeth();
+  check_paeth(0);
 }
 #endif
 
@@ -433,7 +439,9 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   active = browser_rows ? 3 : !strcmp(name, "png") ? 2 : !strcmp(name, "css");
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
-  int row_entry = !strcmp(io, "fused-entry") || !strcmp(io, "check-row-entry");
+  lanes_io = !strcmp(io, "lanes") || !strcmp(io, "check-lanes");
+  int row_entry =
+      lanes_io || !strcmp(io, "fused-entry") || !strcmp(io, "check-row-entry");
   fused_io = row_entry || !strcmp(io, "fused") || !strcmp(io, "check-paeth");
   select_io = !strcmp(io, "word-select");
   require(!select_io || active == 2, "scalar selection requires PNG byte mode");
@@ -454,8 +462,11 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   require(r->program.entry >= 0, "ZX entry");
   if (!strcmp(io, "check-word")) {
     check_words();
-  } else if (!strcmp(io, "check-paeth") || !strcmp(io, "check-row-entry")) {
-    check_paeth();
+  } else if (!strcmp(io, "check-paeth") || !strcmp(io, "check-row-entry") ||
+             !strcmp(io, "check-lanes")) {
+    for (unsigned rotation = 0; rotation < (lanes_io ? 4u : 1u); rotation++) {
+      check_paeth(rotation);
+    }
   } else {
     benchmark();
   }

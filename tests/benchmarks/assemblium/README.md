@@ -284,3 +284,21 @@ return status, restored ZX stack and every scanline boundary. The driver runs
 all 256³ Paeth triples through both entry paths and checks the pinned PNG and
 all 62 row calls on every decode. Its paired ratio against `fused` isolates
 the cost of entering the same saved image for each row.
+
+### Four-channel PNG prediction
+
+`png-row lanes` uses the same entry point, row count and pixel transport as
+`fused-entry`. Instead of running the predictor four times in succession,
+ZX widens each RGBA pixel into four 16-bit lanes in one 64-bit register. The
+left and upper-left pixels stay widened across iterations. Each comparison
+adds a bias of 32,768 to the minuend. All differences lie between −765 and
+765, so no carry or borrow crosses a lane. The high bits of the results
+select the predictors. After adding the residual, ZX masks each lane to
+eight bits and repacks the pixel.
+
+Before timing, the driver checks all 16,777,216 combinations of left, above
+and upper-left in **each** channel of both compiled outputs. Permuting the
+neighbors between adjacent channels tests lane isolation. The reference
+continues to use absolute distances. The reported speedup compares paired
+whole-decode times with `fused-entry`. The original NASM decoder and the
+other hybrid modes stay in the same run.

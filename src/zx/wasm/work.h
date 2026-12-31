@@ -56,6 +56,26 @@ static int typed_operation(const ZxFunction *f, const ZxInstruction *op) {
   }
 }
 
+static uint32_t typed_index(const Module *m, uint32_t id) {
+  uint32_t count = m->typed_count;
+  if (id >= m->r->program.function_count) {
+    return UINT32_MAX;
+  }
+  if (m->typed_index) {
+    uint32_t i = m->typed_index[id];
+    if (i < count && m->typed[i] == id) {
+      return i;
+    }
+  } else {
+    for (uint32_t i = 0; i < count; i++) {
+      if (m->typed[i] == id) {
+        return i;
+      }
+    }
+  }
+  return UINT32_MAX;
+}
+
 /* Keep body order deterministic. Small groups need no extra storage. For a
    larger group, check the reverse mapping against the current list so that
    rolling back a refused call graph only needs to restore typed_count. */
@@ -74,17 +94,9 @@ static uint32_t typed_intern(Module *m, uint32_t id) {
       m->typed_index[m->typed[i]] = i;
     }
   }
-  if (m->typed_index) {
-    uint32_t i = m->typed_index[id];
-    if (i < count && m->typed[i] == id) {
-      return i;
-    }
-  } else {
-    for (uint32_t i = 0; i < count; i++) {
-      if (m->typed[i] == id) {
-        return i;
-      }
-    }
+  uint32_t found = typed_index(m, id);
+  if (found != UINT32_MAX) {
+    return found;
   }
   if (!grow((void **)&m->typed, count, &m->typed_size, sizeof *m->typed)) {
     m->failed = 1;

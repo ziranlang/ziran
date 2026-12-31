@@ -3,11 +3,11 @@ import type { secureBrowser } from "./secure-browser.ts";
 // Chromium installs touch globals when the browsing context is created. Open
 // a new frame after changing the viewport, then rotate that same context.
 const start = `const host=window.parent as Window & typeof globalThis;
-async function rotate(mode:string){const response=await host.fetch('/probe/touch-'+mode,{method:'POST'});if(response.status!==204)throw Error(await response.text());}
+async function rotate(mode:string){const response=await host.fetch('/probe/touch-'+mode,{method:'POST'});if(response.status!==204)throw Error(await response.text());if(mode!=='done')await new Promise<void>(resolve=>host.requestAnimationFrame(()=>resolve()));}
 await rotate('portrait');
 const frame=host.document.createElement('iframe');host.document.body.appendChild(frame);
 try{const child=frame.contentWindow as Window & typeof globalThis;`;
-const end = `}finally{frame.remove();}`;
+const end = `}finally{frame.remove();await rotate('done');}`;
 
 export function touchWindow({ run }: ReturnType<typeof secureBrowser>) {
   for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {

@@ -147,15 +147,17 @@ async function serve() {
       fs.closeSync(fd);
     }
   }
-  const address = await serveWindow(() => {
+  const address = await serveWindow((line, last) => {
     if (file < 0) {
       return false;
     }
     try {
-      fs.writeSync(file, "key a\n");
+      fs.writeSync(file, line);
       return true;
     } finally {
-      close();
+      if (last) {
+        close();
+      }
     }
   }, workerData.midi);
   port.on("message", (input: string | null) => {
@@ -301,14 +303,14 @@ async function work() {
       [address] = await once(server, "message");
       server.unref();
     }
-    const typed = fs.readFileSync(file, "utf8").includes("/probe/keydown");
+    const usesInput = /\/probe\/(?:keydown|touch-)/.test(fs.readFileSync(file, "utf8"));
     const execute = () =>
       run({
         ZIRAN_HTML_ADDRESS: address,
         ZIRAN_HTML_MIDI_ORIGIN: "",
-        ZIRAN_HTML_INPUT: typed ? input : ""
+        ZIRAN_HTML_INPUT: usesInput ? input : ""
       });
-    return typed ? withKeyboard(server, input, execute) : execute();
+    return usesInput ? withKeyboard(server, input, execute) : execute();
   }
   const describe = (error: unknown) =>
     String(error)

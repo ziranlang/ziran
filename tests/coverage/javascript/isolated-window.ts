@@ -21,7 +21,8 @@ export async function secureWindow(page: Page) {
     "midi",
     "audio-capabilities",
     "touch-portrait",
-    "touch-landscape"
+    "touch-landscape",
+    "touch-done"
   ]) {
     await page.route(`${origin}/probe/${action}`, async (route) => {
       const request = route.request();
@@ -36,6 +37,9 @@ export async function secureWindow(page: Page) {
       try {
         if (action === "keydown") {
           await page.keyboard.press("a");
+        } else if (action === "touch-done") {
+          await viewport!.detach();
+          viewport = undefined;
         } else if (action === "touch-portrait" || action === "touch-landscape") {
           // The session and viewport live only as long as this private page.
           const landscape = action === "touch-landscape";
@@ -106,12 +110,22 @@ function respond(request: IncomingMessage, response: ServerResponse, isolate: bo
 
 // MIDI programs use a separate private origin. This route only acknowledges
 // the grant passed to the child process by the host. HTTP cannot grant access.
-export async function serveWindow(press: () => boolean, midi = false) {
+export async function serveWindow(
+  input: (line: string, last: boolean) => boolean,
+  midi = false
+) {
   const server = createServer((request, response) => {
     if (request.method === "POST" && request.url!.startsWith("/probe/")) {
       if (midi && request.url === "/probe/midi") {
         response.writeHead(204).end();
-      } else if (request.url === "/probe/keydown" && press()) {
+      } else if (
+        (request.url === "/probe/keydown" && input("key a\n", true)) ||
+        (request.url === "/probe/touch-portrait" &&
+          input("touchscreen 360 720 0 3\n", false)) ||
+        (request.url === "/probe/touch-landscape" &&
+          input("touchscreen 720 360 90 3\n", false)) ||
+        (request.url === "/probe/touch-done" && input("", true))
+      ) {
         response.writeHead(204).end();
       } else {
         response.writeHead(501).end("The native host cannot do this");

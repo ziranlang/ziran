@@ -4,6 +4,13 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069) == 784111777, "m.dateSeconds(\"Sun, 06 Nov 1994 08:49:37 GMT\", 2069)"
+assert m.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069) == 784111777, "m.dateSeconds(\"Sunday, 06-Nov-94 08:49:37 GMT\", 2069)"
+assert m.dateSeconds("Sun Nov  6 08:49:37 1994", 2069) == 784111777, "m.dateSeconds(\"Sun Nov  6 08:49:37 1994\", 2069)"
+assert m.dateSeconds("Thu, 01 Jan 1970 00:00:00 GMT", 2069) == 0, "m.dateSeconds(\"Thu, 01 Jan 1970 00:00:00 GMT\", 2069)"
+assert m.dateSeconds("Fri, 01 Jan 1970 00:00:00 GMT", 2069) == -1, "m.dateSeconds(\"Fri, 01 Jan 1970 00:00:00 GMT\", 2069)"
+assert m.dateSeconds("Thu, 29 Feb 2023 00:00:00 GMT", 2069) == -1, "m.dateSeconds(\"Thu, 29 Feb 2023 00:00:00 GMT\", 2069)"
+assert m.dateSeconds("Sun, 06 Nov 1994 08:49:60 GMT", 2069) == -1, "m.dateSeconds(\"Sun, 06 Nov 1994 08:49:60 GMT\", 2069)"
 assert m.start(_record("url", "", "method", "GET", "headers", [], "body", "", "timeout", 1, "maxBytes", 1024)).error == "request", "m.start({\"url\": \"\", \"method\": \"GET\", \"headers\": [], \"body\": \"\", \"timeout\": 1, \"maxBytes\": 1024}).error"
 assert m.startBytes(_record("url", "", "headers", [], "timeout", 1, "maxBytes", 1024)).error == "request", "m.startBytes({\"url\": \"\", \"headers\": [], \"timeout\": 1, \"maxBytes\": 1024}).error"
 assert m.executeBinary(_record("url", "", "method", "POST", "headers", [], "body", [0, 128, 255], "timeout", 1, "maxBytes", 1024)).error == "request", "m.executeBinary({\"url\": \"\", \"method\": \"POST\", \"headers\": [], \"body\": [0, 128, 255], \"timeout\": 1, \"maxBytes\": 1024}).error"

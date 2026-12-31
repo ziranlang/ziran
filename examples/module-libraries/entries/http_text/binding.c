@@ -13,6 +13,9 @@ static void zx_module_init(void) {
   Value v_cancel = zx_import("ziran/http/text", "cancel");
   zx_set(api, "cancel", v_cancel);
   zxv_export("cancel", v_cancel);
+  Value v_dateSeconds = zx_import("ziran/http/text", "dateSeconds");
+  zx_set(api, "dateSeconds", v_dateSeconds);
+  zxv_export("dateSeconds", v_dateSeconds);
   Value v_executeBinary = zx_import("ziran/http/text", "executeBinary");
   zx_set(api, "executeBinary", v_executeBinary);
   zxv_export("executeBinary", v_executeBinary);

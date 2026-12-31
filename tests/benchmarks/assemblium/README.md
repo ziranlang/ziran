@@ -170,12 +170,15 @@ use the same repository inputs, pinned by SHA-256 in `browser.py`.
 | `png_decode` including inflate and scanline reconstruction | `examples/account-forms/flower.png` | Paeth predictor selection for filter 4 |
 
 The reference uses upstream NASM throughout. The other two keep memory access,
-SIMD, system calls and the rest of the browser in NASM. A System V bridge
-passes live operands to one saved ZX image through `getchar` and captures the
-result via `putchar`. Both the native object and the Clang reassembly run
-inside the SDK host. Per-block calls include register preservation, console
-I/O and ZX entry overhead. The PNG comparison measures this cost at two
-different call frequencies. These are hybrid workload measurements, not whole-browser ZX builds.
+SIMD, system calls and the rest of the browser in NASM. The System V bridge
+passes live operands to one saved ZX image using the selected transport.
+The per-byte PNG bridge saves the stride in `rcx` and the byte offset in `rdx`.
+The pinned loop reloads all three predictor inputs before each call and consumes
+the result in `r11d`. HTML and CSS retain their private calling conventions.
+Both the native object and the Clang reassembly run inside the SDK host.
+Per-block timings include register preservation, transport and ZX entry.
+The PNG comparison measures this cost at two different call frequencies.
+These timings cover hybrid workloads, with only the listed blocks in ZX.
 
 The host times 100 HTML or CSS operations or 11 PNG decodes after one
 warm-up per process. Input reads, host startup, CSS document preparation,

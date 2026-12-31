@@ -31,16 +31,18 @@ OUTPUTS = {
 
 
 def bridge(kind, args):
-    # Preserve all volatile registers except the block's result. Some browser
-    # callers have private stack conventions, so realign for the C ABI here.
-    regs = ['rcx', 'rdx', 'rsi', 'rdi', 'r8', 'r9', 'r10', 'r11']
-    if kind == 2:
-        regs[-1] = 'rax'
+    # The pinned PNG loop carries only its stride and offset in volatile
+    # registers. It reloads a, b and c before each predictor, and its original
+    # arithmetic clobbers eax, esi and edi. The separate HTML/CSS functions
+    # have private callers, so retain their full volatile register set.
+    regs = ['rcx', 'rdx']
+    if kind != 2:
+        regs += ['rsi', 'rdi', 'r8', 'r9', 'r10', 'r11']
     code = ['push rbp', 'mov rbp, rsp', *['push ' + r for r in regs],
             'and rsp, -16', *args, f'mov edi, {kind}', 'call browser_scalar']
     if kind == 2:
         code.append('mov r11d, eax')
-    code += ['lea rsp, [rbp - 64]', *['pop ' + r for r in reversed(regs)], 'pop rbp']
+    code += [f'lea rsp, [rbp - {8 * len(regs)}]', *['pop ' + r for r in reversed(regs)], 'pop rbp']
     return '\n'.join(code) + '\n'
 
 

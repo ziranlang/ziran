@@ -4,6 +4,33 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var parts = Library.wrapWords("漢字  a", false);
+        if (!(Values.equal(Values.get(parts, "length"), 9))) {
+            throw new RuntimeException("length(parts)");
+        };
+        if (!(Values.equal(Values.get(parts, 0), 2))) {
+            throw new RuntimeException("parts[0]");
+        };
+        if (!(Values.equal(Values.get(parts, 4), 2))) {
+            throw new RuntimeException("parts[4]");
+        };
+        if (!(Values.equal(Values.get(parts, 6), 1))) {
+            throw new RuntimeException("parts[6]");
+        };
+        var lines = Library.wrapEnds(parts, 2, 2, false);
+        if (!(Values.equal(Values.get(lines, "length"), 3))) {
+            throw new RuntimeException("length(lines)");
+        };
+        var joined = Library.wrapWords("漢字  a", true);
+        if (!(Values.equal(Values.get(joined, "length"), 6))) {
+            throw new RuntimeException("length(joined)");
+        };
+        if (!(Values.equal(Values.get(joined, 0), 4))) {
+            throw new RuntimeException("joined[0]");
+        };
+        if (!(Values.equal(Values.get(joined, 1), 2))) {
+            throw new RuntimeException("joined[1]");
+        };
         var metrics = Values.array(0, 3, 0, 9, 0, 0, 3, 0, 0, 7, 1, 0, 1, 2, 0);
         var greedy = Library.wrapEnds(metrics, 11, 6, false);
         if (!(Values.equal(Values.get(greedy, "length"), 5))) {

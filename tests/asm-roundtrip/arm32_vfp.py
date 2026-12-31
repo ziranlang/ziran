@@ -8,7 +8,7 @@ from verify import EXPORTS, TARGETS, ZIRAN, assemble, execute, run, runtime_obje
 MAIN = '''
 main:
     push {r4,r5,r6,lr}
-    sub sp,sp,#40
+    sub sp,sp,#72
     bl getchar
     lsl r4,r0,#22
     bl getchar
@@ -43,17 +43,42 @@ main:
     vcmp.f32 s1,#0
     vmrs r0,fpscr
     str r0,[sp,#32]
+    bic r4,r4,#0x1000000
+    vmsr fpscr,r4
+    lsr r1,r4,#8
+    add r1,r1,#1
+    vmov d16,r1,r4
+    vcvt.f64.s16 d16,d16,#8
+    vstr d16,[sp,#40]
+    vcvt.s32.f64 d16,d16,#9
+    vstr d16,[sp,#48]
+    vcvt.f64.u32 d16,d16,#32
+    vstr d16,[sp,#56]
+    mov r1,#0x1000000
+    add r1,r1,#1
+    vmov s1,r1
+    vcvt.f32.u32 s1,s1,#1
+    vstr s1,[sp,#36]
+    vcvt.u16.f32 s1,s1,#1
+    vstr s1,[sp,#64]
+    vmrs r0,fpscr
+    str r0,[sp,#68]
     ldrb r0,[sp,r5]
-    add sp,sp,#40
+    add sp,sp,#72
     pop {r4,r5,r6,pc}
 '''
 
 
 def results(mode):
     control = mode << 22
-    return pack('<QIIQIII', 0x3ff0000000000000 + (mode == 1), control | 16,
-                0x3f800000 - (mode in (2, 3)), (mode == 2) << 63, 0x7fc00000,
-                control | 19, control | 0x61000080)
+    scalar = pack('<QIIQIII', 0x3ff0000000000000 + (mode == 1), control | 16,
+                  0x3f800000 - (mode in (2, 3)), (mode == 2) << 63, 0x7fc00000,
+                  control | 19, control | 0x61000080)
+    # Conversion from the low signed halfword ignores the rest of D16.
+    # The halfway fixed-to-single case always rounds to even, then saturates.
+    x = ((mode << 14) + 1 + 32768) % 65536 - 32768
+    return scalar + pack('<fdqdII', 2**23, x / 256, x * 2,
+                         (x * 2 & 0xffffffff) / 2**32, 65535, control | 17)
 
 
 def check(work, mode, runtimes):

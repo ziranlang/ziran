@@ -109,7 +109,7 @@ and notices, with or without a separate browser service.
 A page that names `onPinch` uses a separate pack with the native gesture
 provider, even without a service declaration. Adding or removing that binding
 in a document preview requires reloading the page.
-For a document service reading files under `/app`, prepare with
+For a native import or document service reading files under `/app`, prepare with
 `ZIRAN_WEB_PREPARE_ASSETS=1` and supply `ZIRAN_WEB_ASSETS` when consuming
 that pack. `python3 -B tests/zx-image/web_document_assets.py` verifies file
 edits and archive checksums. Changing the service selection requires its own

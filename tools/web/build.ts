@@ -250,6 +250,20 @@ export async function buildWeb(
   } else if (cExecutor && !runner && !preview && !waits) {
     units = compiledUnits(listed);
   }
+  const unsupportedPort = natives.ports.some(
+    (port) =>
+      ![
+        "crypto_worker",
+        "sqlite3",
+        "libavif",
+        "cairo",
+        "theoradec",
+        "freetype",
+        "libjpeg",
+        "libpng",
+        "openssl"
+      ].includes(port)
+  );
   const documentPack = prepare !== undefined && !cExecutor;
   if (
     documentPack &&
@@ -259,7 +273,7 @@ export async function buildWeb(
       !("functions" in program) ||
       !("document" in program) ||
       !program.document ||
-      natives.ports.length ||
+      unsupportedPort ||
       (hasNatives && !nativeServices.length))
   ) {
     throw Error("This document requires a source build");
@@ -281,20 +295,7 @@ export async function buildWeb(
         Boolean(natives.features?.includes("host-suspension")) !==
           program.provider.includes("-suspend-") ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
-        natives.ports.some(
-          (port) =>
-            ![
-              "crypto_worker",
-              "sqlite3",
-              "libavif",
-              "cairo",
-              "theoradec",
-              "freetype",
-              "libjpeg",
-              "libpng",
-              "openssl"
-            ].includes(port)
-        ) ||
+        unsupportedPort ||
         ahead ||
         preview !== program.provider.includes("preview-") ||
         opens

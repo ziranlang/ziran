@@ -100,8 +100,10 @@ after editing. Set `ZIRAN_WEB_PREVIEW=1` on both builds to reuse the document
 shell across compatible edits. The shell includes the selected SDK browser
 adapters and can load freestanding C services. For services such as storage,
 the browser runs the document code and the pack supplies the intact Wasm
-service module and its loader. Services requiring extra ports still need a
-source build for DOM pages. Changing the service selection requires its own pack. A change in native bindings requires reloading the page.
+service module and its loader. Document services use the same port checks as
+console engines. Paint includes its fonts and the Cairo license notice.
+Changing the service selection requires its own pack. A change in native
+bindings requires reloading the page.
 Run `python3 -B tests/zx-image/web_documents.py` and
 `python3 -B tests/zx-image/web_provider_c.py` to check both modes.
 

@@ -198,7 +198,9 @@ before using that module offline. Keep project dependencies within the declared
 provider directory or SDK. Prepare again when those inputs change. An explicit
 `ZIRAN_WASM_CC` selects source compilation. Run
 `python3 -B tests/zx-image/web_provider_c.py` to compare two service names
-sharing a provider before and after application and header edits.
+sharing a provider alongside a project-local browser adapter. The driver also
+checks the adapter manifest and its bundled imports under the selected provider
+directory. Changing an imported file requires preparing a new pack.
 
 The SDK key derivation worker ships with its
 verified module and engine. Run `python3 -B tests/zx-image/web_provider_worker.py build/web-stock`

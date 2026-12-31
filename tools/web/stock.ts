@@ -24,19 +24,41 @@ function chunk(bytes: Buffer) {
   return Buffer.concat([Buffer.from([...n, length]), bytes]);
 }
 
-function pack(directory: string, name: string, files: string[], payload: Buffer[]) {
-  const inputs = [...new Set(files)].sort().map((file) => {
-    const relative = file.startsWith(zoneRoot)
-      ? "@zoneinfo/" + file.slice(zoneRoot.length)
-      : path.relative(root, file).split(path.sep).join("/");
+function pack(
+  directory: string,
+  name: string,
+  files: string[],
+  payload: Buffer[],
+  started = Infinity,
+  providers: { base: string; name: string; wasm: Buffer }[] = []
+) {
+  function input(file: string, relative: string) {
     if (!relative || relative.startsWith("../") || path.isAbsolute(relative)) {
       throw Error(`External stock input ${file}`);
     }
-    return Buffer.concat([
-      chunk(Buffer.from(relative)),
-      Buffer.from(hash(fs.readFileSync(file)))
-    ]);
-  });
+    const digest = hash(fs.readFileSync(file));
+    if (started !== Infinity && fs.statSync(file).ctimeMs >= started) {
+      throw Error(`Provider input changed during preparation: ${file}`);
+    }
+    return Buffer.concat([chunk(Buffer.from(relative)), Buffer.from(digest)]);
+  }
+  // Multiple service names can resolve to a single manifest. Emit one module
+  // per name even when the source and header inputs are shared.
+  const inputs = providers.flatMap(({ base, name, wasm }) => [
+    input(base + "service.json", `@c-service/${name}/service.json`),
+    chunk(wasm)
+  ]);
+  for (const file of [...new Set(files)].sort()) {
+    const provider = providers.find(({ base }) => file.startsWith(base));
+    const relative = provider
+      ? `@c-service/${provider.name}/${file.slice(provider.base.length)}`
+      : file.startsWith(zoneRoot)
+        ? "@zoneinfo/" + file.slice(zoneRoot.length)
+        : path.relative(root, file).split(path.sep).join("/");
+    if (!provider || file !== provider.base + "service.json") {
+      inputs.push(input(file, relative));
+    }
+  }
   const body = Buffer.concat([
     chunk(Buffer.from(`zx-web-v1/${name}`)),
     ...inputs,
@@ -85,6 +107,7 @@ export async function saveProvider(
   inputs: PreviewInputs,
   started: number,
   services: ReturnType<typeof webServices>,
+  directories: Record<string, string | null>,
   locale: boolean
 ) {
   if (
@@ -140,6 +163,31 @@ export async function saveProvider(
       }
     }
   }
+  const providers = services
+    .filter((s) => s.c)
+    .map((service) => {
+      const base = fs.realpathSync(directories[service.name]!) + path.sep;
+      const wasm = fs.readFileSync(path.join(output, service.artifact!));
+      const module = new WebAssembly.Module(wasm);
+      const exports = WebAssembly.Module.exports(module);
+      if (
+        WebAssembly.Module.imports(module).length ||
+        !["memory", "zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"].every(
+          (name) =>
+            exports.some(
+              (e) =>
+                e.name === name &&
+                e.kind === (name === "memory" ? "memory" : "function")
+            )
+        )
+      ) {
+        throw Error(`Invalid C service module: ${service.name}`);
+      }
+      return { base, name: service.name, wasm };
+    });
+  if (providers.length) {
+    files.push(path.join(root, "tools/web/c-service.ts"));
+  }
   for (const file of inputs) {
     if (inputs.tools.has(file) || inputs.generated.has(file)) {
       continue;
@@ -148,8 +196,9 @@ export async function saveProvider(
     if (!stat.isFile()) {
       continue;
     }
-    if (stat.ctimeMs >= started) {
-      throw Error(`Provider input changed during preparation: ${file}`);
+    if (providers.some(({ base }) => file.startsWith(base))) {
+      files.push(file);
+      continue;
     }
     files.push(
       file.startsWith(zoneRoot) ? file : path.join(root, sourcePath(root, file))
@@ -182,7 +231,7 @@ export async function saveProvider(
   for (const [entry, notice] of notices) {
     payload.push(Buffer.from(entry), notice);
   }
-  pack(directory, name, files, payload);
+  pack(directory, name, files, payload, started, providers);
 }
 
 async function shell(

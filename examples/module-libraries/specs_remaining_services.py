@@ -35,6 +35,11 @@ CASES = {
         ('m.cancel(-1).error', 'request'),
     ],
     'http/text': [
+        ('parsed = m.parseEvents({"bytes": ' + str(list(
+            'id:7\r\nevent:delta\r\nretry:20\r\ndata:é\r\n\r\ndata:b\n\n'.encode())) + '})', None),
+        ('parsed.events[0].data', 'é'), ('parsed.events[0].event', 'delta'),
+        ('parsed.events[0].retryMs', '20'), ('parsed.events[1].id', '7'),
+        ('parsed.events[1].event', 'message'), ('parsed.events[1].retryMs', ''),
         ('m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069)', 784111777),
         ('m.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069)', 784111777),
         ('m.dateSeconds("Sun Nov  6 08:49:37 1994", 2069)', 784111777),

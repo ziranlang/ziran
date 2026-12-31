@@ -4,6 +4,13 @@ from binding import _record
 def add(a, b):
     return a + b
 
+parsed = m.parseEvents(_record("bytes", [105, 100, 58, 55, 13, 10, 101, 118, 101, 110, 116, 58, 100, 101, 108, 116, 97, 13, 10, 114, 101, 116, 114, 121, 58, 50, 48, 13, 10, 100, 97, 116, 97, 58, 195, 169, 13, 10, 13, 10, 100, 97, 116, 97, 58, 98, 10, 10]))
+assert parsed.events[0].data == "é", "parsed.events[0].data"
+assert parsed.events[0].event == "delta", "parsed.events[0].event"
+assert parsed.events[0].retryMs == "20", "parsed.events[0].retryMs"
+assert parsed.events[1].id == "7", "parsed.events[1].id"
+assert parsed.events[1].event == "message", "parsed.events[1].event"
+assert parsed.events[1].retryMs == "", "parsed.events[1].retryMs"
 assert m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069) == 784111777, "m.dateSeconds(\"Sun, 06 Nov 1994 08:49:37 GMT\", 2069)"
 assert m.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069) == 784111777, "m.dateSeconds(\"Sunday, 06-Nov-94 08:49:37 GMT\", 2069)"
 assert m.dateSeconds("Sun Nov  6 08:49:37 1994", 2069) == 784111777, "m.dateSeconds(\"Sun Nov  6 08:49:37 1994\", 2069)"

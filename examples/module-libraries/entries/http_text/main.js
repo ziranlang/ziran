@@ -5,6 +5,31 @@ import * as m from "ziran/http/text";
 const add = (a, b) => a + b;
 
 export function main() {
+  const parsed = m.parseEvents({
+    bytes: [
+      105, 100, 58, 55, 13, 10, 101, 118, 101, 110, 116, 58, 100, 101, 108, 116, 97, 13,
+      10, 114, 101, 116, 114, 121, 58, 50, 48, 13, 10, 100, 97, 116, 97, 58, 195, 169,
+      13, 10, 13, 10, 100, 97, 116, 97, 58, 98, 10, 10
+    ]
+  });
+  if (!(parsed.events[0].data == "é")) {
+    throw new Error("parsed.events[0].data");
+  }
+  if (!(parsed.events[0].event == "delta")) {
+    throw new Error("parsed.events[0].event");
+  }
+  if (!(parsed.events[0].retryMs == "20")) {
+    throw new Error("parsed.events[0].retryMs");
+  }
+  if (!(parsed.events[1].id == "7")) {
+    throw new Error("parsed.events[1].id");
+  }
+  if (!(parsed.events[1].event == "message")) {
+    throw new Error("parsed.events[1].event");
+  }
+  if (!(parsed.events[1].retryMs == "")) {
+    throw new Error("parsed.events[1].retryMs");
+  }
   if (!(m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069) == 784111777)) {
     throw new Error('m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069)');
   }

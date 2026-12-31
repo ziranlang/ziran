@@ -1118,6 +1118,7 @@ void zx_ui_close(void) {
   zx_ui.editor_compose = NULL;
   free(zx_ui.document_id);
   zx_ui.document_id = NULL;
+  zx_ui.document_paints = 0;
   zx_ui.scroll_y = zx_ui.scroll_max = zx_ui.viewport_w = zx_ui.viewport_h =
       zx_ui.reveal_focus = 0;
 }

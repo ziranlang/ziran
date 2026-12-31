@@ -94,6 +94,7 @@ typedef struct {
   ZxPagePreloads *page_preloads;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
+  int document_paints; /* Only the document moves, leaving overlays in place. */
   char *document_id;
 
   /* The latest frame, and the moment the finished scene shows. */

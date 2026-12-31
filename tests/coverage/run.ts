@@ -16,6 +16,7 @@ import { documents as htmlDocuments } from "./html/documents.ts";
 import { markup as htmlMarkup } from "./html/markup.ts";
 import { programs as htmlPrograms } from "./html/platform.ts";
 import { freezeApiWorker } from "./javascript/api-worker.ts";
+import { usesWebTransport } from "./typescript/probes.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { prepareProfiles, runProfiles } from "./typescript/profiles.ts";
@@ -900,7 +901,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   const tools =
     only && !probes.programs.length
       ? freezeCompiler("typescript", root, directory, build)
-      : freeze("typescript", root, directory, build);
+      : freeze("typescript", root, directory, build, {
+          webTransport: probes.programs.some(usesWebTransport)
+        });
   const { compiler, finish, sourceRoot, sealTypeScript } = tools;
   const { conformance } = await import("./typescript/conformance.ts");
   let execution: Parameters<typeof runProfiles>[0] | undefined;

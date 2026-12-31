@@ -714,6 +714,7 @@ export function freeze(
   run: Run,
   options: {
     audio?: boolean;
+    webTransport?: boolean;
     pythonLibrary?: boolean;
     androidSdk?: boolean | "archives";
     stageInputs?: (
@@ -737,6 +738,9 @@ export function freeze(
   if (suite === "typescript" || suite === "python") {
     // Temporal also loads the native module provider through the ZX runner.
     providers.push("zx-html.so", "zx-modules.so");
+  }
+  if (suite === "typescript" && options.webTransport) {
+    providers.push("libzx-webtransport.so");
   }
   if (suite === "c" || suite === "python" || suite === "go-stdlib") {
     providers.push("zx-process.so");

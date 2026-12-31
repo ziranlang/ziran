@@ -18,6 +18,11 @@ export type Program = {
   // The program writes to the console too, so its own lines begin with MARK.
   marked?: boolean;
 };
+// Select the same companion library when building a suite and running its batches.
+export function usesWebTransport(program: Pick<Program, "feature">) {
+  return program.feature.startsWith("library/WebTransport");
+}
+
 export const MARK = "#";
 export type Rejection = {
   id: string;

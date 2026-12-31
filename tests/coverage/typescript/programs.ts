@@ -11,7 +11,7 @@ import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
 import { serveWindow } from "../javascript/isolated-window.ts";
 import type { Observation } from "./oracle.ts";
-import { MARK, type Program } from "./probes.ts";
+import { MARK, type Program, usesWebTransport } from "./probes.ts";
 
 type Artifacts = {
   // A bundled copy of this module, for suites that start it long after the freeze.
@@ -214,7 +214,13 @@ async function work() {
   installReader(new Uint8Array(fs.readFileSync(workerData.reader)));
   fs.mkdirSync(output);
   // The HTML executable uses $ORIGIN to locate the measured provider.
-  fs.symlinkSync(path.join(directory, "zx-html.so"), path.join(output, "zx-html.so"));
+  const providers = ["zx-html.so"];
+  if (programs.some(usesWebTransport)) {
+    providers.push("libzx-webtransport.so");
+  }
+  for (const provider of providers) {
+    fs.symlinkSync(path.join(directory, provider), path.join(output, provider));
+  }
   function requireCommand(
     executable: string,
     args: string[],

@@ -7,7 +7,7 @@ import test from "node:test";
 import { libraryProbes } from "../javascript/library.ts";
 import { prepareOracle } from "./oracle.ts";
 import { hardware } from "./profiles.ts";
-import { Probes } from "./probes.ts";
+import { Probes, usesWebTransport } from "./probes.ts";
 import { baseProbes, suite } from "./suite.ts";
 
 test("both frontends compile the library fixtures and retain their own overlapping cases", () => {
@@ -73,6 +73,19 @@ test("selected TypeScript programs retain distinct device requirements and diagn
   const upstream = "conformance/ambient/ambientDeclarationsPatterns_merging1.ts";
   const selected = suite([gpu, astc, reject, check, upstream]);
   assert.deepEqual(selected.upstream, [upstream]);
+  assert.equal(selected.programs.some(usesWebTransport), false);
+  const transport = suite([
+    "run-WebTransport.ready",
+    "run-WebTransportOptions.protocols",
+    gpu
+  ]);
+  assert.deepEqual(
+    transport.programs
+      .filter(usesWebTransport)
+      .map((p) => p.id)
+      .sort(),
+    ["run-WebTransport.ready", "run-WebTransportOptions.protocols"]
+  );
   const focused = suite([upstream]);
   assert.deepEqual(focused.upstream, [upstream]);
   assert.equal(

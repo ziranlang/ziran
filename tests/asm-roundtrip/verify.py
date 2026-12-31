@@ -11,12 +11,28 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ZIRAN = HERE.parents[1] / 'ziran'
 CLANG = os.environ.get('ZIRAN_CLANG', 'clang-19')
+# Keep the incoming native stack pointer in a callee-saved register. The
+# caller in entry.c checks the separate ZX shadow stack on generated runs.
 TARGETS = {
-    'arm32': ('armv7-linux-gnueabihf', ['qemu-arm'], 'bl main\nmov r7, #1\nsvc #0'),
-    'aarch64': ('aarch64-linux-gnu', ['qemu-aarch64'], 'bl main\nmov x8, #93\nsvc #0'),
-    'x86_64': ('x86_64-linux-gnu', [], 'call main\nmov %eax, %edi\nmov $60, %eax\nsyscall'),
+    'arm32': ('armv7-linux-gnueabihf', ['qemu-arm'],
+              'mov r8, sp\nbl main\ncmp sp, r8\nbeq 1f\nudf #0\n'
+              '1: mov r7, #1\nsvc #0'),
+    'aarch64': ('aarch64-linux-gnu', ['qemu-aarch64'],
+                'mov x19, sp\nbl main\ncmp sp, x19\nb.eq 1f\nbrk #0\n'
+                '1: mov x8, #93\nsvc #0'),
+    'x86_64': ('x86_64-linux-gnu', [],
+               'mov %rsp, %r12\ncall main\ncmp %r12, %rsp\nje 1f\nud2\n'
+               '1: mov %eax, %edi\nmov $60, %eax\nsyscall'),
 }
+CONTROL = {bytes([x]): status for x, status in (
+    (0, 7), (1, 22), (2, 61), (11, 99), (129, 89), (255, 253),
+)}
 CASES = (
+    ('widen.aarch64.s', 'aarch64', 15),
+    ('pairs.aarch64.s', 'aarch64', 72),
+    ('memory-float.s', 'x86_64', 38),
+    ('memory-double.s', 'x86_64', 64),
+    *(('control.c', arch, CONTROL) for arch in TARGETS),
     ('nested.asm', 'x86_64', 54),
     ('branch.s', 'x86_64', {b'': 6, b'0': 55, b'A': 91, b'Z': 80}),
     ('lanes.arm.s', 'arm32', 17),
@@ -34,11 +50,12 @@ CASES = (
 )
 
 
-def run(*args, expected=0, data=b""):
+def run(*args, expected=None, data=b""):
     result = subprocess.run(args, input=data, capture_output=True, timeout=120,
                             env=dict(os.environ, ZIRAN_DISTRIBUTION='direct'))
-    if result.returncode != expected or (expected and (result.stdout or result.stderr)):
-        raise RuntimeError(f'{args}: input {data!r}, expected {expected}, got {result.returncode}\n'
+    unexpected_output = expected is not None and (result.stdout or result.stderr)
+    if result.returncode != (expected or 0) or unexpected_output:
+        raise RuntimeError(f'{args}: input {data!r}, expected {expected or 0}, got {result.returncode}\n'
                            f'{result.stdout[-800:]!r} {result.stderr[-1500:]!r}')
     return result
 
@@ -95,6 +112,14 @@ def execute(arch, obj, expected, *extra):
 def verify(work, name, arch, expected):
     src = work / name
     src.write_bytes((HERE / name).read_bytes())
+    if src.suffix == '.c':
+        suffix = {'arm32': '.arm.s', 'aarch64': '.aarch64.s', 'x86_64': '.s'}[arch]
+        listing = src.with_suffix(suffix)
+        run(CLANG, '--target=' + TARGETS[arch][0], '-ffreestanding', '-O2',
+            '-fno-unroll-loops', '-S', src, '-o', listing)
+        src.unlink()
+        src = listing
+        name = listing.name
     ref = work / 'reference.o'
     assemble(arch, src, ref)
     if isinstance(expected, int):
@@ -104,6 +129,7 @@ def verify(work, name, arch, expected):
     image = work / 'saved.zx'
     run(ZIRAN, 'build', src, '-o', image)
     src.unlink()
+    saved = image.read_bytes()
     for data, code in status.items():
         run(ZIRAN, 'run', image, data=data, expected=code)
     info = json.loads(run(ZIRAN, 'inspect', image, '--details').stdout)
@@ -111,7 +137,6 @@ def verify(work, name, arch, expected):
                if fn['name'] == '__c_main' and not fn['parameters']]
     if len(info['modules']) != 1 or len(indices) != 1:
         raise RuntimeError(f'{name}: expected one module and one scalar __c_main')
-    saved = image.read_bytes()
     for target in TARGETS:
         listing = work / (target + '.s')
         run(ZIRAN, 'build', image, '--target', 'asm', '--arch', target, '-o', listing)
@@ -130,6 +155,6 @@ if __name__ == '__main__':
             with tempfile.TemporaryDirectory() as folder:
                 verify(Path(folder), *case)
         except RuntimeError as error:
-            failures.append(f'{case[0]}: {error}')
+            failures.append(f'{case[0]} ({case[1]}): {error}')
     if failures:
         raise SystemExit('\n'.join(failures))

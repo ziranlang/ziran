@@ -194,6 +194,13 @@ pack when changing the service list or locale requirements. Verify with
 `python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler
 checks the final image for request names listed in the service manifest. Prepare
 separate packs for calls that wait for a response and calls that return immediately.
+With `ZIRAN_WEB_WAITS=0`, prepare a separate provider pack even for a plain
+console. Keep the setting on both builds. Calls that require the browser to
+wait stop with an error. `ZIRAN_WEB_WAITS=1` uses the default packs. Run
+`node tests/zx-image/web_no_waits.mjs build/ziran-compile build/web-stock`
+to compare source and offline LÖVE builds and exercise saves and wait errors
+in Chromium.
+
 SQLite is linked into its provider engine during preparation. A first preparation
 can download the Emscripten SQLite port. With asset shells prepared, run
 `python3 -B tests/zx-image/web_provider_sqlite.py build/web-stock` to compare

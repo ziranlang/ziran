@@ -52,6 +52,22 @@ def record(view):
 file.readinto = record
 print(marshal.load(file), sizes, file.read())
 
+# Only flagged words reserve a slot. A reference within the list and a
+# second complete record beyond its declared length must stay distinct.
+words = (b'i\x00\x00\x00\x80' + b'\xe9\xff\xff\xff\x7f') * 9
+packet = b'[\x13\0\0\0' + words + b'r\x08\0\0\0'
+tail = b'i\x2a\0\0\0'
+for source in (packet + tail, memoryview(b'-' + packet + tail)[1:]):
+    print(marshal.loads(source))
+file = io.BytesIO(packet + tail)
+print(marshal.load(file), file.tell(), marshal.load(file))
+for cut in (1, 4, 6, 9):
+    file = io.BytesIO(packet[:-cut])
+    try:
+        marshal.load(file)
+    except EOFError as error:
+        print(str(error), file.tell())
+
 # The raw file and its descriptor must share one offset across reads.
 path = 'marshal-raw.bin'
 with open(path, 'wb+', buffering=0) as file:

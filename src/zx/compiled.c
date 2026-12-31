@@ -349,6 +349,14 @@ int zx_ir_result_type(Invocation *ctx, const ZxValue *value) {
 
 static ZxValue enter(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+#if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
+    !defined(ZX_RESUMABLE)
+#define ZX_GUARDED_ENTRY 1
+static ZxValue enter_guarded(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue enter_any(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static int try_guarded(uint32_t, const ZxValue *, uint32_t, ZxValue *);
+#endif
+
 /* Whether a frameless body can take these arguments as they are. */
 static inline int takes_arguments(const ZxFunction *fn, const ZxValue *arguments,
                                   size_t count) {
@@ -379,6 +387,20 @@ void zx_ir_call(Invocation *ctx, ZxValue *result, const ZxValue *callee,
 #endif
     ) {
       uint32_t id = callee->heap->function;
+#ifdef ZX_GUARDED_ENTRY
+      /* The caller already polled and checked arity and profiling. A decoded
+       * body can return directly into the caller's slot. On a miss, enter
+       * the managed frame once without repeating the private attempt. */
+      if (fn->native == enter_guarded && !fn->body && r->depth < ZX_CALL_DEPTH &&
+          zx_stack_fits(r, &id) && zx_stack_spare(r, 2048)) {
+        if (try_guarded(id, arguments, count, result)) {
+          count_frameless(r, id);
+        } else {
+          *result = enter_any(r, *callee, arguments, count);
+        }
+        return;
+      }
+#endif
       if (fn->native != enter) {
         *result = fn->native(r, *callee, arguments, count);
       } else if (zx_frameless[id] && takes_arguments(fn, arguments, count)) {
@@ -868,8 +890,7 @@ static ZxValue enter_any(ZxRuntime *r, ZxValue closure, const ZxValue *args,
   return invoke(zx_bodies[id], r, closure, args, argc, UNTYPED_ENTRY);
 }
 
-#if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
-    !defined(ZX_RESUMABLE)
+#ifdef ZX_GUARDED_ENTRY
 /* Only GPU objects with checked read-only paths supply this table. Keep the
    reference local to this image even if another AOT library is loaded. */
 /* The high bit is set only when every initial register value is dead.
@@ -928,8 +949,7 @@ static ZxNative compiled_entry(const ZxFunction *fn, uint32_t id) {
       return enter;
     }
   }
-#if defined(__x86_64__) && defined(__ELF__) && defined(__GNUC__) &&                    \
-    !defined(ZX_RESUMABLE)
+#ifdef ZX_GUARDED_ENTRY
   if (zx_guarded_slots) {
     unsigned slots = zx_guarded_slots[id] & (GUARDED_WRITTEN - 1);
     if (slots && slots <= 32) {

@@ -15,7 +15,20 @@ export function selectFixtures(cases: Script[], projects: Fixture[], only?: stri
     return { cases, projects };
   }
   const remaining = new Set(only);
-  const take = ({ id }: Script | Fixture) => remaining.delete(reportId(id));
+  // A complete diagnostic run exceeds the system argument limit if every
+  // project is named separately. Match only explicit directory boundaries.
+  const directories = only.filter((id) => id.endsWith("/"));
+  const take = ({ id }: Script | Fixture) => {
+    const name = reportId(id);
+    let selected = remaining.delete(name);
+    for (const directory of directories) {
+      if (name.startsWith(directory)) {
+        remaining.delete(directory);
+        selected = true;
+      }
+    }
+    return selected;
+  };
   const result = { cases: cases.filter(take), projects: projects.filter(take) };
   if (remaining.size || !only.length) {
     throw Error(`Unknown TypeScript conformance fixture: ${[...remaining].join(", ")}`);

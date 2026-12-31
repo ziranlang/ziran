@@ -67,3 +67,32 @@ test("report IDs select whole upstream projects and scripts in inventory order",
   );
   assert.throws(() => selectFixtures(cases, [project], []), /Unknown TypeScript/);
 });
+
+test("conformance directories include descendants once and reject unmatched requests", () => {
+  const cases = ["jsx/a", "jsx/nested/b", "jsxOther/c"].map((name) => ({
+    id: `tests/cases/conformance/${name}.ts`,
+    source: "export {};"
+  }));
+  const projects = [
+    {
+      id: "tests/cases/conformance/jsx/nested/project.tsx",
+      files: { "child.ts": "export {};", "root.tsx": 'import "./child";' }
+    }
+  ];
+  const pick = (...ids: string[]) => selectFixtures(cases, projects, ids);
+  assert.deepEqual(pick("conformance/"), { cases, projects });
+  assert.deepEqual(
+    pick("conformance/jsx/", "conformance/jsx/nested/", "conformance/jsx/a.ts"),
+    { cases: cases.slice(0, 2), projects }
+  );
+  for (const unknown of [
+    "conformance/missing/",
+    "conformance/jsx",
+    "conformance/jsx/missing.ts"
+  ]) {
+    assert.throws(
+      () => pick("conformance/", unknown),
+      /Unknown TypeScript conformance fixture/
+    );
+  }
+});

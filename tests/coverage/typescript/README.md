@@ -30,6 +30,11 @@ To repeat a comparison, pass the report ID directly to the runner.
 node tests/coverage/run.ts typescript --only conformance/ambient/ambientDeclarationsPatterns_merging1.ts
 ```
 
+End a selection with `/` to run a directory and its descendants. Use
+`--only conformance/jsx/` for JSX, or `--only conformance/` for the full set
+of runnable upstream files. Overlapping selections run each project once.
+Every requested directory must contain at least one runnable file.
+
 A comma-separated list can mix upstream files with API and diagnostic IDs.
 Each selected project keeps all its files. The runner verifies the archive and
 inventory before filtering and rejects unknown or excluded files. Filtered runs

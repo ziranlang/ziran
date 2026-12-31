@@ -340,23 +340,27 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -l:libsqlite3.so.0 -lm
 
-ZX_PACK_MODULES := modules/math modules/json modules/host modules/lua modules/time modules/process
+ZX_PACK_MODULES := modules/math modules/json modules/host modules/lua modules/time modules/process modules/tcpip modules/files modules/audio
 ZX_PACK_INPUTS := $(wildcard src/compiler/frontends/lua/*.c src/compiler/frontends/lua/*.h src/compiler/frontends/lua/runtime-package.json) src/compiler/core/profile.c tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
 
-ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme tray
+ZX_PACK_INPUTS += $(wildcard modules/tcpip/src/core/*.c modules/tcpip/src/core/ipv*/*.c modules/tcpip/arch/*.h modules/tcpip/lwip/*.h modules/tcpip/lwip/*/*.h modules/tcpip/netif/*.h)
+
+ZX_SERVICE_NAMES := audio clipboard desktop namespace process scroll terminal theme tray
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
 $(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so $(BUILD_DIR)/zx-terminal.so: modules/namespace/path-codec.h
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
+$(BUILD_DIR)/zx-audio.so: private AUDIO_FLAGS := -Imodules/files
+$(BUILD_DIR)/zx-audio.so: modules/files/reader-native.h modules/files/workspace.h
 $(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c $(ZX_JSON_HOST) modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	set -e; packages=$$(python3 tools/runner/sources.py --packages native modules/$*/service.json); \
 	libraries=$$(test -z "$$packages" || pkg-config --cflags --libs $$packages); \
-	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o "$(PARTIAL)" src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $$libraries -lm -ldl
+	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host $(AUDIO_FLAGS) -o "$(PARTIAL)" src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $$libraries -lm -ldl
 $(foreach name,$(ZX_SERVICE_NAMES) http,$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
 
 $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o "$(PARTIAL)" src/zx/provider_abi.c tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
+	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/tcpip -o "$(PARTIAL)" src/zx/provider_abi.c tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
 
 # Windows binaries use the same frontend with native Windows host operations.
 # This variable selects the build-machine cross compiler. Inside the resulting
@@ -418,7 +422,7 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(WINDOWS_LIBRARIES) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lgdi32 -lwinpthread -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -Imodules/tcpip -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lgdi32 -lwinpthread -lm
 
 # The same runner without a console, for opening .zx files from Explorer.
 $(BUILD_DIR)/ziran-runw.exe: $(BUILD_DIR)/ziran-run.exe tools/windows/windowless.py

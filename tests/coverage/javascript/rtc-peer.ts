@@ -1,7 +1,7 @@
 import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
-type Browser = ReturnType<typeof browserProbes>;
+type Browser = Pick<ReturnType<typeof browserProbes>, "run" | "group">;
 // Examine offers locally. Never apply a local description or start ICE gathering.
 const peer = `const pc=new window.RTCPeerConnection({iceServers:[]});`;
 const finish = `pc.close();`;

@@ -39,8 +39,6 @@ PENDING = {
     (LOADER, 'library_declarations', 'load_module'),
     (LOADER, 'declared_types_text', 'type_records_source'),
     (LOADER, 'compile_source', 'type_records_source'),
-    (TYPES, 'member_value', 'compiler_parse_type'),
-    (TYPES, 'intl_numeric_string', 'compiler_parse_type'),
     (LIBRARY, 'frontend_library_type', 'parse_type'),
     (LIBRARY, 'frontend_library_type', 'parse_type_parameters'),
 }
@@ -77,6 +75,54 @@ def inspect(work, unit, flags):
             or (caller == 'library_declarations' and target == 'load_module')}
 
 
+def check_builtin_values(work, build):
+    # Reading a method checks its value signature. Direct calls can use a
+    # separate path. Read the same member on two different receiver types.
+    source = work / 'members.ts'
+
+    def check(text, diagnostic=None):
+        source.write_text(text)
+        result = subprocess.run([build / 'ziran-compile', 'check', source], cwd=ROOT,
+                                env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
+                                capture_output=True, text=True, timeout=30)
+        if diagnostic:
+            if not result.returncode or diagnostic not in result.stderr:
+                raise AssertionError((text, result.stderr))
+        elif result.returncode:
+            raise AssertionError(result.stderr)
+
+    methods = {
+        'nums': 'at concat copyWithin entries every fill filter find findIndex findLast '
+                'findLastIndex flatMap forEach includes indexOf join keys lastIndexOf map '
+                'pop push reduce reduceRight reverse shift slice some sort splice toReversed '
+                'toSorted toSpliced toString unshift values with',
+        'Array': 'from isArray of',
+        'Promise': 'all race reject resolve',
+        'String': 'fromCharCode fromCodePoint raw',
+    }
+    reads = ''.join(f'const read_{owner}_{name} = {owner}.{name};\n'
+                    for owner, names in methods.items() for name in names.split())
+    check("""const nums = [1, 2];
+const texts = ['x'];
+const numbers: (start?: number, end?: number) => number[] = nums.slice;
+const strings: (start?: number, end?: number) => string[] = texts.slice;
+const mapValues = nums.map;
+const mapped: string[] = mapValues<string>((value: number) => String(value));
+const fold = nums.reduce;
+const folded: string = fold<string>((previous: string, n: number) => previous + n, '');
+const codes: (...codes: number[]) => string = String.fromCharCode;
+const fmt = new Intl.NumberFormat('en');
+fmt.format('1.25');
+fmt.format('Infinity');
+fmt.format('-Infinity');
+fmt.format('+Infinity');
+""" + reads)
+    check("new Intl.NumberFormat('en').format('oops');", 'TS2769:')
+    check('const wrong: (start?: number) => string[] = [1, 2].slice;', 'TS2322:')
+    check('const frozen: readonly number[] = [1]; const append = frozen.push;', 'TS2339:')
+    print('PASS builtin method values, receiver types and Intl numeric literals')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--strict', action='store_true')
@@ -86,6 +132,7 @@ def main():
                     '--build-dir', args.build_dir, '--direct-producer'], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix='type-records-') as folder:
         work = Path(folder)
+        check_builtin_values(work, ROOT / args.build_dir)
         # Verify both external and local call decoding even after all debt is gone.
         probe = work / 'probe.c'
         probe.write_text('extern void source_parse(void);\n'

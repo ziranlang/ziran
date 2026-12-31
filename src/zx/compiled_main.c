@@ -29,10 +29,13 @@ double (*zx_ui_timers)(ZxRuntime *, int run);
 #include "zx/ui/timers.c"
 #endif
 
+#if defined(ZIRAN_APP_UI) || defined(ZIRAN_APP_DATA)
+void zx_data_prepare(ZxRuntime *);
+#endif
+
 #ifdef ZIRAN_APP_UI
 int zx_ui_run(ZxRuntime *);
 void zx_ui_prepare(ZxRuntime *);
-void zx_data_prepare(ZxRuntime *);
 
 static void write_stderr(void *host, const char *text, size_t length) {
   (void)host;
@@ -126,7 +129,11 @@ int main(void) {
   if (!zx_apps_prepare_ui(&r, request ? argv[0] : NULL, request ? argv[2] : NULL)) {
     zx_error("could not activate the current installed application");
   }
+#endif
+#if defined(ZIRAN_APP_UI) || defined(ZIRAN_APP_DATA)
   zx_data_prepare(&r);
+#endif
+#ifdef ZIRAN_APP_UI
   if (request) {
     r.write = write_stderr;
     zx_initialize(&r);

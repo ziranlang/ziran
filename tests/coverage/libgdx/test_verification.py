@@ -25,12 +25,11 @@ class Stages(unittest.TestCase):
         self.generator = self.write('tools/web-library.py')
         self.tool = self.write('build/ziran-run', '#!/bin/sh\ncat "$1"\n')
         self.tool.chmod(0o700)
-        self.run = v.Verification(self.sdk, self.root, self.root, self.capture, dict, True)
+        self.run = v.Verification(self.sdk, self.root, self.root, self.capture, self.runtime_sources, True)
         self.run.tools = v.stage_tools(self.tool.parent, self.root, ['ziran-run'])
         self.run.initial = self.capture('libgdx')
         self.run.main = v.hashes(self.run.initial)
         self.run.additional = self.run.observed = {}
-        self.run.folders = ['modules/process']
         self.run.live = self.run.runtime()
         self.run.identity = v.key(self.run.main)
         self.image = self.run.work / 'test.zx'
@@ -45,6 +44,9 @@ class Stages(unittest.TestCase):
     def capture(self, name):
         return dict(inputs=[dict(path=str(p.relative_to(self.sdk)), sha256=v.digest(p))
                             for p in self.sdk.rglob('*') if p.is_file() and 'build' not in p.parts])
+
+    def runtime_sources(self):
+        return {'tools/web-library.py', *site_coverage.directory_inputs(self.sdk, 'modules/process')}
 
     def execute(self):
         return self.run.run([self.sdk / 'ziran', 'run', self.image], check=True).stdout
@@ -69,6 +71,16 @@ class Stages(unittest.TestCase):
         self.write('modules/process/added.c')
         with self.assertRaisesRegex(RuntimeError, 'added.c'):
             self.execute()
+
+    def test_trace_resolves_aliases_but_distinguishes_untracked_reads(self):
+        alias = self.sdk / 'alias.h'
+        alias.symlink_to(self.header)
+        trace = self.root / 'open.log'
+        trace.write_text(''.join(f'openat(AT_FDCWD, "{p}", O_RDONLY) = 3<{p}>\n'
+                                 for p in (self.header, self.tool, self.generator)))
+        reads = v.trace_reads(trace, self.sdk, {'alias.h'}, {'alias.h'}, {self.tool})
+        self.assertEqual(reads['outside_site'], ['build/ziran-run', 'tools/web-library.py'])
+        self.assertEqual(reads['outside_observation'], ['tools/web-library.py'])
 
     def test_staged_tool_and_generated_image(self):
         self.tool.write_text('replaced shared executable')
@@ -138,11 +150,14 @@ class Controls(unittest.TestCase):
         lua = os.environ['ZIRAN_LUAJIT_REFERENCE']
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            check = v.Verification(run.ROOT, directory, directory, site_coverage.capture, run.additional_inputs, True)
+            check = v.Verification(run.ROOT, directory, directory, site_coverage.capture, site_coverage.libgdx_runtime_sources, True)
             with check.session():
                 jar = run.reference()
                 targets = os.getenv('GDX_TEST_TARGETS') == '1'
                 check.prepare([lua], targets, [jar])
+                staging = json.loads((directory / 'staging-reads.json').read_text())
+                self.assertIn('Makefile', staging['reads'])
+                self.assertFalse(check.additional)
                 self.assertTrue(run.frontend_checks(check.work, targets, lua)['passed'])
                 game = run.replay(check.work, jar)
                 self.assertEqual((game['ticks'], game['checkpoints'], game['mismatches']), (540, 54, []))

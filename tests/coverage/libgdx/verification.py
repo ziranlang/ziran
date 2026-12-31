@@ -49,14 +49,10 @@ def hashes(capture):
 
 
 def observe(root, authoritative):
-    # Keep generators and SDK tables even when absent from C dependency files.
-    from site_coverage import compiler_sources, package_sources
-    paths = compiler_sources('java') | set(package_sources(['gdx', 'javascript', 'lua']))
-    paths.update(str(p.relative_to(root)) for p in (root / 'modules').glob('*/java.bindings'))
-    paths.update(('ziran.toml', 'tools/web-library.py', 'tools/runner/sources.py', 'tools/runner/register.c',
-                  'tests/coverage/javascript/isolated-window.ts'))
-    paths.update(p for p in authoritative if not p.startswith('src/compiler/') or
-                 ('tests' not in Path(p).parts and Path(p).suffix not in {'.c', '.h'}))
+    # Independently re-evaluate make's compiler dependencies at staging. The
+    # runtime uses staged executables plus the files opened by their providers.
+    from site_coverage import compiler_sources
+    paths = compiler_sources('java') | set(authoritative)
     return {p: digest(root / p) for p in sorted(paths)}
 
 
@@ -89,7 +85,13 @@ def verify_tools(tools):
             raise RuntimeError(f'libGDX tool changed: {path}')
 
 
-def trace_reads(trace, root, main, observed):
+def resolved_inputs(root, paths):
+    # Compiler and runtime headers can be symlinks into sibling SDK modules.
+    return {str(path.relative_to(root)) for name in paths
+            if (path := (root / name).resolve()).is_relative_to(root)}
+
+
+def trace_reads(trace, root, main, observed, tools=()):
     # -yy reports the resolved fd even for relative paths and child chdir calls.
     reads = set()
     with trace.open(errors='replace') as stream:
@@ -99,14 +101,14 @@ def trace_reads(trace, root, main, observed):
                 path = Path(match[1])
                 if path.is_relative_to(root) and path.is_file():
                     reads.add(str(path.relative_to(root)))
-    return dict(reads=sorted(reads), outside_site=sorted(reads - main.keys()),
-                outside_observation=sorted(reads - observed.keys()))
+    return dict(reads=sorted(reads), outside_site=sorted(reads - resolved_inputs(root, main)),
+                outside_observation=sorted(reads - resolved_inputs(root, observed) - resolved_inputs(root, tools)))
 
 
 class Verification:
-    def __init__(self, root, directory, evidence, capture, extra, trace=False):
+    def __init__(self, root, directory, evidence, capture, runtime_sources, trace=False):
         self.root, self.directory, self.evidence = root, directory, evidence
-        self.capture, self.extra, self.trace = capture, extra, trace
+        self.capture, self.runtime_sources, self.trace = capture, runtime_sources, trace
         self.env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(directory))
         self.tools = {}
         self.cache = {}
@@ -121,8 +123,10 @@ class Verification:
 
     def prepare(self, references, targets, jars):
         self.initial = self.capture('libgdx')
-        self.additional = self.extra()
-        self.main = hashes(self.initial) | self.additional
+        self.main = hashes(self.initial)
+        self.live = self.runtime()
+        self.additional = {p: h for p, h in self.live.items() if p not in self.main}
+        self.main.update(self.additional)
         publish(self.evidence / 'initial.json', dict(capture=self.initial, additional=self.additional))
         self.observed = observe(self.root, self.main)
         self.repos = revisions(self.root, self.main | self.observed)
@@ -139,6 +143,14 @@ class Verification:
             self.commands[str(name)] = path
             self.tools[path] = digest(path)
         if targets:
+            # Node loads these modules directly in the browser build and harness.
+            # Track the installed tools separately from tracked SDK inputs.
+            modules = self.root / 'node_modules'
+            for package in ['esbuild', 'playwright-core', '@esbuild']:
+                for path in (modules / package).rglob('*'):
+                    if path.is_file() and (path.suffix in {'.js', '.mjs', '.json'} or path.name == 'esbuild'):
+                        self.browser_tools.add(path)
+                        self.tools[path] = digest(path)
             self.browser_tools.add(self.commands[browser])
             self.env['CHROMIUM'] = str(self.commands[browser])
             self.env['CC'] = str(self.commands[os.getenv('CC', 'cc')])
@@ -148,12 +160,12 @@ class Verification:
                 self.browser_tools.add(binary)
         build = (self.root / os.getenv('BUILD_DIR', 'build')).resolve()
         command = ['make', '-s', '-j1', 'CLI_RUNNER_PROVIDERS=', f'BUILD_DIR={build}', *(str(build / p) for p in SDK_TOOLS)]
-        subprocess.run(command, cwd=self.root, check=True, stderr=subprocess.PIPE, text=True)
+        trace = self.directory / 'staging.log'
+        prefix = ['strace', '-f', '-yy', '-e', 'trace=open,openat', '-o', str(trace)] if self.trace else []
+        subprocess.run(prefix + command, cwd=self.root, check=True, stderr=subprocess.PIPE, text=True)
+        if self.trace:
+            publish(self.evidence / 'staging-reads.json', trace_reads(trace, self.root, self.main, self.observed))
         self.tools.update(stage_tools(build, self.directory))
-        self.folders = {'tests/coverage/libgdx', 'src/zx', 'src/ui/html', 'src/platform/posix',
-                        'src/platform/web', 'tools/web', 'modules/process'}
-        self.folders.update('/'.join(p.split('/')[:2]) for p in self.main if p.startswith('modules/'))
-        self.live = self.runtime()
         self.check('staging')
         flags = {k: v for k, v in self.env.items() if k in {
             'CC', 'CFLAGS', 'CPPFLAGS', 'LDFLAGS', 'EMCC', 'EMCC_CFLAGS', 'EM_CONFIG',
@@ -171,7 +183,6 @@ class Verification:
         from coverage_validation import same_standalone_inputs
         if not same_standalone_inputs({'name': 'libgdx'}, self.initial, current):
             raise RuntimeError(f'{phase} changed libGDX input metadata or history')
-        compare(phase, self.additional, self.extra())
         compare(phase, self.live, self.runtime())
         # The dependency projection is diagnostic. Never regenerate it with a
         # later compiler and substitute it for the original site capture.
@@ -204,6 +215,14 @@ class Verification:
         publish(self.evidence / f'{name}.json', dict(inputs=inputs, key=key(inputs), output=output, **details))
         self.outputs[name] = output
 
+    def check_command(self, phase, tools):
+        # Target builds can reopen makefiles and compiler sources after staging.
+        if phase in ('build-web', 'build-native'):
+            self.check(phase)
+        else:
+            verify_tools(tools)
+            compare(phase, self.live, self.runtime())
+
     def run(self, command, **options):
         argv = list(map(str, command))
         if argv[0] == str(self.root / 'ziran'):
@@ -226,9 +245,8 @@ class Verification:
         elif phase == 'node':
             phase = Path(argv[1]).stem
         self.phase = phase
-        tools = {p: h for p, h in self.tools.items() if phase in ('browser', 'portable') or p not in self.browser_tools}
-        verify_tools(tools)
-        compare(phase, self.live, self.runtime())
+        tools = {p: h for p, h in self.tools.items() if phase in ('build-web', 'browser', 'portable') or p not in self.browser_tools}
+        self.check_command(phase, tools)
         files = self.files()
         compare('generated inputs', self.generated, {p: files.get(p) for p in self.generated})
         self.generated = files
@@ -237,9 +255,9 @@ class Verification:
         options.setdefault('stderr', subprocess.PIPE)
         result = subprocess.run(prefix + argv, cwd=self.root, env=self.env, text=True,
                                 stdout=subprocess.PIPE, **options)
-        verify_tools(tools)
-        compare(phase, self.live, self.runtime())
-        details = trace_reads(trace, self.root, self.main, self.observed) if self.trace else {}
+        self.check_command(phase, tools)
+        observed = self.observed if phase in ('build-web', 'build-native') else self.live
+        details = trace_reads(trace, self.root, self.main, observed, tools) if self.trace else {}
         files = self.files()
         compare('generated inputs', self.generated, {p: files.get(p) for p in self.generated})
         output = key([result.returncode, result.stdout, result.stderr, files])
@@ -256,13 +274,8 @@ class Verification:
         return self.cache[path][1]
 
     def runtime(self):
-        from site_coverage import directory_inputs
-        paths = {p for p in self.main | self.observed if not p.startswith('src/compiler/') or
-                 p.startswith(('src/compiler/frontends/c99/include/', 'src/compiler/shared/jvm/tables.bin'))}
-        paths.update(str(p.relative_to(self.root)) for p in (self.root / 'modules').glob('*/java.bindings'))
-        for folder in self.folders:
-            paths.update(directory_inputs(self.root, folder))
-        return {p: self.fingerprint(self.root / p) for p in paths if (self.root / p).is_file()}
+        return {p: self.fingerprint(self.root / p) for p in self.runtime_sources()
+                if (self.root / p).is_file()}
 
     def files(self):
         return {str(p.relative_to(self.work)): self.fingerprint(p) for p in self.work.rglob('*') if p.is_file()}

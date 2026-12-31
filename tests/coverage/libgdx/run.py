@@ -871,22 +871,6 @@ def client_sources(directory, probes):
     return upstream, client
 
 
-def additional_inputs():
-    """Actual web/byte dependencies omitted by the historical site capture."""
-    paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env', ROOT / 'modules/text/ziran_text.h'}
-    paths.update(ROOT / 'modules/process' / name for name in (
-        'platform-host.h', 'process.c', 'windows.c', 'inspection.c', 'native.json'))
-    for directory in ['src/platform/web', 'tools/web', 'modules/bytes']:
-        paths.update(path for path in (ROOT / directory).rglob('*')
-                     if path.is_file() and not any(part in {'.git', 'build', 'node_modules', '__pycache__'}
-                                                   for part in path.relative_to(ROOT).parts))
-    result = {}
-    for path in sorted(paths):
-        with path.open('rb') as source:
-            result[str(path.relative_to(ROOT))] = hashlib.file_digest(source, 'sha256').hexdigest()
-    return result
-
-
 def core_inventory(rows):
     api = {}
     packages = defaultdict(Counter)
@@ -948,13 +932,13 @@ def main():
             parser.error('--output must be outside the checkout')
         args.output.parent.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(ROOT / 'scripts'))
-    from site_coverage import capture
+    from site_coverage import capture, libgdx_runtime_sources
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
         evidence = directory
         if args.output:
             evidence = Path(mkdtemp(prefix=args.output.stem + '-stages-', dir=args.output.parent))
-        with Verification(ROOT, directory, evidence, capture, additional_inputs, args.trace_reads).session() as run:
+        with Verification(ROOT, directory, evidence, capture, libgdx_runtime_sources, args.trace_reads).session() as run:
             jar = reference()
             jars = [jar, artifact('gdx-jnigen-loader', '', LOADER_SHA, '2.5.2'),
                     artifact('gdx-backend-headless', '', HEADLESS_SHA),
@@ -991,7 +975,6 @@ def measure(args, run, jar, lua):
         # Finish both browser checks before starting the long native builds.
         for execute in (browser_results, native_results):
             for name, image in [('Java', java_image), ('TypeScript', ts_image)]:
-                run.check(f'before {name} {execute.__name__}')
                 for target, values in execute(image, len(probes)).items():
                     label = f'{name} on {target}'
                     compare_stage(run, label, probes, expected, values)

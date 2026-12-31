@@ -138,9 +138,15 @@ def verify(work, name, arch, expected, runtimes):
     image = work / 'saved.zx'
     run(ZIRAN, 'build', src, '-o', image)
     src.unlink()
-    saved = image.read_bytes()
     for data, code in status.items():
         run(ZIRAN, 'run', image, data=data, expected=code)
+    verify_exports(image, name, status, runtimes, verbose=True)
+
+
+def verify_exports(image, name, status, runtimes, *, verbose=False):
+    """Execute each native export of the same source-free image."""
+    work = image.parent
+    saved = image.read_bytes()
     info = json.loads(run(ZIRAN, 'inspect', image, '--details').stdout)
     indices = [i for i, fn in enumerate(info['functionTable'])
                if fn['name'] == '__c_main' and not fn['parameters']]
@@ -154,7 +160,8 @@ def verify(work, name, arch, expected, runtimes):
         if image.read_bytes() != saved:
             raise RuntimeError(f'{target} export changed the saved image')
         execute_export(target, obj, indices[0], status, runtimes[target])
-        print(name, '-> ZX ->', target, status, flush=True)
+        if verbose:
+            print(name, '-> ZX ->', target, status, flush=True)
 
 
 def main(cache):

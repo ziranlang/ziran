@@ -31,9 +31,13 @@ int main(void) {
   uintptr_t sp = native_stack();
   ZxValue result = zx_call_direct(&runtime, MAIN_INDEX, NULL, 0);
   if (native_stack() != sp || runtime.memory.stack != stack ||
-      result.type != ZX_NUMBER) {
+      result.type != ZX_NUMBER ||
+      !(result.number >= INT32_MIN && result.number <= UINT32_MAX) ||
+      result.number != (int64_t)result.number) {
     __builtin_trap();
   }
   zx_dispose(&runtime);
-  return (int)result.number;
+  /* The tagged value can hold a signed int or the unsigned bits of i32.
+     Convert through a type that represents both before taking the exit byte. */
+  return (uint8_t)(int64_t)result.number;
 }

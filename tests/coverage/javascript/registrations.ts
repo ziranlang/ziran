@@ -309,9 +309,13 @@ export function registerLibrary(probes: Probes) {
   const firstMidi = probes.programs.length;
   midiPorts(secure);
   for (const program of probes.programs.slice(firstMidi)) {
-    program.midiAccess = true;
+    program.deviceAccess = "midi";
   }
+  const firstAudio = probes.programs.length;
   audioCapabilities(secure);
+  for (const program of probes.programs.slice(firstAudio)) {
+    program.deviceAccess = "audio-capabilities";
+  }
   gpuProperties(secure);
   rtpSources(secure);
   platformReceivers(secure);

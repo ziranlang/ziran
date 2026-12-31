@@ -68,7 +68,7 @@ export async function runPrograms(
                   tsx,
                   secureContext,
                   securePage,
-                  midiAccess,
+                  deviceAccess,
                   marked
                 }) => ({
                   id,
@@ -76,7 +76,7 @@ export async function runPrograms(
                   tsx,
                   secureContext,
                   securePage,
-                  midiAccess,
+                  deviceAccess,
                   marked
                 })
               );
@@ -159,7 +159,7 @@ async function serve() {
         close();
       }
     }
-  }, workerData.midi);
+  }, workerData.deviceAccess);
   port.on("message", (input: string | null) => {
     try {
       close();
@@ -271,28 +271,34 @@ async function work() {
   let server: Worker;
   const input = path.join(output, "input");
   let address = "";
-  let midiAddress = "";
+  const origins = new Map<string, string>();
   async function host(
     file: string,
     secure: boolean,
-    midiAccess: boolean,
+    deviceAccess: Program["deviceAccess"],
     run: (env: object) => string
   ) {
     if (!secure) {
       return run({});
     }
-    if (midiAccess) {
-      if (!midiAddress) {
-        const midi = new Worker(workerData.program ?? new URL(import.meta.url), {
-          workerData: { keyboard: true, midi: true }
+    if (deviceAccess) {
+      let url = origins.get(deviceAccess);
+      if (!url) {
+        const worker = new Worker(workerData.program ?? new URL(import.meta.url), {
+          workerData: { keyboard: true, deviceAccess }
         });
-        [midiAddress] = await once(midi, "message");
-        midi.unref();
+        const [address] = await once(worker, "message");
+        worker.unref();
+        origins.set(deviceAccess, address);
+        url = String(address);
       }
+      const origin = new URL(url).origin;
       return run({
-        ZIRAN_HTML_ADDRESS: midiAddress,
+        ZIRAN_HTML_ADDRESS: url,
         ZIRAN_HTML_INPUT: "",
-        ZIRAN_HTML_MIDI_ORIGIN: new URL(midiAddress).origin
+        ZIRAN_HTML_AUDIO_INPUT_ORIGIN:
+          deviceAccess === "audio-capabilities" ? origin : "",
+        ZIRAN_HTML_MIDI_ORIGIN: deviceAccess === "midi" ? origin : ""
       });
     }
     if (!address) {
@@ -308,6 +314,7 @@ async function work() {
       run({
         ZIRAN_HTML_ADDRESS: address,
         ZIRAN_HTML_MIDI_ORIGIN: "",
+        ZIRAN_HTML_AUDIO_INPUT_ORIGIN: "",
         ZIRAN_HTML_INPUT: usesInput ? input : ""
       });
     return usesInput ? withKeyboard(server, input, execute) : execute();
@@ -325,7 +332,7 @@ async function work() {
     tsx,
     secureContext,
     securePage,
-    midiAccess,
+    deviceAccess,
     marked
   } of programs) {
     const secure = secureContext || securePage;
@@ -378,7 +385,7 @@ async function work() {
       }
     }
     const direct = (executable: string, args: string[]) =>
-      host(source, secure, midiAccess, (extra) =>
+      host(source, secure, deviceAccess, (extra) =>
         requireCommand(executable, args, { ...process.env, ...extra }).replace(
           /\n$/,
           ""

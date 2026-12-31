@@ -7,7 +7,7 @@ export type Program = {
   expected?: string;
   browser?: boolean;
   hardwareGPU?: boolean;
-  midiAccess?: boolean;
+  deviceAccess?: "midi" | "audio-capabilities";
   secureContext?: boolean;
   // Node is the reference, but a page has these APIs only at a trustworthy origin.
   securePage?: boolean;

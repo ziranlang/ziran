@@ -108,15 +108,15 @@ function respond(request: IncomingMessage, response: ServerResponse, isolate: bo
   response.end("<!doctype html><title>Test262</title>");
 }
 
-// MIDI programs use a separate private origin. This route only acknowledges
+// Device programs use a separate private origin. This route only acknowledges
 // the grant passed to the child process by the host. HTTP cannot grant access.
 export async function serveWindow(
   input: (line: string, last: boolean) => boolean,
-  midi = false
+  device?: "midi" | "audio-capabilities"
 ) {
   const server = createServer((request, response) => {
     if (request.method === "POST" && request.url!.startsWith("/probe/")) {
-      if (midi && request.url === "/probe/midi") {
+      if (device && request.url === `/probe/${device}`) {
         response.writeHead(204).end();
       } else if (
         (request.url === "/probe/keydown" && input("key a\n", true)) ||

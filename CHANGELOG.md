@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Python, TypeScript and other programs that end within a second start running compiled functions after some launches with `ziran run`.
 - A web app that fails on its first screen now closes fully. It no longer catches clicks meant for the page around it.
 - Apps with much data stop for less time while memory is cleaned up. Freeing happens in small steps, and on Linux and Android several processor cores share the search.
 - Radial gradients draw much faster on 64-bit ARM. A small glow behind a full page took two seconds on a Pixel 4a and now takes under 0.1 seconds.

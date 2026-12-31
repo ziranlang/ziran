@@ -20,9 +20,9 @@ const source = {
       return: () => {
         log.push("closed");
         return { value: undefined, done: true };
-      },
+      }
     };
-  },
+  }
 };
 function* firstTwo() {
   for (const x of source) {
@@ -69,3 +69,77 @@ function* plain() {
   for (const x of new Set([3])) yield x;
 }
 console.log([...plain()].join());
+// ---
+// A loop whose test suspends resumes in the test, also after continue and in finally.
+async function ready(n: number) {
+  return n;
+}
+function* scopes(): Generator<number, number, number> {
+  const kept: (() => number)[] = [];
+  for (let i = 0; (yield i) && i < 3; i++) {
+    kept.push(() => i);
+    if (i === 1) {
+      continue;
+    }
+  }
+  outer: while ((yield 10) || (yield 11)) {
+    do {
+      if (yield 12) {
+        continue outer;
+      } else {
+        break outer;
+      }
+    } while (yield 13);
+  }
+  return kept.reduce((sum, value) => sum * 10 + value(), 7);
+}
+function* failing(): Generator<number, string, boolean> {
+  let n = 0;
+  try {
+    while (yield n++) {
+      try {
+        if (n > 2) {
+          throw new Error("x");
+        }
+      } finally {
+        n += 10;
+      }
+    }
+  } catch {
+    return "caught" + n;
+  } finally {
+    console.log("closed");
+  }
+  return "never";
+}
+async function* numbers() {
+  let i = 0;
+  while (await ready(i < 3 ? 1 : 0)) {
+    yield i++;
+  }
+}
+const steps = scopes();
+console.log(
+  [0, 1, 1, 1, 1, 0, 1, 1, 0, 0].map((v) => JSON.stringify(steps.next(v).value)).join()
+);
+const tests = failing();
+console.log(tests.next().value, tests.next(true).value, tests.next(true).value);
+(async () => {
+  let n = 3;
+  while (await ready(n)) {
+    n--;
+    if (n === 1) {
+      continue;
+    }
+    console.log(n);
+  }
+  do {
+    n++;
+  } while ((await ready(n)) < 3);
+  for (; (await ready(n)) < 5; n++) {
+    console.log("for", n);
+  }
+  for await (const value of numbers()) {
+    console.log("item", value);
+  }
+})();

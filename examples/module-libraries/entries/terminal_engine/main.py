@@ -4,6 +4,9 @@ from binding import _record
 def add(a, b):
     return a + b
 
+assert m.visibleText("α\r\n中\t👩🏽‍🚀") == "α\n中\t👩🏽‍🚀", "m.visibleText(\"α\\r\\n中\\t👩🏽‍🚀\")"
+assert m.visibleText("a31mred0m!") == "ared!", "m.visibleText(\"a\\u009b31mred\\u009b0m!\")"
+assert m.visibleText("btitleend") == "bend", "m.visibleText(\"b\\u009dtitle\\u009cend\")"
 assert m.colorLevel(_record("TERM", "xterm-256color"), True, False) == 2, "m.colorLevel({\"TERM\": \"xterm-256color\"}, True, False)"
 assert m.colorLevel(_record("TERM", "xterm-256color"), False, False) == 0, "m.colorLevel({\"TERM\": \"xterm-256color\"}, False, False)"
 assert m.colorLevel(_record("NO_COLOR", "", "FORCE_COLOR", "3"), False, False) == 3, "m.colorLevel({\"NO_COLOR\": \"\", \"FORCE_COLOR\": \"3\"}, False, False)"

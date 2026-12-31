@@ -2,6 +2,9 @@
 local m = require("ziran/terminal/engine")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(m.visibleText("α\r\n中\t👩🏽‍🚀") == "α\n中\t👩🏽‍🚀", "m.visibleText(\"α\\r\\n中\\t👩🏽‍🚀\")")
+assert(m.visibleText("a31mred0m!") == "ared!", "m.visibleText(\"a\\u009b31mred\\u009b0m!\")")
+assert(m.visibleText("btitleend") == "bend", "m.visibleText(\"b\\u009dtitle\\u009cend\")")
 assert(m.colorLevel(table.torecord({["TERM"] = "xterm-256color"}), true, false) == 2, "m.colorLevel({\"TERM\": \"xterm-256color\"}, True, False)")
 assert(m.colorLevel(table.torecord({["TERM"] = "xterm-256color"}), false, false) == 0, "m.colorLevel({\"TERM\": \"xterm-256color\"}, False, False)")
 assert(m.colorLevel(table.torecord({["NO_COLOR"] = "", ["FORCE_COLOR"] = "3"}), false, false) == 3, "m.colorLevel({\"NO_COLOR\": \"\", \"FORCE_COLOR\": \"3\"}, False, False)")

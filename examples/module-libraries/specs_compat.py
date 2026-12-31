@@ -112,6 +112,9 @@ CASES = {
         ('plain[2]', 65), ('plain[3]', 66), ('plain[4]', 65), ('plain[5]', 66),
     ],
     'terminal/engine': [
+        ('m.visibleText("α\\r\\n中\\t👩🏽‍🚀")', 'α\n中\t👩🏽‍🚀'),
+        ('m.visibleText("a\\u009b31mred\\u009b0m!")', 'ared!'),
+        ('m.visibleText("b\\u009dtitle\\u009cend")', 'bend'),
         ('m.colorLevel({"TERM": "xterm-256color"}, True, False)', 2),
         ('m.colorLevel({"TERM": "xterm-256color"}, False, False)', 0),
         ('m.colorLevel({"NO_COLOR": "", "FORCE_COLOR": "3"}, False, False)', 3),

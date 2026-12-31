@@ -4,6 +4,19 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.visibleText("α\r\n中\t👩🏽‍🚀"),
+                "α\n中\t👩🏽‍🚀"))) {
+            throw new RuntimeException(("m.visibleText(\"α\\r\\n中\\t👩🏽‍"
+                + "🚀\")"));
+        };
+        if (!(Values.equal(Library.visibleText("a31mred0m!"), "ared!"))) {
+            throw new RuntimeException(("m.visibleText(\"a\\u009b31mred"
+                + "\\u009b0m!\")"));
+        };
+        if (!(Values.equal(Library.visibleText("btitleend"), "bend"))) {
+            throw new RuntimeException(("m.visibleText(\"b\\u009dtitle"
+                + "\\u009cend\")"));
+        };
         if (!(Values.equal(Library.colorLevel(
                                Values.record("TERM", "xterm-256color"), true, false),
                 2))) {

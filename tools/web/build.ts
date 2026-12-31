@@ -110,6 +110,7 @@ export async function buildWeb(
     requireDocument(program, bindings);
   }
   const unbound = new Set<string>();
+  const started = Date.now();
   const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
@@ -251,9 +252,12 @@ export async function buildWeb(
       if (
         !("provider" in program) ||
         !program.provider ||
-        (!engineOnly && !(preview && cExecutor && !hasLiveProvider)) ||
-        hosted.length ||
-        nativeServices.length ||
+        !cExecutor ||
+        hasLiveProvider ||
+        (hosted.length && (view || units.length || preview || hasC)) ||
+        unbound.size ||
+        Boolean(selected.length) !== program.provider.includes("-services-") ||
+        natives.features?.includes("host-suspension") ||
         Boolean(units.length) !== program.provider.includes("-compiled-") ||
         natives.ports.some((port) => port !== "crypto_worker") ||
         ahead ||
@@ -263,13 +267,34 @@ export async function buildWeb(
         throw Error("This web engine cannot be saved as a provider pack");
       }
       const dependencies = new PreviewInputs();
-      const started = Date.now();
       if (program.provider.startsWith("assets-")) {
         natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
       }
+      for (const service of selected) {
+        const directory = directories[service.name];
+        if (!directory) {
+          throw Error(`Missing SDK service: ${service.name}`);
+        }
+        const manifest = path.join(directory, "service.json");
+        // A request-dependent wait changes the scheduler on a source edit.
+        if (JSON.parse(fs.readFileSync(manifest, "utf8")).web?.waits?.length) {
+          throw Error(
+            `Cannot prepare a service with conditional waits: ${service.name}`
+          );
+        }
+        dependencies.add(manifest);
+      }
       buildNatives(root, output, natives, dependencies, units);
       const { saveProvider } = await import("./stock.ts");
-      await saveProvider(prepare, program.provider, output, dependencies, started);
+      await saveProvider(
+        prepare,
+        program.provider,
+        output,
+        dependencies,
+        started,
+        selected,
+        bindings.builtins.has(VALUE_BUILTIN.LOCALE)
+      );
     } else {
       buildNatives(root, output, natives, inputs, units, ahead);
     }
@@ -374,21 +399,22 @@ export async function writeShell(
         exportNames: string[][];
       }
     | undefined = undefined,
-  assets = false
+  assets = false,
+  stockServices: ReturnType<typeof webServices> = []
 ) {
   const stock = {
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
-    engineOnly: options !== "preview",
+    engineOnly: options !== "preview" && stockServices.every((s) => s.native),
     hostedView: false,
     hasLiveProvider: false,
     hasNatives: true,
     nativeAudio: false,
     cExecutor: true,
     integrity: "",
-    hosted: [],
-    nativeServices: [],
+    hosted: stockServices.filter((s) => !s.native),
+    nativeServices: stockServices.filter((s) => s.native),
     unbound: [],
     exportNames: [],
     opens: false,

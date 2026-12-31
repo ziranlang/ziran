@@ -9,7 +9,7 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, artifacts
 
 
-def check(work, packs, language):
+def check(work, packs, language, preview):
     source = work / ('app.' + language)
     source.write_text("""local f = assert(io.open('/app/nested/asset.txt', 'rb'))
 print(f:read('*a'))
@@ -27,6 +27,8 @@ native('host.fclose')(f);
     text = data / 'nested/asset.txt'
     text.write_text('first asset')
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     reference = work / 'reference'
     page = work / 'offline'
@@ -56,9 +58,21 @@ native('host.fclose')(f);
     assert edited.keys() == initial.keys()
     assert {k for k in edited if edited[k] != initial[k]} == {'index-assets.bin', 'index.js'}
     subprocess.run(['node', BROWSER, page, text.read_text()], check=True)
-    if language == 'lua':
+    if preview:
+        changed = work / 'changed.zx'
+        original_source = source.read_text()
+        source.write_text(original_source.replace("print(f:read('*a'))", "print('reloaded ' .. f:read('*a'))"))
+        subprocess.run([COMPILER, 'build', source, '-o', changed], env=offline, check=True)
+        subprocess.run(['node', BROWSER, page, text.read_text(), changed, 'reloaded edited asset'], check=True)
+        update = build()
+        assert {k for k in update if update[k] != edited[k]} == {'index-web.zx'}
+        assert (page / 'index-web.zx').read_bytes() == changed.read_bytes()
+        source.write_text(original_source)
+        assert build() == edited
+    elif language == 'lua':
         assert b'zxCompiled.zxImage' in (page / 'index.js').read_bytes()
-        source.write_text(source.read_text() + "print('different image')\n")
+        original_source = source.read_text()
+        source.write_text(original_source + "print('different image')\n")
         failed = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
         assert failed.returncode and artifacts(page) == edited
         image = page / 'index-web.zx'
@@ -67,7 +81,7 @@ native('host.fclose')(f);
         failed = subprocess.run(['node', BROWSER, page, text.read_text()], capture_output=True)
         assert failed.returncode and b'Compiled ZX checksum mismatch' in failed.stderr, failed.stderr
         image.write_bytes(original)
-        source.write_text(source.read_text().split("print('different image')")[0])
+        source.write_text(original_source)
     (data / 'link').symlink_to(text)
     failed = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
     assert failed.returncode and b'unsupported web asset type' in failed.stderr, failed.stderr
@@ -81,7 +95,8 @@ native('host.fclose')(f);
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('packs', type=Path, help='directory containing --assets stock shells')
-    packs = parser.parse_args().packs.resolve()
-    for language in ['ts', 'lua']:
+    parser.add_argument('--preview', action='store_true')
+    args = parser.parse_args()
+    for language in (['lua'] if args.preview else ['ts', 'lua']):
         with tempfile.TemporaryDirectory(prefix='zx-assets-') as work:
-            check(Path(work), packs, language)
+            check(Path(work), args.packs.resolve(), language, args.preview)

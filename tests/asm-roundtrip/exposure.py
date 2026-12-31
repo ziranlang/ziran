@@ -57,6 +57,10 @@ CASES = {
                lambda x: int(x / 4 - 13.5)),
     'count': ('return __builtin_popcount(x*0x10101u);', lambda x: x.bit_count() * 3),
     'reverse': ('return __builtin_bitreverse32(x)>>24;', lambda x: int(f'{x:08b}'[::-1], 2)),
+    'borrow': ('volatile unsigned long long n=0x0400000051ull-x; return (n>>32)+(n&255);',
+               lambda x: ((0x0400000051 - x) >> 32) + ((0x0400000051 - x) & 255)),
+    'signed_half': ('volatile signed char a=x; return ((int)a*103-13)>>6;',
+                    lambda x: ((x if x < 128 else x - 256) * 103 - 13) >> 6),
 }
 
 
@@ -71,10 +75,10 @@ def sdk(*command, data=b''):
 
 # Guard against accidentally shrinking the generated instruction set.
 MIN_FORMS = {
-    'x86_64': {'O0': 40, 'Os': 40, 'O2': 39},
-    'armv7': {'O0': 31, 'Os': 35, 'O2': 35},
-    'thumb2': {'O0': 40, 'Os': 43, 'O2': 43},
-    'aarch64': {'O0': 36, 'Os': 42, 'O2': 41},
+    'x86_64': {'O0': 66, 'Os': 62, 'O2': 61},
+    'armv7': {'O0': 57, 'Os': 59, 'O2': 59},
+    'thumb2': {'O0': 67, 'Os': 68, 'O2': 68},
+    'aarch64': {'O0': 61, 'Os': 64, 'O2': 63},
 }
 
 

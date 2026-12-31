@@ -5,6 +5,27 @@ import * as m from "ziran/http/text";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069) == 784111777)) {
+    throw new Error('m.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069)');
+  }
+  if (!(m.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069) == 784111777)) {
+    throw new Error('m.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069)');
+  }
+  if (!(m.dateSeconds("Sun Nov  6 08:49:37 1994", 2069) == 784111777)) {
+    throw new Error('m.dateSeconds("Sun Nov  6 08:49:37 1994", 2069)');
+  }
+  if (!(m.dateSeconds("Thu, 01 Jan 1970 00:00:00 GMT", 2069) == 0)) {
+    throw new Error('m.dateSeconds("Thu, 01 Jan 1970 00:00:00 GMT", 2069)');
+  }
+  if (!(m.dateSeconds("Fri, 01 Jan 1970 00:00:00 GMT", 2069) == -1)) {
+    throw new Error('m.dateSeconds("Fri, 01 Jan 1970 00:00:00 GMT", 2069)');
+  }
+  if (!(m.dateSeconds("Thu, 29 Feb 2023 00:00:00 GMT", 2069) == -1)) {
+    throw new Error('m.dateSeconds("Thu, 29 Feb 2023 00:00:00 GMT", 2069)');
+  }
+  if (!(m.dateSeconds("Sun, 06 Nov 1994 08:49:60 GMT", 2069) == -1)) {
+    throw new Error('m.dateSeconds("Sun, 06 Nov 1994 08:49:60 GMT", 2069)');
+  }
   if (
     !(
       (

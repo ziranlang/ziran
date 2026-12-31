@@ -4,25 +4,65 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.dateSeconds("Sun, 06 Nov 1994 08:49:37 GMT", 2069),
+                784111777))) {
+            throw new RuntimeException(("m.dateSeconds(\"Sun, 06 Nov 19"
+                + "94 08:49:37 GMT\", 2069)"));
+        };
+        if (!(Values.equal(Library.dateSeconds("Sunday, 06-Nov-94 08:49:37 GMT", 2069),
+                784111777))) {
+            throw new RuntimeException(("m.dateSeconds(\"Sunday, 06-Nov"
+                + "-94 08:49:37 GMT\", 2069)"));
+        };
+        if (!(Values.equal(
+                Library.dateSeconds("Sun Nov  6 08:49:37 1994", 2069), 784111777))) {
+            throw new RuntimeException(("m.dateSeconds(\"Sun Nov  6 08:"
+                + "49:37 1994\", 2069)"));
+        };
+        if (!(Values.equal(
+                Library.dateSeconds("Thu, 01 Jan 1970 00:00:00 GMT", 2069), 0))) {
+            throw new RuntimeException(("m.dateSeconds(\"Thu, 01 Jan 19"
+                + "70 00:00:00 GMT\", 2069)"));
+        };
+        if (!(Values.equal(
+                Library.dateSeconds("Fri, 01 Jan 1970 00:00:00 GMT", 2069), -1))) {
+            throw new RuntimeException(("m.dateSeconds(\"Fri, 01 Jan 19"
+                + "70 00:00:00 GMT\", 2069)"));
+        };
+        if (!(Values.equal(
+                Library.dateSeconds("Thu, 29 Feb 2023 00:00:00 GMT", 2069), -1))) {
+            throw new RuntimeException(("m.dateSeconds(\"Thu, 29 Feb 20"
+                + "23 00:00:00 GMT\", 2069)"));
+        };
+        if (!(Values.equal(
+                Library.dateSeconds("Sun, 06 Nov 1994 08:49:60 GMT", 2069), -1))) {
+            throw new RuntimeException(("m.dateSeconds(\"Sun, 06 Nov 19"
+                + "94 08:49:60 GMT\", 2069)"));
+        };
         if (!(Values.equal(
                 Library
                     .start(Values.record("url", "", "method", "GET", "headers",
                         Values.array(), "body", "", "timeout", 1, "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.start({\"url\": \"\", \"method\": \"GET\", "
-                    + "\"headers\": [], \"body\": \"\", \"timeout\": "
-                    + "1, \"maxBytes\": 1024}).error"));
+            throw new RuntimeException((("m.start({\"url\": \"\", \"meth"
+                                            + "od\": \"G")
+                + ("ET\", \"headers\": [], \"body"
+                    + "\": \"\", ")
+                + ("\"timeout\": 1, \"maxBytes\": "
+                    + "1024}).er")
+                + "ror"));
         };
         if (!(Values.equal(Library
                                .startBytes(Values.record("url", "", "headers",
                                    Values.array(), "timeout", 1, "maxBytes", 1024))
                                .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.startBytes({\"url\": \"\", \"headers\": [], "
-                    + "\"timeout\": 1, \"maxBytes\": 1024}).error"));
+            throw new RuntimeException((("m.startBytes({\"url\": \"\", "
+                                            + "\"headers")
+                + ("\": [], \"timeout\": 1, \"maxB"
+                    + "ytes\": 1")
+                + "024}).error"));
         };
         if (!(Values.equal(
                 Library
@@ -31,10 +71,13 @@ public class Main {
                         "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.executeBinary({\"url\": \"\", \"method\": \""
-                    + "POST\", \"headers\": [], \"body\": [0, 128, 25"
-                    + "5], \"timeout\": 1, \"maxBytes\": 1024}).error"));
+            throw new RuntimeException((("m.executeBinary({\"url\": \"\""
+                                            + ", \"metho")
+                + ("d\": \"POST\", \"headers\": []"
+                    + ", \"body")
+                + ("\": [0, 128, 255], \"timeout\""
+                    + ": 1, \"ma")
+                + "xBytes\": 1024}).error"));
         };
         if (!(Values.equal(
                 Library
@@ -43,11 +86,14 @@ public class Main {
                         Values.array(-1), "timeout", 1, "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.executeBinary({\"url\": \"https://example.or"
-                    + "g/\", \"method\": \"POST\", \"headers\": [], "
-                    + "\"body\": [-1], \"timeout\": 1, \"maxBytes\": "
-                    + "1024}).error"));
+            throw new RuntimeException((("m.executeBinary({\"url\": \"ht"
+                                            + "tps://exa")
+                + ("mple.org/\", \"method\": \"POS"
+                    + "T\", \"he")
+                + ("aders\": [], \"body\": [-1], "
+                    + "\"timeout")
+                + ("\": 1, \"maxBytes\": 1024}).er"
+                    + "ror")));
         };
         if (!(Values.equal(
                 Library
@@ -56,11 +102,14 @@ public class Main {
                         Values.array(256), "timeout", 1, "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.executeBinary({\"url\": \"https://example.or"
-                    + "g/\", \"method\": \"POST\", \"headers\": [], "
-                    + "\"body\": [256], \"timeout\": 1, \"maxBytes\":"
-                    + " 1024}).error"));
+            throw new RuntimeException((("m.executeBinary({\"url\": \"ht"
+                                            + "tps://exa")
+                + ("mple.org/\", \"method\": \"POS"
+                    + "T\", \"he")
+                + ("aders\": [], \"body\": [256], "
+                    + "\"timeout")
+                + ("\": 1, \"maxBytes\": 1024}).er"
+                    + "ror")));
         };
         if (!(Values.equal(
                 Library
@@ -69,11 +118,14 @@ public class Main {
                         Values.array(1.5), "timeout", 1, "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.executeBinary({\"url\": \"https://example.or"
-                    + "g/\", \"method\": \"POST\", \"headers\": [], "
-                    + "\"body\": [1.5], \"timeout\": 1, \"maxBytes\":"
-                    + " 1024}).error"));
+            throw new RuntimeException((("m.executeBinary({\"url\": \"ht"
+                                            + "tps://exa")
+                + ("mple.org/\", \"method\": \"POS"
+                    + "T\", \"he")
+                + ("aders\": [], \"body\": [1.5], "
+                    + "\"timeout")
+                + ("\": 1, \"maxBytes\": 1024}).er"
+                    + "ror")));
         };
         if (!(Values.equal(
                 Library
@@ -82,24 +134,27 @@ public class Main {
                         Values.array(0), "timeout", 1, "maxBytes", 1024))
                     .error,
                 "request"))) {
-            throw new RuntimeException(
-                ("Library.executeBinary({\"url\": \"https://example.or"
-                    + "g/\", \"method\": \"GET\", \"headers\": [], \""
-                    + "body\": [0], \"timeout\": 1, \"maxBytes\": 102"
-                    + "4}).error"));
+            throw new RuntimeException((("m.executeBinary({\"url\": \"ht"
+                                            + "tps://exa")
+                + ("mple.org/\", \"method\": \"GET"
+                    + "\", \"hea")
+                + ("ders\": [], \"body\": [0], \"t"
+                    + "imeout\":")
+                + " 1, \"maxBytes\": 1024}).error"));
         };
         if (!(Values.equal(Library.poll(0).error, "request"))) {
-            throw new RuntimeException("Library.poll(0).error");
+            throw new RuntimeException("m.poll(0).error");
         };
         if (!(Values.equal(Library.cancel(-1).error, "request"))) {
-            throw new RuntimeException("Library.cancel(-1).error");
+            throw new RuntimeException("m.cancel(-1).error");
         };
         if (!(Values.equal(Library.pollBytes(0).error, "request"))) {
-            throw new RuntimeException("Library.pollBytes(0).error");
+            throw new RuntimeException("m.pollBytes(0).error");
         };
         if (!(Values.equal(Library.readBytes(-1).error, "request"))) {
-            throw new RuntimeException("Library.readBytes(-1).error");
+            throw new RuntimeException("m.readBytes(-1).error");
         };
-        System.out.println("PASS http/text -> modules/http/text.c");
+        System.out.println(("PASS http/text -> modules/http"
+            + "/text.c"));
     }
 }

@@ -8,6 +8,48 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Sun, 06 Nov 1994 08:49:37 GMT", 2069),
+                784111777)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Sunday, 06-Nov-94 08:49:37 GMT", 2069),
+                784111777)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Sun Nov  6 08:49:37 1994", 2069),
+                784111777)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Thu, 01 Jan 1970 00:00:00 GMT", 2069),
+                0)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Fri, 01 Jan 1970 00:00:00 GMT", 2069),
+                -1)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Thu, 29 Feb 2023 00:00:00 GMT", 2069),
+                -1)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("ziran/http/text", "dateSeconds"),
+                        "Sun, 06 Nov 1994 08:49:60 GMT", 2069),
+                -1)) {
+    zxv_print(zx("FAIL http/text: assertion"));
+    return 1;
+  };
   if (!zx_equal(
           zx_get(zx_call(zx_import("ziran/http/text", "start"),
                          zx_props("url", "", "method", "GET", "headers", zxv_array(),

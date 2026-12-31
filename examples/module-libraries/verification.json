@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 355,
+  "library_entries": 360,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -48,26 +48,26 @@
     "services",
     "shader"
   ],
-  "example_entries": 304,
+  "example_entries": 305,
   "unexercised_entries": 55,
   "matrix": {
     "python": {
-      "passed": 304
+      "passed": 305
     },
     "ts": {
-      "passed": 304
+      "passed": 305
     },
     "js": {
-      "passed": 304
+      "passed": 305
     },
     "lua": {
-      "passed": 304
+      "passed": 305
     },
     "c99": {
-      "passed": 304
+      "passed": 305
     },
     "java": {
-      "passed": 304
+      "passed": 305
     }
   },
   "modules": [
@@ -29956,6 +29956,222 @@
         "m.readBytes(-1).error"
       ],
       "limitations": "Validation only. No real HTTP request is sent; a bounded peer and successful response are not exercised by this example."
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/main.c",
+      "source_sha256": "7d549a4a2fbc77ef415e58ca7e894cca43d80f2998ad6dbcebdbf55fc8053017",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/main.c",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/main.c": "7d549a4a2fbc77ef415e58ca7e894cca43d80f2998ad6dbcebdbf55fc8053017",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.121,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078071+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/Main.java",
+      "source_sha256": "415bfaf4d5c7f61b703ec4c813fa4e41a78134287c585b095b0ec7b5f8bad4c4",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/Main.java",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/Main.java": "415bfaf4d5c7f61b703ec4c813fa4e41a78134287c585b095b0ec7b5f8bad4c4",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078442+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/main.js",
+      "source_sha256": "b90505753c2ce144b5d86dbfbf6d08e395d5b0519880edfc8f1415a05eb240ca",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/main.js",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/main.js": "b90505753c2ce144b5d86dbfbf6d08e395d5b0519880edfc8f1415a05eb240ca",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.121,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078503+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/main.lua",
+      "source_sha256": "27cac29c8db92652fbe1dd645bbe32413e00539743535a860fefbe3b98aa3431",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/main.lua",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/main.lua": "27cac29c8db92652fbe1dd645bbe32413e00539743535a860fefbe3b98aa3431",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.126,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078556+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/main.py",
+      "source_sha256": "49423e45d6654508308d74863977932b863a33e27ae5ffff7ead2e59351b2140",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/main.py",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/main.py": "49423e45d6654508308d74863977932b863a33e27ae5ffff7ead2e59351b2140",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.286,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078606+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
+    },
+    {
+      "module": "i18n/decimal",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/i18n_decimal/main.ts",
+      "source_sha256": "724b84b45c824cb82991a56377c120d0aedbbf0305569d9607a737af4bb03333",
+      "runner_entry": "examples/module-libraries/entries/i18n_decimal/main.ts",
+      "module_sha256": "0c451db818296a9e7e2d167bf4949d0cd3138d79f26834172a8a7654ff6ef935",
+      "inputs": {
+        "examples/module-libraries/entries/i18n_decimal/main.ts": "724b84b45c824cb82991a56377c120d0aedbbf0305569d9607a737af4bb03333",
+        "examples/module-libraries/entries/i18n_decimal/binding.c": "47a6d27c29e45052b3c047927c46542db1fc94a16555086aefd6420594adf1fa",
+        "examples/module-libraries/entries/i18n_decimal/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "1910250dd1e7fcf30ec8972ea00ad71e9aa6b00c1a51fb14bab08d50c08f89aa",
+      "runner_sha256": "9c13f3c404ce79d23b88d8a24000a73abeda0a14e7e69f8e2748ed00f2cf0c5c",
+      "prepared_fixture": {},
+      "seconds": 0.124,
+      "diagnostic": "",
+      "verified_at": "2026-12-31T05:27:55.078654+00:00",
+      "package": "ziran/i18n",
+      "entry": "decimal",
+      "module_source": "modules/i18n/decimal.c",
+      "assertions": 8,
+      "operations": [
+        "m.formatInteger(\"en-US\", \"-9223372036854775808\")",
+        "m.formatInteger(\"hi-IN\", \"12345678\")",
+        "m.formatInteger(\"es-PY\", \"1234567\")",
+        "m.formatInteger(\"es-MX\", \"1234567\")",
+        "m.formatInteger(\"fr\", \"1234567\")",
+        "m.formatInteger(\"ar-EG\", \"-1234\")",
+        "m.formatInteger(\"en-u-nu-hanidec\", \"1200\")",
+        "m.formatInteger(\"en\", \"9223372036854775808\") == None"
+      ]
     },
     {
       "module": "i18n/i18n",
@@ -77527,9 +77743,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-30T17:45:56.506155+00:00",
+  "updated_at": "2026-12-31T05:27:55.085821+00:00",
   "refreshed_modules": [
-    "gtk3/view"
+    "i18n/decimal"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

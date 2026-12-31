@@ -791,6 +791,13 @@
     "example": true
   },
   {
+    "module": "i18n/decimal",
+    "source": "i18n/decimal.c",
+    "package": "ziran/i18n",
+    "entry": "decimal",
+    "example": true
+  },
+  {
     "module": "i18n/i18n",
     "source": "i18n/i18n.ts",
     "package": "ziran/i18n",

@@ -91,8 +91,43 @@ const wasmRecords = new Set([
   "MemoryDescriptor",
   "TableDescriptor",
   "ExceptionOptions",
-  "TagType"
+  "TagType",
+  "ModuleImportDescriptor",
+  "ModuleExportDescriptor",
+  "WebAssemblyCompileOptions"
 ]);
+// The instantiated source refers to module-local types, including generic
+// globals in the exports map. Qualify references without changing field names.
+const wasmTypes = new Set([
+  "WebAssemblyInstantiatedSource",
+  "Instance",
+  "Module",
+  "Exports",
+  "ExportValue",
+  "Global",
+  "Memory",
+  "Table",
+  "ValueType",
+  "ValueTypeMap",
+  "AddressValue"
+]);
+
+function wasmText(node: ts.Node) {
+  let text = node.getText();
+  const references: number[] = [];
+  function visit(child: ts.Node) {
+    if (ts.isTypeReferenceNode(child) && wasmTypes.has(child.typeName.getText())) {
+      references.push(child.typeName.getStart() - node.getStart());
+    }
+    child.forEachChild(visit);
+  }
+  visit(node);
+  for (const offset of references.reverse()) {
+    text = text.slice(0, offset) + "WebAssembly." + text.slice(offset);
+  }
+  return text;
+}
+
 for (const node of statements) {
   if (
     !ts.isModuleDeclaration(node) ||
@@ -103,6 +138,20 @@ for (const node of statements) {
     continue;
   }
   for (const member of node.body.statements) {
+    if (
+      (ts.isInterfaceDeclaration(member) || ts.isTypeAliasDeclaration(member)) &&
+      wasmTypes.has(member.name.text)
+    ) {
+      const params = member.typeParameters;
+      const prefix = params ? `<${params.map(wasmText).join(", ")}>` : "";
+      const body = ts.isTypeAliasDeclaration(member)
+        ? wasmText(member.type)
+        : `{${member.members.map(wasmText).join(" ")}}`;
+      lines.push(
+        `{"WebAssembly.${member.name.text}", LIBRARY_ALIAS, ${JSON.stringify(prefix + body)}},`
+      );
+      continue;
+    }
     if (!ts.isInterfaceDeclaration(member) || !wasmRecords.has(member.name.text)) {
       continue;
     }

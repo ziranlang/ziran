@@ -1064,6 +1064,7 @@ void zx_ui_close(void) {
   zx_ui.press_style_pending = 0;
   ui_pointer_dispose(&zx_ui.pointer);
   zx_ui_scroll_pending(0);
+  zx_ui_wheel_cancel();
   zx_ui_pan_dispose();
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
@@ -1251,6 +1252,9 @@ int zx_ui_run(ZxRuntime *r) {
     }
     if (event & PlatformWindowState) {
       /* Focus alone wakes the frame handlers but changes no layout. */
+      if ((zx_ui.window_state & PlatformStateFocused) && !(x & PlatformStateFocused)) {
+        zx_ui_wheel_cancel();
+      }
       int changed = (zx_ui.window_state ^ x) & ~PlatformStateFocused;
       zx_ui.window_state = x;
       if (changed) {

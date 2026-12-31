@@ -917,17 +917,24 @@ static void stock_checks(const char *file) {
   assert(count && !failed);
 }
 
+/* A step of the wheel that does not glide, at TIME. */
+static void step(int pixels, double time) {
+  zx_ui_wheel_turn(0, pixels, 0, time);
+}
+
 /* Steps of the wheel within one frame: every step reaches onWheel and moves the box at
- * once; onScroll and the picture come once, with the last place. */
+ * once; onScroll and the picture come once, with the last place. Steps within 100 ms
+ * of each other stay with the box the first one chose, as in Chromium, and the box
+ * around it takes nothing until the wheel rests. */
 static void wheel_checks(void) {
   zx_ui.pointer.valid = 1;
   zx_ui.pointer.x = 10;
   zx_ui.pointer.y = node("told")->y + 10;
-  double time = zx_frame_clock();
+  double time = zx_frame_clock() + 1000;
   zx_ui_frame(time);
   unsigned long updates = zx_ui_update_count();
   for (int i = 0; i < 12; i++) {
-    zx_ui_wheel_step(48);
+    step(48, time);
     assert(node("told")->scroll->y == (i < 10 ? 48 * (i + 1) : 500));
   }
   /* The wheel's own box is full after 500; the page has nothing to scroll. */
@@ -941,32 +948,50 @@ static void wheel_checks(void) {
 
   /* There and back within a frame is no scroll at all. */
   updates = zx_ui_update_count();
-  zx_ui_wheel_step(-48);
-  zx_ui_wheel_step(48);
+  step(-48, time);
+  step(48, time);
   assert(zx_ui_frame(time += 16) == ZX_UI_UNCHANGED);
   assert(zx_ui_update_count() == updates);
 
-  /* Without handlers the picture only moves. */
+  /* Without handlers the picture only moves. The told box still holds the wheel: the
+   * one under the pointer waits for the wheel to rest. */
   zx_ui.pointer.y = node("inside")->y + 10;
+  step(48, time);
+  assert(node("inside")->scroll->y == 0 && node("told")->scroll->y == 500);
+  time += 200;
   for (int i = 0; i < 3; i++) {
-    zx_ui_wheel_step(48);
+    step(48, time);
   }
   assert(zx_ui_frame(time += 16) == ZX_UI_PIXELS);
   assert(zx_ui_update_count() == updates);
-  /* The inner box ends at 150; the outer one takes the rest. */
+  /* The inner box ends at 150. What it cannot take is dropped while the steps keep
+   * coming; the outer box takes the first step after a rest. */
   assert(node("inside")->scroll->y == 144 && node("outside")->scroll->y == 0);
-  zx_ui_wheel_step(48);
-  zx_ui_wheel_step(48);
+  step(48, time += 50);
+  step(48, time += 50);
+  assert(node("inside")->scroll->y == 150 && node("outside")->scroll->y == 0);
+  assert(zx_ui_frame(time += 16) == ZX_UI_PIXELS);
+  step(48, time += 200);
   int inner = node("inside")->scroll->y, outer = node("outside")->scroll->y;
-  assert(inner == 150 && outer > 0);
+  assert(inner == 150 && outer == 48);
   unsigned long generation = zx_ui.runtime->jsx_generation;
   assert(zx_ui_frame(time += 16) != ZX_UI_UNCHANGED);
   assert(zx_ui.runtime->jsx_generation == generation);
   assert(node("inside")->scroll->layout_y == inner);
   assert(node("outside")->scroll->layout_y == outer);
+  /* Back up, the outer box holds the wheel: the inner one, full, could not move that
+   * way, and the pointer never chooses during a gesture. */
+  step(-48, time);
+  step(-48, time);
+  assert(node("outside")->scroll->y == 0 && node("inside")->scroll->y == 150);
+  zx_ui_frame(time += 16);
+  /* After a rest, a step up goes to the inner box, which has room that way. */
+  step(-48, time += 200);
+  assert(node("inside")->scroll->y == 102 && node("outside")->scroll->y == 0);
+  zx_ui_frame(time += 16);
 
   /* A step is shown before the next event that is not one. */
-  zx_ui_wheel_step(-48);
+  step(-48, time += 200);
   assert(zx_ui_wheel_show() != ZX_UI_UNCHANGED && !zx_ui_wheel_waits());
   assert(zx_ui_wheel_show() == ZX_UI_UNCHANGED);
 }
@@ -1068,7 +1093,8 @@ static void notch_checks(void) {
   ScrollBox *box = node("told")->scroll;
   zx_ui.pointer.y = node("told")->y + 10;
   CssEasing ease = {.kind = CSS_EASE_BEZIER, .x1 = .42f, .x2 = .58f, .y2 = 1};
-  double start = zx_frame_clock() + 1000, time = start;
+  /* Long after the last step of wheel_checks: its gesture has rested. */
+  double start = zx_frame_clock() + 4000, time = start;
   assert(box->y == 500);
   zx_ui_wheel_turn(0, -100, 1, start);
   assert(box->y == 500 && zx_ui_wheel_glides() && !zx_ui_frame_delay(100));
@@ -1130,9 +1156,11 @@ static void notch_checks(void) {
   zx_ui_wheel_turn(0, 100, 1, time);
   zx_ui_wheel_turn(0, 7, 0, time);
   assert(box->y == 107 && !zx_ui_wheel_glides());
+  zx_ui_wheel_turn(0, -100, 0, time);
+  assert(box->y == 7);
 
-  /* A new notch over another container must not inherit the unsent part of
-   * the first one, even before the first frame. */
+  /* A notch over another container within 100 ms of the last stays with the first
+   * box, as in Chromium. */
   for (int elapsed = 0; elapsed <= 64; elapsed += 64) {
     int before = box->y, outside = node("outside")->scroll->y;
     zx_ui.pointer.y = node("told")->y + 10;
@@ -1144,9 +1172,35 @@ static void notch_checks(void) {
     zx_ui.pointer.y = node("outside")->y + 130;
     zx_ui_wheel_turn(0, 80, 1, time);
     zx_ui_frame(time += 300);
-    assert(node("outside")->scroll->y == outside + 80);
-    assert(box->y == before + 100);
+    assert(node("outside")->scroll->y == outside && box->y == before + 180);
   }
+  /* A notch over another container after a rest moves it, and must not inherit the
+   * unsent part of the first notch's glide, which ends where it was aimed. */
+  int before = box->y, outside = node("outside")->scroll->y;
+  zx_ui.pointer.y = node("told")->y + 10;
+  zx_ui_wheel_turn(0, 100, 1, time);
+  zx_ui_frame(time += 120);
+  assert(box->y > before && box->y < before + 100 && zx_ui_wheel_glides());
+  zx_ui.pointer.y = node("outside")->y + 130;
+  zx_ui_wheel_turn(0, 80, 1, time);
+  zx_ui_frame(time += 300);
+  assert(node("outside")->scroll->y == outside + 80 && box->y == before + 100);
+
+  /* A clock reset starts a new gesture, even inside the old 100 ms window. */
+  before = box->y;
+  outside = node("outside")->scroll->y;
+  zx_ui.pointer.y = node("told")->y + 10;
+  zx_ui_wheel_turn(0, -8, 0, time - 301);
+  assert(box->y == before - 8 && node("outside")->scroll->y == outside);
+  zx_ui_wheel_show();
+  zx_ui_wheel_turn(0, -48, 1, time - 300);
+  assert(zx_ui_wheel_glides());
+  zx_ui_wheel_cancel();
+  assert(!zx_ui_wheel_glides() && !zx_ui_wheel_waits());
+  zx_ui.pointer.y = node("outside")->y + 130;
+  zx_ui_wheel_turn(0, -4, 0, time - 299);
+  assert(node("outside")->scroll->y == outside - 4 && box->y == before - 8);
+  zx_ui_wheel_show();
 }
 
 static int hit_in(const char *id, int x, int y) {

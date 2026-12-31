@@ -470,6 +470,9 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_ui.backdrop = BACKDROP_CANCELLED;
     }
     focus_changed |= ui_popover_sync(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle);
+    if (focus_changed) {
+      zx_ui_wheel_cancel();
+    }
     focus_changed |= ui_dialog_refocus(&zx_ui.dialogs, zx_ui.bundle);
     int input_focus_changed = 0;
     if (focus_changed) {
@@ -1250,12 +1253,78 @@ int zx_ui_scroll_tell(void) {
   return used ? ZX_UI_CHANGED : ZX_UI_UNCHANGED;
 }
 
+/* Where the steps of a wheel gesture go, as in Chromium
+ * (components/input/mouse_wheel_event_queue.cc): its first notch chooses the box
+ * nearest the pointer that can move its way, up to the page, and the notches that
+ * follow within 100 ms, and the glides of all of them, move that box alone. What it
+ * cannot take is dropped, not passed on to the box around it: a list that reaches its
+ * end does not set the page moving, until the wheel rests. */
+enum { ROUTE_NONE, ROUTE_BOX, ROUTE_PAGE };
+
+static struct {
+  int kind;
+  uint64_t owner; /* the box's identity, which outlives a layout */
+} route;
+
+static struct {
+  int kind;
+  uint64_t owner;
+  double last;
+} latch;
+
+#define WHEEL_TRANSACTION 100
+
+static ScrollBox *box_of(uint64_t owner) {
+  ScrollBox *box = zx_ui.scrolling.first;
+  while (box && box->identity != owner) {
+    box = box->next;
+  }
+  return box;
+}
+
+static void latch_begin(int across, int pixels) {
+  Bundle *bundle = zx_ui.bundle;
+  int hit = zx_ui.pointer.valid ? ui_pointer_hit(bundle, zx_ui.pointer.x, zx_ui.pointer.y)
+                                : ui_dialog_focused(&zx_ui.dialogs, bundle);
+  ScrollBox *box = ui_scroll_mover(bundle, hit, !across, pixels);
+  latch.kind = ROUTE_NONE;
+  latch.owner = 0;
+  if (box) {
+    latch.kind = ROUTE_BOX;
+    latch.owner = box->identity;
+  } else if (!across && !zx_ui.dialogs.count && !zx_ui.popovers.count &&
+             (pixels > 0 ? zx_ui.scroll_y < zx_ui.scroll_max : zx_ui.scroll_y > 0)) {
+    latch.kind = ROUTE_PAGE;
+  }
+}
+
+/* Moves the routed box by X and Y as far as it goes. The rest is dropped. */
+static void route_move(int *x, int *y) {
+  Bundle *bundle = zx_ui.bundle;
+  ScrollBox *box = box_of(route.owner);
+  if (box) {
+    for (int down = 0; down < 2; down++) {
+      int pixels = down ? *y : *x;
+      if (pixels) {
+        int way = ui_scroll_mirrored(bundle, box->index, down) ? -1 : 1;
+        int *at = down ? &box->y : &box->x;
+        *at += way * ui_scroll_room(bundle, box, down, pixels);
+      }
+    }
+  }
+  *x = *y = 0;
+}
+
 int zx_ui_scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   const DialogLayer *layer =
       zx_ui.dialogs.count ? &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1] : NULL;
   int before = layer ? layer->scroll : 0;
-  ui_scroll_wheel(zx_ui.bundle, hit, &x, &y);
+  if (wheel.turning && route.kind == ROUTE_BOX) {
+    route_move(&x, &y);
+  } else if (!wheel.turning || route.kind != ROUTE_PAGE) {
+    ui_scroll_wheel(zx_ui.bundle, hit, &x, &y);
+  }
   if (x == input_x && y == input_y &&
       (layer || zx_ui.popovers.count || zx_ui.scroll_max > 0)) {
     /* The page, a popover or a dialog moves instead, and is drawn from its last
@@ -1407,10 +1476,13 @@ void zx_ui_scroll_page(int direction) {
  * TELL. With SCROLL 0 it only tells. Returns whether the program took it. */
 static int wheel_move(int across, int pixels, int tell, int scroll) {
   wheel.turning = 1;
+  route.kind = latch.kind;
+  route.owner = latch.owner;
   int taken = across
                   ? scroll_delta(pixels, 0, tell, tell ? pixels : 0, scroll, NULL)
                   : scroll_delta(0, pixels, tell && !zx_ui.html_input, 0, scroll, NULL);
   wheel.turning = 0;
+  route.kind = ROUTE_NONE;
   return taken;
 }
 
@@ -1438,9 +1510,17 @@ static uint64_t wheel_places(void) {
  * under the pointer at the notch, at X and Y, or to the focused dialog. */
 static struct WheelGlide {
   uint64_t owner;
+  int kind; /* where its steps go */
   int across, sent, stuck, x, y;
   double since, length, from, to, slope;
 } glide;
+
+void zx_ui_wheel_cancel(void) {
+  glide = (struct WheelGlide){0};
+  latch.kind = route.kind = ROUTE_NONE;
+  latch.owner = route.owner = 0;
+  wheel.turning = wheel.waiting = wheel.handled = wheel.retain = 0;
+}
 
 static double glide_length(double way) {
   return fmin(12, fmax(6, 14 - fabs(way) / 60)) * 1000 / 60;
@@ -1471,7 +1551,7 @@ void zx_ui_wheel_glide(double time) {
   int done = time >= glide.since + glide.length;
   int place = (int)lround(done ? glide.to : glide_place(time, &speed));
   int step = place - glide.sent, across = glide.across;
-  int x = glide.x, y = glide.y;
+  int x = glide.x, y = glide.y, kind = glide.kind;
   uint64_t owner = glide.owner;
   if (done) {
     glide = (struct WheelGlide){0};
@@ -1483,10 +1563,7 @@ void zx_ui_wheel_glide(double time) {
     int hit = -1;
     if (owner) {
       /* A layout may move the box or replace the nodes under the notch. */
-      const ScrollBox *box = zx_ui.scrolling.first;
-      while (box && box->identity != owner) {
-        box = box->next;
-      }
+      const ScrollBox *box = box_of(owner);
       if (!box) {
         glide = (struct WheelGlide){0};
         return;
@@ -1494,12 +1571,15 @@ void zx_ui_wheel_glide(double time) {
       hit = box->index;
     }
     wheel.turning = 1;
+    route.kind = kind;
+    route.owner = owner;
     if (select_scroll(&zx_ui.dropdown, across ? 0 : step)) {
       zx_ui_update();
     } else {
       zx_ui_scroll_target(hit, across ? step : 0, across ? 0 : step, x, y, 0);
     }
     wheel.turning = 0;
+    route.kind = ROUTE_NONE;
     glide.stuck = !done && places == wheel_places();
   }
 }
@@ -1510,9 +1590,18 @@ int zx_ui_wheel_glides(void) {
 
 void zx_ui_wheel_turn(int x, int y, int glides, double time) {
   int across = x || (platform_modifiers() & PlatformShift), pixels = x ? x : y;
-  if (!pixels) {
+  if (!pixels || !zx_ui.bundle || !isfinite(time)) {
     return;
   }
+  /* A new clock epoch cannot continue the previous gesture or its momentum. */
+  if (time < latch.last) {
+    glide = (struct WheelGlide){0};
+    latch.kind = ROUTE_NONE;
+  }
+  if (latch.kind == ROUTE_NONE || time - latch.last > WHEEL_TRANSACTION) {
+    latch_begin(across, pixels);
+  }
+  latch.last = time;
   if (!glides) {
     glide = (struct WheelGlide){0};
     wheel_move(across, pixels, 1, 1);
@@ -1522,11 +1611,7 @@ void zx_ui_wheel_turn(int x, int y, int glides, double time) {
   if (wheel_move(across, pixels, 1, 0)) {
     return;
   }
-  int hit = zx_ui.pointer.valid
-                ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
-                : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  int port = scrollport_at(zx_ui.bundle, hit, across);
-  uint64_t owner = port < 0 ? 0 : zx_ui.bundle->node[port].scroll->identity;
+  uint64_t owner = latch.owner;
   /* Only notches on the same axis of the same box share momentum. */
   if (glide.length && (glide.across != across || glide.owner != owner)) {
     zx_ui_wheel_glide(INFINITY);
@@ -1541,6 +1626,7 @@ void zx_ui_wheel_turn(int x, int y, int glides, double time) {
     length = fmin(length, bound);
   }
   glide.owner = owner;
+  glide.kind = latch.kind;
   glide.across = across;
   glide.x = zx_ui.pointer.x;
   glide.y = zx_ui.pointer.y;
@@ -1550,10 +1636,6 @@ void zx_ui_wheel_turn(int x, int y, int glides, double time) {
   glide.from = place;
   glide.to = to;
   glide.slope = way ? fmin(1000, fmax(-1000, speed * length / way)) : 0;
-}
-
-void zx_ui_wheel_step(int pixels) {
-  zx_ui_wheel_turn(0, pixels, 0, 0);
 }
 
 void zx_ui_resize(int width, int height) {

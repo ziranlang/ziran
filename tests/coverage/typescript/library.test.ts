@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { libraryProbes } from "../javascript/library.ts";
 import { prepareOracle } from "./oracle.ts";
+import { hardware } from "./profiles.ts";
 import { Probes } from "./probes.ts";
 import { baseProbes, suite } from "./suite.ts";
 
@@ -62,4 +63,29 @@ test("case-sensitive API names compile as separate reference modules", () => {
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test("selected TypeScript programs retain distinct device requirements and diagnostics", () => {
+  const astc = "run-WEBGL_compressed_texture_astc.COMPRESSED_RGBA_ASTC_4x4_KHR";
+  const gpu = "run-GPUDeviceDescriptor.requiredLimits";
+  const check = "recursive-callable-interface";
+  const reject = "optional-generic-return";
+  const selected = suite([gpu, astc, reject, check]);
+  assert.deepEqual(
+    selected.programs.filter(hardware).map((p) => p.id),
+    [gpu]
+  );
+  assert.deepEqual(
+    selected.programs.filter((p) => !hardware(p)).map((p) => p.id),
+    [astc]
+  );
+  assert.deepEqual(
+    selected.contracts.map((p) => p.id),
+    [check]
+  );
+  assert.deepEqual(
+    selected.rejections.map((p) => p.id),
+    [reject]
+  );
+  assert.throws(() => suite([gpu, "typo"]), /Unknown TypeScript fixture: typo/);
 });

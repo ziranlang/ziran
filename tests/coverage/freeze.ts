@@ -102,9 +102,9 @@ export function freezeTools<T extends { inputs: { path: string; sha256: string }
 
 const liveInputs = (
   suite: string,
-  snapshot: { inputs: { path: string; sha256: string }[] }
+  snapshot: Parameters<typeof stagedInputs>[0]
 ): InputHashes =>
-  snapshot.inputs
+  stagedInputs(snapshot)
     .filter(
       (item) =>
         item.path.startsWith("modules/") ||

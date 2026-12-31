@@ -47,7 +47,7 @@ export function baseProbes() {
   return probes;
 }
 
-export function suite() {
+export function suite(only?: string[]) {
   const probes = baseProbes();
   // Prefer the original TypeScript case for an ID shared by both frontends.
   // Keep collisions for different features visible to the oracle's ID check.
@@ -57,5 +57,22 @@ export function suite() {
   probes.programs = probes.programs.filter(
     ({ id, feature }, index) => index < boundary || original.get(id) !== feature
   );
+  if (only) {
+    const ids = new Set(only);
+    const selected = ({ id }: { id: string }) => ids.has(id);
+    probes.programs = probes.programs.filter(selected);
+    probes.contracts = probes.contracts.filter(selected);
+    probes.rejections = probes.rejections.filter(selected);
+    for (const { id } of [
+      ...probes.programs,
+      ...probes.contracts,
+      ...probes.rejections
+    ]) {
+      ids.delete(id);
+    }
+    if (ids.size || !only.length) {
+      throw Error(`Unknown TypeScript fixture: ${[...ids].join(", ")}`);
+    }
+  }
   return probes;
 }

@@ -17,7 +17,7 @@ import { markup as htmlMarkup } from "./html/markup.ts";
 import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
-import { oracle as tsOracle } from "./typescript/oracle.ts";
+import { prepareProfiles, runProfiles } from "./typescript/profiles.ts";
 import {
   freeze,
   freezeCompiler,
@@ -905,15 +905,16 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     web_wasm: engine.wasm
   });
   const executionEnv = { ...env, ZIRAN_ROOT: sourceRoot };
-  const probes = tsSuite();
-  const expected = tsOracle(
+  const probes = tsSuite(only);
+  const library = prepareProfiles(
     directory,
-    probes,
-    command,
+    env,
     referenceEngine("node", requireCommand),
-    // ESNext preserves auto-accessors, which Node 26 gates with decorators.
-    ["--js-decorators"]
+    version,
+    probes,
+    "TypeScript"
   );
+  const { expected } = library;
   const results: Result[] = [];
   const describe = (error: unknown) =>
     String(error)
@@ -922,13 +923,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
-  const { runPrograms } = await import("./typescript/programs.ts");
   results.push(
-    ...(await runPrograms(
+    ...(await runProfiles(
       { root, directory, compiler, runner, worker, engine, reader },
       executionEnv,
-      probes.programs,
-      expected
+      probes,
+      library
     ))
   );
   function check(filename: string) {
@@ -977,19 +977,22 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         : {})
     });
   }
-  results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
+  if (!only)
+    results.push(...consoleCases("ts", directory, env, compiler, runner, sourceRoot));
   const { conformance } = await import("./typescript/conformance.ts");
-  const upstream = conformance(
-    directory,
-    compiler,
-    reference.sources[1].sha256,
-    new Set(
-      reference.features
-        .filter((f) => f.category === "Conformance files")
-        .map((f) => f.id)
-    ),
-    sourceRoot
-  );
+  const upstream = only
+    ? []
+    : conformance(
+        directory,
+        compiler,
+        reference.sources[1].sha256,
+        new Set(
+          reference.features
+            .filter((f) => f.category === "Conformance files")
+            .map((f) => f.id)
+        ),
+        sourceRoot
+      );
   results.push(...upstream);
   const observations = [
     ...probes.programs.map(({ id }) => [id, expected[id]]),

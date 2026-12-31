@@ -17,6 +17,8 @@ type Artifacts = {
   program?: string;
   prepareServices?: string;
   javascript?: { sources: string; include: string; browser: boolean };
+  profile?: string;
+  typescript?: string;
   root: string;
   directory: string;
   compiler: string;
@@ -41,11 +43,7 @@ export async function runPrograms(
   expected: Record<string, string>
 ) {
   const language = artifacts.javascript ? "JavaScript" : "TypeScript";
-  const prefix = artifacts.javascript
-    ? artifacts.javascript.browser
-      ? "dom"
-      : "api"
-    : "cases";
+  const prefix = artifacts.profile ?? "cases";
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
     throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
@@ -62,12 +60,13 @@ export async function runPrograms(
           new Promise<void>((resolve, reject) => {
             const batch = programs
               .filter((_, i) => i % count === index)
-              .map(({ id, feature, tsx, secureContext, securePage }) => ({
+              .map(({ id, feature, tsx, secureContext, securePage, marked }) => ({
                 id,
                 feature,
                 tsx,
                 secureContext,
-                securePage
+                securePage,
+                marked
               }));
             const task = new Worker(artifacts.program ?? new URL(import.meta.url), {
               // Native programs run in per-worker subdirectories. Dynamic scripts
@@ -238,8 +237,11 @@ async function work() {
     const secure = secureContext || securePage;
     const source = javascript
       ? path.join(javascript.sources, id + ".js")
-      : path.join(directory, id + (tsx ? ".tsx" : ".ts"));
-    const image = path.join(output, id + ".zx");
+      : path.join(workerData.typescript ?? directory, id + (tsx ? ".tsx" : ".ts"));
+    // Each worker finishes all three backends before starting the next image.
+    // Reuse its private path instead of accumulating thousands of large images.
+    const image = path.join(output, "case.zx");
+    fs.rmSync(image, { force: true });
     try {
       requireCommand(compiler, ["source", source, "-o", image]);
     } catch (error) {

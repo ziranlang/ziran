@@ -45,3 +45,14 @@ result in either suite supplies no evidence for the other.
 The reference checker sees case-only filename pairs such as `Window` and
 `window` in separate projects. Both keep their exact case IDs in the output.
 Chromium runs bounded batches, still creating a fresh iframe for each example.
+
+Both suites run ordinary browser cases, including ASTC, separately from the
+Vulkan profile used for WebGPU and normalized 16-bit textures. The GPU reference
+checks the adapter before evaluating WebGPU cases. A missing required texture
+extension counts as a reference failure. `ZIRAN_COVERAGE_GPU=hardware` requests
+a hardware adapter and `ZIRAN_COVERAGE_GPU=cpu` requests the software profile.
+
+For a focused check, pass exact comma-separated fixture IDs, for example
+`node tests/coverage/run.ts typescript --only mapped-generic-return,run-console.assert --output /tmp/ts-focus.json`.
+The selection applies to programs, contracts and rejections. Unknown IDs fail.
+Omit `--only` to include the console and upstream conformance suites as well.

@@ -187,3 +187,8 @@ export function webServices(
     ];
   });
 }
+
+// The window adapter can suspend through Runtime while waiting for input.
+export function usesWindowHost(services: ReturnType<typeof webServices>) {
+  return services.some((s) => s.name === "host" && s.file);
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that hosts opening other ZX images retain the full engine offline."""
+"""Check that guest images and window adapters retain the full browser runtime offline."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,7 +27,7 @@ app.close();
 """
 
 
-def check(work, preview, view, mounted=False, guest=False):
+def check(work, preview, view, mounted=False, guest=False, window=False):
     source = work / ('app.tsx' if view else 'app.ts')
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
     reference, page, packs = work / 'reference', work / 'offline', work / 'packs'
@@ -46,6 +46,11 @@ const state = JSON.parse(reply ?? '{}').state;
         if guest:
             program = embedded(work, version, env)
             label = 'reply'
+        if window:
+            program = """import {valueService} from 'ziran';
+const host = valueService('host');
+const state = host(['gamepadPlatform', 0, 0, '']) as string;
+"""
         if mounted:
             program += "export function ExampleService(request:string){return request;}\n"
         source.write_text(program + (f'export default <window title="guest" w={{240}} h={{200}}><p>{label} {{state}}</p></window>;\n'
@@ -61,6 +66,8 @@ const state = JSON.parse(reply ?? '{}').state;
         actual = artifacts(page)
         assert len(actual) == 5 and actual == artifacts(reference), actual
         expected = 'reply GUEST ' + version if guest else version + ' unavailable'
+        if window:
+            expected = version + ' Web'
         subprocess.run(['node', BROWSER, page, expected], check=True)
         if version == 'first':
             initial = actual
@@ -72,6 +79,9 @@ const state = JSON.parse(reply ?? '{}').state;
 
 if __name__ == '__main__':
     for preview in [False, True]:
+        for view in [False, True]:
+            with tempfile.TemporaryDirectory(prefix='zx-window-host-') as folder:
+                check(Path(folder), preview, view, window=True)
         with tempfile.TemporaryDirectory(prefix='zx-embedded-') as folder:
             check(Path(folder), preview, True, guest=True)
         for view, mounted in [(False, False), (True, False), (True, True)]:

@@ -8,6 +8,58 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value root = zx_call(zx_import("ziran/json/diagnostics", "pointerTokens"), "");
+  if (!zx_equal(zx_get(root, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  Value parts = zx_call(zx_import("ziran/json/diagnostics", "pointerTokens"),
+                        "/😀~1café//~01/~0/");
+  if (!zx_equal(zx_get(parts, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(parts, "tokens"), 0), "😀/café")) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(parts, "tokens"), 1), "")) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(parts, "tokens"), 2), "~1")) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(parts, "tokens"), 3), "~")) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(parts, "tokens"), 4), "")) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "pointerTokens"),
+                               "missing"),
+                       "ok"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "pointerTokens"),
+                               "/a/b/~"),
+                       "ok"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("ziran/json/diagnostics", "pointerTokens"),
+                               "/a/b/~2"),
+                       "ok"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL json/diagnostics: assertion"));
+    return 1;
+  };
   Value valid = zx_call(zx_import("ziran/json/diagnostics", "validate"),
                         "{\"n\":1e9999,\"n\":[true,false,null,\"\\uD800\"]}");
   if (!zx_equal(zx_get(valid, "ok"), zx_bool(1))) {

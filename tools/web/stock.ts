@@ -94,10 +94,12 @@ export async function saveProvider(
   }
   const glue = path.join(output, "native-module.mjs");
   const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
+  const worker = "native-derive-worker.js";
   for (const entry of nativeArtifacts) {
     if (
       entry !== "native-module.mjs" &&
       entry !== "native-module.wasm" &&
+      entry !== worker &&
       fs.existsSync(path.join(output, entry))
     ) {
       throw Error(`Additional provider artifact requires a source build: ${entry}`);
@@ -126,6 +128,13 @@ export async function saveProvider(
     );
   }
   fs.mkdirSync(directory, { recursive: true });
+  const script = path.join(root, "tools/web", worker);
+  if (inputs.has(script) || fs.existsSync(path.join(output, worker))) {
+    const bytes = fs.readFileSync(path.join(output, worker));
+    if (!inputs.has(script) || !bytes.equals(fs.readFileSync(script))) {
+      throw Error(`Mismatched worker for ${name}`);
+    }
+  }
   pack(directory, name, files, [fs.readFileSync(glue), wasm]);
 }
 

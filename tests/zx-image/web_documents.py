@@ -30,7 +30,12 @@ const item = document.createElement('li');
 item.textContent = doc.documentElement.tagName;
 console.log('edited', item.textContent);'''),
                         ('parser only', '''console.log(Document.parseHTMLUnsafe('<p>parser only</p>').body.textContent);''')]:
-        if hosted == 'storage':
+        if hosted == 'paint':
+            body = '''import {service} from 'ziran';
+const page = JSON.parse(service('paint')('{"op":"open","scene":30,"tall":true}') ?? '{}');
+if (page.width !== 720 || page.height !== 960) throw Error('paint did not run');
+''' + body
+        elif hosted == 'storage':
             body = '''import {service} from 'ziran';
 if (!JSON.parse(service('storage')('{"op":"ready"}') ?? '{}').ok) throw Error('storage did not run');
 ''' + body
@@ -57,10 +62,21 @@ if (service('scroll')('["absent",1]') !== 'false') throw Error('scroll did not r
         lines = trace.read_text().splitlines()
         assert len(lines) == 1 and 'execve(' in lines[0], lines[:6]
         actual = artifacts(page)
-        assert len(actual) == (5 if hosted == 'storage' else 3) and actual == artifacts(reference), actual
+        assert len(actual) == {'storage': 5, 'paint': 6}.get(hosted, 3) and actual == artifacts(reference), actual
         subprocess.run(['node', BROWSER, page, label], check=True)
         if label == 'first page':
             initial = actual
+            if hosted == 'paint':
+                notice = (page / 'index-native-cairo-licenses.txt').read_bytes()
+                assert notice
+                target, = [f for f in packs.glob('*.pack') if f.read_bytes().endswith(notice)]
+                original = target.read_bytes()
+                body = original[64:].replace(b'native-cairo-licenses.txt', b'native-other-licenses.txt')
+                target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
+                result = subprocess.run([*args, page / 'index'], env=offline, capture_output=True)
+                assert result.returncode and b'invalid web SDK provider license' in result.stderr, result.stderr
+                assert artifacts(page) == initial
+                target.write_bytes(original)
             if hosted == 'storage':
                 wasm = (page / 'index.wasm').read_bytes()
                 target, = [f for f in packs.glob('*.pack') if f.read_bytes().endswith(wasm)]
@@ -88,3 +104,4 @@ if __name__ == '__main__':
             check(Path(folder), preview)
             check(Path(folder), preview, hosted='scroll')
             check(Path(folder), preview, hosted='storage')
+            check(Path(folder), preview, hosted='paint')

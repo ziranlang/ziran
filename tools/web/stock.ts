@@ -132,7 +132,11 @@ export async function saveDocument(
   ) {
     throw Error("Invalid document pack selection");
   }
-  const providers = serviceProviders(services, directories, output);
+  const engine = services.some((s) => s.native)
+    ? await providerModule(name, output, inputs, services, directories)
+    : undefined;
+  const providers =
+    engine?.providers ?? serviceProviders(services, directories, output);
   const files = [
     "tools/web/stock.ts",
     "tools/web/build.ts",
@@ -156,35 +160,28 @@ export async function saveDocument(
       files.push(path.join(directory, "service.json"));
     }
   }
-  if (providers.some((p) => p.wasm)) {
-    files.push(path.join(root, "tools/web/c-service.ts"));
-  }
-  for (const file of inputs) {
-    if (!inputs.tools.has(file) && fs.statSync(file).isFile()) {
-      files.push(file);
+  if (engine) {
+    files.push(...engine.files);
+  } else {
+    if (providers.some((p) => p.wasm)) {
+      files.push(path.join(root, "tools/web/c-service.ts"));
+    }
+    for (const file of inputs) {
+      if (!inputs.tools.has(file) && fs.statSync(file).isFile()) {
+        files.push(file);
+      }
     }
   }
   const payload: Buffer[] = [
     fs.readFileSync(path.join(output, "index.html")),
     fs.readFileSync(path.join(output, "main.js"))
   ];
-  if (services.some((s) => s.native)) {
-    // The browser executes the document graph. The service module has no
-    // executable ZX functions to fit and must be kept intact.
-    const glue = path.join(output, "native-module.mjs");
-    const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
-    if (
-      nativeArtifacts.some(
-        (entry) =>
-          entry !== "native-module.mjs" &&
-          entry !== "native-module.wasm" &&
-          fs.existsSync(path.join(output, entry))
-      )
-    ) {
-      throw Error(`Unsupported document service artifact for ${name}`);
+  if (engine) {
+    // A browser document executes its own graph. Preserve the service module whole.
+    payload.push(...engine.payload);
+    for (const [entry, notice] of engine.notices) {
+      payload.push(Buffer.from(entry), notice);
     }
-    await checkEngine(name, glue, wasm);
-    payload.push(fs.readFileSync(glue), wasm);
   }
   fs.mkdirSync(directory, { recursive: true });
   pack(directory, name, files, payload, started, providers);
@@ -213,26 +210,13 @@ async function checkEngine(name: string, provider: string, wasm: Buffer) {
   engine._zx_web_free(address);
 }
 
-// Keep the raw, uncut provider combination. Each consuming program fits it
-// again from its own verified ZX graph, including after edits.
-export async function saveProvider(
-  directory: string,
+async function providerModule(
   name: string,
   output: string,
   inputs: PreviewInputs,
-  started: number,
   services: ReturnType<typeof webServices>,
-  directories: Record<string, string | null>,
-  locale: boolean
+  directories: Record<string, string | null>
 ) {
-  if (
-    !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
-      name
-    )
-  ) {
-    throw Error("Invalid web provider pack request");
-  }
   const glue = path.join(output, "native-module.mjs");
   const wasm = fs.readFileSync(path.join(output, "native-module.wasm"));
   const worker = "native-derive-worker.js";
@@ -320,7 +304,6 @@ export async function saveProvider(
       file.startsWith(zoneRoot) ? file : path.join(root, sourcePath(root, file))
     );
   }
-  fs.mkdirSync(directory, { recursive: true });
   const script = path.join(root, "tools/web", worker);
   if (inputs.has(script) || fs.existsSync(path.join(output, worker))) {
     const bytes = fs.readFileSync(path.join(output, worker));
@@ -329,6 +312,37 @@ export async function saveProvider(
     }
   }
   const payload: Buffer[] = [fs.readFileSync(glue), wasm];
+  return { files, providers, payload, notices };
+}
+
+// Keep the raw, uncut provider combination. Each consuming program fits it
+// again from its own verified ZX graph, including after edits.
+export async function saveProvider(
+  directory: string,
+  name: string,
+  output: string,
+  inputs: PreviewInputs,
+  started: number,
+  services: ReturnType<typeof webServices>,
+  directories: Record<string, string | null>,
+  locale: boolean
+) {
+  if (
+    !directory ||
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+      name
+    )
+  ) {
+    throw Error("Invalid web provider pack request");
+  }
+  const { files, providers, payload, notices } = await providerModule(
+    name,
+    output,
+    inputs,
+    services,
+    directories
+  );
+  fs.mkdirSync(directory, { recursive: true });
   if (services.length) {
     const inputs = new Set<string>();
     const page = await shell(

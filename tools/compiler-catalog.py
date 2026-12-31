@@ -27,12 +27,14 @@ def catalog(base, images):
     version = (ROOT / 'VERSION').read_text().strip()
     seen = set()
     records = set()
+    needs_jvm = False
     for image in images:
         name = image.stem
         if image.suffix != '.zx' or name in seen or name not in [*bootstrap.LANGUAGES, 'all']:
             raise ValueError(f'invalid or duplicate compiler image {image}')
         seen.add(name)
         selected = bootstrap.select(bootstrap.LANGUAGES if name == 'all' else [name])
+        needs_jvm |= bootstrap.uses(selected, 'USES_JVM')
         if 'c99' not in selected:
             records.update(selected)
         expected = f'Ziran {version} {",".join(sorted(selected))}\n'
@@ -42,6 +44,9 @@ def catalog(base, images):
         if identity != expected or digest(image) != before:
             raise ValueError(f'compiler identity or contents changed for {image}, expected {expected.strip()}')
         yield f'{version} {name} {before} {base.rstrip("/")}/{image.name}\n'
+    if needs_jvm:
+        subprocess.run([sys.executable, '-B', bootstrap.COMPILER / 'shared/jvm/generate.py',
+                        '--check-sdk'], check=True)
     # Downloaded C-free images replay the SDK records on their first build.
     if records:
         bootstrap.prepare_libraries(records)

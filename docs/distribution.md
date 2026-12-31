@@ -82,8 +82,7 @@ a missing document, provider, preview or asset variant also stops the build
 before starting Node. Prepare the missing variant or set `ZIRAN_WEB_ENGINE=build`
 for a source build. Rebuild the packs after changing their inputs.
 Applications with unprepared custom providers or compiled units, unpacked DOM pages,
-or special build options can still require the script packager. `ZIRAN_WEB_ENGINE=build`
-requests a build from source. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
+or special build options can still require the script packager. On Linux, `python3 -B tests/zx-image/web_stock.py build/web-stock`
 compares outputs against that build, traces process launches and connections,
 and exercises the pages in Chromium.
 
@@ -183,7 +182,10 @@ include native SDK services and browser service adapters. For a view with a
 browser adapter, the compiler regenerates the callback export names on every
 build and binds them to the image checksum. Set `ZIRAN_WEB_PREVIEW=1` for
 both preparation and consumption to build a separate live preview. Previews
-resolve callbacks from each replacement image. Service packs include
+resolve callbacks from each replacement image. Views exporting a mounted service
+such as `GreetingService` use a distinct pack with the SDK apps adapter. Reload
+the page after replacing a mounted preview image so the previous service binding
+closes before the new one starts. Service packs include
 their own shell, selected manifests and adapter dependencies. Prepare a new
 pack when changing the service list or locale requirements. Verify with
 `python3 -B tests/zx-image/web_provider_services.py`. For HTTP, the compiler

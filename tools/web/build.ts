@@ -295,8 +295,8 @@ export async function buildWeb(
         !("provider" in program) ||
         !program.provider ||
         !cExecutor ||
-        hasLiveProvider ||
-        (hosted.length && !preview && view && !hostedView) ||
+        hasLiveProvider !== program.provider.includes("-services-mounted-") ||
+        (hosted.length && !preview && view && !hostedView && !hasLiveProvider) ||
         unbound.size ||
         Boolean(selected.length) !== program.provider.includes("-services-") ||
         Boolean(natives.features?.includes("host-suspension")) !==
@@ -313,6 +313,9 @@ export async function buildWeb(
         natives.features = [...new Set([...(natives.features ?? []), "command-files"])];
       }
       for (const service of selected) {
+        if (service.name === "apps") {
+          continue; // Bundled from the SDK, without a project manifest.
+        }
         const directory = directories[service.name];
         if (!directory) {
           throw Error(`Missing SDK service: ${service.name}`);
@@ -464,15 +467,21 @@ export async function writeShell(
   assets = false,
   stockServices: ReturnType<typeof webServices> = []
 ) {
+  const mounted = stockServices.some((s) => s.name === "apps");
   const stock = {
     runner: false,
     preview: options === "preview",
     view: viewIndex >= 0,
     engineOnly:
-      options !== "preview" && (viewIndex >= 0 || stockServices.every((s) => s.native)),
+      !mounted &&
+      options !== "preview" &&
+      (viewIndex >= 0 || stockServices.every((s) => s.native)),
     hostedView:
-      options !== "preview" && viewIndex >= 0 && stockServices.some((s) => !s.native),
-    hasLiveProvider: false,
+      !mounted &&
+      options !== "preview" &&
+      viewIndex >= 0 &&
+      stockServices.some((s) => !s.native),
+    hasLiveProvider: mounted,
     hasNatives: true,
     nativeAudio: false,
     cExecutor: true,

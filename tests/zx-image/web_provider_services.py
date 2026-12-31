@@ -21,7 +21,7 @@ def missing_pack(args, page, offline, trace, actual):
     assert artifacts(page) == actual
 
 
-def check(work, hosted, view=False, preview=False):
+def check(work, hosted, view=False, preview=False, mounted=False):
     packs = work / 'packs'
     source = work / ('app.tsx' if view else 'app.ts')
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
@@ -49,7 +49,10 @@ const result = scroll('["absent",1]');
     for version in ['first', 'edited']:
         label = f'{version} ' + ('hosted' if hosted else 'native')
         if view:
-            source.write_text(program + f"""export function {version}Greeting(){{return 'hello';}}
+            callback = 'GreetingService' if mounted else version + 'Greeting'
+            if mounted and not hosted:
+                program = "const name = 'local';\n"
+            source.write_text(program + f"""export function {callback}(request:string){{return request === 'api' ? '{{\"id\":\"greeting\",\"api\":1}}' : '{version}';}}
 export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{name}}</p></window>;
 """)
         else:
@@ -65,6 +68,21 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
         actual = artifacts(page)
         wanted = artifacts(reference)
         assert len(actual) == 5
+        if mounted:
+            assert actual == wanted, [k for k in actual if actual[k] != wanted.get(k)]
+            expected = version + ' theme ' + ('browser' if hosted else 'local')
+            subprocess.run(['node', BROWSER, page, expected], check=True)
+            if preview and version == 'first':
+                first, initial = expected, actual
+                page = work / 'changed'
+            elif preview:
+                assert {k for k in actual if actual[k] != initial[k]} == {'index-web.zx'}
+                # Live bindings belong to the mounted page until it closes.
+                result = subprocess.run(['node', BROWSER, work / 'offline', first,
+                                         page / 'index-web.zx', expected], capture_output=True, text=True)
+                assert result.returncode and 'The browser host needs to be rebuilt' in result.stderr, result.stderr
+            print('PASS', expected, 'mounted view with identical artifacts', flush=True)
+            continue
         if preview:
             assert actual == wanted, [k for k in actual if actual[k] != wanted.get(k)]
             expected = version + ' theme browser' if view else label + ' true' + (' false' if hosted else '')
@@ -91,6 +109,11 @@ export default <window title="example" w={{240}} h={{200}}><p>{version} theme {{
         expected = label + ' true' + (' false' if hosted else '')
         subprocess.run(['node', BROWSER, page, expected], check=True)
         print('PASS', expected, 'five identical artifacts with no child tools or connections', flush=True)
+    if mounted:
+        source.write_text(source.read_text().replace('GreetingService', 'Greeting'))
+        if hosted:
+            missing_pack(args, page, offline, trace, actual)
+        return
     if view and preview:
         return
     if view:
@@ -236,6 +259,9 @@ console.log('version {i}', {call});
 
 if __name__ == '__main__':
     for preview in [False, True]:
+        for hosted in [False, True]:
+            with tempfile.TemporaryDirectory(prefix='zx-mounted-') as work:
+                check(Path(work), hosted, True, preview, mounted=True)
         for hosted, view in [(False, False), (True, False), (True, True)]:
             with tempfile.TemporaryDirectory(prefix='zx-services-') as work:
                 check(Path(work), hosted, view, preview)

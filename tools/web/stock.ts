@@ -82,7 +82,11 @@ function serviceProviders(
   output: string
 ) {
   return services
-    .filter((s) => s.c || !fs.realpathSync(directories[s.name]!).startsWith(root))
+    .filter(
+      (s) =>
+        s.name !== "apps" &&
+        (s.c || !fs.realpathSync(directories[s.name]!).startsWith(root))
+    )
     .map((service) => {
       const base = fs.realpathSync(directories[service.name]!) + path.sep;
       if (!service.c) {
@@ -331,7 +335,7 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-mounted)?)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {
@@ -386,7 +390,7 @@ async function shell(
   );
   const js = fs.readFileSync(path.join(scratch, "main.js"));
   const marker = Buffer.from("123456789");
-  const split = view && !preview;
+  const split = view && !preview && !services.some((s) => s.name === "apps");
   const at = split ? js.indexOf(marker) : js.length;
   if (split && (at < 0 || js.lastIndexOf(marker) !== at)) {
     throw Error("Ambiguous shell view index");

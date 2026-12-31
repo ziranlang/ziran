@@ -87,6 +87,23 @@ def run_linux(work):
         "tests/gpu_raster_test.c", "src/platform/gpu/raster.c",
         "-Wl,--wrap,gpu_renderer_draw", "-Wl,--wrap,gpu_renderer_viewport",
         "-Wl,--wrap,gpu_renderer_destroy"])
+    run_scroll_test(work / "gpu-raster-scroll")
+
+
+def run_scroll_test(test):
+    """The CPU compositor's moved frames against whole redraws; no GPU or display."""
+    subprocess.run(
+        ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
+         "tests/gpu_raster_scroll_test.c", "src/platform/gpu/raster.c",
+         "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
+         "src/platform/gpu/three_snapshot.c", "src/ui/masks.c", "src/ui/css/border.c",
+         "src/ui/css/gradient.c", "src/ui/css/background.c", "src/ui/css/numeric.c",
+         "src/ui/css/syntax.c", "src/ui/css/color.c", "src/ui/scene3d.c",
+         "src/ui/scene3d_layout.c", "src/ui/scene3d_geometry.c",
+         "src/ui/scene3d_math.c", "src/ui/scene3d_color.c",
+         "tests/windows/gpu_scene_host.c", "-o", str(test), "-lm"],
+        cwd=ROOT, check=True)
+    subprocess.run([test], cwd=ROOT, check=True, timeout=180)
 
 
 def run_scene_test(test, flags, sources):

@@ -8,3 +8,10 @@ console.log(child.location.href, child.origin === origin);
 const cache = await caches.open("one");
 await cache.put("?v=1", new Response("saved"));
 console.log(await (await cache.match(`${location.href}?v=1`)).text());
+localStorage.setItem("shared", "local");
+sessionStorage.setItem("shared", "session");
+console.log(
+  child.localStorage.getItem("shared"),
+  child.sessionStorage.getItem("shared"),
+  child.localStorage !== localStorage
+);

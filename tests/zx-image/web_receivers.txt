@@ -1,0 +1,5 @@
+true true
+ok
+true true
+true
+function 0

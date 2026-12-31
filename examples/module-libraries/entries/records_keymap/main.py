@@ -4,6 +4,17 @@ from binding import _record
 def add(a, b):
     return a + b
 
+one = m.recentSlots([], 2, -1)
+assert one[0] == 0, "one[0]"
+two = m.recentSlots(one, 2, -1)
+assert two[0] == 1, "two[0]"
+hit = m.recentSlots(two, 2, 0)
+assert hit[0] == 0, "hit[0]"
+assert hit[1] == 1, "hit[1]"
+assert two[0] == 1, "two[0]"
+assert m.recentSlots(hit, 2, -1)[0] == 1, "m.recentSlots(hit, 2, -1)[0]"
+assert (m.recentSlots([0, 0], 2, 0) is None) == True, "m.recentSlots([0, 0], 2, 0) is None"
+assert (m.recentSlots([0], 2, 1) is None) == True, "m.recentSlots([0], 2, 1) is None"
 map = m.create((lambda key: key.code), (lambda stored, query: (stored.name == query.name)))
 first = _record("name", "first", "code", 7)
 other = _record("name", "other", "code", 7)

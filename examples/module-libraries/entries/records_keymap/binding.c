@@ -31,6 +31,9 @@ static void zx_module_init(void) {
   Value v_put = zx_import("ziran/records/keymap", "put");
   zx_set(api, "put", v_put);
   zxv_export("put", v_put);
+  Value v_recentSlots = zx_import("ziran/records/keymap", "recentSlots");
+  zx_set(api, "recentSlots", v_recentSlots);
+  zxv_export("recentSlots", v_recentSlots);
   Value v_size = zx_import("ziran/records/keymap", "size");
   zx_set(api, "size", v_size);
   zxv_export("size", v_size);

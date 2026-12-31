@@ -194,6 +194,13 @@ static void click_list(int list, int option) {
 
 static int in_window(int x, int y) {
   const App *scene = &zx_ui.bundle->scene;
+  if (x >= scene->w) {
+    for (int i = 0; i < APP_PANELS; i++) {
+      if (app_clip_contains(scene->panels[i].layer.box, x, y)) {
+        return 1;
+      }
+    }
+  }
   return (x >= 0 && y >= 0 && x < scene->w && y < scene->h) ||
          app_clip_contains(scene->picture.box, x, y);
 }

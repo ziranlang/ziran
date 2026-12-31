@@ -20,6 +20,8 @@ enum {
   PlatformWake = 8192,
   PlatformCompose = 16384,
   PlatformPictureClose = 32768,
+  PlatformPanelClose = 65536,
+  PlatformPanelResize = 131072,
   PlatformVisibility = 262144,  /* x is nonzero while hidden. */
   PlatformWindowState = 524288, /* x holds the PlatformState bits. */
   PlatformMedia = 1048576,      /* platform_media now answers something else. */

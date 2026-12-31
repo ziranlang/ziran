@@ -575,6 +575,15 @@ typedef struct {
   int from, to;
 } AppPicture;
 
+/* Ordinary top-level views borrow paint ranges from the same application. */
+#define APP_PANELS 32
+
+typedef struct {
+  AppPicture layer;
+  unsigned serial, raise;
+  char title[256];
+} AppPanel;
+
 typedef struct App {
   char *title;
   int w, h;
@@ -608,6 +617,7 @@ typedef struct App {
   /* Borrowed until the next change of the scene. */
   const AppAhead *ahead;
   AppPicture picture;
+  AppPanel panels[APP_PANELS];
   AppRoom room;
   AppImage window_icon; /* Optional desktop PNG handle for this scene. */
 } App;

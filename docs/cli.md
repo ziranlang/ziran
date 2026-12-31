@@ -196,6 +196,33 @@ writes a `.zx.d.ts` interface.
     ./ziran build examples/greetings/functions.ts -o build/functions.zx
     ./ziran inspect build/functions.zx
 
+## Compile assembly to ZX
+
+Choose the input architecture with the source filename. The x86-64 frontend
+reads AT&T `.s`, GNU Intel `.asm` or NASM `.asm` with a NASM prologue such as
+`bits 64`. For ARMv7 use `.arm.s`, `.arm32.s` or `.armv7.s` and select `.arm`
+or `.thumb` in the source. For AArch64 use `.arm64.s` or `.aarch64.s`.
+The entry label is `main`. Return its status in `eax`, `r0` or `w0` respectively.
+See [the assembly module](../modules/asm/README.md) for supported instructions,
+memory and external calls. Unsupported instructions produce a compile error.
+
+```sh
+./ziran build main.aarch64.s --target zx -o build/main.zx
+./ziran run build/main.zx
+./ziran zx2asm build/main.zx --arch arm32 -o build/main-arm.s
+clang --target=armv7-linux-gnueabihf -c build/main-arm.s -o build/main-arm.o
+```
+
+The saved image is portable. Select the output architecture independently with
+`--arch` on `zx2asm` or `build IMAGE.zx --target asm`. Omitting it uses the
+host. Cross-exports use Linux GNU targets with hard-float ARMv7 for `arm32`.
+
+| Architecture | Other accepted names |
+| --- | --- |
+| `arm32` | `arm`, `armv7`, `armv7l`, `armhf` |
+| `aarch64` | `arm64` |
+| `x86_64` | `x86-64`, `amd64` |
+
 ## Compile to native code
 
 ```sh

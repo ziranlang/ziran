@@ -183,10 +183,32 @@ export function webglExtensions(p: Probes) {
       "webgl2"
     );
   }
+  // Render two views starting at layer one. Read each layer through a separate
+  // framebuffer so the comparison covers real pixels and the untouched layer.
+  const vertex = `#version 300 es
+#extension GL_OVR_multiview2 : require
+layout(num_views = 2) in;
+flat out highp uint view;
+void main(){
+  view = gl_ViewID_OVR;
+  gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+}`;
+  const fragment = `#version 300 es
+precision highp float;
+flat in highp uint view;
+out vec4 color;
+void main(){color = view == 0u ? vec4(1,0,0,1) : vec4(0,1,0,1);}`;
   run(
     "OVR_multiview2.framebufferTextureMultiviewOVR",
     extension("OVR_multiview2", "webgl2") +
-      `const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,4,4,2);gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer());ext.framebufferTextureMultiviewOVR(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,0,2);print(gl.getError(),gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,ext.FRAMEBUFFER_ATTACHMENT_TEXTURE_NUM_VIEWS_OVR));`
+      `const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGBA8,4,4,3);gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer());` +
+      `const attach=(base:number,count:number)=>ext.framebufferTextureMultiviewOVR(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,base,count);attach(1,2);print(gl.getError(),gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,ext.FRAMEBUFFER_ATTACHMENT_TEXTURE_NUM_VIEWS_OVR),gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,ext.FRAMEBUFFER_ATTACHMENT_TEXTURE_BASE_VIEW_INDEX_OVR));` +
+      `attach(-1,2);print(gl.getError());attach(1,0);print(gl.getError());print(gl.checkFramebufferStatus(gl.FRAMEBUFFER));` +
+      `const px=new Uint8Array(4);const read=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);read();print(gl.getError());` +
+      `gl.bindFramebuffer(gl.READ_FRAMEBUFFER,gl.createFramebuffer());const sample=(i:number)=>{gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,i);read();print(px.join(','),gl.getError());};` +
+      `gl.clearColor(0,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);sample(0);sample(1);sample(2);` +
+      `const program=gl.createProgram()!;const compile=(kind:number,source:string)=>{const shader=gl.createShader(kind)!;gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader)!);print(gl.getShaderSource(shader)===source);gl.attachShader(program,shader);};` +
+      `compile(gl.VERTEX_SHADER,${JSON.stringify(vertex)});compile(gl.FRAGMENT_SHADER,${JSON.stringify(fragment)});gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)!);gl.useProgram(program);gl.drawArrays(gl.TRIANGLES,0,3);print(gl.getError(),gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS));sample(0);sample(1);sample(2);`
   );
   const indexed = "OES_draw_buffers_indexed";
   for (const [method, args] of Object.entries({

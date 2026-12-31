@@ -34,6 +34,40 @@ class CoverageScope(unittest.TestCase):
         self.assertTrue(compiler <= result['inputs'])
         self.assertEqual(result['compiler_modules'], [asm])
 
+    def test_python_tracks_native_provider_headers_and_keeps_build_inputs(self):
+        site = scope.site
+        arm = 'modules/asm/arm32.inc'
+        common = 'modules/bytes/shared.h'
+        provider = 'modules/process/inet-host.h'
+        library = 'modules/python/dictionary.c'
+        compiler = {arm, common, library, 'src/compiler/parser.c'}
+        with patch.object(site, 'compiler_sources', return_value=compiler), \
+                patch.object(site, 'runner_inputs', return_value={common, provider}) as runtime, \
+                patch.object(site, 'directory_inputs', return_value=set()), \
+                patch.object(site, 'python_library_sources', return_value={library}), \
+                patch.object(site, 'capture_inputs', side_effect=lambda name, paths: {'inputs': paths}):
+            result = site.capture('python')
+        runtime.assert_called_once_with(python=True)
+        self.assertTrue(compiler | {provider} <= result['inputs'])
+        self.assertEqual(result['compiler_modules'], [arm])
+
+    def test_python_imports_sdk_headers_without_importing_host_includes(self):
+        site = scope.site
+        with tempfile.TemporaryDirectory() as folder, patch.object(site, 'ROOT', Path(folder)):
+            for name in ('python', 'asm', 'time'):
+                dest = site.ROOT / 'modules' / name / 'zx-package.json'
+                dest.parent.mkdir(parents=True)
+                dest.write_text('{}')
+            host = 'src/compiler/semantics/modules.c'
+            sdk = 'src/compiler/frontends/c99/include/time.h'
+            for path in (host, sdk):
+                (site.ROOT / path).parent.mkdir(parents=True)
+            (site.ROOT / host).write_text('#include "../../../modules/asm/host.h"\n"python/values.c"')
+            (site.ROOT / sdk).write_text('#include "../../../../../modules/time/clock.h"')
+            with patch.object(site, 'package_sources', side_effect=site.package_names):
+                packages = set(site.python_library_sources([host, sdk], sdk_headers_only=True))
+            self.assertEqual(packages, {'python', 'time'})
+
     def manifest(self):
         capture = snapshot(('modules/a/a.c', '1' * 64), commit='b' * 40)
         capture['inputs'][0].update(tracked=True, modified=True)

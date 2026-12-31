@@ -265,7 +265,9 @@ enum { STYLE_FIT_CONTENT = 1 };
 
 enum { BOX_SIZING_CONTENT = 0, BOX_SIZING_BORDER = 1 };
 
-enum { OBJECT_FILL, OBJECT_CONTAIN, OBJECT_COVER };
+/* object-fit. NONE shows the picture at its own size, SCALE_DOWN as the smaller of
+ * NONE and CONTAIN. */
+enum { OBJECT_FILL, OBJECT_CONTAIN, OBJECT_COVER, OBJECT_NONE, OBJECT_SCALE_DOWN };
 
 enum {
   STYLE_DISPLAY_DEFAULT = 0,
@@ -461,6 +463,10 @@ typedef struct {
   unsigned char decoration;
   unsigned long decoration_color;
   unsigned char decoration_set;
+  /* text-underline-offset, inherited: UNDERLINE_OFFSET_* says whether the value is
+   * pixels or a multiple of the font size. */
+  float underline_offset;
+  unsigned char underline_offset_mode;
   /* Grid placement: interned track lists and per-item lines (auto = 0). */
   const struct CssGridTracks *grid_columns, *grid_rows;
   const struct CssGridTracks *grid_auto_columns, *grid_auto_rows;
@@ -480,6 +486,10 @@ typedef struct {
   float transform[6];
   /* Two columns map percentages of box width and height into x and y. */
   float translate_percent[4];
+  /* The translate, rotate and scale properties: x and y pixels, degrees, x and y
+   * factors. INDIVIDUAL_* bits say which are set; they apply before transform. */
+  float individual[5];
+  unsigned char individual_set;
   unsigned char origin_x_mode, origin_y_mode;
   float origin_x, origin_y;
   /* CSS 2 rect() offsets in border-box coordinates. Bit 4 distinguishes
@@ -546,11 +556,16 @@ enum {
 
 enum { VISIBILITY_VISIBLE = 0, VISIBILITY_HIDDEN };
 
+enum { UNDERLINE_OFFSET_AUTO = 0, UNDERLINE_OFFSET_PX, UNDERLINE_OFFSET_EM };
+
+enum { INDIVIDUAL_TRANSLATE = 1, INDIVIDUAL_ROTATE = 2, INDIVIDUAL_SCALE = 4 };
+
 /* The lines of a text, and above them the way they look. */
 enum {
   DECORATION_UNDERLINE = 1,
   DECORATION_LINE_THROUGH = 2,
-  DECORATION_LINES = 3,
+  DECORATION_OVERLINE = 1 << 5,
+  DECORATION_LINES = DECORATION_UNDERLINE | DECORATION_LINE_THROUGH | DECORATION_OVERLINE,
   DECORATION_DOUBLE = 1 << 2,
   DECORATION_DOTTED = 2 << 2,
   DECORATION_DASHED = 3 << 2,

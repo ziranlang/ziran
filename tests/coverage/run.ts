@@ -901,7 +901,22 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   const reader = freezeImageReader(root, directory, requireCommand);
   const { conformance } = await import("./typescript/conformance.ts");
   const program = freezeApiWorker(root, directory);
+  // Each reference batch starts a fresh Node process. It must also see the
+  // same browser harness and loopback server throughout reference generation.
+  const browserReference = path.join(directory, "browser-reference.mjs");
+  const playwright = fileURLToPath(import.meta.resolve("playwright-core"));
+  buildSync({
+    entryPoints: [path.join(here, "typescript/browser.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    alias: { "playwright-core": playwright },
+    external: [playwright],
+    outfile: browserReference
+  });
   addArtifacts({
+    browser_reference: browserReference,
     api_worker: program,
     image_reader: reader,
     web_worker: engine.worker,
@@ -909,19 +924,21 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     web_wasm: engine.wasm
   });
   const executionEnv = { ...env, ZIRAN_ROOT: sourceRoot };
-  const probes = tsSuite(only);
-  const library = prepareProfiles(
-    directory,
-    env,
-    referenceEngine("node", requireCommand),
-    version,
-    probes,
-    "TypeScript"
-  );
   if (!loadedDrivers) {
     throw Error("Missing startup TypeScript driver capture");
   }
-  sealTypeScript(loadedDrivers, library.evidence);
+  const probes = tsSuite(only);
+  const library = sealTypeScript(loadedDrivers, () =>
+    prepareProfiles(
+      directory,
+      env,
+      referenceEngine("node", requireCommand),
+      version,
+      probes,
+      "TypeScript",
+      browserReference
+    )
+  );
   const { expected } = library;
   const results: Result[] = [];
   const describe = (error: unknown) =>

@@ -81,7 +81,8 @@ export function prepareProfiles(
   referenceNode: string,
   version: string,
   probes: Probes,
-  language: "JavaScript" | "TypeScript"
+  language: "JavaScript" | "TypeScript",
+  browserReference?: string
 ) {
   const installed = JSON.parse(
     fs.readFileSync(
@@ -166,7 +167,8 @@ if(!adapter)throw Error('WebGPU adapter required');print(adapter.info.isFallback
           };
         },
         referenceNode,
-        language === "TypeScript" ? ["--js-decorators"] : []
+        language === "TypeScript" ? ["--js-decorators"] : [],
+        browserReference
       )
     );
   }

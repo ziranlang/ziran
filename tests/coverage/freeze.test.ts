@@ -176,13 +176,10 @@ test("TypeScript seals prepared profiles and keeps late imports live", (t) => {
   const before = capture();
   let reference = "expected";
   const seal = (inputs = before) =>
-    sealTypeScriptInputs(
-      root,
-      path.join(root, "cases"),
-      inputs,
-      loaded,
-      () => reference
-    );
+    sealTypeScriptInputs(root, path.join(root, "cases"), inputs, loaded, () => {
+      put(library, "edited while waiting for a browser");
+      return { evidence: () => reference };
+    });
   put(worker, "edit");
   assert.throws(() => seal(capture()), /before capture.*programs.ts/);
   assert.throws(() => seal(), /preparing cases.*programs.ts/);

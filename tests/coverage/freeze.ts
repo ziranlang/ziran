@@ -119,12 +119,12 @@ export function typeScriptDrivers(root: string): InputHashes {
   return files.sort().map((file) => [file, digest(path.join(root, file))]);
 }
 
-export function sealTypeScriptInputs(
+export function sealTypeScriptInputs<T extends { evidence: () => string }>(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[],
   loaded: InputHashes,
-  evidence: () => string
+  prepare: () => T
 ) {
   const captured: InputHashes = inputs
     .filter((item) => driver(item.path))
@@ -135,6 +135,7 @@ export function sealTypeScriptInputs(
     typeScriptDrivers(root),
     "TypeScript drivers changed while preparing cases"
   );
+  const library = prepare();
   // The hardware profile has a separate oracle. Keep the exact prepared file
   // list since console and upstream cases create unrelated files later on.
   const files: string[] = [];
@@ -155,10 +156,11 @@ export function sealTypeScriptInputs(
   files.sort();
   function fingerprint() {
     const cases = files.map((file) => [file, digest(path.join(directory, file))]);
-    return hash(JSON.stringify([cases, hash(evidence())]));
+    return hash(JSON.stringify([cases, hash(library.evidence())]));
   }
   const sha256 = fingerprint();
   return {
+    library,
     sha256,
     // No further profile modules are resolved from the checkout. Even a
     // newly added driver cannot enter the already bundled program graph.
@@ -998,13 +1000,23 @@ export function freeze(
   const artifacts = fingerprint();
   let cases: ReturnType<typeof sealTypeScriptInputs> | undefined;
   return {
-    sealTypeScript(loaded: InputHashes, evidence: () => string) {
-      if (suite !== "typescript" || !extraPaths.api_worker || cases) {
+    sealTypeScript<T extends { evidence: () => string }>(
+      loaded: InputHashes,
+      prepare: () => T
+    ) {
+      if (
+        suite !== "typescript" ||
+        !extraPaths.api_worker ||
+        !extraPaths.browser_reference ||
+        cases
+      ) {
         throw Error(
-          "Expected one frozen TypeScript program worker before sealing cases"
+          "Expected frozen TypeScript program and reference workers before sealing cases"
         );
       }
-      cases = sealTypeScriptInputs(root, dir, before.inputs, loaded, evidence);
+      const sealed = sealTypeScriptInputs(root, dir, before.inputs, loaded, prepare);
+      cases = sealed;
+      return sealed.library;
     },
     sourceRoot: frozenImports?.sdk ?? root,
     capture: before,

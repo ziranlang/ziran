@@ -217,7 +217,8 @@ export function oracle(
   probes: Probes,
   command: Command,
   referenceNode: string,
-  nodeOptions: string[] = []
+  nodeOptions: string[] = [],
+  browserReference = path.join(import.meta.dirname, "browser.ts")
 ) {
   prepareOracle(directory, probes, command);
   const run = command(referenceNode, [...nodeOptions, "oracle-run.js"], directory);
@@ -249,11 +250,7 @@ export function oracle(
     const batch = browser.slice(start, end);
     start = end;
     fs.writeFileSync(path.join(directory, "browser.json"), JSON.stringify(batch));
-    const page = command(
-      process.execPath,
-      [path.join(import.meta.dirname, "browser.ts")],
-      directory
-    );
+    const page = command(process.execPath, [browserReference], directory);
     if (!page.ok) {
       throw Error(`Browser reference failed: ${page.stderr}`);
     }

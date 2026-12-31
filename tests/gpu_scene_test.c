@@ -2216,6 +2216,40 @@ static void scrolled_grid_test(void) {
   free(a);
 }
 
+/* A row half a pixel off the display grid keeps its height, and moves by the pixels of
+ * the scroll, also as it passes over the window's top edge, where a half would round
+ * the other way if it rounded away from zero. */
+static void scrolled_edge_test(void) {
+  const float scale = 1.25f;
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 64;
+  long top[8], height[8];
+  for (int scroll = 0; scroll < 8; scroll++) {
+    a->nrect = a->npaint = 0;
+    rect(a, 8, 2 - scroll, 40, 6, 0, 0x2040ff);
+    a->nscrolled = 1;
+    a->scrolled[0] =
+        (AppScrolled){0, a->npaint, 0, scroll, {0, 0, 64, 64}, {0, 0, 64, 64}};
+    GpuCapture capture = {.scale = scale};
+    char error[256];
+    GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+    assert(s && s->vertex_count == 6);
+    top[scroll] = quad_top(s, 0, scale);
+    height[scroll] = quad_height(s, 0, scale);
+    gpu_scene_destroy(s);
+  }
+  for (int scroll = 1; scroll < 8; scroll++) {
+    if (top[scroll] - top[0] != -256 * lroundf(scroll * scale) ||
+        height[scroll] != height[0]) {
+      fprintf(stderr, "row at scroll %d: top %ld from %ld, height %ld from %ld\n",
+              scroll, top[scroll], top[0], height[scroll], height[0]);
+      abort();
+    }
+  }
+  free(a);
+}
+
 static void border_scale_test(GpuRenderer *renderer) {
   static const float scales[] = {1.25f, 1.5f, 1.75f, 2};
   App *a = calloc(1, sizeof *a);
@@ -4171,6 +4205,7 @@ int main(void) {
   snapshot_test();
   failure_test();
   scrolled_grid_test();
+  scrolled_edge_test();
   EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   EGLint major, minor;
   assert(eglInitialize(display, &major, &minor));

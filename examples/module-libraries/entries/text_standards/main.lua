@@ -2,6 +2,10 @@
 local m = require("ziran/text/standards")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
+assert(#(m.boundaries("", 4)) == 0, "length(m.boundaries(\"\", 4))")
+local lines = m.boundaries("$( 猫🐈", 4)
+assert(values.get(lines, 0) == 4, "lines[0]")
+assert(values.get(lines, 1) == 5, "lines[1]")
 assert(m.transform("Straße", 4) == "strasse", "m.transform(\"Straße\", 4)")
 assert(m.transform("Å", 1) == "Å", "m.transform(\"Å\", 1)")
 local breaks = m.boundaries("ÅB", 0)

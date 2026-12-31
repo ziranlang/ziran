@@ -199,6 +199,9 @@ CASES = {
         ('thrown_literal[0]', False), ('thrown_literal[1]', 'NaN'),
     ],
     'text/standards': [
+        ('length(m.boundaries("", 4))', 0),
+        ('lines = m.boundaries("$( 猫🐈", 4)', None),
+        ('lines[0]', 4), ('lines[1]', 5),
         ('m.transform("Straße", 4)', 'strasse'),
         ('m.transform("Å", 1)', 'Å'),
         ('breaks = m.boundaries("ÅB", 0)', None), ('breaks[1]', 2),

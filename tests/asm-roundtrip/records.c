@@ -13,3 +13,10 @@ Packet adjust(Packet packet, Pair point) {
   packet.tag ^= 0xa5;
   return packet;
 }
+
+Packed merge(Packed bytes, Packet other) {
+  bytes.tag += other.tag;
+  bytes.weight += other.weight * 0.25f;
+  bytes.count += other.count;
+  return bytes;
+}

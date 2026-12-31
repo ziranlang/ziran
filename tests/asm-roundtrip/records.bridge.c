@@ -47,6 +47,22 @@ Packet adjust(Packet packet, Pair point) {
   return result;
 }
 
+Packed merge(Packed bytes, Packet other) {
+  ZxMemory *m = &runtime.memory;
+  unsigned at = zx_memory_stack_enter(m, 32);
+  memcpy(m->base + at, &other, sizeof other);
+  memcpy(m->base + at + 8, &bytes, sizeof bytes);
+  memset(m->base + at + 16, 0x5a, 16);
+  invoke(MERGE, at + 18, at + 8, at);
+  Packed result;
+  memcpy(&result, m->base + at + 18, sizeof result);
+  if (m->base[at + 15] || m->base[at + 17] != 0x5a || m->base[at + 25] != 0x5a) {
+    __builtin_trap();
+  }
+  zx_memory_stack_leave(m, 32);
+  return result;
+}
+
 int main(void) {
   zx_load(&runtime, zx_image, zx_image_size);
   zx_native_bind(&runtime);

@@ -10,9 +10,12 @@ from verify import CLANG, EXPORTS, HERE, TARGETS, ZIRAN, run, runtime_objects, v
 
 
 def expected(x):
-    # Collapse the two transforms algebraically, independent of C record layout.
-    return struct.pack('<ffBBHf', 10.875 + x / 2, 0.75 * x - 13, x ^ 165,
-                       0x57, (0x8123 * 3 + 112 * x) % 65536, 68 - 2 * x)
+    # Collapse the transforms algebraically, independent of C record layout.
+    aligned = struct.pack('<ffBBHf', 10.875 + x / 2, 0.75 * x - 13, x ^ 165,
+                          0x57, (0x8123 * 3 + 112 * x) % 65536, 68 - 2 * x)
+    packed = struct.pack('<BfH', (x + 3 + (x ^ 165)) % 256, 17.875 + x * 0.5,
+                         (0x8123 * 3 + 125 * x) % 65536)
+    return aligned + packed
 
 
 def prepare_caller(work, target, arch, cases, flags):
@@ -38,7 +41,8 @@ def check_caller(work, target, arch, functions, cases, runtime, mode, caller):
     flags, objects = runtime
     bridge = work / (target + '.bridge.o')
     run(CLANG, *flags, *mode, '-O2', '-DTRANSFORM=' + str(functions['transform']),
-        '-DADJUST=' + str(functions['adjust']), '-c', HERE / 'records.bridge.c', '-o', bridge)
+        '-DADJUST=' + str(functions['adjust']), '-DMERGE=' + str(functions['merge']),
+        '-c', HERE / 'records.bridge.c', '-o', bridge)
     exe = work / (target + '.caller')
     run(CLANG, *flags, '-static', '-fuse-ld=lld-19', '-Wl,--gc-sections', caller, bridge,
         work / (target + '.o'), *objects, '-lm', '-pthread', '-o', exe)

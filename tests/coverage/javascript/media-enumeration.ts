@@ -25,7 +25,15 @@ export function mediaEnumeration({ run, group }: ReturnType<typeof secureBrowser
   run(
     "KeySystemTrackConfiguration.robustness",
     video +
-      `let reads=0;const result=await window.navigator.mediaCapabilities.decodingInfo({type:'media-source',video,keySystemConfiguration:{keySystem:'org.w3.clearkey',initDataType:'keyids',video:{get robustness(){reads++;return '';}}}});print(reads,result.supported,result.keySystemAccess?.keySystem);`
+      `let reads=0;const result=await window.navigator.mediaCapabilities.decodingInfo({type:'media-source',video,keySystemConfiguration:{keySystem:'org.w3.clearkey',initDataType:'keyids',video:{get robustness(){reads++;return '';}}}});print(reads,result.supported,result.keySystemAccess?.keySystem);` +
+      `const frame=window.document.createElement('iframe');frame.allow="encrypted-media 'none'";window.document.body.appendChild(frame);
+try{const child=frame.contentWindow!;const m=child.navigator.mediaCapabilities;
+const plain=await m.decodingInfo({type:'media-source',video});print(child.isSecureContext,plain.supported,plain.keySystemAccess===null);
+try{const blocked=await m.decodingInfo({type:'media-source',video,keySystemConfiguration:{keySystem:'org.w3.clearkey'}});print(blocked.supported);}catch(e){print((e as Error).name);}
+}finally{frame.remove();}
+const query=(keySystem:string)=>window.navigator.mediaCapabilities.decodingInfo({type:'media-source',video,keySystemConfiguration:{keySystem}});
+const unknown=await query('org.example.unsupported');print(unknown.supported,unknown.keySystemAccess===null);
+try{await query('');}catch(e){print((e as Error).name);}`
   );
   run(
     "Audio",

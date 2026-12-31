@@ -148,6 +148,13 @@ Each ZX executable supports the same byte I/O modes and PNG-specific pixel modes
   harness checks the saved image's function index, exported symbol, signature,
   return status and stack balance. This measures a host linked to one known
   image. Dynamic `zx_call` overhead remains visible in the `bytes` results.
+- `word` measures the same scalar calls as `entry` with one i32 input and a
+  direct i32 result. The low byte selects a tag, hex or Paeth calculation.
+  The remaining bytes carry the operands. No result is cached. The first
+  untimed call still initializes the image through its byte entry. Before
+  timing either executable, the host checks all 256 tag and hex bytes against
+  the byte path and all 16,777,216 Paeth triples against a separate predictor.
+  The paired speedup compares `word` with `entry` at identical call counts.
 - `pixels` binds those same two i32 slots to a benchmark-specific RGBA
   transport. This mode requires the memory host and runs only on PNG rows.
 

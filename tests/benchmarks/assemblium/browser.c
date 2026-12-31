@@ -28,7 +28,8 @@ static ZxRuntime *runtime;
 /* The compiler exports this typed body with the saved image digest in its
  * name. Its only calls are the two checked byte-stream bindings below. */
 extern int browser_entry(unsigned, ZxMemory *, void *) __asm__(BROWSER_ENTRY);
-static int entry_io, initialized;
+static int entry_io, initialized, word_io;
+static uint32_t scalar_input;
 static int result;
 static int active;
 int browser_rows;
@@ -65,6 +66,11 @@ static enum { SELECT_ROW, RESIDUAL, ABOVE, RECONSTRUCTED } phase;
 /* The typed bridge can transport either the original byte stream or whole
  * pixels. Byte calls retain the same bounded input and capture checks. */
 uint64_t browser_read_word(void) {
+  if (scalar_input) {
+    uint32_t input = scalar_input;
+    scalar_input = 0;
+    return input;
+  }
   if (!pixels_io) {
     require(pending != 0, "typed byte input underflow");
     return bytes_in[--pending];
@@ -161,13 +167,18 @@ static void supply(unsigned char byte) {
   }
 }
 
+static int typed_entry(void) {
+  ZxMemory *memory = &runtime->memory;
+  uint32_t stack = memory->stack;
+  int value = browser_entry(128, memory, NULL);
+  require(memory->stack == stack, "typed entry stack");
+  return value;
+}
+
 static void invoke(void) {
   ZxProgram *p = &runtime->program;
   if (entry_io && initialized) {
-    ZxMemory *memory = &runtime->memory;
-    uint32_t stack = memory->stack;
-    require(browser_entry(128, memory, NULL) == 0, "typed entry result");
-    require(memory->stack == stack, "typed entry stack");
+    require(typed_entry() == 0, "typed entry result");
   } else {
     /* Run the first live block through normal module initialization. That
      * block is part of the warmup decode in every mode. */
@@ -204,6 +215,18 @@ void browser_row(unsigned char *current, const unsigned char *above, size_t size
   calls++;
 }
 
+/* One nonzero selector followed by one or three live operand bytes. The
+ * generated body returns the signed i32 directly, including -1 for bad hex. */
+static int scalar_word(int kind, int a, int b, int c) {
+  scalar_input = (unsigned)(6 + kind) | (uint32_t)(uint8_t)a << 8;
+  if (kind == 2) {
+    scalar_input |= (uint32_t)(uint8_t)b << 16 | (uint32_t)(uint8_t)c << 24;
+  }
+  int value = typed_entry();
+  require(!scalar_input && !pending, "scalar input consumption");
+  return value;
+}
+
 /* Exercise all byte triples outside the timer. Each seed pixel sets left
  * to a. Each probe reconstructs b, so the next seed's left and upper-left
  * match and its predictor is exactly c (also true at the row boundary). */
@@ -216,6 +239,10 @@ static void check_paeth(void) {
         int p = a + b - c;
         int da = abs(p - a), db = abs(p - b), dc = abs(p - c);
         int predictor = da <= db && da <= dc ? a : db <= dc ? b : c;
+        if (word_io) {
+          require(scalar_word(2, a, b, c) == predictor, "scalar Paeth check");
+          continue;
+        }
         above[seed] = c;
         above[seed + 4] = b;
         current[seed] = a - c;
@@ -223,14 +250,16 @@ static void check_paeth(void) {
         expected[seed] = a;
         expected[seed + 4] = b;
       }
-      browser_row(current, above, ROW_BYTES, 4);
-      require(!memcmp(current, expected, ROW_BYTES), "exhaustive Paeth check");
+      if (!word_io) {
+        browser_row(current, above, ROW_BYTES, 4);
+        require(!memcmp(current, expected, ROW_BYTES), "exhaustive Paeth check");
+      }
     }
   }
 }
 
 /* Supply each live block's input bytes to the portable console in read order. */
-int browser_scalar(int kind, int a, int b, int c) {
+static int scalar_bytes(int kind, int a, int b, int c) {
   if (kind == 2) {
     supply(c);
     supply(b);
@@ -240,10 +269,25 @@ int browser_scalar(int kind, int a, int b, int c) {
   result = -1;
   invoke();
   require(result >= 0, "missing scalar output");
+  return kind == 1 && result == 255 ? -1 : result;
+}
+
+int browser_scalar(int kind, int a, int b, int c) {
   if (kind == active) {
     calls++;
   }
-  return kind == 1 && result == 255 ? -1 : result;
+  return word_io && initialized ? scalar_word(kind, a, b, c)
+                                : scalar_bytes(kind, a, b, c);
+}
+
+static void check_words(void) {
+  for (int kind = 0; kind < 2; kind++) {
+    for (int i = 0; i < 256; i++) {
+      int expected = scalar_bytes(kind, i, 0, 0);
+      require(scalar_word(kind, i, 0, 0) == expected, "scalar tag or hex check");
+    }
+  }
+  check_paeth();
 }
 #endif
 
@@ -387,7 +431,8 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
   zx_initialize(r);
   const char *io = getenv("BROWSER_IO");
   fused_io = !strcmp(io, "fused") || !strcmp(io, "check-paeth");
-  entry_io = !strcmp(io, "entry");
+  word_io = !strcmp(io, "word") || !strcmp(io, "check-word");
+  entry_io = word_io || !strcmp(io, "entry");
   if (entry_io) {
     require(BROWSER_INDEX < r->program.function_count, "typed entry index");
     ZxFunction *main = &r->program.functions[BROWSER_INDEX];
@@ -401,7 +446,9 @@ ZxValue __wrap_zx_start(ZxRuntime *r) {
     bind_memory_io(r);
   }
   require(r->program.entry >= 0, "ZX entry");
-  if (!strcmp(io, "check-paeth")) {
+  if (!strcmp(io, "check-word")) {
+    check_words();
+  } else if (!strcmp(io, "check-paeth")) {
     check_paeth();
   } else {
     benchmark();

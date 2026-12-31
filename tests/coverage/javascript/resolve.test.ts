@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
-import { referenceEngine } from "../conformance/adapter.ts";
+import { referenceBufferFlags, referenceEngine } from "../conformance/adapter.ts";
 import type { Dependencies } from "../conformance/resource-files.ts";
 import { commands } from "./commands.ts";
 import { resolutionDiagnostic } from "./resolve.ts";
@@ -10,6 +10,26 @@ const host = commands(process.cwd(), process.env);
 const node = referenceEngine("node", host.requireCommand);
 const worker = path.resolve(import.meta.dirname, "../conformance/execute.ts");
 const id = "test/main.js";
+
+test("typed array helpers see the immutable factory in the pinned reference realm", () => {
+  const source = "if (makeImmutable().immutable) __checks++;";
+  assert.deepEqual(referenceBufferFlags({ source, includes: ["compareArray.js"] }), []);
+  for (const item of [
+    { source, includes: ["testTypedArray.js", "compareArray.js"] },
+    { source, immutable: true }
+  ]) {
+    const output = host.requireCommand(
+      node,
+      [...referenceBufferFlags(item), worker, "reference"],
+      JSON.stringify({
+        source,
+        helpers: `let __checks = 0;
+          const makeImmutable = () => new ArrayBuffer(4).transferToImmutable();`
+      })
+    );
+    assert.equal(output, "1\n");
+  }
+});
 
 function resolve(source: string, dependencies: Dependencies = {}) {
   return JSON.parse(

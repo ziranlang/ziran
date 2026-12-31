@@ -72,6 +72,15 @@ function referenceVersions() {
   ).test262;
 }
 
+// Test262's typed array helper enumerates argument factories at load time.
+// Without V8's immutable buffers it silently omits one factory even in tests
+// whose own feature list only mentions TypedArray or SharedArrayBuffer.
+export function referenceBufferFlags(item: ScriptCase): string[] {
+  return item.immutable || item.includes?.includes("testTypedArray.js")
+    ? ["--js-immutable-arraybuffer"]
+    : [];
+}
+
 export function referenceEngine(name: "node" | "bun", requireCommand: RequireCommand) {
   const version = referenceVersions()[name];
   const reported = name === "node" ? "process.versions.node" : "Bun.version";
@@ -252,6 +261,7 @@ export function runtimeAdapter({
       );
     const node = [
       "--max-old-space-size=192",
+      ...(upstream ? referenceBufferFlags(item) : []),
       ...(entry ? ["--experimental-vm-modules"] : []),
       ...(item.collector ? ["--expose-gc"] : []),
       worker,
@@ -328,7 +338,7 @@ export function runtimeAdapter({
                 resource: item.resource,
                 specGraph: item.specGraph,
                 moduleSourceIntrinsic: item.moduleSourceIntrinsic,
-                immutable: item.immutable,
+                immutable: item.immutable || includes.includes("testTypedArray.js"),
                 strict: item.strict,
                 helpers,
                 async: item.async,

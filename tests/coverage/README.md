@@ -526,6 +526,10 @@ negatives run the exact first-line comment source as a separate script using
 Standalone `noStrict` programs use a literal `Function` body. Programs with
 module dependencies keep their module context.
 
+For tests that load `testTypedArray.js` or declare immutable buffers, the
+pinned V8 reference enables `--js-immutable-arraybuffer`. This lets the
+upstream helper exercise the same immutable argument factory as Ziran.
+
 Seven blocking
 `Atomics.wait` files use isolated processes and the pinned Node reference.
 Three asynchronous `Atomics.waitAsync` files use the upstream Atomics helper,

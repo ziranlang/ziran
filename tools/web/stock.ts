@@ -112,7 +112,7 @@ export async function saveProvider(
 ) {
   if (
     !directory ||
-    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services(-suspend)?)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
+    !/^(assets-)?(preview-)?(console|view)(-async)?(-patterns)?(-services)?(-suspend)?(-compiled)?-(zones|provider)-[a-f0-9]{64}$/.test(
       name
     )
   ) {
@@ -123,7 +123,11 @@ export async function saveProvider(
   const worker = "native-derive-worker.js";
   const notices = new Map<string, Buffer>();
   for (const entry of nativeArtifacts) {
-    if (entry === "native-avif-licenses.txt" || entry === "native-cairo-licenses.txt") {
+    if (
+      entry === "native-avif-licenses.txt" ||
+      entry === "native-cairo-licenses.txt" ||
+      entry === "native-theora-licenses.txt"
+    ) {
       const file = path.join(output, entry);
       if (fs.existsSync(file)) {
         notices.set(entry, fs.readFileSync(file));
@@ -148,6 +152,7 @@ export async function saveProvider(
   }
   // Generated port archives and headers are build inputs only. Their code is
   // already linked into the checked Wasm. Keep the pinned recipes in the SDK.
+  let theora: { include: string; built: bigint } | undefined;
   for (const [file, stamp] of inputs.generated) {
     if (fs.statSync(file, { bigint: true }).ctimeNs !== stamp) {
       throw Error(`Port input changed during preparation: ${file}`);
@@ -157,6 +162,16 @@ export async function saveProvider(
       const notice = notices.get(`native-${port}-licenses.txt`);
       if (!notice?.length || !notice.equals(fs.readFileSync(file))) {
         throw Error(`Missing or mismatched license for ${port}`);
+      }
+      // The pinned Theora recipe also builds Ogg. Its transitive headers
+      // belong to that same generated include tree, outside the SDK.
+      if (port === "theora") {
+        const directory = path.dirname(file);
+        const built = inputs.generated.get(path.join(directory, "lib/libtheoradec.a"));
+        if (built === undefined) {
+          throw Error("Missing Theora library stamp");
+        }
+        theora = { include: path.join(directory, "include") + path.sep, built };
       }
       if (port === "avif") {
         files.push(path.join(root, "tools/avif-sources.sh"));
@@ -194,6 +209,13 @@ export async function saveProvider(
     }
     const stat = fs.statSync(file);
     if (!stat.isFile()) {
+      continue;
+    }
+    if (theora && file.startsWith(theora.include)) {
+      // A fresh recipe creates these headers before building its archive.
+      if (fs.statSync(file, { bigint: true }).ctimeNs > theora.built) {
+        throw Error(`Port header changed during preparation: ${file}`);
+      }
       continue;
     }
     if (providers.some(({ base }) => file.startsWith(base))) {

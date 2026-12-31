@@ -155,10 +155,13 @@ def unchanged(before, after, allow_build=False):
                    {k: v for k, v in after['tools'].items() if k not in allowed}, 'Toolchain changed')
 
 
-def command(arguments, log):
+def command(arguments, log, *, manifest=None):
     """Stream bounded lines and retain full output without hiding failures."""
+    environment = os.environ.copy()
+    if manifest is not None:
+        environment['SHOVEY_CAPTURE_MANIFEST'] = str(manifest)
     with log.open('w') as output:
-        process = subprocess.Popen([str(a) for a in arguments], cwd=run.ROOT,
+        process = subprocess.Popen([str(a) for a in arguments], cwd=run.ROOT, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in process.stdout:
             output.write(line)
@@ -212,7 +215,8 @@ def main():
             state['status'] = 'scoring'
             save(receipt, state)
             report_path = folder / 'shovey-benchmarks-linux.json'
-            command([sys.executable, '-u', run.ROOT / 'tests/benchmarks/applications/run', '--app', 'shovey', '--platform', 'linux', '--zx01-aot', '--campaign', '--cpu-profile', '--runs', '7', '--keep', '--output', report_path], folder / 'score.log')
+            command([sys.executable, '-u', run.ROOT / 'tests/benchmarks/applications/run', '--app', 'shovey', '--platform', 'linux', '--zx01-aot', '--campaign', '--cpu-profile', '--runs', '7', '--keep', '--output', report_path], folder / 'score.log',
+                    manifest=folder / 'before.json')
             after_score = snapshot()
             save(folder / 'after-score.json', after_score)
             unchanged(before, after_score, allow_build=True)

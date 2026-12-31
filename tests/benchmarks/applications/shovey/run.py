@@ -880,7 +880,17 @@ def main():
             shutil.rmtree(scratch_root)
 
 
+def check_capture_sources(manifest, stage):
+    """Reject stale builds between stages, outside all timed pairs."""
+    if manifest is None:
+        return
+    for name, expected in json.loads(Path(manifest).read_text())["files"].items():
+        if not Path(name).is_file() or sha256(name) != expected:
+            raise ValueError(f"Capture inputs changed before {stage}: {name}")
+
+
 def benchmark(options, version, aot, scratch_root, headers=None):
+    manifest = os.environ.pop("SHOVEY_CAPTURE_MANIFEST", None)
     image_format = "ZX01"
     bench_platform = load_metadata_helper()
     # Keep the compiler fixed even if a developer rebuilds during the two
@@ -919,6 +929,7 @@ def benchmark(options, version, aot, scratch_root, headers=None):
         "zx": ["/bin/sh", str(tree / "build/shovey")],
         "love": ["stdbuf", "-oL", "-eL", "love", love_package["path"]],
     }
+    check_capture_sources(manifest, "rendered replay")
     for index in range(1, options.runs + 1):
         order = ("zx", "love") if index % 2 else ("love", "zx")
         for position, key in enumerate(order, 1):
@@ -1185,6 +1196,7 @@ def benchmark(options, version, aot, scratch_root, headers=None):
     }
 
     if options.campaign:
+        check_capture_sources(manifest, "campaign replay")
         document["campaign_replay"] = campaign_replay(commands, scratch_root, options.runs)
     options.json.parent.mkdir(parents=True, exist_ok=True)
     options.json.write_text(json.dumps(document, indent=1) + "\n")

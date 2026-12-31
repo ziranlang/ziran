@@ -49,6 +49,10 @@ receipt prevents accidental duplicate invocation. Read the receipt and managed
 command result before launching another capture. A failure preserves evidence
 and never publishes a partial report. This command does not commit or deploy.
 
+After building and again before campaign replay, the harness checks the
+original source hashes outside timed pairs. A changed or missing file stops
+the next stage. Full snapshots still detect added files and tool changes.
+
 Before/after manifests freeze source bytes, installed locked packages, LuaJIT
 headers, compiler/runner and host tools. Each snapshot checks the installed
 host source files under the project cache against `ziran.lock` and records

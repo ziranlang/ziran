@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check freestanding C services with no compiler or network at consumption."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -9,7 +10,7 @@ import tempfile
 from web_stock import BROWSER, COMPILER, ENV, ROOT, artifacts
 
 
-def check(work):
+def check(work, preview):
     provider = work / 'provider'
     provider.mkdir()
     manifest = provider / 'service.json'
@@ -28,6 +29,8 @@ int32_t run(const char *input, uint32_t n, char *reply, uint32_t size) {
     source = work / 'main.ts'
     packs, page, reference = work / 'packs', work / 'offline', work / 'reference'
     env = {k: v for k, v in ENV.items() if not k.startswith('ZIRAN_WEB_')}
+    if preview:
+        env['ZIRAN_WEB_PREVIEW'] = '1'
     offline = dict(env, PATH='', ZIRAN_WEB_STOCK=str(packs))
     trace = work / 'trace'
     args = [COMPILER, 'build', source, '--target', 'web', '-o']
@@ -49,10 +52,32 @@ console.log('{label}', probe('x'), service('alias')('x'));
         actual = artifacts(page)
         assert len(actual) == 7 and actual == artifacts(reference), actual
         assert actual['index-service-probe.wasm'] == actual['index-service-alias.wasm']
+        if preview and label == 'first':
+            initial = actual
+            page = work / 'changed'
+            continue
+        if preview and label == 'edited':
+            assert {k for k in actual if initial[k] != actual[k]} == {'index-web.zx'}
+            subprocess.run(['node', BROWSER, work / 'offline', 'first A A',
+                            page / 'index-web.zx', 'edited A A'], check=True)
+            print('PASS live preview replacement with both service names', flush=True)
         for folder in [reference, page]:
             subprocess.run(['node', BROWSER, folder, f'{label} {value} {value}'], check=True)
         print('PASS', label, value, 'seven identical artifacts and offline C service', flush=True)
         if label == 'edited':
+            # With a valid outer digest, the driver must still check the module
+            # header and resolve names against the selected service directories.
+            target, = packs.glob('*.pack')
+            body = target.read_bytes()[64:]
+            for old, new, reason in [(b'\0asm', b'xxxx', b'invalid web SDK C service module'),
+                                     (b'@c-service/alias/', b'@c-service/other/', b'C service path')]:
+                bad = body.replace(old, new, 1)
+                assert bad != body
+                target.write_bytes(hashlib.sha256(bad).hexdigest().encode() + bad)
+                result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
+                assert result.returncode and reason in result.stderr, result.stderr
+                assert artifacts(page) == actual
+            target.write_bytes(hashlib.sha256(body).hexdigest().encode() + body)
             header.write_text("#define VALUE 'B'\n")
             result = subprocess.run([*args, page / 'index'], cwd=work, env=offline, capture_output=True)
             assert result.returncode and b'stale web SDK input' in result.stderr and b'value.h' in result.stderr, result.stderr
@@ -60,5 +85,6 @@ console.log('{label}', probe('x'), service('alias')('x'));
 
 
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(prefix='zx-web-c-') as folder:
-        check(Path(folder))
+    for preview in [False, True]:
+        with tempfile.TemporaryDirectory(prefix='zx-web-c-') as folder:
+            check(Path(folder), preview)

@@ -94,16 +94,41 @@ export async function python(
   addArtifacts({ python_host: host });
   verifyInputs();
   // The page builder needs the whole SDK, not only the frozen imports.
-  const engine = programs.some(({ stdin }) => stdin)
-    ? freezeWebEngine(pageRoot, directory, compiler, (command, args) =>
+  let engine: ReturnType<typeof freezeWebEngine> | undefined;
+  if (programs.some(({ stdin }) => stdin)) {
+    // Input programs run in Node with a shared engine. File creation asks
+    // host.identity for ownership even when the program never imports os.
+    // Use the frozen host provider in both the normal and cut engines.
+    const hostDirectory = path.join(pageRoot, "modules/host");
+    const { register, sources } = JSON.parse(
+      fs.readFileSync(path.join(hostDirectory, "native.json"), "utf8")
+    );
+    if (
+      typeof register !== "string" ||
+      !/^[A-Za-z_]\w*$/.test(register) ||
+      !Array.isArray(sources) ||
+      !sources.every((file) => /^[\w-]+\.c$/.test(file))
+    ) {
+      throw Error("Invalid Python web host provider");
+    }
+    engine = freezeWebEngine(
+      pageRoot,
+      directory,
+      compiler,
+      (command, args) =>
         run("env", [
           `ZIRAN_ROOT=${args[0] === "source" ? sourceRoot : pageRoot}`,
           command,
           ...args
-        ])
-      )
-    : undefined;
-  if (engine) {
+        ]),
+      {
+        seed: 'import { native } from "ziran";\nnative("host.identity")(0);\n',
+        engine: ["host.identity"],
+        initializers: [register],
+        sources: sources.map((file) => path.join(hostDirectory, file)),
+        features: []
+      }
+    );
     addArtifacts({
       web_worker: engine.worker,
       web_module: engine.module,

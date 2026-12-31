@@ -1,5 +1,5 @@
 # Covers: stdlib.asyncio.SelectorEventLoop
-# Calls: stdlib.asyncio.SelectorEventLoop.call_soon stdlib.asyncio.SelectorEventLoop.run_forever
+# Calls: stdlib.asyncio.SelectorEventLoop.call_soon stdlib.asyncio.SelectorEventLoop.run_forever stdlib.asyncio.SelectorEventLoop.run_until_complete
 import asyncio
 
 
@@ -30,9 +30,24 @@ def exercise(loop, error):
         print(seen)
 
 
+async def interrupt_task(error):
+    await asyncio.sleep(0)
+    raise error('paused')
+
+
+async def resume():
+    await asyncio.sleep(0)
+    return 'resumed'
+
+
 loop = asyncio.SelectorEventLoop()
 try:
-    exercise(loop, KeyboardInterrupt)
-    exercise(loop, SystemExit)
+    for error in (KeyboardInterrupt, SystemExit):
+        exercise(loop, error)
+        try:
+            loop.run_until_complete(interrupt_task(error))
+        except (KeyboardInterrupt, SystemExit) as exc:
+            print(type(exc).__name__, str(exc), loop.is_running())
+        print(loop.run_until_complete(resume()))
 finally:
     loop.close()

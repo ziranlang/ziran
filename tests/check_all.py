@@ -133,6 +133,7 @@ GROUPS = {
     'runtime': [
         'python3 tests/runtime/json_host.py',
         'python3 tests/runtime/kept_code.py',
+        'python3 tests/runtime/passed_values.py',
     ],
     'hosts': [
         'python3 tools/packages/tests/local_links.py',

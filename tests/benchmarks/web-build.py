@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Measure fresh and repeated Ziran web builds, including child CPU and tool calls.
 
-Run from the SDK root with source paths. Use a private SDK cache for the whole
-sequence. The wrapper only counts invocations and always runs the real emcc.
+Run from the SDK root with source paths. A private build folder of the SDK serves the
+whole sequence. The wrapper only counts invocations and always runs the real emcc.
 """
 import argparse
 import hashlib
@@ -62,7 +62,7 @@ def main():
     parser.add_argument('--check-fit', action='store_true',
                         help='For one cuttable runtime, verify reuse and recovery from a damaged entry')
     parser.add_argument('--alternate-fit', action='store_true',
-                        help='Alternate reuse and refitting of the same linked engines in the private cache')
+                        help='Alternate reuse and refitting of the same linked engines')
     args = parser.parse_args()
     if args.alternate_fit and (args.check_fit or args.rounds < 3):
         parser.error('--alternate-fit needs at least three rounds without --check-fit')
@@ -87,22 +87,22 @@ printf '%s\\n' "$kind" >> "$ZX_CALL_LOG"
 exec "$ZX_REAL_EMCC" "$@"
 ''')
         driver.chmod(0o700)
-        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(folder / 'cache'),
+        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(folder / 'build'),
                    ZX_REAL_EMCC=emcc, ZX_CALL_LOG=str(log), EMCC=str(driver), ZIRAN_WEB_ENGINE='build')
         hashes = {}
-        fitted = folder / 'cache/ziran/web-fitted'
         slots = {}
         original = None
         for iteration in range(args.rounds):
             refit = iteration > 0 and iteration % 2 == 0
             for i, src in enumerate(args.sources):
-                if args.alternate_fit:
-                    existing = set(fitted.glob('*'))
-                    if iteration:
-                        slot, digest = slots[i]
-                        stat = slot.stat()
-                        if refit:
-                            slot.unlink()
+                # Sources of the SDK keep their web results in its build folder.
+                name = str(src.resolve().relative_to(ROOT)).replace('/', '.')
+                slot = folder / 'build/parts/web' / name / 'fitted'
+                if args.alternate_fit and iteration:
+                    digest = slots[i]
+                    stat = slot.stat()
+                    if refit:
+                        slot.unlink()
                 stem = folder / f'out-{iteration}-{i}' / 'app'
                 stem.parent.mkdir()
                 log.write_text('')
@@ -124,23 +124,18 @@ exec "$ZX_REAL_EMCC" "$@"
                     raise SystemExit(f'Changed or missing output for {src}')
                 if args.alternate_fit:
                     if not iteration:
-                        created = set(fitted.glob('*')) - existing
-                        if len(created) != 1:
-                            raise SystemExit(f'Expected a distinct fitted slot for {src}')
-                        slot = created.pop()
-                        slots[i] = slot, hashlib.sha256(slot.read_bytes()).digest()
+                        slots[i] = hashlib.sha256(slot.read_bytes()).digest()
                     elif hashlib.sha256(slot.read_bytes()).digest() != digest:
                         raise SystemExit(f'Changed fitted engine for {src}')
                     elif not refit and slot.stat().st_ctime_ns != stat.st_ctime_ns:
-                        raise SystemExit(f'Rewrote fitted cache hit for {src}')
+                        raise SystemExit(f'Rewrote the fitted engine of {src}')
                     samples['fit_round'] = 'first' if not iteration else 'refit' if refit else 'repeat'
                 if args.check_fit:
-                    slot, = fitted.iterdir()
                     data = slot.read_bytes()
                     if iteration == 0:
                         original = data, slot.stat().st_mtime_ns
                     elif iteration == 1:
-                        assert original == (data, slot.stat().st_mtime_ns), 'cache entry rewritten on hit'
+                        assert original == (data, slot.stat().st_mtime_ns), 'fitted engine rewritten without need'
                         slot.write_bytes(data[:-1])
                     elif iteration == 2:
                         assert original[0] == data, 'damaged entry was not rebuilt'

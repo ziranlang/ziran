@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import time
@@ -11,6 +12,10 @@ import time
 SDK = Path(__file__).resolve().parents[1]
 GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
        "-c", "init.defaultBranch=master"]
+
+
+EMCC = (os.environ.get("EMCC") or shutil.which("emcc")
+        or str(Path.home() / "emsdk/upstream/emscripten/emcc"))
 
 
 def start(folder, cache, *args):
@@ -93,6 +98,31 @@ def names(folder):
 
 
 BUILD = ("build", "main.ts", "--target", "native", "-o", "build/app")
+WEB = ("build", "page.ts", "--target", "web", "-o", "build/web/index")
+
+
+def page(folder, text):
+    (folder / "page.ts").write_text(
+        'import { print } from "ziran";\nimport { value } from "test/one/value";\n'
+        f"export function main() {{ print(value(), {text}); }}\n")
+
+
+def web(app, fresh, cache):
+    """The same for a web program."""
+    os.environ.update(EMCC=EMCC, ZIRAN_WEB_ENGINE="build")
+    for text in ("1", "2"):
+        page(app, text)
+        ziran(app, cache, *WEB)
+    for delay in (0.1, 0.3, 0.6):
+        page(app, str(delay))
+        process = start(app, cache, *WEB)
+        time.sleep(delay)
+        process.kill()
+        process.communicate()
+    page(app, "3")
+    ziran(app, cache, *WEB)
+    page(fresh, "3")
+    ziran(fresh, cache, *WEB)
 
 with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
     work = Path(os.path.realpath(directory))
@@ -156,5 +186,9 @@ with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
         assert process.returncode == 0, output
     both(app, "31")
     both(fresh, "31")
+    if Path(EMCC).is_file():
+        web(app, fresh, cache)
+    else:
+        print("SKIP the web program: Emscripten is missing")
     assert names(app / "build") == names(fresh / "build")
 print("PASS modules/ and build/ hold what one fresh build leaves, after changes, kills and two at once")

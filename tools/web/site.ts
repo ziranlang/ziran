@@ -195,7 +195,12 @@ async function scriptFiles(
   files.set("_zx/runtime.js", runtime);
 }
 
-export async function publishSite(program: ZxProgram, staging: string, output: string) {
+export async function publishSite(
+  program: ZxProgram,
+  staging: string,
+  output: string,
+  folder: string
+) {
   const resources = program.resources ?? [];
   const manifest = resources.at(-1);
   if (manifest?.mime !== siteIndex) {
@@ -249,12 +254,12 @@ export async function publishSite(program: ZxProgram, staging: string, output: s
   files.set(entry, homepage);
   const directory = path.dirname(output);
   fs.mkdirSync(directory, { recursive: true });
-  const cache = path.join(path.dirname(path.dirname(staging)), "web-artifacts");
-  const key = createHash("sha256").update(path.resolve(output)).digest("hex");
-  const record = path.join(cache, `${key}.site.json`);
-  const previous = new Map<string, string>(
-    fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, "utf8")) : []
-  );
+  // driver/build.c reads and writes the same record of what this build may replace.
+  const record = path.join(folder, "sites.json");
+  const written: Record<string, [string, string][]> = fs.existsSync(record)
+    ? JSON.parse(fs.readFileSync(record, "utf8"))
+    : {};
+  const previous = new Map<string, string>(written[path.resolve(output)]);
   const next = new Map<string, string>();
   const digest = (bytes: Uint8Array) =>
     createHash("sha256").update(bytes).digest("hex");
@@ -305,7 +310,12 @@ export async function publishSite(program: ZxProgram, staging: string, output: s
   for (const target of remove) {
     fs.unlinkSync(target);
   }
-  fs.mkdirSync(cache, { recursive: true });
-  fs.writeFileSync(record, JSON.stringify([...next]));
+  const kept = Object.entries(written).filter(([file]) =>
+    fs.existsSync(path.dirname(file))
+  );
+  fs.writeFileSync(
+    record,
+    JSON.stringify({ ...Object.fromEntries(kept), [path.resolve(output)]: [...next] })
+  );
   return true;
 }

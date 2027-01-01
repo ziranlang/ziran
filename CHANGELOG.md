@@ -8,7 +8,7 @@
 - Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.
 - `ziran --version` prints the version, on Linux and Windows.
 - `ziran/http` offers `parseEvents` and its types to TypeScript.
-- Builds for Linux and Android keep compiled parts in the `build/` folder of each module, and only the newest version.
+- Builds for Linux, Windows, Android and the web keep compiled parts in the `build/` folder of each module, and only the newest version.
 - Apps keep one copy of each package in `modules/`. Run `ziran install` once to remove old cached copies. Type checks now show where to reinstall missing declarations.
 
 ## [0.14.1] - 2026-12-31

@@ -38,11 +38,11 @@ function stamps(files, started, inputs) {
   return rows.join("");
 }
 
-function recordPreview(record, inputs, outputs) {
+function recordPreview(record, key, inputs, outputs) {
   const files = stamps(outputs);
   if (files !== null) {
     const temporary = `${record}.${process.pid}`;
-    fs.writeFileSync(temporary, inputs + files + "end\n");
+    fs.writeFileSync(temporary, `${key}\n${inputs}${files}end\n`);
     fs.renameSync(temporary, record);
   }
 }
@@ -73,10 +73,10 @@ function nativeDigest(sources) {
   return hash.digest("hex");
 }
 
-// Keep the optimized host with the SDK, independent of XDG_CACHE_HOME. Its
+// Keep the optimized host with the SDK, for the first preview of any program. Its
 // key identifies the provider graph and settings. Compiler executables and
 // intermediate archives are needed only when producing a new pack.
-function packHost(host, staging, inputs, started, packKey) {
+function packHost(hostKey, staging, inputs, started, packKey) {
   const sources = [...inputs].filter(
     (file) => !inputs.generated.has(file) && !inputs.tools.has(file)
   );
@@ -109,7 +109,7 @@ function packHost(host, staging, inputs, started, packKey) {
     sources,
     artifacts,
     native,
-    toolKey: path.basename(host)
+    toolKey: hostKey
   });
   const bytes = Buffer.concat([Buffer.from(`${rows}end\n${metadata}\n`), ...chunks]);
   const key = Buffer.from(packKey);
@@ -126,7 +126,7 @@ function packHost(host, staging, inputs, started, packKey) {
   return true;
 }
 
-function restoreHost(host, staging, reuse, packKey) {
+function restoreHost(host, hostKey, staging, reuse, packKey) {
   if (!fs.existsSync(sdkHost)) {
     return null;
   }
@@ -167,7 +167,7 @@ function restoreHost(host, staging, reuse, packKey) {
   if (stamps(sources) !== rows) {
     if (
       native &&
-      toolKey === path.basename(host) &&
+      toolKey === hostKey &&
       nativeDigest(native.sources) === native.digest
     ) {
       reuse.prepared = { ...native, files };
@@ -180,10 +180,10 @@ function restoreHost(host, staging, reuse, packKey) {
     }
     fs.writeFileSync(path.join(staging, name), contents, { mode, flag: "wx" });
   }
-  return cacheHost(host, staging, rows, true);
+  return cacheHost(host, hostKey, staging, rows, true);
 }
 
-function saveHost(host, staging, inputs, started, packKey) {
+function saveHost(host, hostKey, staging, inputs, started, packKey) {
   for (const file of [
     "publish.mjs",
     "build.ts",
@@ -205,15 +205,15 @@ function saveHost(host, staging, inputs, started, packKey) {
     return null;
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
-  if (prepare && !packHost(host, staging, inputs, started, packKey)) {
+  if (prepare && !packHost(hostKey, staging, inputs, started, packKey)) {
     return null;
   }
-  return cacheHost(host, staging, rows, prepare);
+  return cacheHost(host, hostKey, staging, rows, prepare);
 }
 
-// Cache the unrenamed host before publication. The app image always comes
-// from this invocation, even when two different games use the same host.
-function cacheHost(host, staging, rows, optimized) {
+// Keep the unrenamed host before publication. The app image always comes
+// from this invocation.
+function cacheHost(host, hostKey, staging, rows, optimized) {
   fs.rmSync(host, { recursive: true, force: true });
   fs.mkdirSync(host);
   const marker = host + ".optimized";
@@ -232,31 +232,45 @@ function cacheHost(host, staging, rows, optimized) {
     outputs.push(marker, sdkHost);
   }
   // Track directory changes as well as modifications to individual files.
-  recordPreview(host + ".preview", rows, [host, ...outputs]);
+  recordPreview(host + ".from", hostKey, rows, [host, ...outputs]);
   return rows;
 }
 
 async function publish() {
-  const [, , mode, staging, output, directories, natives, record, host, packKey] =
-    process.argv;
+  const [
+    ,
+    ,
+    mode,
+    staging,
+    output,
+    directories,
+    natives,
+    folder,
+    project,
+    hostKey,
+    packKey
+  ] = process.argv;
+  const host = path.join(folder ?? "", "preview");
   const engine = mode === "--stage-fit";
   if (
     (!engine && mode !== "--stage") ||
     !staging ||
     !output ||
     !directories ||
-    !natives
+    !natives ||
+    !project
   ) {
     throw Error(
-      "usage: publish.mjs --stage STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD"
+      "usage: publish.mjs --stage STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD " +
+        "FOLDER PROJECT [PREVIEW_KEY PACK_KEY]"
     );
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
   const started = Date.now();
   const reuse = {};
   let rows = null;
-  if (host && !prepare) {
-    rows = restoreHost(host, staging, reuse, packKey);
+  if (hostKey && !prepare) {
+    rows = restoreHost(host, hostKey, staging, reuse, packKey);
   }
   if (rows === null) {
     const { compileWeb } = await import("./build.ts");
@@ -265,7 +279,8 @@ async function publish() {
       output,
       directories,
       natives,
-      !!record,
+      !!hostKey,
+      { folder, project },
       reuse.prepared,
       engine
     );
@@ -273,7 +288,7 @@ async function publish() {
       return;
     }
     if (inputs) {
-      rows = saveHost(host, staging, inputs, started, packKey);
+      rows = saveHost(host, hostKey, staging, inputs, started, packKey);
     }
   }
   if (prepare) {

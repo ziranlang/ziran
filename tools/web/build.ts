@@ -21,6 +21,7 @@ import { VALUE_BUILTIN } from "../../src/zx/opcodes.ts";
 import { engineSetup, readerSetup } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
+import type { Kept } from "./host-cache.ts";
 import {
   buildNatives,
   compiledUnits,
@@ -95,7 +96,8 @@ export async function buildWeb(
   inputs?: PreviewInputs,
   image: Uint8Array = fs.readFileSync(path.join(output, "app.zx")),
   bindings = webBindings("functions" in program ? program : undefined),
-  driverFit = false
+  driverFit = false,
+  kept: Kept = {}
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -216,9 +218,20 @@ export async function buildWeb(
       }
     }
   }
+  // Services that the program no longer uses leave nothing.
+  for (const name of kept.folder ? fs.readdirSync(kept.folder) : []) {
+    if (name.startsWith("service-") && !providers.has(`${name}.wasm`)) {
+      fs.rmSync(path.join(kept.folder!, name), { recursive: true, force: true });
+    }
+  }
   for (const service of hosted) {
     if (service.c) {
-      buildCService(service.c, path.join(output, service.artifact!), dependencies);
+      buildCService(
+        service.c,
+        path.join(output, service.artifact!),
+        dependencies,
+        kept
+      );
     }
   }
   const listed = path.join(output, "compiled");
@@ -301,7 +314,7 @@ export async function buildWeb(
       if (runner && (unsupportedPort || !cExecutor)) {
         throw Error("This runner requires a source build");
       }
-      buildNatives(root, output, natives, dependencies);
+      buildNatives(root, output, natives, dependencies, [], false, kept);
     } else if (prepare !== undefined && dependencies) {
       if (
         !("provider" in program) ||
@@ -335,7 +348,7 @@ export async function buildWeb(
           dependencies.add(path.join(directory, "service.json"));
         }
       }
-      buildNatives(root, output, natives, dependencies, units, ahead);
+      buildNatives(root, output, natives, dependencies, units, ahead, kept);
       const { saveProvider } = await import("./stock.ts");
       await saveProvider(
         prepare,
@@ -348,7 +361,7 @@ export async function buildWeb(
         bindings.builtins.has(VALUE_BUILTIN.LOCALE)
       );
     } else {
-      buildNatives(root, output, natives, inputs, units, ahead);
+      buildNatives(root, output, natives, inputs, units, ahead, kept);
     }
     if (cExecutor && !fitted) {
       // A preview runs every version of its program.
@@ -886,6 +899,7 @@ export async function compileWeb(
   directories: string,
   natives: string,
   preview: boolean,
+  kept: Kept & { folder: string },
   prepared?: PreparedNative,
   engine = false
 ) {
@@ -902,7 +916,7 @@ export async function compileWeb(
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
     "functions" in program &&
-    (await publishSite(program, staging, output))
+    (await publishSite(program, staging, output, kept.folder))
   ) {
     return { site: true };
   }
@@ -914,7 +928,8 @@ export async function compileWeb(
     inputs,
     image,
     bindings,
-    engine
+    engine,
+    kept
   );
   if (inputs && !hasC) {
     for (const directory of Object.values(services)) {

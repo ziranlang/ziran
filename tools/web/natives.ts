@@ -8,9 +8,11 @@ import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
 import { zoneFiles } from "./zoneinfo.ts";
 import {
+  compileObjects,
   compilerVersion,
   dependencyRules,
   hostCache,
+  type Kept,
   IncludeDirectories
 } from "./host-cache.ts";
 import { join, TABLE_BASES } from "./parts.ts";
@@ -316,7 +318,8 @@ export function buildNatives(
   natives: NativeBuild,
   inputs?: PreviewInputs,
   compiled: string[] = [],
-  ahead = false
+  ahead = false,
+  kept: Kept = {}
 ) {
   // Re-resolve providers before reusing the native part of a preview. A
   // service manifest can change the link even when the app is unchanged.
@@ -335,7 +338,16 @@ export function buildNatives(
   const reason = ahead
     ? "ZIRAN_WEB_AOT links the program into its own engine"
     : finishedEngine(root, output, natives, inputs);
+  const mode = process.env.ZIRAN_WEB_PREVIEW;
+  const preview = mode === "1" || mode === "prepare";
+  const host = kept.folder && path.join(kept.folder, preview ? "preview-host" : "host");
+  const engineFolder = kept.folder && path.join(kept.folder, "engine");
   if (!reason) {
+    for (const folder of [host, engineFolder]) {
+      if (folder) {
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    }
     return;
   }
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
@@ -377,10 +389,10 @@ export function buildNatives(
       }
       return `--use-port=${name}`;
     });
-    const kept = fileURLToPath(new URL("../kept.sh", import.meta.url));
+    const helper = fileURLToPath(new URL("../kept.sh", import.meta.url));
     function buildLibrary(name: string) {
       inputs?.add(fileURLToPath(new URL(`./${name}.sh`, import.meta.url)));
-      inputs?.add(kept);
+      inputs?.add(helper);
       return execFileSync(
         "sh",
         [
@@ -396,7 +408,7 @@ export function buildNatives(
     const avif = libraries.includes("libavif") ? buildLibrary("avif") : undefined;
     if (libraries.includes("openssl")) {
       inputs?.add(fileURLToPath(new URL("./openssl.sh", import.meta.url)));
-      inputs?.add(kept);
+      inputs?.add(helper);
     }
     const openssl = libraries.includes("openssl")
       ? execFileSync(
@@ -451,8 +463,6 @@ export function buildNatives(
     });
     // Such an engine is cut to what its program needs. A preview's engine has to run
     // every version of the program.
-    const mode = process.env.ZIRAN_WEB_PREVIEW;
-    const preview = mode === "1" || mode === "prepare";
     const parts = live && !preview && !asyncify;
     fs.writeFileSync(
       register,
@@ -666,6 +676,7 @@ export function buildNatives(
       ...libraryFiles
     ];
     const cache = hostCache(
+      host,
       root,
       output,
       identity,
@@ -695,15 +706,23 @@ export function buildNatives(
     // Keep the short-lived registration source in the link invocation. Its
     // path changes every build and must appear in this build's dependencies.
     function buildObjects(ordered: string[], ...link: string[]) {
-      const { objects, dependencies } = cache.compileObjects(
+      // Each way to compile the engine has its own objects, so that builds of
+      // different apps can use them in turn.
+      const target = [
+        "web",
+        ...(preview ? ["preview"] : []),
+        ...(asyncify ? ["waits"] : [])
+      ];
+      const { objects, dependencies } = compileObjects(
         scratch,
         compiler,
         tool,
         compiling,
         ordered.filter((file) => file !== register),
+        target.join("-"),
         // Published engine manifests contain SDK sources, never system headers.
         "-MMD",
-        libraryFiles.filter((file) => file.endsWith(".h"))
+        kept.project
       );
       objects.splice(ordered.indexOf(register), 0, register);
       const registration = run(...noting, ...compiling, ...objects, ...link);
@@ -716,6 +735,7 @@ export function buildNatives(
       // reusable C object, then link and optimize each page with its own units.
       const engine = compiled.length
         ? hostCache(
+            engineFolder,
             root,
             scratch,
             { ...identity, stage: "engine" },

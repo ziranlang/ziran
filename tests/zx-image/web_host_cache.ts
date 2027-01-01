@@ -1,4 +1,4 @@
-// Builds that finish the same browser host at once share one cache folder. A
+// Builds that finish the same browser host at once share one folder. A
 // build must get a complete host of its own version or build it itself.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -18,7 +18,9 @@ if (mode === "work") {
   fs.mkdirSync(output);
   let restored = 0;
   for (let round = 0; round < 150; round++) {
-    const cache = hostCache(path.join(scratch, "root"), output, "host", [source], []);
+    const root = path.join(scratch, "root");
+    const kept = path.join(scratch, "kept/host");
+    const cache = hostCache(kept, root, output, "host", [source], []);
     if (cache.restore()) {
       restored++;
       for (const name of names) {
@@ -41,18 +43,14 @@ if (mode === "work") {
     const workers = [0, 1, 2, 3, 4, 5].map(
       (id) =>
         new Promise<number>((done, fail) => {
-          const child = spawn(
-            process.execPath,
-            [
-              "--experimental-transform-types",
-              "--no-warnings",
-              fileURLToPath(import.meta.url),
-              "work",
-              directory,
-              String(id)
-            ],
-            { env: { ...process.env, XDG_CACHE_HOME: path.join(directory, "cache") } }
-          );
+          const child = spawn(process.execPath, [
+            "--experimental-transform-types",
+            "--no-warnings",
+            fileURLToPath(import.meta.url),
+            "work",
+            directory,
+            String(id)
+          ]);
           let out = "";
           let error = "";
           child.stdout.on("data", (data) => (out += data));
@@ -67,8 +65,8 @@ if (mode === "work") {
       0
     );
     assert(restored > 0, "no build reused a host");
-    const left = fs.readdirSync(path.join(directory, "cache/ziran/web-hosts"));
-    assert.equal(left.length, 1, `unfinished folders stay behind: ${left}`);
+    const left = fs.readdirSync(path.join(directory, "kept"));
+    assert.deepEqual(left, ["host"], `unfinished folders stay behind: ${left}`);
     console.log(
       `PASS browser host cache: 6 builds at once, ${restored} complete hosts reused`
     );

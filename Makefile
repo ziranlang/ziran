@@ -503,7 +503,7 @@ native-host: compiler-host
 .PHONY: preview-host
 preview-host: $(BUILD_DIR)/ziran-compile
 	@ZIRAN_ROOT="$(CURDIR)" ZIRAN_WEB_PREVIEW=prepare $(BUILD_DIR)/ziran-compile \
-	build tools/web/love.lua --target web -o "$(PROJECT_CACHE)/preview/index" >/dev/null
+	build tools/web/love.lua --target web -o "$(abspath $(BUILD_DIR))/preview/index" >/dev/null
 
 # The launchers use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin

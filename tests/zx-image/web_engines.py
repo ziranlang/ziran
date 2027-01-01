@@ -109,7 +109,7 @@ def main():
         return subprocess.run(
             [str(compiler), 'build', str(source), '--target', 'web', '-o',
              str(directory / output / 'index')], text=True, timeout=300,
-            env={**environment, 'XDG_CACHE_HOME': str(directory / cache), **changes},
+            env={**environment, 'BUILD_DIR': str(directory / cache), **changes},
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def stops(program, cache, *reasons, **changes):
@@ -149,7 +149,7 @@ def main():
     Registry.fault = None
     closed = {'ZIRAN_REGISTRY': 'http://127.0.0.1:9'}
     stops('plain.lua', 'cache', 'Cannot download the ZX web engine console', *ways, **closed)
-    left = list((directory / 'cache/ziran/web-engines').glob('*'))
+    left = list((directory / 'cache/tools/web/engines').rglob('*'))
     assert not [file for file in left if file.name.startswith('download-')], left
 
     # Two first builds at the same time, then every program.
@@ -173,9 +173,8 @@ def main():
     # Later builds need no network. A damaged copy is replaced, or named.
     asked = len(Registry.requests)
     works('plain.lua', 'offline', 'cache', **closed)
-    assert len(Registry.requests) == asked, 'a cached engine was downloaded again'
-    hashes = json.loads(record.read_text(encoding='utf-8'))['engines']['console']
-    cached = directory / 'cache/ziran/web-engines' / hashes['native-module.wasm']
+    assert len(Registry.requests) == asked, 'an engine was downloaded again'
+    cached = directory / 'cache/tools/web/engines/console/native-module.wasm'
     cached.write_bytes(cached.read_bytes()[:-1])
     stops('plain.lua', 'cache', 'Cannot download the ZX web engine console', **closed)
     works('plain.lua', 'repaired', 'cache')

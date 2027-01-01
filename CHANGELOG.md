@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- The headless Linux runner avoids temporary file mappings for small images and reduces locking when reading standard input on one thread.
+- JavaScript and TypeScript browser coverage slows during interactive work and resumes idle workers as capacity returns.
+- The headless Linux runner skips mapping small images, touches less stack memory at startup and runs loops with repeated calls and standard input faster.
 - TypeScript checks deferred imports, computed module names, JSDoc imports and self-referencing JavaScript variables. Checks respect leading `@ts-nocheck` directives.
 - On 32-bit phones, large histories use less temporary memory. Android can reclaim unused pages as the app runs.
 - Rounded buttons and cards with matching corners draw faster, especially on 32-bit ARM Android phones.

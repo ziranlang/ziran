@@ -219,24 +219,9 @@ def build_production(log_path, out, aot, compiler):
 
 def build_instrumented_image(tree, log_path, image_format, compiler):
     """Compile the wrapped entry with the same production compiler into the
-    scratch tree. ziran install restores the locked packages for the fresh
-    project cache first (ziran/love then links the current local module)."""
+    scratch tree, which has the installed packages of the game."""
     environment = build_environment(compiler)
     with Path(log_path).open("a") as log:
-        # stage_scratch copies the production modules and installation stamp.
-        # Restore missing host inputs once per lock at this scratch path.
-        stamp = (tree / "modules/.ziran-installed").read_text().strip()
-        cache = Path(environment.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-        project = hashlib.sha256(str(tree.resolve()).encode()).hexdigest()
-        if not (cache / "ziran/projects" / project / "packages" / stamp).is_dir():
-            # Reuse the exact installed lock cache from the canonical app. This
-            # is the same operation as the separate phase replay, not a source
-            # substitution or a package-version update.
-            original = hashlib.sha256(str(APP.resolve()).encode()).hexdigest()
-            installed = cache / 'ziran/projects' / original / 'packages' / stamp
-            if not installed.is_dir():
-                raise SystemExit('Missing canonical Shovey lock cache; run ziran install in the game checkout')
-            shutil.copytree(installed, cache / 'ziran/projects' / project / 'packages' / stamp)
         image = subprocess.run(
             [environment["ZIRAN"], "build", str(tree / "main.lua"),
              "--target", "zx",

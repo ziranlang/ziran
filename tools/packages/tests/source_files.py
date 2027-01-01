@@ -116,11 +116,8 @@ with tempfile.TemporaryDirectory(prefix="ziran-source-files-") as directory:
     (app / "outside.ts").write_text(
         'import { next } from "ziran/inner/../outer/outer.c";\nexport function main() {}\n')
     ziran(app, "run", "outside.ts", ok=False, cache=cache)
-    installed = [p for p in cache.rglob("count.c") if p.is_file()]
-    assert installed
-    for path in installed:
-        path.chmod(0o644)
-        path.write_text(path.read_text().replace("++calls", "--calls"))
+    path = app / "modules/ziran/inner/count.c"
+    path.write_text(path.read_text().replace("++calls", "--calls"))
     error = ziran(app, "run", "main.ts", ok=False, cache=cache)
     assert "count.c" in error and "SHA-256" in error, error
     print("PASS an unlisted or changed file is refused by name")

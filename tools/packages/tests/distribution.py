@@ -92,7 +92,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
                          entries=json.loads((connector / 'zx-package.json').read_text())['entries'],
                          manifest_sha256=hashlib.sha256((connector / 'zx-package.json').read_bytes()).hexdigest(),
                          files={name:hashlib.sha256((connector / name).read_bytes()).hexdigest() for name in ('enabled.ts','disabled.ts')})
-    binary = root / 'modules/test/connector'
+    binary = root / 'binary'
     binary.mkdir(parents=True)
     env = dict(os.environ, ZIRAN_DISTRIBUTION='direct', ZIRAN_WALT_PAY='1')
     # Compile library entries without app-level package validation.
@@ -110,8 +110,9 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
         (root / 'ziran.lock').write_text(json.dumps(lock))
         stamp = hashlib.sha256(b'modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n' + (root / 'ziran.lock').read_bytes()).hexdigest()
         (root / 'modules/.ziran-installed').write_text(stamp)
-        cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'ziran/projects' / hashlib.sha256(os.fsencode(root.resolve())).hexdigest() / 'packages' / stamp
-        shutil.copytree(connector if kind == 'source' else binary, cache / 'test/connector')
+        installed = root / 'modules/test/connector'
+        shutil.rmtree(installed, ignore_errors=True)
+        shutil.copytree(connector if kind == 'source' else binary, installed)
         for edition in ('fdroid','direct'):
             env = dict(os.environ, ZIRAN_DISTRIBUTION=edition,ZIRAN_WALT_PAY='1')
             run('build','main.ts','-o',str(image),env=env,cwd=root)

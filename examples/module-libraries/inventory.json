@@ -1827,6 +1827,13 @@
     "example": true
   },
   {
+    "module": "process/console",
+    "source": "process/console.c",
+    "package": "ziran/process",
+    "entry": "console",
+    "example": true
+  },
+  {
     "module": "process/folders",
     "source": "process/folders.c",
     "package": "ziran/process",
@@ -2276,6 +2283,13 @@
     "source": "terminal/xterm.c",
     "package": "ziran/terminal",
     "entry": "xterm",
+    "example": true
+  },
+  {
+    "module": "terminal/tui",
+    "source": "terminal/tui.c",
+    "package": "ziran/terminal",
+    "entry": "tui",
     "example": true
   },
   {

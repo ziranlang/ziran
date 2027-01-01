@@ -38,6 +38,10 @@ CASES = {
         ('m.access(root)', True),
         ('m.access(absent)', False),
     ],
+    # The checks have no terminal; tests/terminal_list.py uses one.
+    'process/console': [
+        ('m.open("")', False), ('m.close()', None), ('m.size() == None', True),
+    ],
     'process/folders': [
         ('root = fixture("scratch-inputs.ts", "scratch", "adapters-folders")', None),
         ('one = fixture("scratch-inputs.ts", "scratch", "adapters-folders/one")', None),

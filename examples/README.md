@@ -35,6 +35,7 @@ ZIRAN_ROOT="$PWD" build/ziran-compile encode examples/two-counters/main.c \
 | [hello-window](hello-window) | The smallest window: one heading. |
 | [windows-app](windows-app) | A Windows program from three files. See [Windows](../docs/windows.md). |
 | [greetings](greetings) | Console output from functions in a second module. |
+| [terminal-list](terminal-list) | A checklist that runs inside a terminal, with keyboard, mouse and paste. |
 | [sum](sum) | A headless script with a signal. |
 | [counter](counter) | A reactive counter with app metadata, an icon and a social image. |
 

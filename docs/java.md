@@ -114,13 +114,14 @@ create runtime layers or handle the full module resolution and reflection APIs.
   nested types is limited to the same source file. Interface fields and static
   methods have a separate runtime value. An entry `static void main(String[] args)` receives an
   empty array. Records support components, accessors, and explicit or compact
-  canonical constructors. Enums support simple constants, `name()`, `ordinal()`
-  and `values()`. Constant-specific class bodies and generated record equality
-  are outside this subset. Source lookup does not search a JDK classpath.
+  canonical constructors. They have no generated `equals`, `hashCode` and `toString`
+  yet. Enums can have constructor arguments, members and constants with a body of
+  their own. Source lookup does not search a JDK classpath.
 - Base classes and interfaces can live in separate files. Use `this.x` for an
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
-  Ordinary base classes can overload constructors with distinct fixed arities.
+  Constructors and methods can be overloaded by the types of their parameters.
+  Two source files can refer to each other. They become one module.
 - Primitive declarations include `byte`, `short`, `char`, `int`, `float`,
   `double` and `boolean`. Character literals produce a UTF-16 code unit.
   Unicode escapes are translated before comments and tokens. Integer literals
@@ -137,7 +138,17 @@ create runtime layers or handle the full module resolution and reflection APIs.
   signed 32 bits, division truncates toward zero and division or remainder by
   zero throws. Float arguments to ordinary methods round to binary32 on entry.
   Compound assignments, mixed numeric expressions and calls across module
-  boundaries can differ from Java. `System.out.println(value)` uses ZX output.
+  boundaries can differ from Java. `x++` on an `int` does not wrap at 2147483647,
+  and a `long` is exact up to 9007199254740991.
+- `System.out` and `System.err` have `print`, `println`, `printf`, `format` and
+  `flush`. Floats and doubles print with the digits of the JDK. `String.format`
+  writes the numbers of every locale like `Locale.ROOT`.
+- The collections of `java.util` are
+  [Java source](https://git.waozi.xyz/ziran/java/src/branch/master/library/java/util)
+  which the compiler reads like a file of the program: lists, maps, sets, queues,
+  their iterators and views, `Collections`, `Arrays.asList` and `Random`. They keep
+  the order of the JDK and throw what it throws. `java.util.function` has its
+  interfaces, without default methods such as `andThen`.
 - Classes, interfaces and methods can declare type parameters. Simple wildcard
   arguments and raw types use the shared structural type checker. Its constraints
   differ from Java capture conversion and inference. Single-argument overloads
@@ -156,9 +167,10 @@ create runtime layers or handle the full module resolution and reflection APIs.
   can differ from Java. Classes with static initializer blocks defer their
   blocks and ordinary non-final static initializers until active use. Initialization
   across source files, inheritance and initialization failures remain partial.
-- Class literals, `getClass()` and `Class.forName()` use descriptors within
-  one source unit. Lookup by name only finds registered types. It cannot load
-  new code. Class annotations support runtime retention, inheritance, marker
+- Class literals, `getClass()` and `Class.forName()` give one object for each
+  class in the whole program, with its names, superclass, enum constants,
+  `isInstance`, `isAssignableFrom`, `cast` and `newInstance()`. Lookup by name
+  only finds registered types. It cannot load new code. Class annotations support runtime retention, inheritance, marker
   annotations and repeated integer values. Other reflection APIs and general
   annotation element types are unsupported. `getDeclaredField` supports
   reading and setting ordinary instance `int` fields, including blank finals
@@ -172,11 +184,12 @@ create runtime layers or handle the full module resolution and reflection APIs.
   a custom loader and unloading its classes are unsupported.
 - `System.setOut` can redirect `println` to a `PrintStream` backed by a
   `ByteArrayOutputStream` and restore the console. Other stream APIs are limited.
-- `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
-  exceptions are distinguished by name, among them `StackOverflowError` after
-  4,000 nested calls. Catch clauses do not implement the
-  full Java subtype hierarchy. Try-with-resources closes initialized resources
-  in reverse order. Suppressed exceptions are unsupported.
+- Programs can throw the exceptions of the JDK and their own. `catch` takes several
+  clauses and several types in one. `instanceof`, `getCause()` and the printed text
+  follow the JDK, without its longer messages for `null`. Errors of the engine arrive
+  as their Java exception, among them `StackOverflowError` after 4,000 nested calls.
+  Try-with-resources closes initialized resources in reverse order.
+  `printStackTrace()` prints the exception without the calls.
 - A `Thread` created with a no-argument lambda runs as a cooperative ZX
   generator. The scheduler runs within a compilation unit at `join`, `yield`,
   `sleep(0)`, monitor waits and entry completion. It tracks interrupts, daemon
@@ -188,7 +201,7 @@ create runtime layers or handle the full module resolution and reflection APIs.
 - The Java compiler accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
   visibility or checked exception rules. General reflection, Java
-  binary loading and the general Java class library are unsupported.
+  binary loading and most of the Java class library are unsupported.
   Shared checker diagnostics can include TypeScript codes.
 - Android public static final `int` and `String` compile-time constants use
   pinned Android 17 / API 37.0 values. For example, importing

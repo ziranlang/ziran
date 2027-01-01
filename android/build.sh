@@ -3,13 +3,6 @@ set -eu
 cd "$(dirname "$0")/.."
 export ZIRAN_ROOT=$PWD
 COMPILER_BUILD=${BUILD_DIR:-build}
-# Keep shared objects and ThinLTO entries leased throughout the build, just as
-# the Linux native cache does, including the intervals between compiler jobs.
-if [ -z "${ZIRAN_CACHE_LEASE_FD+x}" ]; then
-    make -s "$COMPILER_BUILD/ziran-cache"
-    exec "$COMPILER_BUILD/ziran-cache" sh android/build.sh "$@"
-fi
-
 MODE=build
 if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     MODE=$1
@@ -72,13 +65,6 @@ while [ "$LOCKED_RUNNER" = 0 ] && [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PRO
     fi
     PROJECT=$parent
 done
-CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
-case "$CACHE_HOME" in
-    /*) ;;
-    *) echo 'XDG_CACHE_HOME must be an absolute path' >&2; exit 1 ;;
-esac
-project_key=$(printf '%s' "$PROJECT" | sha256sum)
-PROJECT_CACHE=$CACHE_HOME/ziran/projects/${project_key%% *}
 # Use one Android target directory inside the owning project's normal build/.
 # Keep its lock outside staging so regeneration cannot replace a held lock.
 prepare_build_directory() {
@@ -166,7 +152,10 @@ test -d "$NDK" || { echo "Android NDK not found under $SDK/ndk" >&2; exit 1; }
 test -d "$BT" || { echo "Android build-tools not found under $SDK/build-tools" >&2; exit 1; }
 test -f "$JAR" || { echo "Android platform jar not found: $JAR" >&2; exit 1; }
 
-SQLITE=$PROJECT_CACHE/dependencies/sqlite
+# Downloads and libraries for the apps of this SDK, each in the one version that it uses.
+TOOLS=$(realpath -m "$COMPILER_BUILD/tools/android")
+SQLITE=$TOOLS/sqlite
+mkdir -p "$TOOLS/openssl"
 
 # Assets are fully regenerated for every build, so drop stale app and module
 # images from previous builds before staging the new ones.
@@ -305,7 +294,7 @@ fi
 ZXING_JAR=
 export ZXING_JAR
 if grep -Eq '/(barcode/java/Barcode|camera-preview/java/CameraService)\.java$' "$BUILD/services.java"; then
-    ZXING_JAR=$(sh android/zxing.sh "$PROJECT_CACHE/dependencies")
+    ZXING_JAR=$(sh android/zxing.sh "$TOOLS/zxing")
     echo android/optional/zxing/com/ziran/app/ZxBarcode.java >>"$BUILD/services.java"
 fi
 # Gradle resolves library archives with their manifests, resources and native code.
@@ -429,30 +418,7 @@ if grep -Eq 'zx_sqlite_register|zx_storage_prepare' "$BUILD/services.h"; then
     NEEDS_SQLITE=1
 fi
 if [ "$NEEDS_SQLITE" = 1 ]; then
-    if [ ! -f "$SQLITE/sqlite3.c" ]; then
-        mkdir -p "$SQLITE"
-        SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
-        curl -fsSL -o "$SQLITE_ZIP" \
-            ${ZIRAN_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
-        digest=$(openssl dgst -sha3-256 "$SQLITE_ZIP" | awk '{print $NF}')
-        expected=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
-        if [ "$digest" != "$expected" ]; then
-            echo "sqlite amalgamation SHA3-256 mismatch: $digest" >&2
-            exit 1
-        fi
-        for member in sqlite3.c sqlite3.h; do
-            matches=$(unzip -Z1 "$SQLITE_ZIP" | grep -E "(^|/)$member\$" || true)
-            count=$(printf '%s\n' "$matches" | grep -c . || true)
-            if [ "$count" -ne 1 ]; then
-                echo "expected exactly one $member in the sqlite amalgamation archive" >&2
-                exit 1
-            fi
-            name=$(printf '%s\n' "$matches" | head -1)
-            unzip -p "$SQLITE_ZIP" "$name" > "$SQLITE/$member"
-        done
-        echo 'sqlite amalgamation 3.54.1 verified'
-        rm -f "$SQLITE_ZIP"
-    fi
+    sh android/sqlite.sh "$SQLITE"
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
 # Gradle's manifest merger still needs permission removal markers.
@@ -489,101 +455,17 @@ if [ "$RUNNER" != 1 ]; then
     fi
 fi
 
-# Native objects compile in parallel and are reused across builds. The key
-# covers the compiler, every option and the preprocessed source (the input
-# itself for LLVM IR), with this build's temporary folder replaced by the
-# fixed name its prefix map records, so any changed header rebuilds.
 # Share one resource budget across ABI compilation and ThinLTO backends.
 JOBS=$(python3 tools/compiler-cache.py --jobs)
 if [ -n "${ZIRAN_ANDROID_JOBS:-}" ]; then
     android_jobs=$(ZIRAN_BUILD_JOBS=$ZIRAN_ANDROID_JOBS python3 tools/compiler-cache.py --jobs)
     if [ "$android_jobs" -lt "$JOBS" ]; then JOBS=$android_jobs; fi
 fi
-# Like Linux native objects, SDK/module objects belong to the SDK cache so
-# independent apps can reuse the same content-addressed compilation.
-sdk_key=$(printf '%s' "$ZIRAN_ROOT" | sha256sum)
-OBJECT_CACHE=$CACHE_HOME/ziran/projects/${sdk_key%% *}/compiler/android
-mkdir -p "$OBJECT_CACHE"
-toolchain_id=$(sha256sum "$TOOLCHAIN/clang")
-compiler_identity() {
-    printf '%s\n' "$toolchain_id"
-    sha256sum "$TOOLCHAIN/$1"
-    "$TOOLCHAIN/$1" --version
-}
-object_hash() {
-    source=$1
-    shift
-    # Shell pipelines report only their final command's status. Materialize
-    # preprocessing first so a missing/invalid header can never become a cache
-    # hit on a truncated input hash.
-    case "$source" in
-        *.ll) hash_input=$source ;;
-        *)
-            hash_input=$target.input
-            if ! "$@" -E "$source" -o "$hash_input"; then
-                rm -f "$hash_input"
-                return 1
-            fi
-            ;;
-    esac
-    key_status=0
-    python3 "$ZIRAN_ROOT/tools/android-object-key.py" "$source" "$hash_input" \
-        "$compiler_id" "$BUILD" "$PROJECT" "${SQLITE:-}" "${PROJECT_CACHE:-}" \
-        "${CRYPTO_PREFIX:-}" "$@" || key_status=$?
-    if [ "$hash_input" != "$source" ]; then rm -f "$hash_input" || return 1; fi
-    return "$key_status"
-}
-compile_object() (
-    target=$1
-    source=$2
-    shift 2
-    key=$(object_hash "$source" "$@") || return 1
-    cached=$OBJECT_CACHE/${key%% *}.o
-    exec 9>"$cached.lock"
-    flock 9 || return 1
-    if cp "$cached" "$target" 2>/dev/null; then
-        touch -c "$cached"
-        if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
-            printf 'reused\t%s\n' "$source" >"$target.timing"
-        fi
-        return 0
-    fi
-    "$@" -c "$source" -o "$target" || return 1
-    staged=$(mktemp "$cached.XXXXXXXX") || return 1
-    if ! cp "$target" "$staged" || ! mv "$staged" "$cached"; then
-        rm -f "$staged"
-        return 1
-    fi
-    if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
-        printf 'compiled\t%s\n' "$source" >"$target.timing"
-    fi
-)
-# Each job takes a token from the pool and returns it when it ends.
-start_object() {
-    read -r _ <&3
-    (
-        cd "$1"
-        shift
-        if ! compile_object "$@"; then
-            : >"$1.failed"
-        fi
-        echo >&3
-    ) &
-}
-finish_objects() {
-    wait
-    for failed in "$out"/*.failed; do
-        [ -e "$failed" ] || continue
-        echo "native compilation failed for $abi" >&2
-        exit 1
-    done
-}
-
 # Prefix maps cover headers and __FILE__, but ThinLTO also hashes LLVM's
 # source_filename. Give Clang a relative input from each source tree and
-# give the linker stable object names in the original source order. Cached
-# dependency roots such as SQLite and OpenSSL live outside the source trees,
-# so their headers are remapped before debug metadata records them.
+# give the linker stable object names in the original source order. SQLite and
+# OpenSSL live outside the source trees, so their headers are remapped before
+# debug metadata records them. tools/android-objects.py compiles the units.
 compile_source() {
     source=$1
     shift
@@ -637,29 +519,19 @@ compile_source() {
     if [ -n "$GLUE" ] && [ "$source" = "$GLUE" ]; then
         set -- "$@" -include "$BUILD/android-exports.h"
     fi
-    object_count=$((object_count + 1))
-    objects="$objects $object_count.o"
     case "$source" in "$BUILD/"*.ll)
-        # One process looks up all generated units. Only missing ones need a job.
-        if [ "$object_count" = 1 ]; then
-            python3 "$ZIRAN_ROOT/tools/android-object-key.py" --reuse "$OBJECT_CACHE" "$out" \
-                "$BUILD/units.list" "$compiler_id" "$BUILD" "$PROJECT" "${SQLITE:-}" \
-                "${PROJECT_CACHE:-}" "${CRYPTO_PREFIX:-}" \
-                "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
-        fi
-        if [ -e "$out/$object_count.reused" ]; then return; fi
-        start_object "$ZIRAN_ROOT" "$out/$object_count.o" "$source" \
-            "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@"
+        printf '%s\0' "$ZIRAN_ROOT" "$source" "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@" '' \
+            >>"$out/units"
         return
         ;;
     esac
-    start_object "$root" "$out/$object_count.o" "${source#"$root"/}" \
+    printf '%s\0' "$root" "${source#"$root"/}" \
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
         "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
         "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
         "-ffile-prefix-map=$NDK=/ziran-android-ndk" \
         -I"$ZIRAN_ROOT/src" -I"$NDK/sources/android/native_app_glue" -I"$ZIRAN_ROOT/modules/host" \
-        ${SQLITE_SOURCE:+-I"$SQLITE"} "$@"
+        ${SQLITE_SOURCE:+-I"$SQLITE"} "$@" '' >>"$out/units"
 }
 
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
@@ -690,7 +562,6 @@ build_abi() (
     abi=$1
     abi_jobs=$2
     export ZIRAN_BUILD_JOBS=$abi_jobs
-    abi_started=$(date +%s%N)
     case $abi in
         armeabi-v7a) cc=armv7a-linux-androideabi21-clang ;;
         arm64-v8a) cc=aarch64-linux-android21-clang ;;
@@ -760,7 +631,7 @@ build_abi() (
         PNG_FLAGS="$png/libpng.a -lz"
     fi
     CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
-        "$BUILD/services.sources" "$BUILD/services.packages")
+        "$BUILD/services.sources" "$BUILD/services.packages" "$TOOLS/openssl")
     packages=$BUILD/services.packages
     if grep -Fxq libheif "$packages"; then
         # A shared decoder stays replaceable and does not pull desktop codecs
@@ -804,18 +675,6 @@ build_abi() (
             *) set -- "$@" "$flag" ;;
         esac
     done
-    object_count=0
-    objects=
-    compiler_id=$(compiler_identity "$cc")
-    objects_started=$(date +%s%N)
-    rm -f "$out/jobs" "$out"/*.reused
-    mkfifo "$out/jobs"
-    exec 3<>"$out/jobs"
-    job=0
-    while [ "$job" -lt "$abi_jobs" ]; do
-        echo >&3
-        job=$((job + 1))
-    done
     if [ "$EXECUTION" = runner ]; then
         compile_source "$APP_SOURCE" "$@"
     else
@@ -835,45 +694,17 @@ build_abi() (
     if [ -n "$GLUE" ]; then
         compile_source "$GLUE" "$@"
     fi
-    finish_objects
-    exec 3>&-
-    objects_finished=$(date +%s%N)
-    # Keep optimized ThinLTO objects across builds; LLVM keys them by inputs
-    # and compiler options, so changed sources still rebuild normally.
-    lto_cache=$PROJECT_CACHE/thinlto/$abi
-    mkdir -p "$lto_cache"
-    (
-        cd "$out"
+    export BUILD PROJECT SQLITE CRYPTO_PREFIX
+    python3 tools/android-objects.py "android-$abi" "$(realpath "$APP")" "$out" "$COMPILER_BUILD/ziran-compile" \
         "$TOOLCHAIN/$cc" $LTO_FLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so \
-            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--threads="$abi_jobs",--thinlto-jobs="$abi_jobs" \
-            -Wl,--thinlto-cache-dir="$lto_cache" \
-            -Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h \
-            -Wl,--version-script="$BUILD/android-exports.map" \
-            -o libziran.so $objects $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
-    )
+        -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--threads="$abi_jobs",--thinlto-jobs="$abi_jobs" \
+        -Wl,--version-script="$BUILD/android-exports.map" -o libziran.so \
+        @objects $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm <"$out/units"
     mkdir -p "$BUILD/symbols/$abi"
     "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
         "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
     "$TOOLCHAIN/llvm-strip" --strip-unneeded "$out/libziran.so"
     python3 "$ZIRAN_ROOT/android/build-id.py" "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
-    if [ "${ZIRAN_BUILD_TIMINGS:-0}" = 1 ]; then
-        python3 - "$abi" "$out" "$abi_jobs" "$abi_started" "$objects_started" \
-            "$objects_finished" "$(date +%s%N)" <<'PY'
-import json
-from pathlib import Path
-import sys
-abi, out, jobs, started, objects_started, objects_finished, finished = sys.argv[1:]
-records = [path.read_text().split('\t', 1) for path in Path(out).glob('*.timing')]
-print('android-native: ' + json.dumps({
-    'abi': abi, 'jobs': int(jobs), 'units': len(records),
-    'compiled': sum(record[0] == 'compiled' for record in records),
-    'reused': sum(record[0] == 'reused' for record in records),
-    'dependencies_seconds': (int(objects_started) - int(started)) / 1e9,
-    'objects_seconds': (int(objects_finished) - int(objects_started)) / 1e9,
-    'link_and_symbols_seconds': (int(finished) - int(objects_finished)) / 1e9,
-}), file=sys.stderr)
-PY
-    fi
 )
 # Wait for every ABI even after an error, so packaging cannot race native work.
 abi_pids=
@@ -993,17 +824,18 @@ java_key=$({
         sha256sum <"$source"
     done
 } | sha256sum)
-java_cached=$OBJECT_CACHE/${java_key%% *}.dex
-if ! cp "$java_cached" "$BUILD/dex/classes.dex" 2>/dev/null; then
+java_kept=$BUILD/classes.dex
+if [ "$(cat "$java_kept.from" 2>/dev/null)" != "$java_key" ]; then
+    rm -f "$java_kept.from"
     set --
     if [ -n "$ZXING_JAR" ]; then set -- "$ZXING_JAR"; fi
     javac -classpath "$JAR${ZXING_JAR:+:$ZXING_JAR}" -d "$BUILD/classes" @"$BUILD/java-sources"
     "$BT/d8" --release --min-api "$MIN_SDK" --lib "$JAR" \
         --output $BUILD/dex "$@" $(find $BUILD/classes -type f -name '*.class')
-    java_staged=$(mktemp "$java_cached.XXXXXXXX")
-    cp "$BUILD/dex/classes.dex" "$java_staged"
-    mv "$java_staged" "$java_cached"
+    mv "$BUILD/dex/classes.dex" "$java_kept"
+    printf '%s\n' "$java_key" >"$java_kept.from"
 fi
+cp "$java_kept" "$BUILD/dex/classes.dex"
 
 if [ "$EDITION" = fdroid ]; then
     # ZIP stores local DOS timestamps. Normalize only staged build outputs.
@@ -1032,7 +864,7 @@ else
 fi
 
 if [ "$EDITION" = fdroid ]; then
-    sh android/align-fdroid.sh "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk" "$PROJECT_CACHE/dependencies"
+    sh android/align-fdroid.sh "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk" "$TOOLS/zipalign"
     "$BT/zipalign" -c -P 16 4 "$BUILD/ziran-aligned.apk"
     # Both offline editions have the same manifest and payload. Apply the
     # standard alignment separately to the original, unaligned archive.

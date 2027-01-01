@@ -377,8 +377,10 @@ export function buildNatives(
       }
       return `--use-port=${name}`;
     });
+    const kept = fileURLToPath(new URL("../kept.sh", import.meta.url));
     function buildLibrary(name: string) {
       inputs?.add(fileURLToPath(new URL(`./${name}.sh`, import.meta.url)));
+      inputs?.add(kept);
       return execFileSync(
         "sh",
         [
@@ -394,6 +396,7 @@ export function buildNatives(
     const avif = libraries.includes("libavif") ? buildLibrary("avif") : undefined;
     if (libraries.includes("openssl")) {
       inputs?.add(fileURLToPath(new URL("./openssl.sh", import.meta.url)));
+      inputs?.add(kept);
     }
     const openssl = libraries.includes("openssl")
       ? execFileSync(

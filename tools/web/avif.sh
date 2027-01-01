@@ -10,20 +10,18 @@ case "$longjmp" in
     *) exit 2 ;;
 esac
 
-. "$(dirname "$0")/../avif-sources.sh"
-recipe=$(cat "$0" "$(dirname "$0")/../avif-sources.sh" | sha256sum)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+. "$root/tools/kept.sh"
+. "$root/tools/avif-sources.sh"
+recipe=$(cat "$0" "$root/tools/avif-sources.sh" | sha256sum)
 version=$("$compiler" --version)
 key=$(printf '%s\n' "$recipe" "$compiler" "$version" "$longjmp" | sha256sum)
-output=$cache/avif-${key%% *}
+output=$tools/web/$longjmp/avif
 
 (
-    flock 9
-    if [ -f "$output/lib/libavif.a" ] && [ -f "$output/lib/libdav1d.a" ]; then
-        exit 0
-    fi
-    work=$(mktemp -d "$cache/build.XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    trap 'exit 1' HUP INT TERM
+    keep_in "$tools/web/$longjmp"
+    if is_kept avif "$key"; then exit 0; fi
+    start_work
     extract_source videolan/dav1d "$dav1d_commit" "$dav1d_digest"
     extract_source AOMediaCodec/libavif "$avif_commit" "$avif_digest"
     prefix=$work/output
@@ -63,6 +61,6 @@ EOF_INI
     cmake --build "$work/avif-build" -j 2
     cmake --install "$work/avif-build"
     write_licenses
-    mv "$prefix" "$output"
-) 9>"$cache/lock" >&2
+    keep "$prefix" avif "$key"
+) >&2
 printf '%s\n' "$output"

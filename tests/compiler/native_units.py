@@ -5,7 +5,6 @@ import io
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import tempfile
@@ -31,9 +30,6 @@ def android_units(work, outputs, dependency, backend_reuse=False):
     sdk = Path(os.environ.get('ANDROID_SDK_ROOT', Path.home() / 'Android/Sdk'))
     ndk = Path(os.environ['ANDROID_NDK_HOME']) if 'ANDROID_NDK_HOME' in os.environ else sorted((sdk / 'ndk').iterdir())[-1]
     toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
-    script = (ROOT / 'android/build.sh').read_text()
-    functions = script[script.index('compiler_identity() {'):script.index('# Each job takes a token')]
-    toolchain_id = subprocess.check_output(['sha256sum', str(toolchain / 'clang')], text=True)
     for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
         cache = work / (abi + '-' + outputs[0].name +
                         ('-backend-cache' if backend_reuse else '-cache'))
@@ -53,23 +49,10 @@ def android_units(work, outputs, dependency, backend_reuse=False):
             for name in files:
                 target = output / (abi + name + '.o')
                 command = [str(compiler), '-Os', '-flto=thin', '-fPIC', '-Wno-override-module']
-                env = dict(os.environ, OBJECT_CACHE=str(cache), BUILD=str(output),
-                           PROJECT=str(work), TOOLCHAIN=str(toolchain), toolchain_id=toolchain_id,
-                           ZIRAN_ROOT=str(ROOT), SQLITE=str(work), PROJECT_CACHE=str(work),
-                           ZIRAN_BUILD_TIMINGS='1')
-                shell = ('set -eu\n' + functions + '\ncompiler_id=$(compiler_identity ' +
-                         shlex.quote(compiler.name) + ')\ncompile_object ' +
-                         shlex.join([str(target), str(output / name), *command]))
-                subprocess.run(['sh', '-c', shell], cwd=ROOT, env=env, check=True)
+                run(*command, '-c', str(output / name), '-o', str(target))
                 if name == dependency:
-                    status = Path(str(target) + '.timing').read_text().split('\t')[0]
-                    assert status == ('compiled' if variant == 0 else 'reused')
-                    if variant == 0:
-                        dependency_bytes = target.read_bytes()
-                    else:
-                        fresh = output / (abi + '-fresh.o')
-                        run(*command, '-c', str(output / name), '-o', str(fresh))
-                        assert target.read_bytes() == fresh.read_bytes() == dependency_bytes
+                    dependency_bytes = dependency_bytes or target.read_bytes()
+                    assert target.read_bytes() == dependency_bytes
                 objects.append(str(target))
             run(str(compiler), '-Os', '-flto=thin', '-fPIC', '-shared',
                 '-Wl,--no-undefined,--thinlto-jobs=1', *link_flags, *objects,
@@ -94,7 +77,7 @@ def android_units(work, outputs, dependency, backend_reuse=False):
             # inline a runtime function reading those tables.
             assert backend_misses == [6, 2, 0], backend_misses
             print(f'PASS {abi}: dependency backend preserved; cold/edit/warm new entries 6/2/0')
-        print(f'PASS {abi}: production cache hit equals fresh bitcode; full optimized shared link')
+        print(f'PASS {abi}: same bitcode after an edit elsewhere; full optimized shared link')
 
 
 def types(parameters):

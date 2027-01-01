@@ -2,34 +2,27 @@
 set -eu
 compiler=$(realpath "$(command -v "$1")")
 toolchain=$(dirname "$compiler")
-case "$2" in
+longjmp=$2
+case "$longjmp" in
     wasm) exceptions=-fwasm-exceptions ;;
     emscripten) exceptions= ;;
     *) exit 2 ;;
 esac
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran/web-theora
-mkdir -p "$cache"
-cache=$(realpath "$cache")
-key=$( { sha256sum < "$0"; "$compiler" --version; echo "$compiler $2"; } | sha256sum)
-output=$cache/theora-${key%% *}
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+. "$root/tools/kept.sh"
+key=$( { sha256sum < "$0"; "$compiler" --version; echo "$compiler $longjmp"; } | sha256sum)
+output=$tools/web/$longjmp/theora
 fetch_library() {
-    archive=$cache/$2.tar.xz
-    if [ ! -f "$archive" ]; then
-        curl -fsSL -o "$work/download" "https://downloads.xiph.org/releases/$1/$2.tar.xz"
-        printf '%s  %s\n' "$3" "$work/download" | sha256sum -c -
-        mv "$work/download" "$archive"
-    fi
-    printf '%s  %s\n' "$3" "$archive" | sha256sum -c -
+    archive=$work/$2.tar.xz
+    fetch "https://downloads.xiph.org/releases/$1/$2.tar.xz" "$archive" "$3"
     tar -xf "$archive" -C "$work"
     cp -R "$work/$2/include/$1" "$work/output/include/"
     cat "$work/$2/COPYING" >> "$work/output/licenses.txt"
 }
 (
-    flock 9
-    if [ -f "$output/lib/libtheoradec.a" ]; then exit 0; fi
-    work=$(mktemp -d "$cache/build.XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    trap 'exit 1' HUP INT TERM
+    keep_in "$tools/web/$longjmp"
+    if is_kept theora "$key"; then exit 0; fi
+    start_work
     cd "$work"
     mkdir -p output/include output/lib
     fetch_library ogg libogg-1.3.5 c4d91be36fc8e54deae7575241e03f4211eb102afb3fc0775fbbc1b740016705
@@ -44,6 +37,6 @@ fetch_library() {
     # Both libraries have a bitwise reader. Build only the decoder objects.
     "$compiler" -O3 $exceptions -Ioutput/include -c "$@"
     "$toolchain/emar" rcs output/lib/libtheoradec.a ./*.o
-    mv output "$output"
-) 9>"$cache/lock" >&2
+    keep output theora "$key"
+) >&2
 printf '%s\n' "$output"

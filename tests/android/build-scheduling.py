@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Exercise the production ABI dispatcher: overlap, budget and failure joining."""
-import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -13,12 +12,7 @@ def main():
     source = (ROOT / 'android/build.sh').read_text()
     setup = source[source.index('ABIS=${'):source.index('# Build the shared host tool')]
     dispatch = source[source.index('abi_pids=\n'):source.index('rm -f "$SYMBOLS"')]
-    home = Path(os.environ.get('XDG_CACHE_HOME', ''))
-    if not home.is_absolute():
-        home = Path.home() / '.cache'
-    scratch = home / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as temporary:
+    with tempfile.TemporaryDirectory() as temporary:
         events = Path(temporary) / 'events'
         # Child work records both boundaries; the dispatcher must join every
         # failure before returning and keep different ABI state isolated.

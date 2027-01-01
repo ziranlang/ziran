@@ -303,6 +303,24 @@ def remove_orphans(folder):
             written.unlink()
 
 
+PREPROCESSOR = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros", "-D", "-U",
+                "-Xpreprocessor"}
+
+
+def code_flags(flags):
+    """Leave out what has its effect in the preprocessed text. Packages such as GTK add
+    -pthread, which only defines a macro here: programs with and without a window share the
+    objects of the SDK."""
+    kept, options = [], iter(flags)
+    for flag in options:
+        if flag in PREPROCESSOR:
+            next(options)
+        elif flag != "-pthread" and not flag.startswith(
+                ("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
+            kept.append(flag)
+    return kept
+
+
 def native(folder, plan, scratch):
     """Compile current C inputs once; retain the driver's link order and flags.
 
@@ -323,8 +341,7 @@ def native(folder, plan, scratch):
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=scratch)))
         env = dict(os.environ, TMPDIR=str(tmp.resolve()))
         flags, sources = [], []
-        paired = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros",
-                  "-isysroot", "--sysroot", "-D", "-U", "-B", "-Xpreprocessor"}
+        paired = PREPROCESSOR | {"-B", "-isysroot", "--sysroot"}
         index = 1
         while index < len(argv):
             arg = argv[index]
@@ -347,16 +364,7 @@ def native(folder, plan, scratch):
             index += 1
         # The second pass reads already preprocessed C. Passing preprocessor
         # options again is unnecessary and Clang diagnoses them under -Werror.
-        codegen = []
-        options = iter(flags)
-        for arg in options:
-            if arg in paired - {"-B", "-isysroot", "--sysroot"}:
-                next(options)
-            # Packages such as GTK add -pthread, which only defines a macro here. Programs
-            # with and without a window share the objects of the SDK.
-            elif arg != "-pthread" and not arg.startswith(
-                    ("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
-                codegen.append(arg)
+        codegen = code_flags(flags)
 
         def configuration():
             # Hash the driver and its code generator/assembler, not only their
@@ -524,6 +532,32 @@ def read_times_work(folder):
     return probe.stat().st_atime_ns != 0
 
 
+@contextmanager
+def thinlto(folder, tmp, identity, units):
+    """Give the options with which the linker keeps the optimized code of each module. Other
+    linkers and options, which IDENTITY stands for, must not find it. FOLDER is locked."""
+    lto = folder / 'thinlto'
+    identity = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+    if lto.is_dir() and not current(lto / 'linker', identity):
+        shutil.rmtree(lto)
+    if not lto.is_dir():
+        lto.mkdir()
+        (tmp / 'linker').write_text(identity)
+        replace(tmp / 'linker', lto / 'linker', identity)
+    before = list(lto.glob('llvmcache-*'))
+    for entry in before:
+        os.utime(entry, (0, 0))
+    yield ['-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+           '-Wl,--thinlto-cache-policy=prune_after=0s:cache_size=0%:cache_size_files=0']
+    # What this link did not read belongs to an older version of the program.
+    if read_times_work(tmp):
+        unused = [entry for entry in before if not entry.stat().st_atime_ns]
+    else:
+        unused = before if len(before) > 2 * units else []
+    for entry in unused:
+        entry.unlink()
+
+
 def native_units(folder, plan, assembly=False):
     """Keep the bitcode of each module, then optimize the complete app with ThinLTO.
 
@@ -602,31 +636,11 @@ def native_units(folder, plan, assembly=False):
         combined = folder / 'linked.o'
         hit = current(combined, key.hexdigest())
         if not hit:
-            # The linker keeps the optimized code of each module here. Other options
-            # and linkers must not find it.
-            lto = folder / 'thinlto'
-            identity = hashlib.sha256(json.dumps([linker_digest, passed]).encode()).hexdigest()
-            if lto.is_dir() and not current(lto / 'linker', identity):
-                shutil.rmtree(lto)
-            if not lto.is_dir():
-                lto.mkdir()
-                (tmp / 'linker').write_text(str(linker))
-                replace(tmp / 'linker', lto / 'linker', identity)
-            before = list(lto.glob('llvmcache-*'))
-            for entry in before:
-                os.utime(entry, (0, 0))
             staged = tmp / 'linked.o'
-            run([*link_command(workers), '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-                 '-Wl,--thinlto-cache-policy=prune_after=0s:cache_size=0%:cache_size_files=0', *objects,
-                 '-o', str(staged)], check=True, env=env)
+            with thinlto(folder, tmp, [linker_digest, passed], len(files)) as options:
+                run([*link_command(workers), *options, *objects, '-o', str(staged)],
+                    check=True, env=env)
             replace(staged, combined, key.hexdigest())
-            # What this link did not read belongs to an older version of the program.
-            if read_times_work(tmp):
-                unused = [entry for entry in before if not entry.stat().st_atime_ns]
-            else:
-                unused = before if len(before) > 2 * len(files) else []
-            for entry in unused:
-                entry.unlink()
         # Editing an output must never change what stays here, so do not hard-link it.
         with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
             staged = Path(linked) / 'app.o'

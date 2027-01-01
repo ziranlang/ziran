@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Real packaged service: locked public headers and provider cache invalidation."""
 from decimal import Decimal
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -71,10 +70,7 @@ def main():
             'void header_probe_prepare(ZxRuntime *runtime, void *platform) {\n'
             ' (void)platform; zx_register_value_service(runtime,"public-header",answer,0,0);\n}\n')
         pin_host(revision)
-        lock = (project / 'ziran.lock').read_bytes()
-        stamp = hashlib.sha256(b'modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n' + lock).hexdigest()
-        snapshot = work / 'cache/ziran/projects' / hashlib.sha256(str(project).encode()).hexdigest() / 'packages' / stamp
-        header = snapshot / 'ziran/host/services.h'
+        header = project / 'modules/ziran/host/services.h'
         assert header.is_file(), header
 
         def package(label):

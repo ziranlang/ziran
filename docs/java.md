@@ -112,8 +112,8 @@ create runtime layers or handle the full module resolution and reflection APIs.
   classes and methods. Member classes can be static or have an enclosing
   instance. Local and anonymous classes can capture method locals. Support for
   nested types is limited to the same source file. Interface fields and static
-  methods have a separate runtime value. An entry `static void main(String[] args)` receives an
-  empty array. Records support components, accessors, and explicit or compact
+  methods have a separate runtime value. An entry `static void main(String[] args)` receives the
+  words of the command line; other classes may have a `main` of their own. Records support components, accessors, and explicit or compact
   canonical constructors. They have no generated `equals`, `hashCode` and `toString`
   yet. Enums can have constructor arguments, members and constants with a body of
   their own. Source lookup does not search a JDK classpath.

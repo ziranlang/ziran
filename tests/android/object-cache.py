@@ -5,6 +5,7 @@ Two projects with other paths share the objects of the SDK, and each object is w
 compilation gives. Only real changes compile again, and a new object replaces the old one."""
 import os
 from pathlib import Path
+import resource
 import shlex
 import shutil
 import subprocess
@@ -40,7 +41,7 @@ class App:
                 f'-ffile-prefix-map={ROOT}=.', f'-ffile-prefix-map={self.root}=/ziran-android-project',
                 f'-ffile-prefix-map={self.build}=/ziran-android-build']
 
-    def compile(self, cc='aarch64-linux-android21-clang', optimization='-O2'):
+    def compile(self, cc='aarch64-linux-android21-clang', optimization='-O2', files=1024):
         out = self.build / 'libs'
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir()
@@ -54,7 +55,7 @@ class App:
              ROOT / 'build/ziran-compile', self.toolchain / cc, *FLAGS, optimization, '-shared', '-nostdlib',
              '-Wl,--unresolved-symbols=ignore-all', '-o', 'libtest.so', '@objects'],
             input=''.join(f'{word}\0' for unit in units for word in [*unit, '']).encode(), env=env,
-            capture_output=True)
+            capture_output=True, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (files, files)))
         assert not done.returncode, done.stderr.decode()
         assert (out / 'libtest.so').is_file()
         return int(done.stderr.decode().split('reused=')[1].split()[0])
@@ -115,6 +116,13 @@ def main():
         assert one.compile(optimization='-O3') == 0
         assert not (folder / '.staged-old').exists()
         assert not list((one.root / 'build/parts').rglob('module-a.*'))
+        # An app can have more objects than a process may have open files.
+        large = App(work, 'large')
+        large.units = ['app.ll', *(f'module-{number}.ll' for number in range(70))]
+        for number, unit in enumerate(large.units):
+            (large.build / unit).write_text(f'define i32 @large_{number}() {{ ret i32 {number} }}\n')
+        large.compile(files=64)
+        assert large.compile(files=64) == 73
         # A changed compiler with the same version text.
         wrappers = work / 'toolchain'
         wrappers.mkdir()

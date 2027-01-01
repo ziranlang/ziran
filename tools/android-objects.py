@@ -91,18 +91,17 @@ class Unit:
             preprocessed.unlink()
             rule.unlink()
         self.key = object_key(self.source, text, tools, self.command)
-        self.object = parts.take(self.place, self.key)
-        return self.object is not None
+        self.copy = tmp / f"{self.number}.o"
+        return parts.current(self.place, self.key, self.copy)
 
     def compile(self, stages):
         """Make the object in its locked folder, unless another build has made it meanwhile."""
-        self.object = parts.take(self.place, self.key)
-        if self.object is None:
+        if not parts.current(self.place, self.key, self.copy):
             staged = stages[self.place.parent] / f"{self.number}.o"
             parts.run([*self.command, "-c", self.source, "-o", staged], cwd=self.folder, check=True)
             # Generated units have a new path in every project, and tidy() knows them.
             parts.replace(staged, self.place, self.key, "" if self.own else self.path)
-            self.object = parts.take(self.place, self.key)
+            parts.current(self.place, self.key, self.copy)
 
 
 def find_places(units, compiler, target, entry):
@@ -117,7 +116,7 @@ def find_places(units, compiler, target, entry):
     return folder
 
 
-def compile_units(units, tools, tmp, stack):
+def compile_units(units, tools, tmp):
     """Return how many objects were there already."""
     begun = time.time_ns()
     with parts.parallel_jobs(len(units)) as workers, \
@@ -128,11 +127,9 @@ def compile_units(units, tools, tmp, stack):
         folders = {unit.place.parent for unit in missing}
         with parts.locked(folders), ExitStack() as staged:
             for folder in folders:
-                parts.remove_orphans(folder)
+                parts.remove_orphans(folder, {unit.place for unit in units})
             stages = {folder: parts.staging(staged, folder) for folder in folders}
             list(pool.map(lambda unit: unit.compile(stages), missing))
-    for unit in units:
-        stack.callback(os.close, unit.object)
     parts.refuse_changes([name for name in {name for unit in units for name in unit.dependencies}
                           if parts.newer(name, begun)])
     return len(units) - len(missing)
@@ -150,10 +147,10 @@ def main():
         tmp = out / "work"
         tmp.mkdir()
         stack.callback(shutil.rmtree, tmp)
-        reused = compile_units(units, tools, tmp, stack)
+        reused = compile_units(units, tools, tmp)
         objects = [f"{unit.number}.o" for unit in units]
         for unit, name in zip(units, objects):
-            shutil.copyfile(f"/proc/self/fd/{unit.object}", out / name)
+            os.replace(unit.copy, out / name)
         compiled = time.monotonic()
         with parts.locked([folder]):
             # The names of the objects are in the code, so they are the same in every project.

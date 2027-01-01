@@ -68,29 +68,26 @@ def note_text(info, key):
     return f"{key} {info.st_size} {info.st_ctime_ns}\n"
 
 
-def take(path, key):
-    """Open PATH if it was made from what KEY stands for. The descriptor keeps this
-    version, also when another build replaces the file."""
+def current(path, key, copy=None):
+    """Whether PATH was made from what KEY stands for. COPY gets this very version, also when
+    another build replaces the file meanwhile."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        file = open(path, "rb", opener=lambda name, flags: os.open(name, flags | os.O_NOFOLLOW))
     except OSError:
-        return None
-    try:
-        info = os.fstat(fd)
-        written = note(path).read_bytes()
-        if info.st_size and written.startswith(note_text(info, key).encode()):
-            return fd
-    except FileNotFoundError:
-        pass
-    os.close(fd)
-    return None
-
-
-def current(path, key):
-    fd = take(path, key)
-    if fd is not None:
-        os.close(fd)
-    return fd is not None
+        return False
+    with file:
+        info = os.fstat(file.fileno())
+        try:
+            written = note(path).read_bytes()
+        except FileNotFoundError:
+            return False
+        if not info.st_size or not written.startswith(note_text(info, key).encode()):
+            return False
+        # Closed again at once: an app can have more objects than a process may have open files.
+        if copy is not None:
+            with open(copy, "wb") as out:
+                shutil.copyfileobj(file, out)
+    return True
 
 
 def replace(staged, path, key, source=""):
@@ -294,11 +291,12 @@ def worker_limit(default=None):
     return workers
 
 
-def remove_orphans(folder):
-    """Remove the objects of sources that are gone. The folder is locked."""
+def remove_orphans(folder, used):
+    """Remove the objects of sources that are gone. The folder is locked. Generated sources
+    lie in another place in each build, so the objects in USED stay."""
     for written in folder.glob("*.o.from"):
         _, source = (written.read_text() + "\n").split("\n")[:2]
-        if source and not os.path.exists(source):
+        if source and not os.path.exists(source) and written.with_suffix("") not in used:
             written.with_suffix("").unlink(missing_ok=True)
             written.unlink()
 
@@ -316,162 +314,209 @@ def code_flags(flags):
         if flag in PREPROCESSOR:
             next(options)
         elif flag != "-pthread" and not flag.startswith(
-                ("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
+                ("-I", "-D", "-U", "-Wp,", "-include", "-imacros", "--use-port=")):
             kept.append(flag)
     return kept
 
 
-def native(folder, plan, scratch):
-    """Compile current C inputs once; retain the driver's link order and flags.
+def tool_checksums(cc, env):
+    """Hash the driver and its code generator and assembler, not only their versions. A
+    toolchain updated in place invalidates old objects."""
+    tools = []
+    for name in [cc, *[run([cc, "-print-prog-name=" + name], check=True, stdout=subprocess.PIPE,
+                           env=env).stdout.decode().strip() for name in ("cc1", "as")]]:
+        resolved = shutil.which(name)
+        if resolved:
+            path = Path(resolved).resolve()
+            tools.append([str(path), checksum(path)])
+    return [tools, {key: env.get(key) for key in (
+        "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
+        "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}]
 
-    Preprocess every input on every build. The key therefore covers actual
+
+@contextmanager
+def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
+    """Compile C sources that changed. SOURCES is a list of (source, place of its object),
+    FLAGS gives the flags for a source, and TOOLS tells what the compiler is. The result has
+    a copy of the object and the files read for each source, how many were compiled, and the
+    number of jobs.
+
+    Every source is preprocessed on every build. The key therefore covers actual
     header resolution, generated macros, time macros and system headers, not
-    just the dependencies found by a previous compilation. The plan names the
-    object of each source; others go to FOLDER.
+    just the dependencies found by a previous compilation.
     """
-    started = time.monotonic()
-    argv, generated = list(plan[0]), plan[1]
-    prelude = plan[2] if len(plan) > 2 else None
-    places = plan[3] if len(plan) > 3 else {}
-    # Drivers that own the generated service prelude name its entry units.
-    # Generic native plans still apply their explicitly supplied header to all
-    # inputs. Only entry units should depend on an app's service registration.
-    prelude_sources = set(prelude) if prelude is not None else None
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=scratch)))
-        env = dict(os.environ, TMPDIR=str(tmp.resolve()))
-        flags, sources = [], []
-        paired = PREPROCESSOR | {"-B", "-isysroot", "--sysroot"}
-        index = 1
-        while index < len(argv):
-            arg = argv[index]
-            if arg in paired:
-                flags.extend(argv[index:index + 2])
-                index += 2
-                continue
-            if arg in {"-o", "-L", "-l", "-Xlinker"}:
-                index += 2
-                continue
-            if arg.startswith(("-Wl,", "-l", "-L")) or arg in {
-                    "-static", "-shared", "-rdynamic", "-pie", "-s", "-mwindows"}:
-                index += 1
-                continue
-            if not arg.startswith("-"):
-                if arg.endswith(".c"):
-                    sources.append((index, arg))
-            else:
-                flags.append(arg)
-            index += 1
-        # The second pass reads already preprocessed C. Passing preprocessor
-        # options again is unnecessary and Clang diagnoses them under -Werror.
-        codegen = code_flags(flags)
+        env = dict(env, TMPDIR=str(tmp.resolve()))
 
-        def configuration():
-            # Hash the driver and its code generator/assembler, not only their
-            # version strings. In-place toolchain updates invalidate old objects.
-            tools = []
-            for name in [argv[0], *[
-                    run([argv[0], "-print-prog-name=" + name], check=True,
-                        stdout=subprocess.PIPE, env=env).stdout.decode().strip()
-                    for name in ("cc1", "as")]]:
-                resolved = shutil.which(name)
-                if resolved:
-                    path = Path(resolved).resolve()
-                    tools.append([str(path), checksum(path)])
-            # The effect of search folders and macros is in the preprocessed text.
-            return json.dumps([tools, codegen, {key: os.environ.get(key) for key in (
-                "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
-                "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}], sort_keys=True).encode()
+        def copy(number):
+            # The linker shows this name in messages.
+            return tmp / str(number) / sources[number][1].name
 
-        def examine(item):
+        def examine(number):
             """Preprocess a source and take its object if that is still right."""
-            position, source = item
-            unit_flags = flags
-            if prelude_sources is not None and source not in prelude_sources:
-                unit_flags = []
-                index = 0
-                while index < len(flags):
-                    if flags[index:index + 2] == ["-include", generated]:
-                        index += 2
-                    else:
-                        unit_flags.append(flags[index])
-                        index += 1
-            preprocessed = tmp / (str(position) + ".i")
+            copy(number).parent.mkdir(exist_ok=True)
+            source, place = sources[number]
+            preprocessed, depfile = tmp / f"{number}.i", tmp / f"{number}.d"
             # Preserve fall-through annotations used by warning/error policies.
-            depfile = tmp / (str(position) + ".d")
-            run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
+            run([cc, *flags(source), "-E", "-CC", listing, "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
             depfile.unlink()
-            digest = hashlib.sha256(config.result())
+            # The effect of search folders and macros is in the preprocessed text.
+            digest = hashlib.sha256(json.dumps([config.result(), code_flags(flags(source))],
+                                               sort_keys=True).encode())
             # Generated files lie in another folder in every build.
             digest.update(preprocessed.read_bytes().replace(os.fsencode(scratch), b""))
             key = digest.hexdigest()
-            name = os.path.relpath(source).replace("../", "").replace("/", ".")
-            place = Path(places.get(source) or folder / (name[:-2] + ".o"))
-            fd = take(place, key)
-            if fd is not None:
+            there = current(place, key, copy(number))
+            if there:
                 preprocessed.unlink()
-            return position, source, place, key, fd, dependencies
+            return number, key, there, dependencies
 
         def compile_one(unit):
             """Make the object of a source in its locked folder."""
-            position, source, place, key, _, dependencies = unit
-            fd = take(place, key)  # Another build can have made it meanwhile.
-            preprocessed = tmp / (str(position) + ".i")
-            if fd is None:
-                staged = stages[place.parent] / (str(position) + ".o")
-                run([argv[0], *codegen, "-c", "-x", "cpp-output", preprocessed,
+            number, key, _, dependencies = unit
+            source, place = sources[number]
+            preprocessed = tmp / f"{number}.i"
+            # Another build can have made it meanwhile.
+            if not current(place, key, copy(number)):
+                staged = stages[place.parent] / f"{number}.o"
+                # Passing preprocessor options again is unnecessary and Clang diagnoses
+                # them under -Werror.
+                run([cc, *code_flags(flags(source)), "-c", "-x", "cpp-output", preprocessed,
                      "-o", staged], check=True, env=env)
                 replace(staged, place, key, source)
-                fd = take(place, key)
+                current(place, key, copy(number))
             preprocessed.unlink()
-            return position, source, place, key, fd, dependencies
+            return number, key, True, dependencies
 
         with parallel_jobs(len(sources)) as workers, \
                 concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             # Submit first so a single worker also makes progress. Hash the
             # toolchain while other workers preprocess the largest units.
-            config = pool.submit(configuration)
-            # Largest translation units start first; restore link order by
-            # replacing each source at its original argument position.
-            ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
-                             reverse=True)
+            config = pool.submit(tools)
+            # Largest translation units start first.
+            ordered = sorted(range(len(sources)), reverse=True,
+                             key=lambda number: Path(sources[number][0]).stat().st_size)
             for _ in range(3):
                 begun = time.time_ns()
                 units = list(pool.map(examine, ordered))
-                missing = [unit for unit in units if unit[4] is None]
+                missing = [unit for unit in units if not unit[2]]
                 if missing:
-                    folders = {unit[2].parent for unit in missing}
+                    folders = {sources[unit[0]][1].parent for unit in missing}
                     with locked(folders), ExitStack() as staged_in:
                         for changing in folders:
-                            remove_orphans(changing)
+                            remove_orphans(changing, {place for _, place in sources})
                         stages = {changing: staging(staged_in, changing) for changing in folders}
-                        units = [unit for unit in units if unit[4] is not None]
+                        units = [unit for unit in units if unit[2]]
                         units += pool.map(compile_one, missing)
-                for unit in units:
-                    stack.callback(os.close, unit[4])
                 # Check shared headers once, after the final unit has finished.
-                changed = [dep for dep in {dep for unit in units for dep in unit[5]}
+                changed = [dep for dep in {dep for unit in units for dep in unit[3]}
                            if newer(dep, begun)]
                 if not changed:
                     break
             config.result()  # Propagate tool failures even for link-only plans.
         refuse_changes(changed)
-        # Link these very objects, under their own names in messages, even when
-        # another build replaces them meanwhile.
-        for position, _, place, _, fd, _ in units:
-            shown = tmp / str(position) / place.name
-            shown.parent.mkdir()
-            shown.symlink_to(f"/proc/self/fd/{fd}")
-            argv[position] = str(shown)
+        read = {number: dependencies for number, _, _, dependencies in units}
+        yield [(copy(number), read[number]) for number in range(len(sources))], len(missing), workers
+
+
+def native(folder, plan, scratch):
+    """Compile current C inputs once; retain the driver's link order and flags. The plan
+    names the object of each source; others go to FOLDER."""
+    started = time.monotonic()
+    argv, generated = list(plan[0]), plan[1]
+    # Drivers that own the generated service prelude name its entry units.
+    # Generic native plans still apply their explicitly supplied header to all
+    # inputs. Only entry units should depend on an app's service registration.
+    prelude = set(plan[2]) if len(plan) > 2 and plan[2] is not None else None
+    places = plan[3] if len(plan) > 3 else {}
+    flags, sources = [], []
+    paired = PREPROCESSOR | {"-B", "-isysroot", "--sysroot"}
+    index = 1
+    while index < len(argv):
+        arg = argv[index]
+        if arg in paired:
+            flags.append(argv[index:index + 2])
+            index += 2
+            continue
+        if arg in {"-o", "-L", "-l", "-Xlinker"}:
+            index += 2
+            continue
+        if arg.startswith(("-Wl,", "-l", "-L")) or arg in {
+                "-static", "-shared", "-rdynamic", "-pie", "-s", "-mwindows"}:
+            index += 1
+            continue
+        if not arg.startswith("-"):
+            if arg.endswith(".c"):
+                sources.append((index, arg))
+        else:
+            flags.append([arg])
+        index += 1
+
+    def unit_flags(source):
+        skipped = ["-include", generated] if prelude is not None and source not in prelude else None
+        return [word for flag in flags if flag != skipped for word in flag]
+
+    def place(source):
+        name = os.path.relpath(source).replace("../", "").replace("/", ".")
+        return Path(places.get(source) or folder / (name[:-2] + ".o"))
+
+    env = dict(os.environ)
+    with objects(argv[0], [(source, place(source)) for _, source in sources], unit_flags,
+                 lambda: tool_checksums(argv[0], env), env, scratch) as (units, compiled, workers), \
+            tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        for (position, _), (copy, _) in zip(sources, units):
+            argv[position] = str(copy)
         prepared = time.monotonic()
-        run(argv, check=True, env=env, pass_fds=tuple(unit[4] for unit in units))
+        run(argv, check=True, env=dict(env, TMPDIR=tmp))
         if os.environ.get("ZIRAN_BUILD_TIMINGS") == "1":
             print(f"native-build: units={len(sources)} "
-                  f"reused={len(units) - len(missing)} jobs={workers} "
+                  f"reused={len(units) - compiled} jobs={workers} "
                   f"compile={prepared - started:.3f}s "
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
+
+
+SDK = Path(os.path.abspath(__file__)).parents[1]
+MARKS = ("zx-package.json", "ziran.toml", ".git", "../../.ziran-installed")
+
+
+def part_place(source, target, project):
+    """Where the object of a source stays. driver/parts.c has the same rule."""
+    source, sdk_build = Path(os.path.abspath(source)), SDK / (os.environ.get("BUILD_DIR") or "build")
+    if source.is_relative_to(SDK):
+        name = source.relative_to(SDK)
+        build = sdk_build
+        if name.parts[0] == "modules" and len(name.parts) > 2:
+            module = Path(*name.parts[:2])
+            name = name.relative_to(module)
+            build = SDK / module / "build" if sdk_build == SDK / "build" else sdk_build / module
+    else:
+        owner = next((folder for folder in source.parents
+                      if any((folder / mark).exists() for mark in MARKS)), None)
+        if owner is None:
+            owner = Path(project) if source.is_relative_to(project) else source.parent
+        build, name = owner / "build", source.relative_to(owner)
+    folder = build / "parts" / target
+    if not folder.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        # Git must not see it in a project that doesn't say so itself.
+        if not (build / ".gitignore").exists():
+            (build / ".gitignore").write_text("*\n")
+    return folder / (str(name.with_suffix(".o")).replace("/", "."))
+
+
+def web_objects(plan):
+    """Compile C for the browser. A copy of each object goes to OUT, in the order of the
+    sources, and the result lists the files that each one read."""
+    sources = [(source, part_place(source, plan["target"], plan["project"])) for source in plan["sources"]]
+    out = Path(plan["out"])
+    with objects(plan["compiler"], sources, lambda source: plan["flags"], lambda: plan["tool"],
+                 dict(os.environ), str(out), plan["listing"]) as (units, _, _):
+        for number, (copy, _) in enumerate(units):
+            os.replace(copy, out / f"{number}.o")
+        json.dump([dependencies for _, dependencies in units], sys.stdout)
 
 
 def append_assembly_unit(source, out, index):
@@ -822,6 +867,9 @@ def helper_current(root, helper):
 def main():
     if sys.argv[1:] == ["--jobs"]:
         print(worker_limit())
+        return
+    if sys.argv[1] == "--web-objects":
+        web_objects(json.loads(Path(sys.argv[2]).read_text()))
         return
     if "ZIRAN_CACHE_LEASE_FD" not in os.environ:
         root = Path(__file__).resolve().parent.parent

@@ -43,6 +43,7 @@ GROUPS = {
         'python3 tests/compiler/app_sizes.py',
         'python3 tests/compiler/host_header_cache.py',
         'python3 tests/compiler/native_routes.py',
+        'python3 tests/compiler/host_calls.py',
     ],
     'values': [
         'python3 tests/zx-image/math_operations.py',

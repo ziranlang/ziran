@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Packaged C programs spend less time in calls of native functions and of function pointers, for example with a database.
 - On Linux, starting an app again shows its open window, and a newer build takes over that window with its state. `severalWindows` keeps windows apart. `ziran run` shows the name and icon of the app.
 - Coverage tests and API inventories are an optional download in `tests/coverage`.
 - `ziran modules install` fetches just the toolchain modules and your selection. `ziran modules update` gets every module’s latest source.

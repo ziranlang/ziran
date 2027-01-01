@@ -2,6 +2,7 @@
    pointers and 32-bit integers. The target C compiler owns the closure ABI. */
 #include "heap.h"
 #include "guarded.h"
+#include "host_call.h"
 #include "native_abi.h"
 #include "opcodes.h"
 #include "typed.h"
@@ -250,16 +251,52 @@ static uint32_t scalar_type(const ZxFunction *f, uint32_t i) {
                                             : ZX01_VOID;
 }
 
+/* A typed body calls a native function, or the function value at an address, see
+   host_call.h. The frame of the caller keeps them and the arguments alive. */
+static uint64_t call_host(ZxRuntime *r, uint32_t call, uint32_t caller, uint32_t line,
+                          va_list words) {
+  ZxValue values[1 + ZX_HOST_ARGUMENTS];
+  uint32_t target = (uint32_t)va_arg(words, uint64_t), count = 0;
+  for (uint32_t types = (call & ~ZX_HOST_CALL) >> ZX_HOST_TYPES; types; types >>= 3) {
+    values[++count] = zx_typed_value(types & 7, va_arg(words, uint64_t));
+  }
+  zx_heap_safepoint(r);
+  ZxFrame frame = {.parent = r->frame,
+                   .closure = zx_direct_closure(r, caller),
+                   .registers = values,
+                   .nregisters = count + 1,
+                   .line = line};
+  values[0] = zx_void();
+  r->frame = &frame;
+  values[0] = call & ZX_HOST_NATIVE ? zx_native_named(r, target)
+                                    : zx_typed_load_at(r, ZX_LOAD_VALUE, target);
+  ZxValue result = zx_call_values(r, values[0], values + 1, count);
+  uint32_t wants = call & 3, type = wants == ZX_HOST_UNBOX_BOOL ? ZX01_BOOL : ZX01_F64;
+  if (wants == ZX_HOST_NUMBER) {
+    values[0] = result;
+    result = zx_unary(r, 2, result);
+  } else if (wants && !zx_unbox_matches(type, result)) {
+    zx_report_unbox(r, &frame, NULL, 0, type, 0, result);
+  }
+  r->frame = frame.parent;
+  return wants ? zx_typed_bits(type, result) : 0;
+}
+
 /* A typed body calls a function that has none. Arguments and result are the 64-bit
    words of its portable types. The caller gets a frame for as long as this takes, so
    errors name it and its line. */
 uint64_t zx_ir_typed_call(ZxMemory *memory, uint32_t id, uint32_t caller, uint32_t line,
                           ...) {
   ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
-  const ZxFunction *f = &r->program.functions[id];
-  ZxValue arguments[64];
   va_list words;
   va_start(words, line);
+  if (id & ZX_HOST_CALL) {
+    uint64_t result = call_host(r, id, caller, line, words);
+    va_end(words);
+    return result;
+  }
+  const ZxFunction *f = &r->program.functions[id];
+  ZxValue arguments[64];
   for (uint32_t i = 0; i < f->arity; i++) {
     arguments[i] = zx_typed_value(scalar_type(f, i), va_arg(words, uint64_t));
   }

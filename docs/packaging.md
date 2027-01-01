@@ -489,7 +489,8 @@ again does one of these:
   returns false, both windows stay.
 
 `ziran run`, an installed app and a native build of the same `[app].id` count as one app.
-A native build without an ID is known by its file. Add `severalWindows` to the `<window>`
+A native build without an ID is known by its file. Another source file of the
+project than `[app].source` is a program of its own. Add `severalWindows` to the `<window>`
 of a terminal, a file manager or an editor. `ZIRAN_SEVERAL_WINDOWS=1` turns this off for
 one start.
 

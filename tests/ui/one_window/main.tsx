@@ -6,7 +6,9 @@ const refuses = VARIANT_REFUSES;
 const old = handedOver();
 let count = old ? old.count : 0;
 print("start " + count);
-if (VARIANT_SAVES) handOver(() => ({ count: count + 1 }));
+if (VARIANT_SAVES) {
+  handOver(() => ({ count: count + 1 }));
+}
 
 export default (
   <window

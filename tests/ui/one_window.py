@@ -39,10 +39,10 @@ class App:
             text = text.replace('let count =', 'if (old) throw new Error("broken build");\nlet count =')
         (self.project / 'main.tsx').write_text(text)
 
-    def start(self, *arguments):
+    def start(self, *arguments, source='main.tsx'):
         log = self.project / f'log-{len(self.running)}'
         with log.open('w') as output:
-            process = subprocess.Popen(['stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run', 'main.tsx',
+            process = subprocess.Popen(['stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run', source,
                                         *arguments], cwd=self.project, stdout=output, stderr=subprocess.STDOUT)
         process.log = log
         self.running.append(process)
@@ -136,6 +136,18 @@ def check(folder):
         assert ('asked' in first.log.read_text()) == (name != 'several'), name
         app.end()
     print('PASS an app without a state closes, may refuse, and may have several windows')
+
+    app = App(folder, 'other')
+    first = app.start()
+    opened(app, first)
+    (app.project / 'page.tsx').write_text((app.project / 'main.tsx').read_text())
+    page = app.start(source='page.tsx')
+    until(lambda: 'start 0' in page.log.read_text(), 'the other program', page)
+    time.sleep(1)
+    assert first.poll() is None and page.poll() is None
+    assert 'asked' not in first.log.read_text()
+    app.end()
+    print('PASS another program of the project is not the app')
 
 
 if __name__ == '__main__':

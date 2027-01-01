@@ -3,6 +3,8 @@
 Run the examples from the root of a Ziran checkout. See the [quick start](../README.md)
 for the build requirements and [packaging](packaging.md) for web and Android builds.
 
+`ziran --version` prints the version of the SDK, `ziran --help` the commands.
+
 ## Run a project
 
 `ziran .` is shorthand for `ziran run .`.

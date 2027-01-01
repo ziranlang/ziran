@@ -217,6 +217,32 @@ console.log(choose<number>(first.value));
             consumer.write_text(imports + bad)
             result = command("check", consumer)
             assert result.returncode and "TS" in result.stderr, (bad, result.stderr)
+        # Interfaces that reach each other on every path through generic ones,
+        # inside generic methods too, are still written down once each.
+        count, graph = 24, work / "graph.ts"
+        graph.write_text("""export interface List<T> { add(item: T): List<T>; each<R>(run: (item: T) => R): List<R>; of: Walk<T>; }
+export interface Walk<T> { next(): T; list: List<T>; map<R>(run: (item: T) => R): Walk<R>; }
+export function first(node: Node0): List<Node1> { return node.m0("x"); }
+""" + "\n".join(f"export interface Node{i} {{ " + " ".join(
+            f"m{k}<T>(kind: T): List<Node{(i * (k + 2) + k + 1) % count}>; f{k}: Node{(i + k * k + 1) % count};"
+            for k in range(4)) + " }" for i in range(count)) + "\n")
+        package = image(graph)
+        erase(graph, package)
+        imports = 'import { first, type List, type Node0, type Node1, type Node5 } from "./graph.zx";\n'
+        use = "export function use(node: Node0, other: Node1): void { %s }"
+        consumer.write_text(imports + use % """
+  const list: List<Node1> = first(node);
+  list.each(item => item.f2).add(other.f2);
+  list.of.list.add(other).of.next().m0(3);
+""")
+        result = command("check", consumer)
+        assert result.returncode == 0, result.stdout + result.stderr
+        for bad in ("const bad: string = first(node);", "first(node).add(3);",
+                    "first(node).of.list.of.next().f9;",
+                    "const bad: number = first(node).of.next().m2(1).of.next().f1;"):
+            consumer.write_text(imports + use % bad)
+            result = command("check", consumer)
+            assert result.returncode and "TS" in result.stderr, (bad, result.stderr)
     print("PASS generic C signatures: source, two image boundaries, runtime, tuple positions and typed negatives")
 
 

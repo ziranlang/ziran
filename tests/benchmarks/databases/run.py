@@ -65,7 +65,7 @@ def build(name, home, work):
     source, image, env = HERE / (name + '.c'), work / 'app.zx', environment(home)
     subprocess.run(['cc', '-O2', '-std=gnu99', source, f'-I{home}/include', f'-L{home}/lib', '-l' + LINKS[name],
                     '-o', work / 'native'], check=True, timeout=120)
-    for command in (['build', source, '--target', 'zx', '-o', image], ['package', image, '-o', work / 'app']):
+    for command in (['build', source, '--target', 'zx', '-o', image], ['package', image, '-o', work / 'app', '--no-gpu']):
         subprocess.run([ROOT / 'build/ziran-compile', *command], cwd=ROOT, env=env, check=True,
                        stdout=subprocess.DEVNULL, timeout=180)
 

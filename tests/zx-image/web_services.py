@@ -67,6 +67,7 @@ def service_worker():
 
 if __name__ == '__main__':
     check('web_small')
+    check('web_worker_values')
     check('private_host_receiver')
     check('web_crypto')
     check('web_opaque_storage', ZIRAN_HTML_ADDRESS='')
@@ -98,5 +99,5 @@ if __name__ == '__main__':
     check('web_media_files')
     check('web_worker_media')
     check('web_recorder')
-    check('web_media_keys')
+    check('web_media_keys', ZIRAN_HTML_ADDRESS='http://127.0.0.1:9/app/')
     check('web_audio_worklet')

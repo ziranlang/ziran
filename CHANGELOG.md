@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - The headless Linux runner avoids temporary file mappings for small images and reduces locking when reading standard input on one thread.
-- TypeScript reports malformed deferred imports and flags dynamic imports whose module name may be a non-string.
+- TypeScript checks deferred imports, computed module names, JSDoc imports and self-referencing JavaScript variables. Checks respect leading `@ts-nocheck` directives.
 - On 32-bit phones, large histories use less temporary memory. Android can reclaim unused pages as the app runs.
 - Rounded buttons and cards with matching corners draw faster, especially on 32-bit ARM Android phones.
 - Packaged C programs spend less time in calls of native functions and of function pointers, for example with a database.

@@ -231,6 +231,13 @@ CASES = {
         ('outside = fixture("callbacks.c", "attempt", lambda: m.matchAt([], [], -1))', None),
         ('outside[0]', False), ('outside[1]', 'pattern start is outside the subject'),
     ],
+    'text/glob': [
+        ('m.matches("**/*.env", "app/.env")', True), ('m.matches("*.env", "app/.env")', False),
+        ('m.matches("src/**/{main,Main}.[cj]*", "src/a/b/Main.java")', True),
+        ('m.matches("caf??", "café")', True), ('m.matches("😀*", "😀.txt")', True),
+        ('bad = fixture("callbacks.c", "attempt", lambda: m.matches("{a", "a"))', None),
+        ('bad[0]', False), ('bad[1]', "invalid glob: unclosed alternate group; missing '}'"),
+    ],
     'text/ascii': [('m.trim("  ZX  ")', 'ZX'), ('m.equalIgnoringCase("Ziran", "ZIRAN")', True), ('m.integer("42")', 42)],
     'text/concat': [('m.concat(["shared", " ", "ZX"])', 'shared ZX')],
     'text/utf8': [('m.byteLength("café")', 5), ('encoded = m.encodeUtf8("café")', None), ('encoded[3]', 195), ('m.decodeUtf8(encoded)', 'café'), ('m.displayWidth("界", False)', 2)],

@@ -1783,6 +1783,13 @@
     "example": true
   },
   {
+    "module": "process/seccomp",
+    "source": "process/seccomp.c",
+    "package": "ziran/process",
+    "entry": "seccomp",
+    "example": true
+  },
+  {
     "module": "process/streams",
     "source": "process/streams.c",
     "package": "ziran/process",
@@ -2318,6 +2325,13 @@
     "source": "text/utf8.c",
     "package": "ziran/text",
     "entry": "utf8",
+    "example": true
+  },
+  {
+    "module": "text/glob",
+    "source": "text/glob.c",
+    "package": "ziran/text",
+    "entry": "glob",
     "example": true
   },
   {

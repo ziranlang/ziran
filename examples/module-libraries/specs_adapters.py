@@ -20,6 +20,13 @@ CASES = {
         ('m.relativeLexical("/a/b", "/a")', ".."),
         ('m.relativeLexical("/", "/")', ""),
     ],
+    'process/seccomp': [
+        ('program = m.filter("x86_64", [{"call": 41, "tests": [{"argument": 0, "compare": "!=", "value": 1}]}], 1, "allow", True)', None),
+        ('program.length', 104),
+        ('program[12]', 62), ('program[48]', 21), ('program[52]', 41),
+        ('bad = fixture("callbacks.c", "attempt", lambda: m.filter("aarch64", [{"call": 1, "tests": [{"argument": 6, "compare": "==", "value": 0}]}], 1, "allow"))', None),
+        ('bad[0]', False), ('bad[1]', "seccomp filter: arguments have the numbers 0 to 5"),
+    ],
     'process/util': [
         ('m.isDeepStrictEqual({"rows": [1, 2]}, {"rows": [1, 2]})', True),
         ('m.isDeepStrictEqual([1, 2], [2, 1])', False),

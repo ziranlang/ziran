@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 361,
+  "library_entries": 363,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -48,26 +48,26 @@
     "services",
     "shader"
   ],
-  "example_entries": 306,
+  "example_entries": 308,
   "unexercised_entries": 55,
   "matrix": {
     "python": {
-      "passed": 306
+      "passed": 308
     },
     "ts": {
-      "passed": 306
+      "passed": 308
     },
     "js": {
-      "passed": 306
+      "passed": 308
     },
     "lua": {
-      "passed": 306
+      "passed": 308
     },
     "c99": {
-      "passed": 306
+      "passed": 308
     },
     "java": {
-      "passed": 306
+      "passed": 308
     }
   },
   "modules": [
@@ -56466,6 +56466,222 @@
       ]
     },
     {
+      "module": "process/seccomp",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/main.c",
+      "source_sha256": "0e29d85a086d0d10e9916263f79c3e304c8e9d3c0e491bd3da204f4153afdb67",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/main.c",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/main.c": "0e29d85a086d0d10e9916263f79c3e304c8e9d3c0e491bd3da204f4153afdb67",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.123,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023167+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "process/seccomp",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/Main.java",
+      "source_sha256": "a2c0aeb565c9eb03e2b3b91686446b5b341054f7812edd07d4c83cf4874ea4c2",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/Main.java",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/Main.java": "a2c0aeb565c9eb03e2b3b91686446b5b341054f7812edd07d4c83cf4874ea4c2",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.125,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023339+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "process/seccomp",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/main.js",
+      "source_sha256": "4eb233f50b1e7df09c69818ab6c7416556c340592c64d723db6756d87f640e35",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/main.js",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/main.js": "4eb233f50b1e7df09c69818ab6c7416556c340592c64d723db6756d87f640e35",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023401+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "process/seccomp",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/main.lua",
+      "source_sha256": "933c040350c3f14cdba7913a056d4dc415e3a3ad7d29fd9c95e3c5361de41a1e",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/main.lua",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/main.lua": "933c040350c3f14cdba7913a056d4dc415e3a3ad7d29fd9c95e3c5361de41a1e",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.172,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023458+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "process/seccomp",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/main.py",
+      "source_sha256": "83c7bbe1d530cfb12b079b7ccf9e8b95082bf22cef5e380fa57f7ded489898f5",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/main.py",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/main.py": "83c7bbe1d530cfb12b079b7ccf9e8b95082bf22cef5e380fa57f7ded489898f5",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.229,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023511+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "process/seccomp",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/process_seccomp/main.ts",
+      "source_sha256": "85b33cb4053568cb2e85676b4d0fd70301185d74835baa41d03fb7c7b4f541f5",
+      "runner_entry": "examples/module-libraries/entries/process_seccomp/main.ts",
+      "module_sha256": "3c3d45fdc556c06adb4cf1c461b85cbfcd6e1829ec43ab583f91f1c0cf390eac",
+      "inputs": {
+        "examples/module-libraries/entries/process_seccomp/main.ts": "85b33cb4053568cb2e85676b4d0fd70301185d74835baa41d03fb7c7b4f541f5",
+        "examples/module-libraries/entries/process_seccomp/binding.c": "de516ab1cc94791c326b50566cb282e9ee866e2937ae6f3490a8aae3e0fb5852",
+        "examples/module-libraries/entries/process_seccomp/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023564+00:00",
+      "package": "ziran/process",
+      "entry": "seccomp",
+      "module_source": "modules/process/seccomp.c",
+      "assertions": 6,
+      "operations": [
+        "program = m.filter(\"x86_64\", [{\"call\": 41, \"tests\": [{\"argument\": 0, \"compare\": \"!=\", \"value\": 1}]}], 1, \"allow\", True)",
+        "program.length",
+        "program[12]",
+        "program[48]",
+        "program[52]",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.filter(\"aarch64\", [{\"call\": 1, \"tests\": [{\"argument\": 6, \"compare\": \"==\", \"value\": 0}]}], 1, \"allow\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
       "module": "process/streams",
       "language": "c99",
       "status": "passed",
@@ -68706,6 +68922,222 @@
       ]
     },
     {
+      "module": "text/glob",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/main.c",
+      "source_sha256": "ee122daee0830a74e780e9d6e2fb2910485c019e53b00db6e5abdb4ed11e0ac3",
+      "runner_entry": "examples/module-libraries/entries/text_glob/main.c",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/main.c": "ee122daee0830a74e780e9d6e2fb2910485c019e53b00db6e5abdb4ed11e0ac3",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023670+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "text/glob",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/Main.java",
+      "source_sha256": "5db3da2b3ba899d1a7e96e56db353eb0b020c6988fd9df73d52b3632d00b6019",
+      "runner_entry": "examples/module-libraries/entries/text_glob/Main.java",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/Main.java": "5db3da2b3ba899d1a7e96e56db353eb0b020c6988fd9df73d52b3632d00b6019",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023735+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "text/glob",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/main.js",
+      "source_sha256": "ce439a2a25a5f3e58b4dc4a11277a7760e58868962429ed8cf7fa3200af38217",
+      "runner_entry": "examples/module-libraries/entries/text_glob/main.js",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/main.js": "ce439a2a25a5f3e58b4dc4a11277a7760e58868962429ed8cf7fa3200af38217",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.121,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023785+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "text/glob",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/main.lua",
+      "source_sha256": "02962f32de3c26c7c12e535bc5c8db40b95d15bd12c2fe734f1656fc5c4e39b2",
+      "runner_entry": "examples/module-libraries/entries/text_glob/main.lua",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/main.lua": "02962f32de3c26c7c12e535bc5c8db40b95d15bd12c2fe734f1656fc5c4e39b2",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.122,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023834+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "text/glob",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/main.py",
+      "source_sha256": "e6eb19fa84ecca26ecf45e968b1e157e4a21848afbc208dcfdff16196e91c7c7",
+      "runner_entry": "examples/module-libraries/entries/text_glob/main.py",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/main.py": "e6eb19fa84ecca26ecf45e968b1e157e4a21848afbc208dcfdff16196e91c7c7",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.273,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023884+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
+      "module": "text/glob",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/text_glob/main.ts",
+      "source_sha256": "8cc4f0f738f18e297ae01dc5e6f4a0be895a78361a6af993e4affdac58abb823",
+      "runner_entry": "examples/module-libraries/entries/text_glob/main.ts",
+      "module_sha256": "006dca78ab912daa6d10a123ccbb97b1c311139529d339c2fa5950b532b7411b",
+      "inputs": {
+        "examples/module-libraries/entries/text_glob/main.ts": "8cc4f0f738f18e297ae01dc5e6f4a0be895a78361a6af993e4affdac58abb823",
+        "examples/module-libraries/entries/text_glob/binding.c": "65b8df40ba45584d5a826bc9c5eda3659664ab1448d032e57d0e5e4f6ebeeb9a",
+        "examples/module-libraries/entries/text_glob/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "e5944e5210c2c0cdfe91236166ca69392a87350fb7c01b5bca6b813eab6481e1",
+      "runner_sha256": "e87308f07b3ddda38aef03e983362cbba809fb41b01be5d2eb9e3e0e5f23e541",
+      "prepared_fixture": {},
+      "seconds": 0.123,
+      "diagnostic": "",
+      "verified_at": "2027-01-01T15:15:35.023933+00:00",
+      "package": "ziran/text",
+      "entry": "glob",
+      "module_source": "modules/text/glob.c",
+      "assertions": 7,
+      "operations": [
+        "m.matches(\"**/*.env\", \"app/.env\")",
+        "m.matches(\"*.env\", \"app/.env\")",
+        "m.matches(\"src/**/{main,Main}.[cj]*\", \"src/a/b/Main.java\")",
+        "m.matches(\"caf??\", \"caf\u00e9\")",
+        "m.matches(\"\ud83d\ude00*\", \"\ud83d\ude00.txt\")",
+        "bad = fixture(\"callbacks.c\", \"attempt\", lambda: m.matches(\"{a\", \"a\"))",
+        "bad[0]",
+        "bad[1]"
+      ]
+    },
+    {
       "module": "text/html_format",
       "language": "c99",
       "status": "passed",
@@ -78511,9 +78943,10 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-31T11:02:25.420734+00:00",
+  "updated_at": "2027-01-01T15:15:35.029135+00:00",
   "refreshed_modules": [
-    "process/children"
+    "process/seccomp",
+    "text/glob"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

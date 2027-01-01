@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-306 example entries / 361 manifest library entries outside the Python compatibility inventory.
+308 example entries / 363 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -252,6 +252,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | P | P | P | P | P | P |
 | `ziran/print:print` | [print/print.ts](../../modules/print/print.ts) | P | P | P | P | P | P |
 | `ziran/private-storage:scope` | [private-storage/scope.ts](../../modules/private-storage/scope.ts) | P | P | P | P | P | P |
+| `ziran/process:seccomp` | [process/seccomp.c](../../modules/process/seccomp.c) | P | P | P | P | P | P |
 | `ziran/process:streams` | [process/streams.c](../../modules/process/streams.c) | P | P | P | P | P | P |
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
 | `ziran/process:children` | [process/children.c](../../modules/process/children.c) | P | P | P | P | P | P |
@@ -327,6 +328,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/text:markdown_format` | [text/markdown_format.c](../../modules/text/markdown_format.c) | P | P | P | P | P | P |
 | `ziran/text:markdown` | [text/markdown.c](../../modules/text/markdown.c) | P | P | P | P | P | P |
 | `ziran/text:utf8` | [text/utf8.c](../../modules/text/utf8.c) | P | P | P | P | P | P |
+| `ziran/text:glob` | [text/glob.c](../../modules/text/glob.c) | P | P | P | P | P | P |
 | `ziran/text:html_format` | [text/html_format.c](../../modules/text/html_format.c) | P | P | P | P | P | P |
 | `ziran/text:casing` | [text/casing.c](../../modules/text/casing.c) | P | P | P | P | P | P |
 | `ziran/text:pattern` | [text/pattern.c](../../modules/text/pattern.c) | P | P | P | P | P | P |
@@ -368,6 +370,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 306}; ts {'passed': 306}; js {'passed': 306}; lua {'passed': 306}; c99 {'passed': 306}; java {'passed': 306}.
+Per frontend: python {'passed': 308}; ts {'passed': 308}; js {'passed': 308}; lua {'passed': 308}; c99 {'passed': 308}; java {'passed': 308}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

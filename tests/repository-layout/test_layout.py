@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+from os.path import normpath
 from pathlib import Path
 import runpy
 import sys
@@ -27,6 +28,18 @@ class RuntimeDependencies(unittest.TestCase):
                 data = git(ROOT / 'modules/math', 'cat-file', 'blob', math + ':' + path)
                 self.assertEqual(sha256(data.encode('utf-8', 'surrogateescape')).hexdigest(), expected,
                                  f"Refresh zx-runtime/dependencies.json from modules/math at {math}")
+
+
+class WebReader(unittest.TestCase):
+    def test_reader_was_made_from_the_committed_sources(self):
+        """An outdated reader stops the package workflow, which cannot build a new one."""
+        record = json.loads(git(ROOT, 'show', 'HEAD:tools/web/zx-reader.json'))
+        sources = {normpath(path): digest for path, digest in record['sources'].items()}
+        capture = runpy.run_path(ROOT / 'scripts/site_coverage.py')['capture_inputs']
+        # A file with uncommitted changes says nothing about the commit.
+        outdated = [item['path'] for item in capture('reader', list(sources))['inputs']
+                    if not item['modified'] and item['sha256'] != sources[item['path']]]
+        self.assertEqual(outdated, [], 'Run node tools/web/reader.mjs --write and commit tools/web')
 
 
 class CoveragePins(unittest.TestCase):

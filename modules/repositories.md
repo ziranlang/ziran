@@ -140,6 +140,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
 | `modules/scroll` | [ziran/scroll](https://git.waozi.xyz/ziran/scroll) |
 | `modules/server` | [ziran/server](https://git.waozi.xyz/ziran/server) |
+| `modules/sql` | [ziran/sql](https://git.waozi.xyz/ziran/sql) |
 | `modules/sqlite` | [ziran/sqlite](https://git.waozi.xyz/ziran/sqlite) |
 | `modules/statistics` | [ziran/statistics](https://git.waozi.xyz/ziran/statistics) |
 | `modules/spreadsheet` | [ziran/spreadsheet](https://git.waozi.xyz/ziran/spreadsheet) |

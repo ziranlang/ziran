@@ -54,6 +54,7 @@
     "raster",
     "scroll",
     "server",
+    "sql",
     "sqlite",
     "storage",
     "tasks",

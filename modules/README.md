@@ -101,6 +101,7 @@ Habits, and UI components use the optional UI host.
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
+| `sql/` | The C99 code that `sqlite`, `libpq`, `mysql` and `duckdb` share: [calls to native libraries, buffers, result memory and numbers as text](sql/README.md) |
 | `statistics/` | Sample windows, circular-series cuts, moments, covariance and correlation matrices, density kernels and the MT19937 generator |
 | `terminal/` | Headless VT emulation, scrollback and search, a session controller and a typed [TerminalView with Find](../examples/terminal/main.tsx) |
 | `ip/` | IPv4, IPv6, CIDR, DNS answers and bounded network message codecs |

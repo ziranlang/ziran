@@ -264,6 +264,10 @@
 	branch = master
 	shallow = true
 
+[submodule "modules/sql"]
+	path = modules/sql
+	url = https://git.waozi.xyz/ziran/sql.git
+	branch = master
 [submodule "modules/sqlite"]
 	path = modules/sqlite
 	url = https://git.waozi.xyz/ziran/sqlite.git

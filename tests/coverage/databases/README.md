@@ -1,6 +1,6 @@
 # Database coverage
 
-Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Build the extended SQLite engine with `python3 -B modules/sqlite/build-linux.py`, get DuckDB with `python3 -B modules/duckdb/build-linux.py`, get libpq and its test server with `python3 -B modules/libpq/build-linux.py --server`, and get the MariaDB and MySQL test servers with `python3 -B modules/mysql/tests/download.py`. Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B website/scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
+Build SQLite with `python3 -B modules/sqlite/build-linux.py`, then run `python3 tests/coverage/databases/sqlite/run.py` for the SQL and extension checks. See [the SQLite test requirements](sqlite/README.md). Get DuckDB with `python3 -B modules/duckdb/build-linux.py`, get libpq and its test server with `python3 -B modules/libpq/build-linux.py --server`, and get the MariaDB and MySQL test servers with `python3 -B modules/mysql/tests/download.py`. Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B website/scripts/site_databases.py` to validate and render the saved results. SQLite has one report. It joins the SQL and extension checks with the functions of the C API, and each of them counts once. A C function passes there when it links and a test client calls it. The other databases have a report for the functions that link, and all recorded calls are in the report Database client calls.
 
 `python3 tests/coverage/databases/inventory.py` refreshes the latter from pinned versions. It checks SHA-256 before extraction. The local SQLite header comes from the same SQLite 3.50.4 installation used by the probes. The other sources are upstream release files and, for MariaDB, two pages of its public documentation at one commit. Each distinct name counts once, including optional declarations. A listed function alone carries no passing credit.
 
@@ -16,7 +16,7 @@ Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and S
 
 Run `python3 tests/coverage/databases/client.py` after updating an inventory or the SDK headers. `--check` compares a fresh run with the saved build results. The runner first verifies positive, undeclared-symbol and unresolved-link controls. If an SDK header is missing, every function that needs it fails the same prerequisite. Once the header compiles, the runner builds one ZX image per function address. This measures availability to C callers. It does not check signatures or execute database calls.
 
-These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.
+These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's SQLite checks run through its module on Linux. Using SQLite internally does not expose the SQLite C API to a ZX application.
 
 ## Run the clients together
 
@@ -29,8 +29,7 @@ This integration check does not add extra hits to the individual API reports.
 
 The clients run with the module-built SQLite 3.50.4 on Linux. The runner checks
 for column metadata and ordered update/delete support before recording calls.
-These settings apply only to the client processes. The two SQL behavior reports
-keep their own engine profiles.
+These settings apply only to the client processes. The SQL checks use the same library.
 
 Each test client is compiled to a saved ZX image, and the image runs with an
 empty directory in `SQLITE_TEST_DIR`, `DUCKDB_TEST_DIR` and `PQ_TEST_DIR` for files. For the databases in

@@ -577,7 +577,7 @@
       },
       "sqlite3_mutex_held": {
         "status": "untested",
-        "reason": "Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it."
+        "reason": "Only in SQLite builds for debugging."
       },
       "sqlite3_mutex_leave": {
         "status": "pass",
@@ -585,7 +585,7 @@
       },
       "sqlite3_mutex_notheld": {
         "status": "untested",
-        "reason": "Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it."
+        "reason": "Only in SQLite builds for debugging."
       },
       "sqlite3_mutex_try": {
         "status": "pass",
@@ -1197,15 +1197,15 @@
       },
       "sqlite3_win32_set_directory": {
         "status": "untested",
-        "reason": "Windows only. The pinned Linux library does not contain it."
+        "reason": "Only in SQLite for Windows."
       },
       "sqlite3_win32_set_directory16": {
         "status": "untested",
-        "reason": "Windows only. The pinned Linux library does not contain it."
+        "reason": "Only in SQLite for Windows."
       },
       "sqlite3_win32_set_directory8": {
         "status": "untested",
-        "reason": "Windows only. The pinned Linux library does not contain it."
+        "reason": "Only in SQLite for Windows."
       },
       "sqlite3changegroup_add": {
         "status": "pass",
@@ -1404,7 +1404,7 @@
         "reason": ""
       }
     },
-    "utc": "2026-12-30"
+    "utc": "2027-01-01"
   },
   "postgresql": {
     "sha256": "859f8735a7105202f9aec9c5c394d00ad144f9236245fcf5ff294171626f61ca",
@@ -2235,7 +2235,7 @@
         "reason": ""
       }
     },
-    "utc": "2026-12-30"
+    "utc": "2027-01-01"
   },
   "mysql": {
     "sha256": "887bbee56fcbd15b8c825582df079393107aeaeab1ac38b0c7d913e3a709ae33",
@@ -2316,7 +2316,7 @@
       },
       "mysql_debug": {
         "status": "untested",
-        "reason": "Writes a trace only in debug builds of the library. The pinned release library does nothing."
+        "reason": "Writes a trace only in debug builds of the library. In release builds it does nothing."
       },
       "mysql_dump_debug_info": {
         "status": "pass",
@@ -2795,7 +2795,7 @@
         "reason": ""
       }
     },
-    "utc": "2026-12-30"
+    "utc": "2027-01-01"
   },
   "mariadb": {
     "sha256": "bc83c4c08401dea3ba4a6c7c1fc739092225482c01e4c40482c3c6973c9991d5",
@@ -3230,7 +3230,7 @@
         "reason": ""
       }
     },
-    "utc": "2026-12-30"
+    "utc": "2027-01-01"
   },
   "duckdb": {
     "sha256": "0ee9d5f57be00e0965fa5f0d35a4bb32b8c634a286f3709c33a8cf76100582c2",
@@ -4873,6 +4873,6 @@
         "reason": ""
       }
     },
-    "utc": "2026-12-30"
+    "utc": "2027-01-01"
   }
 }

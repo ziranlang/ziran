@@ -1,12 +1,12 @@
 {
-  "utc": "2026-12-30",
+  "utc": "2027-01-01",
   "inputs": {
     "modules/bytes/ziran_bytes.h": "44052c1ce446c946e61d10dbf7f452f4a242488dc2fc0de9105b0004a4ef3d60",
     "modules/crypto/digest32.h": "c89298b736b646d9c7e694c02eed1984108b8294153f8106ffa0a1e3b55b0848",
-    "modules/crypto/sha256.h": "cbafc06b535071f63acd4ecb6bb6a9272c57112d39bbdcc3b6e88d309155cfc1",
+    "modules/crypto/sha256.h": "036e865c7cad8ef28af0692a8e6af6f41826e70658e303fc21b217a618b407e6",
     "modules/crypto/sha256_stream.h": "753ffc8752436c7014d3463b448371fedb2446102593493db3edd28b1d3137e7",
     "modules/crypto/sha512.h": "8bae825e8b56996519d869a0c8763795dacdd8c7b95320e0240eed609d931a33",
-    "modules/crypto/ziran_crypto.h": "c9f0c68b0d694f2a56ac955b74fd9f189a5b50df930aec5817504ce196a4f707",
+    "modules/crypto/ziran_crypto.h": "7d74e00e86db16a735fa29e4a895b1a40bbf95c0f1e71546189e5f8141476747",
     "modules/duckdb/arrow.h": "acfee0809ec90bf76a2222a95e2a9de5b5a56fdb35b718e9b78c978141f1b5e0",
     "modules/duckdb/arrow_provider.h": "e9cfd4b1a1bf2a06dc324254424fc85872739dd381668c5412da51b7fe35f087",
     "modules/duckdb/bridge.h": "ac2350020873670a26879d8f6907d03cc12f66148db19349ea4953d4296148ba",
@@ -100,35 +100,35 @@
     "modules/mysql/tests/trace.c": "6556107ffe1f80b206ff5447621961e12c7fc93a2ad88099a9f503c2d427942c",
     "modules/sqlite/build-linux.py": "cb7a010bf0a007c2d82ee394d5786c2cb300b2dd9bb7311c11af724ae7b01d12",
     "modules/sqlite/database.c": "b72adf9d17d576617349d4533d5ffa3da6b1153655df3ed1f6deed2a84f669f0",
-    "modules/sqlite/database.h": "5bcca03bf004ecac21c8f6f630171453d7715527fb40c3dae36064ecffd8b497",
+    "modules/sqlite/database.h": "56376978f5028d9be7c2ccf30bfc4bf00b838e33a4c00dceaae5f7d5cf5d5d87",
     "modules/sqlite/engine.h": "3a4a5ad7f53ab61d7b7cc10c3debeda87b839825042ef5ad86842a32df91ecc0",
     "modules/sqlite/engine_ops.h": "f33313714dbb03739666883f934a4bd00569629a320174d53eb0ce0fa5354a24",
     "modules/sqlite/engine_optional.h": "f745ed510df70402a96846b907df32a845f7141dfcf6b0219fede28e803fb517",
     "modules/sqlite/engine_provider.h": "4c7af5291502160b62b63acc50d95c67d1b665e1be8f05f3b56a91824bf7e1b8",
     "modules/sqlite/extension_rules.h": "669b5817475eca8521b2e3560e7f2773dac1afad188ea23d36c72698bb7e38a0",
-    "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
+    "modules/sqlite/file.c": "06fe0cbab2586aac9ed8b83799c430bd9c03f92df633f323ced8b3ead0e01fcc",
     "modules/sqlite/function_provider.h": "6999e657e5cf451f14bd4794b7386693e5d03bd726c6620c1bdbc57095779faf",
     "modules/sqlite/functions.h": "18d40634955af83cc78ef70b06d032f719531f66ddcfede9fb1fe62a89d53c38",
     "modules/sqlite/keywords.h": "99a6bcdce986d8fdde312525d459997cdab25b93151be249317f85e903f8b381",
-    "modules/sqlite/open_provider.h": "bf7bd44fa76af7d0b6bd3cb22bda2f58848a76a09bfc8d8b55b93bba362d0f57",
+    "modules/sqlite/open_provider.h": "123fe2d4c13dceaf2044a52cb3b480e637eff7f99baae927bab7246ebb574e3c",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/process_provider.h": "f02a80ccd9f73e7826c80f5ed04c9af3f506b20bd5867446260280527f1d75b2",
     "modules/sqlite/session.h": "5ad330bc5549c77ecb96688e1dcd2ae57b459be978099932ef4a818cda6fd7fe",
     "modules/sqlite/session_provider.h": "efb543ef40465bd67a1365495e509ee5919fcdbcbda2249a5c86d95c131ce670",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/statement.h": "2dd3950340df02896d5b975849662309346f6a36f3d99b2f4e5aac0505fe9576",
+    "modules/sqlite/statement.h": "033f1984d285b53956ae51e3f148dd13a95f81c6e5680812b033bb34027a82eb",
     "modules/sqlite/statement_ops.h": "8cb57be370ffa2078c8f169864189c125a95b30898709eb6b4707e5bc35c49dc",
-    "modules/sqlite/statement_provider.h": "79d7360c8536e4b14e4242677f923b928be97fa2ecbdb0e7ab25355521ba2de2",
+    "modules/sqlite/statement_provider.h": "abbbd41cf386a9dbc96f08836306b5cc60f5b2333d9b7dec923dd9fc5aa0cc24",
     "modules/sqlite/tests/engine.c": "8217656398dcab31c073823a2ab34d8d635a2fec07969de469e2d0cc021abd0f",
     "modules/sqlite/tests/extension.c": "1bf10f75a2321e32fdb7a87cd4f882a862f0148821a026bc44fdf09b4d32ebe1",
     "modules/sqlite/tests/extension.py": "25d1c787a8739cfd03b22a1676833f9e105df0e2e4d70d9e7a9a90276d53a19c",
     "modules/sqlite/tests/extension_library.c": "98bb6bc75f9606d78368afb448f7257ef705ed08c67937ca3e2a8d48dded2724",
     "modules/sqlite/tests/extension_named.c": "c763a97d73e58f33ededff9121fc1dfcef7ede4e9a904cef41588507bb03ad47",
     "modules/sqlite/tests/functions.c": "b50ab036b39a4981369e9b5f45a4668bf3f0326d111765c198522505e0f1d93b",
-    "modules/sqlite/tests/hooks.c": "4c173db509ea26ed28929595eeae98aad3a563c1898e952f9f197db8f757f02d",
+    "modules/sqlite/tests/hooks.c": "cce5440a064bae81c6844b44ea28e9b375c8707a4d0eff5aebd1fe5e6bd5001a",
     "modules/sqlite/tests/portable.c": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
     "modules/sqlite/tests/session.c": "299c10eb85ac11bb8c030de169044c3a8f107de0153d3e2e851c9eba980ed701",
-    "modules/sqlite/tests/statement.c": "45fec099ff11191754733d82c954d2d151821b0eee32d2682a0374e22fdd87b7",
+    "modules/sqlite/tests/statement.c": "1978cb319193c92b0dc446da0a3fddbd55e0374504b5d6765bbf5db6b24034f0",
     "modules/sqlite/tests/str.c": "9e72866cd90eed9902d05efc98c2508400de5bfd21f846d49ec341ca6c6e949f",
     "modules/sqlite/tests/vfs.c": "3d1cf6e8d8fdad3c396cd3deac0b759c56ed18ce2cbc4f9bf7224b988694cd78",
     "modules/sqlite/tests/vtab.c": "0029cd7079f42da1562f49ce76abeee562edac6bf4ee3ae697876db9f978b335",
@@ -150,7 +150,7 @@
     "src/compiler/frontends/c99/include/sqlite3.h": "8990b76bb7f45ba86f77e2e6d7abb1020ce434aab5ac1ada6062fd80fd4862b4",
     "tests/coverage/databases/calls.py": "d2c07498a3a3562c2d2804fd608ed55d6de2e3dcd16f1f304b2cf04fe98735c9",
     "tests/coverage/databases/example.c": "80f8037af81ba602b865c0a06e77073ecac1a337fd9b93da545a8ddb056c050f",
-    "tests/coverage/databases/inventory.py": "9e4c1a0598d6975b47b8084a69bddccb3123722834b85fb598c6a9e2d1b033c7"
+    "tests/coverage/databases/inventory.py": "8d675fbc50e9f9778ad96566e8dca581b151b0bee42ebaf8f33896cf756f2da8"
   },
   "clients": {
     "sqlite-c": {
@@ -199,7 +199,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "45fec099ff11191754733d82c954d2d151821b0eee32d2682a0374e22fdd87b7",
+        "sha256": "1978cb319193c92b0dc446da0a3fddbd55e0374504b5d6765bbf5db6b24034f0",
         "native": true,
         "calls": [
           "sqlite3_backup_finish",
@@ -420,7 +420,7 @@
         ]
       },
       "modules/sqlite/tests/hooks.c": {
-        "sha256": "4c173db509ea26ed28929595eeae98aad3a563c1898e952f9f197db8f757f02d",
+        "sha256": "cce5440a064bae81c6844b44ea28e9b375c8707a4d0eff5aebd1fe5e6bd5001a",
         "native": true,
         "calls": [
           "sqlite3_autovacuum_pages",
@@ -452,6 +452,7 @@
           "sqlite3_set_authorizer",
           "sqlite3_sql",
           "sqlite3_step",
+          "sqlite3_system_errno",
           "sqlite3_trace",
           "sqlite3_trace_v2",
           "sqlite3_unlock_notify",

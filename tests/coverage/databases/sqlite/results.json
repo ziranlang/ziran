@@ -2,3358 +2,4008 @@
   "title": "SQLite",
   "reference": "SQLite 3.50.4",
   "url": "https://sqlite.org/releaselog/3_50_4.html",
-  "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-  "utc": "2026-12-30T01:44:56Z",
+  "scope": "Functions of the SQLite module, SQL statements and clauses, functions by name and family, pragmas, full-text search, spatial indexes and other virtual tables. Tested on Linux.",
+  "utc": "2027-01-01T00:43:49Z",
   "features": [
     {
-      "id": "c-statement-provider-sqlite-statement",
-      "name": "sqlite.statement",
-      "category": "C statement provider",
+      "id": "ziran-api-statements-for-c-programs",
+      "name": "Statements for C programs",
+      "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/statement_provider.h",
-      "status": "pass",
       "cases": [
-        "linux-c-statement-provider-sqlite-statement"
-      ]
+        "linux-ziran-api-statements-for-c-programs"
+      ],
+      "status": "pass"
     },
     {
-      "id": "c-engine-provider-sqlite-engine",
-      "name": "sqlite.engine",
-      "category": "C engine provider",
+      "id": "ziran-api-connections-for-c-programs",
+      "name": "Connections for C programs",
+      "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/engine_ops.h",
-      "status": "pass",
       "cases": [
-        "linux-c-engine-provider-sqlite-engine"
-      ]
+        "linux-ziran-api-connections-for-c-programs"
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-int64",
       "name": "int64()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-int64"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-open",
       "name": "open()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-open"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-openat",
       "name": "openAt()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-openat"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-openreadonly",
       "name": "openReadOnly()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-openreadonly"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-ready",
       "name": "Database.ready()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-ready"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-error",
       "name": "Database.error()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-error"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-exec",
       "name": "Database.exec()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-exec"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-run",
       "name": "Database.run()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-run"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-query",
       "name": "Database.query()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-query"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-close",
       "name": "Database.close()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-close"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "ziran-api-database-autocommit",
       "name": "Database.autocommit()",
       "category": "Ziran API",
+      "part": "Ziran API",
       "url": "https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts",
-      "status": "pass",
       "cases": [
         "linux-ziran-api-database-autocommit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-abs",
       "name": "abs",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-abs"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-changes",
       "name": "changes",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-changes"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-char",
       "name": "char",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-char"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-coalesce",
       "name": "coalesce",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-coalesce"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-concat",
       "name": "concat",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-concat"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-concat-ws",
       "name": "concat_ws",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-concat-ws"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-format",
       "name": "format",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-format"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-glob",
       "name": "glob",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-glob"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-hex",
       "name": "hex",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-hex"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-if",
       "name": "if",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-if"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-ifnull",
       "name": "ifnull",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-ifnull"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-iif",
       "name": "iif",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-iif"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-instr",
       "name": "instr",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-instr"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-last-insert-rowid",
       "name": "last_insert_rowid",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-last-insert-rowid"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-length",
       "name": "length",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-length"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-like",
       "name": "like",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-like"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-likelihood",
       "name": "likelihood",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-likelihood"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-likely",
       "name": "likely",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-likely"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-load-extension",
       "name": "load_extension",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-load-extension"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-lower",
       "name": "lower",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-lower"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-ltrim",
       "name": "ltrim",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-ltrim"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-max",
       "name": "max",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-max"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-min",
       "name": "min",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-min"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-nullif",
       "name": "nullif",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-nullif"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-octet-length",
       "name": "octet_length",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-octet-length"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-printf",
       "name": "printf",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-printf"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-quote",
       "name": "quote",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-quote"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-random",
       "name": "random",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-random"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-randomblob",
       "name": "randomblob",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-randomblob"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-replace",
       "name": "replace",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-replace"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-round",
       "name": "round",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-round"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-rtrim",
       "name": "rtrim",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-rtrim"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sign",
       "name": "sign",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-sign"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-soundex",
       "name": "soundex",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-soundex"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sqlite-compileoption-get",
       "name": "sqlite_compileoption_get",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-sqlite-compileoption-get"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sqlite-compileoption-used",
       "name": "sqlite_compileoption_used",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-sqlite-compileoption-used"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sqlite-offset",
       "name": "sqlite_offset",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "fail",
       "cases": [
         "linux-core-functions-sqlite-offset"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sqlite-source-id",
       "name": "sqlite_source_id",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-sqlite-source-id"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-sqlite-version",
       "name": "sqlite_version",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-sqlite-version"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-substr",
       "name": "substr",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-substr"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-substring",
       "name": "substring",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-substring"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-total-changes",
       "name": "total_changes",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-total-changes"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-trim",
       "name": "trim",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-trim"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-typeof",
       "name": "typeof",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-typeof"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-unhex",
       "name": "unhex",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-unhex"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-unicode",
       "name": "unicode",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-unicode"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-unistr",
       "name": "unistr",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-unistr"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-unistr-quote",
       "name": "unistr_quote",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-unistr-quote"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-unlikely",
       "name": "unlikely",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-unlikely"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-upper",
       "name": "upper",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-upper"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "core-functions-zeroblob",
       "name": "zeroblob",
       "category": "Core functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_corefunc.html",
-      "status": "pass",
       "cases": [
         "linux-core-functions-zeroblob"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-acos",
       "name": "acos",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-acos"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-acosh",
       "name": "acosh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-acosh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-asin",
       "name": "asin",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-asin"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-asinh",
       "name": "asinh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-asinh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-atan",
       "name": "atan",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-atan"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-atan2",
       "name": "atan2",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-atan2"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-atanh",
       "name": "atanh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-atanh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-ceil",
       "name": "ceil",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-ceil"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-ceiling",
       "name": "ceiling",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-ceiling"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-cos",
       "name": "cos",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-cos"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-cosh",
       "name": "cosh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-cosh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-degrees",
       "name": "degrees",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-degrees"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-exp",
       "name": "exp",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-exp"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-floor",
       "name": "floor",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-floor"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-ln",
       "name": "ln",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-ln"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-log",
       "name": "log",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-log"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-log10",
       "name": "log10",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-log10"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-log2",
       "name": "log2",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-log2"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-mod",
       "name": "mod",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-mod"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-pi",
       "name": "pi",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-pi"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-pow",
       "name": "pow",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-pow"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-power",
       "name": "power",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-power"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-radians",
       "name": "radians",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-radians"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-sin",
       "name": "sin",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-sin"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-sinh",
       "name": "sinh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-sinh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-sqrt",
       "name": "sqrt",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-sqrt"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-tan",
       "name": "tan",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-tan"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-tanh",
       "name": "tanh",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-tanh"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "math-functions-trunc",
       "name": "trunc",
       "category": "Math functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_mathfunc.html",
-      "status": "pass",
       "cases": [
         "linux-math-functions-trunc"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-date",
       "name": "date",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-date"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-time",
       "name": "time",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-time"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-datetime",
       "name": "datetime",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-datetime"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-julianday",
       "name": "julianday",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-julianday"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-unixepoch",
       "name": "unixepoch",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-unixepoch"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-strftime",
       "name": "strftime",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-strftime"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-timediff",
       "name": "timediff",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-timediff"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-current-date",
       "name": "CURRENT_DATE",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-current-date"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-current-time",
       "name": "CURRENT_TIME",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-current-time"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "date-and-time-current-timestamp",
       "name": "CURRENT_TIMESTAMP",
       "category": "Date and time",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_datefunc.html",
-      "status": "pass",
       "cases": [
         "linux-date-and-time-current-timestamp"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-avg",
       "name": "avg",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-avg"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-count",
       "name": "count",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-count"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-group-concat",
       "name": "group_concat",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-group-concat"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-max",
       "name": "max",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-max"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-min",
       "name": "min",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-min"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-string-agg",
       "name": "string_agg",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-string-agg"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-sum",
       "name": "sum",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-sum"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "aggregate-functions-total",
       "name": "total",
       "category": "Aggregate functions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-aggregate-functions-total"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-row-number",
       "name": "row_number",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-row-number"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-rank",
       "name": "rank",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-rank"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-dense-rank",
       "name": "dense_rank",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-dense-rank"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-percent-rank",
       "name": "percent_rank",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-percent-rank"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-cume-dist",
       "name": "cume_dist",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-cume-dist"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-ntile",
       "name": "ntile",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-ntile"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-lag",
       "name": "lag",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-lag"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-lead",
       "name": "lead",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-lead"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-first-value",
       "name": "first_value",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-first-value"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-last-value",
       "name": "last_value",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-last-value"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "window-functions-nth-value",
       "name": "nth_value",
       "category": "Window functions",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-window-functions-nth-value"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json",
       "name": "json",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb",
       "name": "jsonb",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-array",
       "name": "json_array",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-array"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-array",
       "name": "jsonb_array",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-array"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-array-length",
       "name": "json_array_length",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-array-length"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-error-position",
       "name": "json_error_position",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-error-position"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-extract",
       "name": "json_extract",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-extract"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-extract",
       "name": "jsonb_extract",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-extract"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-operator",
       "name": "JSON operator ->",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-operator"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-sql-operator",
       "name": "SQL operator ->>",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-sql-operator"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-insert",
       "name": "json_insert",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-insert"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-insert",
       "name": "jsonb_insert",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-insert"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-object",
       "name": "json_object",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-object"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-object",
       "name": "jsonb_object",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-object"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-patch",
       "name": "json_patch",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-patch"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-patch",
       "name": "jsonb_patch",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-patch"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-pretty",
       "name": "json_pretty",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-pretty"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-remove",
       "name": "json_remove",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-remove"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-remove",
       "name": "jsonb_remove",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-remove"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-replace",
       "name": "json_replace",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-replace"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-replace",
       "name": "jsonb_replace",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-replace"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-set",
       "name": "json_set",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-set"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-set",
       "name": "jsonb_set",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-set"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-type",
       "name": "json_type",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-type"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-valid",
       "name": "json_valid",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-valid"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-quote",
       "name": "json_quote",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-quote"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-group-array",
       "name": "json_group_array",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-group-array"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-group-array",
       "name": "jsonb_group_array",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-group-array"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-group-object",
       "name": "json_group_object",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-group-object"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-jsonb-group-object",
       "name": "jsonb_group_object",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-jsonb-group-object"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-each",
       "name": "json_each",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-each"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "json-json-tree",
       "name": "json_tree",
       "category": "JSON",
+      "part": "SQL",
       "url": "https://sqlite.org/json1.html",
-      "status": "pass",
       "cases": [
         "linux-json-json-tree"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-alter-table-rename-to",
       "name": "ALTER TABLE RENAME TO",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_altertable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-alter-table-rename-to"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-alter-table-rename-column",
       "name": "ALTER TABLE RENAME COLUMN",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_altertable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-alter-table-rename-column"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-alter-table-add-column",
       "name": "ALTER TABLE ADD COLUMN",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_altertable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-alter-table-add-column"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-alter-table-drop-column",
       "name": "ALTER TABLE DROP COLUMN",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_altertable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-alter-table-drop-column"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-analyze",
       "name": "ANALYZE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_analyze.html",
-      "status": "pass",
       "cases": [
         "linux-statements-analyze"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-attach-database",
       "name": "ATTACH DATABASE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_attach.html",
-      "status": "pass",
       "cases": [
         "linux-statements-attach-database"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-begin-transaction",
       "name": "BEGIN TRANSACTION",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_transaction.html",
-      "status": "pass",
       "cases": [
         "linux-statements-begin-transaction"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-commit-transaction",
       "name": "COMMIT TRANSACTION",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_transaction.html",
-      "status": "pass",
       "cases": [
         "linux-statements-commit-transaction"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-create-index",
       "name": "CREATE INDEX",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createindex.html",
-      "status": "pass",
       "cases": [
         "linux-statements-create-index"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-create-table",
       "name": "CREATE TABLE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-create-table"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-create-trigger",
       "name": "CREATE TRIGGER",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtrigger.html",
-      "status": "pass",
       "cases": [
         "linux-statements-create-trigger"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-create-view",
       "name": "CREATE VIEW",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createview.html",
-      "status": "pass",
       "cases": [
         "linux-statements-create-view"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-create-virtual-table",
       "name": "CREATE VIRTUAL TABLE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createvtab.html",
-      "status": "fail",
       "cases": [
         "linux-statements-create-virtual-table"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-delete",
       "name": "DELETE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_delete.html",
-      "status": "pass",
       "cases": [
         "linux-statements-delete"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-detach-database",
       "name": "DETACH DATABASE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_detach.html",
-      "status": "pass",
       "cases": [
         "linux-statements-detach-database"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-drop-index",
       "name": "DROP INDEX",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_dropindex.html",
-      "status": "pass",
       "cases": [
         "linux-statements-drop-index"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-drop-table",
       "name": "DROP TABLE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_droptable.html",
-      "status": "pass",
       "cases": [
         "linux-statements-drop-table"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-drop-trigger",
       "name": "DROP TRIGGER",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_droptrigger.html",
-      "status": "pass",
       "cases": [
         "linux-statements-drop-trigger"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-drop-view",
       "name": "DROP VIEW",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_dropview.html",
-      "status": "pass",
       "cases": [
         "linux-statements-drop-view"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-end-transaction",
       "name": "END TRANSACTION",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_transaction.html",
-      "status": "pass",
       "cases": [
         "linux-statements-end-transaction"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-explain",
       "name": "EXPLAIN",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_explain.html",
-      "status": "pass",
       "cases": [
         "linux-statements-explain"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-explain-query-plan",
       "name": "EXPLAIN QUERY PLAN",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_explain.html",
-      "status": "pass",
       "cases": [
         "linux-statements-explain-query-plan"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-insert",
       "name": "INSERT",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_insert.html",
-      "status": "pass",
       "cases": [
         "linux-statements-insert"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-pragma",
       "name": "PRAGMA",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-statements-pragma"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-reindex",
       "name": "REINDEX",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_reindex.html",
-      "status": "pass",
       "cases": [
         "linux-statements-reindex"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-release-savepoint",
       "name": "RELEASE SAVEPOINT",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_savepoint.html",
-      "status": "pass",
       "cases": [
         "linux-statements-release-savepoint"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-replace",
       "name": "REPLACE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_replace.html",
-      "status": "pass",
       "cases": [
         "linux-statements-replace"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-rollback-transaction",
       "name": "ROLLBACK TRANSACTION",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_transaction.html",
-      "status": "pass",
       "cases": [
         "linux-statements-rollback-transaction"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-savepoint",
       "name": "SAVEPOINT",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_savepoint.html",
-      "status": "pass",
       "cases": [
         "linux-statements-savepoint"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-select",
       "name": "SELECT",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-statements-select"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-update",
       "name": "UPDATE",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_update.html",
-      "status": "pass",
       "cases": [
         "linux-statements-update"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-vacuum",
       "name": "VACUUM",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_vacuum.html",
-      "status": "pass",
       "cases": [
         "linux-statements-vacuum"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-indexed-by",
       "name": "INDEXED BY",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_indexedby.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-indexed-by"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-on-conflict",
       "name": "ON CONFLICT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_conflict.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-on-conflict"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-returning",
       "name": "RETURNING",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_returning.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-returning"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-upsert",
       "name": "UPSERT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_upsert.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-upsert"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-with",
       "name": "WITH",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_with.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-with"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-with-recursive",
       "name": "WITH RECURSIVE",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_with.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-with-recursive"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-distinct",
       "name": "DISTINCT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-distinct"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-group-by-and-having",
       "name": "GROUP BY and HAVING",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-group-by-and-having"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-order-by-and-limit-offset",
       "name": "ORDER BY and LIMIT OFFSET",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-order-by-and-limit-offset"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-nulls-last",
       "name": "NULLS LAST",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-nulls-last"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-union",
       "name": "UNION",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-union"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-union-all",
       "name": "UNION ALL",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-union-all"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-intersect",
       "name": "INTERSECT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-intersect"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-except",
       "name": "EXCEPT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-except"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-values",
       "name": "VALUES",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-values"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-inner-join",
       "name": "INNER JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-inner-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-natural-join",
       "name": "NATURAL JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-natural-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-cross-join",
       "name": "CROSS JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-cross-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-left-join",
       "name": "LEFT JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-left-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-right-join",
       "name": "RIGHT JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-right-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-full-outer-join",
       "name": "FULL OUTER JOIN",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_select.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-full-outer-join"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-filter",
       "name": "FILTER",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_aggfunc.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-filter"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-window",
       "name": "WINDOW",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-window"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-update-from",
       "name": "UPDATE FROM",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_update.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-update-from"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-strict",
       "name": "STRICT",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/stricttables.html",
-      "status": "pass",
       "cases": [
         "linux-schema-strict"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-without-rowid",
       "name": "WITHOUT ROWID",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/withoutrowid.html",
-      "status": "pass",
       "cases": [
         "linux-schema-without-rowid"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-generated-columns",
       "name": "Generated columns",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/gencol.html",
-      "status": "pass",
       "cases": [
         "linux-schema-generated-columns"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-foreign-key-cascade",
       "name": "Foreign key cascade",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/foreignkeys.html",
-      "status": "pass",
       "cases": [
         "linux-schema-foreign-key-cascade"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-check",
       "name": "CHECK",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtable.html",
-      "status": "pass",
       "cases": [
         "linux-schema-check"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-not-null",
       "name": "NOT NULL",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtable.html",
-      "status": "pass",
       "cases": [
         "linux-schema-not-null"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-autoincrement",
       "name": "AUTOINCREMENT",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/autoinc.html",
-      "status": "pass",
       "cases": [
         "linux-schema-autoincrement"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-partial-index",
       "name": "Partial index",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/partialindex.html",
-      "status": "pass",
       "cases": [
         "linux-schema-partial-index"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-expression-index",
       "name": "Expression index",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/expridx.html",
-      "status": "pass",
       "cases": [
         "linux-schema-expression-index"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "schema-temporary-table",
       "name": "Temporary table",
       "category": "Schema",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtable.html",
-      "status": "pass",
       "cases": [
         "linux-schema-temporary-table"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-comments",
       "name": "Comments",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_comment.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-comments"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-quoted-keywords",
       "name": "Quoted keywords",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_keywords.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-quoted-keywords"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-numeric-literals",
       "name": "Numeric literals",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-numeric-literals"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-arithmetic",
       "name": "Arithmetic",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-arithmetic"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-bitwise",
       "name": "Bitwise",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-bitwise"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-concatenation",
       "name": "Concatenation",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-concatenation"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-collate",
       "name": "COLLATE",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-collate"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-between",
       "name": "BETWEEN",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-between"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-in",
       "name": "IN",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-in"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-exists",
       "name": "EXISTS",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-exists"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-is-distinct-from",
       "name": "IS DISTINCT FROM",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-is-distinct-from"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-isnull-and-notnull",
       "name": "ISNULL and NOTNULL",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-isnull-and-notnull"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-like-escape",
       "name": "LIKE ESCAPE",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-like-escape"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-glob",
       "name": "GLOB",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-glob"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-regexp",
       "name": "REGEXP",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-regexp"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-match",
       "name": "MATCH",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "fail",
       "cases": [
         "linux-expressions-match"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-case",
       "name": "CASE",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-case"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-cast",
       "name": "CAST",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-cast"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-row-values",
       "name": "Row values",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/rowvalue.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-row-values"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-correlated-subquery",
       "name": "Correlated subquery",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_expr.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-correlated-subquery"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "expressions-raise",
       "name": "RAISE",
       "category": "Expressions",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_createtrigger.html",
-      "status": "pass",
       "cases": [
         "linux-expressions-raise"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-analysis-limit",
       "name": "analysis_limit",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-analysis-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-application-id",
       "name": "application_id",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-application-id"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-auto-vacuum",
       "name": "auto_vacuum",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-auto-vacuum"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-automatic-index",
       "name": "automatic_index",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-automatic-index"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-busy-timeout",
       "name": "busy_timeout",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-busy-timeout"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-cache-size",
       "name": "cache_size",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-cache-size"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-cache-spill",
       "name": "cache_spill",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-cache-spill"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-case-sensitive-like",
       "name": "case_sensitive_like",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-case-sensitive-like"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-cell-size-check",
       "name": "cell_size_check",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-cell-size-check"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-checkpoint-fullfsync",
       "name": "checkpoint_fullfsync",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-checkpoint-fullfsync"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-collation-list",
       "name": "collation_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-collation-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-compile-options",
       "name": "compile_options",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-compile-options"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-count-changes",
       "name": "count_changes",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-count-changes"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-data-store-directory",
       "name": "data_store_directory",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-data-store-directory"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite for Windows."
     },
     {
       "id": "pragmas-data-version",
       "name": "data_version",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-data-version"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-database-list",
       "name": "database_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-database-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-default-cache-size",
       "name": "default_cache_size",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-default-cache-size"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-defer-foreign-keys",
       "name": "defer_foreign_keys",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-defer-foreign-keys"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-empty-result-callbacks",
       "name": "empty_result_callbacks",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-empty-result-callbacks"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-encoding",
       "name": "encoding",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-encoding"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-foreign-key-check",
       "name": "foreign_key_check",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-foreign-key-check"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-foreign-key-list",
       "name": "foreign_key_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-foreign-key-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-foreign-keys",
       "name": "foreign_keys",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-foreign-keys"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-freelist-count",
       "name": "freelist_count",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-freelist-count"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-full-column-names",
       "name": "full_column_names",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-full-column-names"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-fullfsync",
       "name": "fullfsync",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-fullfsync"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-function-list",
       "name": "function_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-function-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-hard-heap-limit",
       "name": "hard_heap_limit",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-hard-heap-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-ignore-check-constraints",
       "name": "ignore_check_constraints",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-ignore-check-constraints"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-incremental-vacuum",
       "name": "incremental_vacuum",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-incremental-vacuum"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-index-info",
       "name": "index_info",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-index-info"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-index-list",
       "name": "index_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-index-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-index-xinfo",
       "name": "index_xinfo",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-index-xinfo"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-integrity-check",
       "name": "integrity_check",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-integrity-check"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-journal-mode",
       "name": "journal_mode",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-journal-mode"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-journal-size-limit",
       "name": "journal_size_limit",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-journal-size-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-legacy-alter-table",
       "name": "legacy_alter_table",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-legacy-alter-table"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-legacy-file-format",
       "name": "legacy_file_format",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-legacy-file-format"
-      ]
+      ],
+      "status": "fail",
+      "reason": "SQLite keeps the name, but the pragma no longer does anything."
     },
     {
       "id": "pragmas-locking-mode",
       "name": "locking_mode",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-locking-mode"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-max-page-count",
       "name": "max_page_count",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-max-page-count"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-mmap-size",
       "name": "mmap_size",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-mmap-size"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-module-list",
       "name": "module_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-module-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-optimize",
       "name": "optimize",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-optimize"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-page-count",
       "name": "page_count",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-page-count"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-page-size",
       "name": "page_size",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-page-size"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-parser-trace",
       "name": "parser_trace",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-parser-trace"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-pragma-list",
       "name": "pragma_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-pragma-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-query-only",
       "name": "query_only",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-query-only"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-quick-check",
       "name": "quick_check",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-quick-check"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-read-uncommitted",
       "name": "read_uncommitted",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-read-uncommitted"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-recursive-triggers",
       "name": "recursive_triggers",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-recursive-triggers"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-reverse-unordered-selects",
       "name": "reverse_unordered_selects",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-reverse-unordered-selects"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-schema-version",
       "name": "schema_version",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-schema-version"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-secure-delete",
       "name": "secure_delete",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-secure-delete"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-short-column-names",
       "name": "short_column_names",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-short-column-names"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-shrink-memory",
       "name": "shrink_memory",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-shrink-memory"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-soft-heap-limit",
       "name": "soft_heap_limit",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-soft-heap-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-stats",
       "name": "stats",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-stats"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-synchronous",
       "name": "synchronous",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-synchronous"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-table-info",
       "name": "table_info",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-table-info"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-table-list",
       "name": "table_list",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-table-list"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-table-xinfo",
       "name": "table_xinfo",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-table-xinfo"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-temp-store",
       "name": "temp_store",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-temp-store"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-temp-store-directory",
       "name": "temp_store_directory",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-temp-store-directory"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-threads",
       "name": "threads",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-threads"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-trusted-schema",
       "name": "trusted_schema",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-trusted-schema"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-user-version",
       "name": "user_version",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-user-version"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-vdbe-addoptrace",
       "name": "vdbe_addoptrace",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-vdbe-addoptrace"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-vdbe-debug",
       "name": "vdbe_debug",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-vdbe-debug"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-vdbe-listing",
       "name": "vdbe_listing",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-vdbe-listing"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-vdbe-trace",
       "name": "vdbe_trace",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "fail",
       "cases": [
         "linux-pragmas-vdbe-trace"
-      ]
+      ],
+      "status": "fail",
+      "reason": "Only in SQLite builds for debugging. Release builds ignore this pragma."
     },
     {
       "id": "pragmas-wal-autocheckpoint",
       "name": "wal_autocheckpoint",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-wal-autocheckpoint"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-wal-checkpoint",
       "name": "wal_checkpoint",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-wal-checkpoint"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "pragmas-writable-schema",
       "name": "writable_schema",
       "category": "Pragmas",
+      "part": "SQL",
       "url": "https://sqlite.org/pragma.html",
-      "status": "pass",
       "cases": [
         "linux-pragmas-writable-schema"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-fts3",
       "name": "FTS3",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/fts3.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-fts3"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-fts4",
       "name": "FTS4",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/fts3.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-fts4"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-fts5",
       "name": "FTS5",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/fts5.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-fts5"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-r-tree",
       "name": "R-Tree",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/rtree.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-r-tree"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-r-tree-integer",
       "name": "R-Tree integer",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/rtree.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-r-tree-integer"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-geopoly",
       "name": "Geopoly",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/geopoly.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-geopoly"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-dbstat",
       "name": "dbstat",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/dbstat.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-dbstat"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-sqlite-stmt",
       "name": "sqlite_stmt",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/stmt.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-sqlite-stmt"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "virtual-tables-sqlite-dbpage",
       "name": "sqlite_dbpage",
       "category": "Virtual tables",
+      "part": "Extensions",
       "url": "https://sqlite.org/dbpage.html",
-      "status": "fail",
       "cases": [
         "linux-virtual-tables-sqlite-dbpage"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-rollback-to-savepoint",
       "name": "ROLLBACK TO SAVEPOINT",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_savepoint.html",
-      "status": "pass",
       "cases": [
         "linux-statements-rollback-to-savepoint"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "statements-begin-deferred",
       "name": "BEGIN DEFERRED",
       "category": "Statements",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_transaction.html",
-      "status": "pass",
       "cases": [
         "linux-statements-begin-deferred"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-not-indexed",
       "name": "NOT INDEXED",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_indexedby.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-not-indexed"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-not-materialized",
       "name": "NOT MATERIALIZED",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_with.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-not-materialized"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-delete-order-by-limit",
       "name": "DELETE ORDER BY LIMIT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_delete.html",
-      "status": "fail",
       "cases": [
         "linux-clauses-delete-order-by-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-update-order-by-limit",
       "name": "UPDATE ORDER BY LIMIT",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/lang_update.html",
-      "status": "fail",
       "cases": [
         "linux-clauses-update-order-by-limit"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-partition-by",
       "name": "PARTITION BY",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-partition-by"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-range-frame",
       "name": "RANGE frame",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-range-frame"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-groups-frame",
       "name": "GROUPS frame",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-groups-frame"
-      ]
+      ],
+      "status": "pass"
     },
     {
       "id": "clauses-exclude-current-row",
       "name": "EXCLUDE CURRENT ROW",
       "category": "Clauses",
+      "part": "SQL",
       "url": "https://sqlite.org/windowfunctions.html",
-      "status": "pass",
       "cases": [
         "linux-clauses-exclude-current-row"
-      ]
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts3tokenize",
+      "name": "fts3tokenize",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts3.html",
+      "cases": [
+        "linux-full-text-search-fts3tokenize"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts4aux",
+      "name": "fts4aux",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts3.html",
+      "cases": [
+        "linux-full-text-search-fts4aux"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-matchinfo",
+      "name": "matchinfo",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts3.html",
+      "cases": [
+        "linux-full-text-search-matchinfo"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-offsets",
+      "name": "offsets",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts3.html",
+      "cases": [
+        "linux-full-text-search-offsets"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-optimize",
+      "name": "optimize",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts3.html",
+      "cases": [
+        "linux-full-text-search-optimize"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts5vocab",
+      "name": "fts5vocab",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-fts5vocab"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-bm25",
+      "name": "bm25",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-bm25"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-highlight",
+      "name": "highlight",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-highlight"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-snippet",
+      "name": "snippet",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-snippet"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts5-source-id",
+      "name": "fts5_source_id",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-fts5-source-id"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts5-locale",
+      "name": "fts5_locale",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-fts5-locale"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts5-get-locale",
+      "name": "fts5_get_locale",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-fts5-get-locale"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "full-text-search-fts5-insttoken",
+      "name": "fts5_insttoken",
+      "category": "Full-text search",
+      "part": "Extensions",
+      "url": "https://sqlite.org/fts5.html",
+      "cases": [
+        "linux-full-text-search-fts5-insttoken"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "spatial-indexes-rtreecheck",
+      "name": "rtreecheck",
+      "category": "Spatial indexes",
+      "part": "Extensions",
+      "url": "https://sqlite.org/rtree.html",
+      "cases": [
+        "linux-spatial-indexes-rtreecheck"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "spatial-indexes-rtreedepth",
+      "name": "rtreedepth",
+      "category": "Spatial indexes",
+      "part": "Extensions",
+      "url": "https://sqlite.org/rtree.html",
+      "cases": [
+        "linux-spatial-indexes-rtreedepth"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "spatial-indexes-rtreenode",
+      "name": "rtreenode",
+      "category": "Spatial indexes",
+      "part": "Extensions",
+      "url": "https://sqlite.org/rtree.html",
+      "cases": [
+        "linux-spatial-indexes-rtreenode"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-area",
+      "name": "geopoly_area",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-area"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-bbox",
+      "name": "geopoly_bbox",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-bbox"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-group-bbox",
+      "name": "geopoly_group_bbox",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-group-bbox"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-overlap",
+      "name": "geopoly_overlap",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-overlap"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-contains-point",
+      "name": "geopoly_contains_point",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-contains-point"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-within",
+      "name": "geopoly_within",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-within"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-regular",
+      "name": "geopoly_regular",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-regular"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-json",
+      "name": "geopoly_json",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-json"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-xform",
+      "name": "geopoly_xform",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-xform"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-ccw",
+      "name": "geopoly_ccw",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-ccw"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-blob",
+      "name": "geopoly_blob",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-blob"
+      ],
+      "status": "pass"
+    },
+    {
+      "id": "polygon-functions-geopoly-svg",
+      "name": "geopoly_svg",
+      "category": "Polygon functions",
+      "part": "Extensions",
+      "url": "https://sqlite.org/geopoly.html",
+      "cases": [
+        "linux-polygon-functions-geopoly-svg"
+      ],
+      "status": "pass"
     }
   ],
   "results": [
     {
-      "id": "linux-c-statement-provider-sqlite-statement",
+      "id": "linux-ziran-api-statements-for-c-programs",
       "status": "pass",
       "detail": "Open memory database, prepare SELECT ?1 * 2, bind 21.25, read 42.5, finalize and close"
     },
     {
-      "id": "linux-c-engine-provider-sqlite-engine",
+      "id": "linux-ziran-api-connections-for-c-programs",
       "status": "pass",
       "detail": "Open a memory database, refuse a relative path and a missing folder, close"
     },
@@ -3594,8 +4244,8 @@
     },
     {
       "id": "linux-core-functions-sqlite-offset",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1); SELECT ((SELECT sqlite_offset(x) FROM t)>0) AS ok → ok = 1 | sqlite.query: no such function: sqlite_offset"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1); SELECT ((SELECT sqlite_offset(x) FROM t)>0) AS ok → ok = 1"
     },
     {
       "id": "linux-core-functions-sqlite-source-id",
@@ -4179,8 +4829,8 @@
     },
     {
       "id": "linux-statements-create-virtual-table",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE v USING fts5(body); INSERT INTO v VALUES('blue'); SELECT ((SELECT count(*) FROM v WHERE v MATCH 'blue')=1) AS ok → ok = 1 | sqlite.exec: no such module: fts5"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE v USING fts5(body); INSERT INTO v VALUES('blue'); SELECT ((SELECT count(*) FROM v WHERE v MATCH 'blue')=1) AS ok → ok = 1"
     },
     {
       "id": "linux-statements-delete",
@@ -4524,8 +5174,8 @@
     },
     {
       "id": "linux-expressions-match",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('abc'); SELECT ((SELECT count(*) FROM t WHERE x MATCH 'abc')=1) AS ok → ok = 1 | sqlite.exec: no such module: fts5"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('abc'); SELECT ((SELECT count(*) FROM t WHERE x MATCH 'abc')=1) AS ok → ok = 1"
     },
     {
       "id": "linux-expressions-case",
@@ -4924,48 +5574,48 @@
     },
     {
       "id": "linux-virtual-tables-fts3",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING fts3(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1 | sqlite.exec: no such module: fts3"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts3(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-fts4",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING fts4(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1 | sqlite.exec: no such module: fts4"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts4(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-fts5",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1 | sqlite.exec: no such module: fts5"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t WHERE t MATCH 'apple')=1) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-r-tree",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,4); SELECT ((SELECT id FROM t WHERE x1<=3 AND x2>=3)=1) AS ok → ok = 1 | sqlite.exec: no such module: rtree"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,4); SELECT ((SELECT id FROM t WHERE x1<=3 AND x2>=3)=1) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-r-tree-integer",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING rtree_i32(id,x1,x2); INSERT INTO t VALUES(1,2,4); SELECT ((SELECT id FROM t WHERE x1<=3 AND x2>=3)=1) AS ok → ok = 1 | sqlite.exec: no such module: rtree_i32"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING rtree_i32(id,x1,x2); INSERT INTO t VALUES(1,2,4); SELECT ((SELECT id FROM t WHERE x1<=3 AND x2>=3)=1) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-geopoly",
-      "status": "fail",
-      "detail": "CREATE VIRTUAL TABLE t USING geopoly(label); INSERT INTO t(_shape,label) VALUES('[[0,0],[2,0],[0,2],[0,0]]','a'); SELECT ((SELECT geopoly_area(_shape) FROM t)=2) AS ok → ok = 1 | sqlite.exec: no such module: geopoly"
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING geopoly(label); INSERT INTO t(_shape,label) VALUES('[[0,0],[2,0],[0,2],[0,0]]','a'); SELECT ((SELECT geopoly_area(_shape) FROM t)=2) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-dbstat",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); SELECT (EXISTS(SELECT 1 FROM dbstat WHERE name='t')) AS ok → ok = 1 | sqlite.query: no such table: dbstat"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); SELECT (EXISTS(SELECT 1 FROM dbstat WHERE name='t')) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-sqlite-stmt",
-      "status": "fail",
-      "detail": "SELECT (EXISTS(SELECT 1 FROM sqlite_stmt WHERE busy=1)) AS ok → ok = 1 | sqlite.query: no such table: sqlite_stmt"
+      "status": "pass",
+      "detail": "SELECT (EXISTS(SELECT 1 FROM sqlite_stmt WHERE busy=1)) AS ok → ok = 1"
     },
     {
       "id": "linux-virtual-tables-sqlite-dbpage",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); SELECT ((SELECT length(data) FROM sqlite_dbpage WHERE pgno=1)=(SELECT page_size FROM pragma_page_size)) AS ok → ok = 1 | sqlite.query: no such table: sqlite_dbpage"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); SELECT ((SELECT length(data) FROM sqlite_dbpage WHERE pgno=1)=(SELECT page_size FROM pragma_page_size)) AS ok → ok = 1"
     },
     {
       "id": "linux-statements-rollback-to-savepoint",
@@ -4989,13 +5639,13 @@
     },
     {
       "id": "linux-clauses-delete-order-by-limit",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); DELETE FROM t ORDER BY x LIMIT 1; SELECT ((SELECT sum(x) FROM t)=2) AS ok → ok = 1 | sqlite.exec: near \"ORDER\": syntax error"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); DELETE FROM t ORDER BY x LIMIT 1; SELECT ((SELECT sum(x) FROM t)=2) AS ok → ok = 1"
     },
     {
       "id": "linux-clauses-update-order-by-limit",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); UPDATE t SET x=4 ORDER BY x LIMIT 1; SELECT ((SELECT sum(x) FROM t)=6) AS ok → ok = 1 | sqlite.exec: near \"ORDER\": syntax error"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); UPDATE t SET x=4 ORDER BY x LIMIT 1; SELECT ((SELECT sum(x) FROM t)=6) AS ok → ok = 1"
     },
     {
       "id": "linux-clauses-partition-by",
@@ -5016,35 +5666,221 @@
       "id": "linux-clauses-exclude-current-row",
       "status": "pass",
       "detail": "SELECT ((SELECT sum(column1) OVER (ORDER BY column1 ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING EXCLUDE CURRENT ROW) FROM (VALUES(1),(2)) ORDER BY column1 LIMIT 1)=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts3tokenize",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE tok USING fts3tokenize(simple); SELECT ((SELECT group_concat(token,',') FROM tok WHERE input='One Two')='one,two') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts4aux",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('a a b'); CREATE VIRTUAL TABLE terms USING fts4aux(t); SELECT ((SELECT occurrences FROM terms WHERE term='a' AND col='*')=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-matchinfo",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT length(matchinfo(t,'pc')) FROM t WHERE t MATCH 'two')=8) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-offsets",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT offsets(t) FROM t WHERE t MATCH 'two')='0 0 4 3') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-optimize",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts4(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT optimize(t) FROM t LIMIT 1) IN ('Index already optimal','Index optimized')) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts5vocab",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('a a b'); CREATE VIRTUAL TABLE terms USING fts5vocab(t,'row'); SELECT ((SELECT cnt FROM terms WHERE term='a')=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-bm25",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT bm25(t) FROM t WHERE t MATCH 'two')<0) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-highlight",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT highlight(t,0,'[',']') FROM t WHERE t MATCH 'two')='one [two]') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-snippet",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('one two'); SELECT ((SELECT snippet(t,0,'[',']','...',8) FROM t WHERE t MATCH 'one')='[one] two') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts5-source-id",
+      "status": "pass",
+      "detail": "SELECT (instr(fts5_source_id(), 'fts5:')=1) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts5-locale",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body, locale=1); INSERT INTO t VALUES(fts5_locale('en_US','blue bird')); SELECT ((SELECT body FROM t WHERE t MATCH 'bird')='blue bird') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts5-get-locale",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body, locale=1); INSERT INTO t VALUES(fts5_locale('en_US','word')); SELECT ((SELECT fts5_get_locale(t,0) FROM t)='en_US') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-full-text-search-fts5-insttoken",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING fts5(body); INSERT INTO t VALUES('apple'); SELECT ((SELECT count(*) FROM t(fts5_insttoken('app*')))=1) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-spatial-indexes-rtreecheck",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3); SELECT (rtreecheck('t')='ok') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-spatial-indexes-rtreedepth",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3); SELECT ((SELECT rtreedepth(data) FROM t_node WHERE nodeno=1)=0) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-spatial-indexes-rtreenode",
+      "status": "pass",
+      "detail": "CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,3); SELECT ((SELECT rtreenode(1,data) FROM t_node WHERE nodeno=1) LIKE '{1 2% 3%}') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-area",
+      "status": "pass",
+      "detail": "SELECT (geopoly_area('[[0,0],[2,0],[0,2],[0,0]]')=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-bbox",
+      "status": "pass",
+      "detail": "SELECT (geopoly_area(geopoly_bbox('[[0,0],[2,0],[0,2],[0,0]]'))=4) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-group-bbox",
+      "status": "pass",
+      "detail": "CREATE TABLE t(shape); INSERT INTO t VALUES('[[0,0],[2,0],[0,2],[0,0]]'),('[[2,0],[4,0],[2,2],[2,0]]'); SELECT ((SELECT geopoly_area(geopoly_group_bbox(shape)) FROM t)=8) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-overlap",
+      "status": "pass",
+      "detail": "SELECT (geopoly_overlap('[[0,0],[2,0],[0,2],[0,0]]','[[3,3],[4,3],[3,4],[3,3]]')=0) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-contains-point",
+      "status": "pass",
+      "detail": "SELECT (geopoly_contains_point('[[0,0],[4,0],[0,4],[0,0]]',1,1)=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-within",
+      "status": "pass",
+      "detail": "SELECT (geopoly_within('[[1,1],[2,1],[1,2],[1,1]]','[[0,0],[5,0],[0,5],[0,0]]')=1) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-regular",
+      "status": "pass",
+      "detail": "SELECT (geopoly_area(geopoly_regular(0,0,2,4)) BETWEEN 7.99 AND 8.01) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-json",
+      "status": "pass",
+      "detail": "SELECT (json_array_length(geopoly_json('[[0,0],[2,0],[0,2],[0,0]]'))=4) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-xform",
+      "status": "pass",
+      "detail": "SELECT (geopoly_area(geopoly_xform('[[0,0],[2,0],[0,2],[0,0]]',2,0,0,2,1,1))=8) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-ccw",
+      "status": "pass",
+      "detail": "SELECT (geopoly_area(geopoly_ccw('[[0,0],[0,2],[2,0],[0,0]]'))=2) AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-blob",
+      "status": "pass",
+      "detail": "SELECT (typeof(geopoly_blob('[[0,0],[2,0],[0,2],[0,0]]'))='blob') AS ok → ok = 1"
+    },
+    {
+      "id": "linux-polygon-functions-geopoly-svg",
+      "status": "pass",
+      "detail": "SELECT (geopoly_svg('[[0,0],[2,0],[0,2],[0,0]]') LIKE '<polyline%') AS ok → ok = 1"
     }
   ],
+  "without_extensions": {
+    "core-functions-sqlite-offset": "sqlite.query: no such function: sqlite_offset",
+    "statements-create-virtual-table": "sqlite.exec: no such module: fts5",
+    "expressions-match": "sqlite.exec: no such module: fts5",
+    "virtual-tables-fts3": "sqlite.exec: no such module: fts3",
+    "virtual-tables-fts4": "sqlite.exec: no such module: fts4",
+    "virtual-tables-fts5": "sqlite.exec: no such module: fts5",
+    "virtual-tables-r-tree": "sqlite.exec: no such module: rtree",
+    "virtual-tables-r-tree-integer": "sqlite.exec: no such module: rtree_i32",
+    "virtual-tables-geopoly": "sqlite.exec: no such module: geopoly",
+    "virtual-tables-dbstat": "sqlite.query: no such table: dbstat",
+    "virtual-tables-sqlite-stmt": "sqlite.query: no such table: sqlite_stmt",
+    "virtual-tables-sqlite-dbpage": "sqlite.query: no such table: sqlite_dbpage",
+    "clauses-delete-order-by-limit": "sqlite.exec: near \"ORDER\": syntax error",
+    "clauses-update-order-by-limit": "sqlite.exec: near \"ORDER\": syntax error",
+    "full-text-search-fts3tokenize": "sqlite.exec: no such module: fts3tokenize",
+    "full-text-search-fts4aux": "sqlite.exec: no such module: fts4",
+    "full-text-search-matchinfo": "sqlite.exec: no such module: fts4",
+    "full-text-search-offsets": "sqlite.exec: no such module: fts4",
+    "full-text-search-optimize": "sqlite.exec: no such module: fts4",
+    "full-text-search-fts5vocab": "sqlite.exec: no such module: fts5",
+    "full-text-search-bm25": "sqlite.exec: no such module: fts5",
+    "full-text-search-highlight": "sqlite.exec: no such module: fts5",
+    "full-text-search-snippet": "sqlite.exec: no such module: fts5",
+    "full-text-search-fts5-source-id": "sqlite.query: no such function: fts5_source_id",
+    "full-text-search-fts5-locale": "sqlite.exec: no such module: fts5",
+    "full-text-search-fts5-get-locale": "sqlite.exec: no such module: fts5",
+    "full-text-search-fts5-insttoken": "sqlite.exec: no such module: fts5",
+    "spatial-indexes-rtreecheck": "sqlite.exec: no such module: rtree",
+    "spatial-indexes-rtreedepth": "sqlite.exec: no such module: rtree",
+    "spatial-indexes-rtreenode": "sqlite.exec: no such module: rtree",
+    "polygon-functions-geopoly-area": "sqlite.query: no such function: geopoly_area",
+    "polygon-functions-geopoly-bbox": "sqlite.query: no such function: geopoly_bbox",
+    "polygon-functions-geopoly-group-bbox": "sqlite.query: no such function: geopoly_group_bbox",
+    "polygon-functions-geopoly-overlap": "sqlite.query: no such function: geopoly_overlap",
+    "polygon-functions-geopoly-contains-point": "sqlite.query: no such function: geopoly_contains_point",
+    "polygon-functions-geopoly-within": "sqlite.query: no such function: geopoly_within",
+    "polygon-functions-geopoly-regular": "sqlite.query: no such function: geopoly_regular",
+    "polygon-functions-geopoly-json": "sqlite.query: no such function: geopoly_json",
+    "polygon-functions-geopoly-xform": "sqlite.query: no such function: geopoly_xform",
+    "polygon-functions-geopoly-ccw": "sqlite.query: no such function: geopoly_ccw",
+    "polygon-functions-geopoly-blob": "sqlite.query: no such function: geopoly_blob",
+    "polygon-functions-geopoly-svg": "sqlite.query: no such function: geopoly_svg"
+  },
   "inputs": {
     "tests/coverage/databases/sqlite/probe.c": "ea70f90426671a8bc935a68a27d4ca4e528d098dc7f1b3ffd7a830ba12d59cdf",
     "tests/coverage/databases/sqlite/extension.c": "daddd7c11945d619295886d70088a214f804849f6412ddb59dee871875191172",
-    "tests/coverage/databases/sqlite/run.py": "3625e8569f7f128630843b78a6b8d4333634b79f11d5145248d295a9619e8409",
+    "tests/coverage/databases/sqlite/run.py": "8e0741d509c86d356148920bb90efa113f1bcd8f689304e5116ea3a8eec94d2c",
     "tests/coverage/databases/sqlite/cases.txt": "7a9db24b0603381b21949ddc23836e9b424c621569256236e05cb5a1c6ffbef9",
+    "tests/coverage/databases/sqlite/extensions.txt": "75ba31ada80978ef83266612cfe6ab6a577bde4ba2b773e66914167afa752922",
     "modules/sqlite/sqlite.ts": "11f2db0206765b23fed6144269dfa8e3221c278f9da0a56e3dd154d95ab37b85",
     "modules/sqlite/database.c": "b72adf9d17d576617349d4533d5ffa3da6b1153655df3ed1f6deed2a84f669f0",
-    "modules/sqlite/database.h": "5bcca03bf004ecac21c8f6f630171453d7715527fb40c3dae36064ecffd8b497",
-    "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
+    "modules/sqlite/database.h": "56376978f5028d9be7c2ccf30bfc4bf00b838e33a4c00dceaae5f7d5cf5d5d87",
+    "modules/sqlite/file.c": "06fe0cbab2586aac9ed8b83799c430bd9c03f92df633f323ced8b3ead0e01fcc",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
     "modules/sqlite/statement_ops.h": "8cb57be370ffa2078c8f169864189c125a95b30898709eb6b4707e5bc35c49dc",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
     "modules/sqlite/engine_ops.h": "f33313714dbb03739666883f934a4bd00569629a320174d53eb0ce0fa5354a24",
     "modules/sqlite/engine_optional.h": "f745ed510df70402a96846b907df32a845f7141dfcf6b0219fede28e803fb517",
+    "modules/sqlite/build-linux.py": "cb7a010bf0a007c2d82ee394d5786c2cb300b2dd9bb7311c11af724ae7b01d12",
     "modules/sqlite/engine_provider.h": "4c7af5291502160b62b63acc50d95c67d1b665e1be8f05f3b56a91824bf7e1b8",
     "modules/sqlite/function_provider.h": "6999e657e5cf451f14bd4794b7386693e5d03bd726c6620c1bdbc57095779faf",
-    "modules/sqlite/open_provider.h": "bf7bd44fa76af7d0b6bd3cb22bda2f58848a76a09bfc8d8b55b93bba362d0f57",
+    "modules/sqlite/open_provider.h": "123fe2d4c13dceaf2044a52cb3b480e637eff7f99baae927bab7246ebb574e3c",
     "modules/sqlite/process_provider.h": "f02a80ccd9f73e7826c80f5ed04c9af3f506b20bd5867446260280527f1d75b2",
     "modules/sqlite/session_provider.h": "efb543ef40465bd67a1365495e509ee5919fcdbcbda2249a5c86d95c131ce670",
-    "modules/sqlite/statement_provider.h": "79d7360c8536e4b14e4242677f923b928be97fa2ecbdb0e7ab25355521ba2de2",
+    "modules/sqlite/statement_provider.h": "abbbd41cf386a9dbc96f08836306b5cc60f5b2333d9b7dec923dd9fc5aa0cc24",
     "modules/sqlite/vfs_provider.h": "2689a7484072507d4119fa7bd323536c6b181326c19e858101df61457ac5a5e3",
     "modules/sqlite/vtab_provider.h": "280f2c531ed6a284e92ede7e0e1e69f5c5231249ea307d145e1862175986bc8f",
     "modules/text/regex.h": "5dce18b58d217efe5eb1bd60d2ffb0b4ba4f25c8bb2c1f997a13338c681f1a4e",
     "modules/text/unicode.h": "334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11",
     "modules/text/ziran_text.h": "9b5aa0083294ee8097d0ae4e2af77d890bd64b9d0f757bc49560a1ff700b97bb",
-    "src/zx/context.c": "81145381741b6577eef47c5bc77809dd6b50bc36f48b2c5492799ac6474b8012",
-    "src/zx/runtime.h": "9b6e93cb1e84d70abae43acdf8fd003ca6206e10dca09fefbe5c50dbaeeb772b"
+    "src/zx/context.c": "308dd76855e07f77eb5488dcfe23a0221351ec5be8bea6dbd28501f6ae5a94c5",
+    "src/zx/runtime.h": "0ae896b123a1fc3240e826058bd9770111f94afac7acdac301fcf59708b9092f"
   }
 }

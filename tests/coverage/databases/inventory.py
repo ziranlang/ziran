@@ -52,8 +52,8 @@ PROVIDERS = {
     'mysql': ('host.c', 'tests/download.py', 'tests/server.py', 'tests/mariadb.py', 'tests/service.py'),
 }
 
-WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
-DEBUG = 'Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it.'
+WINDOWS = 'Only in SQLite for Windows.'
+DEBUG = 'Only in SQLite builds for debugging.'
 NO_OP = 'Deprecated. SQLite keeps the name but the function does nothing.'
 PRIVATE = "An internal function of Oracle's library without documentation. Ziran's own client does not have it."
 NATIVE_PLUGIN = ("Loads native code from a file, which Ziran's own client does not do. "
@@ -73,7 +73,7 @@ NOT_APPLICABLE = {
     },
     'postgresql': {'pgresStatus': 'A table of texts, not a function. PQresStatus reads it.'},
     'mysql': {
-        'mysql_debug': 'Writes a trace only in debug builds of the library. The pinned release library does nothing.',
+        'mysql_debug': 'Writes a trace only in debug builds of the library. In release builds it does nothing.',
         'handle_options': PRIVATE,
         'my_load_defaults': PRIVATE,
         'my_make_scrambled_password': PRIVATE,

@@ -121,6 +121,8 @@ create runtime layers or handle the full module resolution and reflection APIs.
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
   Constructors and methods can be overloaded by the types of their parameters.
+  A class can override single overloads of a library method. A call of another
+  overload reaches the library.
   Two source files can refer to each other. They become one module.
 - Primitive declarations include `byte`, `short`, `char`, `int`, `float`,
   `double` and `boolean`. Character literals produce a UTF-16 code unit.

@@ -17,7 +17,7 @@ def check(work):
                         '-o', work / (name + '.zx')], check=True, cwd=ROOT, env=env)
     source = work / 'main.ts'
     source.write_text('console.log(42)\n')
-    markers = work / 'cache/ziran/compilers'
+    marker = work / '.mixed'
 
     def build(label, success=True):
         out = work / (label + '.zx')
@@ -34,13 +34,13 @@ def check(work):
         return result.stderr
 
     build('simple')
-    assert not list(markers.glob('*'))
+    assert not marker.exists()
     source.write_text('const broken = ;\n')
-    assert build('invalid', False) and not list(markers.glob('*'))
+    assert build('invalid', False) and not marker.exists()
     (work / 'sum.c').write_text('int sum(int a, int b) { return a+b; }\n')
     source.write_text('import {sum} from "./sum.c"; console.log(sum(3,4))\n')
     build('mixed')
-    assert len(list(markers.glob('*'))) == 1
+    first = marker.read_text()
     # A cached mixed build must not open the single-language image again.
     (work / 'typescript.zx').rename(work / 'disabled.zx')
     build('remembered')
@@ -57,7 +57,8 @@ def check(work):
     source = work / 'main.lua'
     source.write_text('local lib = require("./sum.c")\nprint(lib.sum(3,4))\n')
     build('lua-c')
-    assert len(list(markers.glob('*'))) == 2
+    second = marker.read_text()
+    assert second != first
     assert subprocess.check_output([HOST, 'run', work / 'lua-c.zx'], env=env, cwd=work) == b'7\n'
     (work / 'lua.zx').unlink()
     build('lua-c-remembered')
@@ -69,11 +70,11 @@ def check(work):
     java = work / 'values/Sum.java'
     java.write_text('package wrong; public class Sum {}\n')
     assert 'does not match values.Sum' in build('wrong-package', False)
-    assert len(list(markers.glob('*'))) == 2
+    assert marker.read_text() == second
     java.write_text('package values; public class Sum { '
                     'public static int add(int a, int b) { return a + b; } }\n')
     build('kotlin-java')
-    assert len(list(markers.glob('*'))) == 3
+    assert marker.read_text() not in (first, second)
     assert subprocess.check_output([HOST, 'run', work / 'kotlin-java.zx'], env=env, cwd=work) == b'7\n'
     (work / 'kotlin.zx').unlink()
     build('kotlin-java-remembered')
@@ -83,8 +84,7 @@ def check(work):
     subprocess.run(['python3', '-B', ROOT / 'tools/compiler-catalog.py', '--base', work.as_uri(),
                     '-o', catalog, work / 'typescript.zx', work / 'all.zx'], env=env, check=True)
     env['ZIRAN_COMPILER_IMAGES'] = str(catalog.parent)
-    env['XDG_CACHE_HOME'] = str(work / 'download-cache')
-    downloads = work / 'download-cache/ziran/compilers/images'
+    downloads = catalog.parent
     source.write_text('console.log(42)\n')
     assert 'downloading typescript' in build('download')
     cached, = downloads.glob('*.zx')
@@ -101,11 +101,10 @@ def check(work):
     cached.unlink()
     (work / 'typescript.zx').write_bytes(b'wrong digest')
     assert 'digest mismatch' in build('bad-download', False)
-    assert not cached.exists() and not list(downloads.glob('.download.*'))
+    assert not cached.exists() and not list(downloads.glob('.download*'))
     (work / 'disabled.zx').replace(work / 'typescript.zx')
     (work / 'complete.zx').rename(work / 'all.zx')
     env['ZIRAN_COMPILER_IMAGES'] = str(work)
-    env['XDG_CACHE_HOME'] = str(work / 'cache')
     source.write_text('console.log(7)\n')
     (work / 'all.zx').write_bytes(b'invalid image')
     build('edited')

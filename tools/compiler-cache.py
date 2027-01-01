@@ -801,31 +801,17 @@ def prepare_native_host(build, profile, archive="ziran-native.pack"):
 
 
 def prepare_compiler_code(build, image):
-    # Use the runner's own serializer and train against the exact installed image.
-    # The SDK keeps the expected digest outside the optional machine code file.
+    """Run the compiler once, so its machine code lies beside the image."""
     if not sys.platform.startswith("linux") or os.uname().machine != "x86_64":
         return
     root = Path(__file__).resolve().parent.parent
-    directory = build.resolve() / "compilers"
-    with tempfile.TemporaryDirectory(dir=directory) as tmp:
-        work = Path(tmp)
-        env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(build.resolve()),
-                   ZIRAN_APPS_ROOT=str(work / "apps"), XDG_CACHE_HOME=str(work),
-                   ZIRAN_HOT_CODE="0", ZIRAN_KEEP_CODE="1")
-        run([build / "ziran-compile", "run", image, "--", "build",
-             root / "examples/hello-world/main.c", "--target", "zx", "-o", work / "hello.zx"],
-            env=env, check=True)
-        code, = (work / "ziran/native").glob("*.code")
-        runner = checksum(build / "ziran-run").encode().ljust(128, b"\0")
-        digest = checksum(image).encode()
-        key = hashlib.sha256(b"ziran-kept-code-1\0" + digest + runner).hexdigest()
-        with code.open("rb") as stream:
-            if code.stem != key or stream.read(192) != runner + digest:
-                raise ValueError("compiler image or runner changed during preparation")
-        manifest = work / "c99.sha256"
-        manifest.write_text(f"{key} {checksum(code)}\n", encoding="ascii")
-        code.replace(directory / "c99.code")
-        manifest.replace(directory / manifest.name)
+    env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(build.resolve()),
+               ZIRAN_HOT_CODE="0", ZIRAN_KEEP_CODE="1")
+    run([build / "ziran-compile", "run", image, "--", "build",
+         root / "examples/hello-world/main.c", "--target", "zx", "-o", image.parent / "hello.zx"],
+        env=env, check=True)
+    if not image.with_name(image.name + ".code").exists():
+        raise ValueError(f"no machine code for {image}")
 
 
 def providers(plan):

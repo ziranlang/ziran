@@ -492,7 +492,9 @@ compiler-host: ziran
 	trap 'rm -rf "$$stage"' EXIT; \
 	BUILD_DIR="$(BUILD_DIR)" python3 -B src/compiler/tools/bootstrap.py --languages c99 -o "$$stage/c99.zx"; \
 	python3 tools/compiler-cache.py --prepare-compiler "$(BUILD_DIR)" "$$stage/c99.zx"; \
-	mv -f "$$stage/c99.zx" "$(BUILD_DIR)/compilers/c99.zx"
+	for file in c99.zx c99.zx.code; do \
+		[ ! -e "$$stage/$$file" ] || mv -f "$$stage/$$file" "$(BUILD_DIR)/compilers/$$file"; \
+	done
 
 # Prepare the standard native providers without starting a game or opening X11.
 .PHONY: native-host

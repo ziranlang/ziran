@@ -36,11 +36,11 @@ def check(work):
         assert reference.read_bytes() == output.read_bytes()
         providers = list(ROOT.glob('modules/*/build/parts/linux/*.so'))
         assert providers, 'no providers restored'
-        manifest = ROOT / 'build/compilers/c99.sha256'
         if sys.platform.startswith('linux') and os.uname().machine == 'x86_64':
-            key, expected = manifest.read_text().split()
-            with (cache / 'ziran/native' / (key + '.code')).open('rb') as stream:
-                assert hashlib.file_digest(stream, 'sha256').hexdigest() == expected
+            image = ROOT / 'build/compilers/c99.zx'
+            known = image.with_name('c99.zx.code').read_bytes()
+            assert known[8:72].decode() == hashlib.sha256(image.read_bytes()).hexdigest()
+            assert b'code'.ljust(16, b'\0') in known, 'no machine code for the compiler'
         print(label, len(providers), 'providers, identical output,', round(elapsed * 1000, 1), 'ms')
 
 

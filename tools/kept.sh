@@ -41,7 +41,8 @@ has_digest() {
 fetch() {
     has_digest "$2" "$3" && return
     rm -f "$2.new"
-    curl -fsSL --retry 2 "$1" -o "$2.new"
+    curl -fsSL --retry 3 --retry-all-errors "$1" -o "$2.new" ||
+        { echo "cannot download $1" >&2; exit 1; }
     has_digest "$2.new" "$3" || { echo "wrong checksum: $1" >&2; exit 1; }
     mv -f "$2.new" "$2"
 }

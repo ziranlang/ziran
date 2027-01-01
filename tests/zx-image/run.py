@@ -43,8 +43,8 @@ def main():
     run('make', '-j1', '-C', 'spec/zx-spec', 'build/zx01-check')
     print(run('python3', '-B', 'tests/compiler/promise_descriptors.py').strip())
     symbols = run('nm', '-u', 'build/libzx.a').splitlines()
-    forbidden = {'mmap', 'munmap', 'dlopen', 'zx_digest_verified',
-                 'zx_digest_record', 'zx_encode_graph'}
+    forbidden = {'mmap', 'munmap', 'dlopen', 'zx_kept_read',
+                 'zx_kept_write', 'zx_encode_graph'}
     assert not any(line.split()[-1] in forbidden for line in symbols if line.split())
     exported = run('nm', '-g', '--defined-only', 'build/libzx.a').splitlines()
     host_files = {'zx_load_file', 'zx_load_image_file', 'zx_load_image_fd'}

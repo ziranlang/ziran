@@ -124,6 +124,21 @@ def web(app, fresh, cache):
     page(fresh, "3")
     ziran(fresh, cache, *WEB)
 
+
+
+def script(folder, cache, text, more=()):
+    """Runs a Python program, which keeps what its launches find out."""
+    os.environ["ZIRAN_HOT_CODE"] = "0"  # What it leaves depends on the speed of a launch.
+    for name in ("side", *more):
+        (folder / f"{name}.py").write_text(f"def value(): return {text}\n")
+    (folder / "tool.py").write_text("".join(f"import {name}\n" for name in ("side", *more))
+                                    + "print(side.value())\n")
+    for _ in range(3):  # The second launch notes the image, the third one nothing.
+        assert ziran(folder, cache, "run", "tool.py").split() == [text]
+    for name in more:
+        (folder / f"{name}.py").unlink()
+
+
 with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
     work = Path(os.path.realpath(directory))
     cache = work / "cache"
@@ -186,9 +201,14 @@ with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
         assert process.returncode == 0, output
     both(app, "31")
     both(fresh, "31")
+    script(app, cache, "1", more=("older",))
+    script(app, cache, "2", more=("old",))
+    script(app, cache, "3")
+    script(fresh, cache, "3")
     if Path(EMCC).is_file():
         web(app, fresh, cache)
     else:
         print("SKIP the web program: Emscripten is missing")
-    assert names(app / "build") == names(fresh / "build")
+    left, wanted = names(app / "build"), names(fresh / "build")
+    assert left == wanted, (sorted(set(left[0]) ^ set(wanted[0])), left[1], wanted[1])
 print("PASS modules/ and build/ hold what one fresh build leaves, after changes, kills and two at once")

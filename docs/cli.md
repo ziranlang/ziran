@@ -350,24 +350,23 @@ Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`.
 It also prepares `build/compilers/c99.zx` and the matching native providers
 in `build/ziran-compiler.pack`. Run `make compiler-host` to refresh just
 these files. On a first `ziran portable build main.c --target zx -o main.zx`,
-the driver verifies the archive and restores the providers into the user
-cache without invoking Python or a C compiler. On Linux x86-64, the same
-build prepares `build/compilers/c99.code` and `c99.sha256`. The launcher
-checks the code against that digest before adding it to an empty cache.
-The runner checks that the code matches both the compiler image and the
-runner executable. Set `ZIRAN_KEEP_CODE=0` to disable reuse.
+the driver verifies the archive and puts the providers into the build folders of
+their modules without invoking Python or a C compiler. On Linux x86-64, the
+machine code of the compiler lies beside it in `build/compilers/c99.zx.code`.
+The runner checks that it matches both the compiler image and the runner
+executable. Set `ZIRAN_KEEP_CODE=0` to disable reuse.
 
 For LÖVE development, run `make install-cli native-host` with the native
 libraries installed. This builds `build/ziran-native.pack` alongside the SDK.
 `run` and `package` load matching libraries directly from this archive when
-the user cache is empty, without starting Python or a C compiler.
+they are not built yet, without starting Python or a C compiler.
 Each game still compiles its own ZX image. A provider with changed inputs
 builds from source. Run `make native-host` to refresh the SDK archive.
 
 VS Code Play shares the browser host between previews with matching providers
 and tools. Run `make preview-host` with the web SDK installed to create
 `build/ziran-preview.pack`. The first preview can then use the optimized LÖVE
-WebAssembly host even with an empty user cache. The compiler publishes a matching
+WebAssembly host even before anything is built. The compiler publishes a matching
 pack directly under the requested output name. Node and Emscripten need not be
 on PATH for that step. A pack belongs to its SDK location, provider configuration
 and explicit build options. Browser-only changes rebuild

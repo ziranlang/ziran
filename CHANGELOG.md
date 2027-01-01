@@ -6,6 +6,7 @@
 - `new` works again in TypeScript on a function expression without a name, such as `new THREE.DirectionalLight()`. 0.14.0 and 0.14.1 stopped with “expected a constructor”.
 - Native Lua programs are almost half the size again. Only programs that can look at Lua's local variables need the larger code.
 - Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.
+- On phones, cards and buttons with a border no longer show a faint line across their fill.
 - `ziran --version` prints the version, on Linux and Windows.
 - `ziran/http` offers `parseEvents` and its types to TypeScript.
 - Builds for Linux, Windows, Android and the web keep compiled parts in the `build/` folder of each module, and only the newest version.

@@ -156,7 +156,8 @@ saved memory consumer executes on core and TypeScript. Current
 compiler/runtime headers consume it without a second declaration set. Remaining
 semantic metadata, provider interfaces and validation still need separation.
 
-Compiler operation directories live in `build/work` of the SDK.
+Compiler operation directories live in `build/work` of the SDK, on Windows in
+`build/work-windows`.
 The driver tracks directories it creates independently of frontend arenas,
 removes them on completion and retires outstanding directories during process
 exit after fatal diagnostics. `python3 tests/compiler/driver_scratch.py` checks

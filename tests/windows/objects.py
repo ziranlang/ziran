@@ -3,6 +3,7 @@ its program is the one that a single call of GCC makes."""
 import re
 import shutil
 import threading
+import time
 
 SOURCES = ('src/compiler/core/arena.c', 'src/platform/files.c',
            'src/platform/windows/environment.c', 'src/platform/windows/files.c',
@@ -127,10 +128,11 @@ def run_object_tests(root, work, path, capture, cc):
     expect('1 6 110 7', 3)
     expect('1 6 110 7', 0)
 
-    # The time of the build is in this one, so no object of it is kept.
+    # The time of the build is in this one, so its object is right for one second.
     write('clock.c', 'const char *built(void) { return __TIME__; }\n')
     timed = arguments(sources=('main.c', 'one.c', 'two.c', 'clock.c'))
     expect('1 6 110 7', 1, call=timed, compare=False)
+    time.sleep(1)
     expect('1 6 110 7', 1, call=timed, compare=False)
 
     # What GCC says stays in the order of the call, also when the last one ends first.

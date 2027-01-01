@@ -1,6 +1,7 @@
 """Build examples/windows-app the way a Windows user does: three files, a double
 click on build.bat, and a folder that holds the program and all it needs."""
 import os
+import re
 import shutil
 import struct
 import zlib
@@ -17,8 +18,11 @@ def subsystem(program):
 
 
 def files(directory):
-    return {item.relative_to(directory).as_posix()
-            for item in directory.rglob('*') if item.is_file()}
+    """The files below DIRECTORY, without what a build keeps for the next one."""
+    names = {item.relative_to(directory).as_posix()
+             for item in directory.rglob('*') if item.is_file()}
+    return {name for name in names
+            if not re.match(r'(build/)?(parts/|\.gitignore$)', name)}
 
 
 def write_icon(target, width=300, height=300):
@@ -170,10 +174,12 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     console = work / 'My Apps é' / 'console'
     console.mkdir()
     fetched = root / 'build/tools/windows'
-    fetched.mkdir(parents=True)
-    for name, tool in (('w64devkit', cc), ('llvm', clang)):
-        tool = Path(tool if os.path.isfile(tool) else shutil.which(tool)).resolve()
-        (fetched / name).symlink_to(tool.parents[1], target_is_directory=True)
+    missing = not fetched.exists()
+    if missing:
+        fetched.mkdir(parents=True)
+        for name, tool in (('w64devkit', cc), ('llvm', clang)):
+            tool = Path(tool if os.path.isfile(tool) else shutil.which(tool)).resolve()
+            (fetched / name).symlink_to(tool.parents[1], target_is_directory=True)
     short = {'ZIRAN_CLANG': None}
     if wine:
         short['WINEPATH'] = path(root)
@@ -182,6 +188,8 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     (console / 'ziran.toml').write_text('[package]\nversion = "3"\n', encoding='utf-8')
     code, output = build(path(root / 'zx2exe.cmd'), 'main.ts', '-o', 'dist/app',
                          cwd=console, extra=short)
+    if missing:
+        shutil.rmtree(fetched)
     assert code == 0, output
     assert files(console / 'dist') == {'app.exe'}, files(console / 'dist')
     assert subsystem(console / 'dist/app.exe') == CONSOLE

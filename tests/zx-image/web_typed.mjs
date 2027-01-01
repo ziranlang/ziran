@@ -21,7 +21,7 @@ const env = {
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const read = (name) => fs.readFileSync(path.join(work, name));
 const source = path.join(work, "test.c");
-const args = ["build", source, "--target", "web", "-o", path.join(work, "index")];
+const args = ["build", source, "--target", "web", "-o", path.join(work, "build/index")];
 
 function build(base, label = "fib") {
   fs.writeFileSync(
@@ -59,9 +59,9 @@ int main(void){int values[2];values[0]=20;int result=compute(values);print_resul
   assert.match(trace[0], /execve\(/);
   const zx = path.join(work, "test.zx");
   execFileSync(compiler, ["build", source, "-o", zx], { env });
-  assert.deepEqual(read("index-web.zx"), read("test.zx"));
+  assert.deepEqual(read("build/index-web.zx"), read("test.zx"));
   return {
-    code: read("index-typed.wasm"),
+    code: read("build/index-typed.wasm"),
     output: execFileSync("build/ziran-run", [zx], { env, encoding: "utf8" }).trim()
   };
 }
@@ -122,7 +122,7 @@ try {
       result.stderr.toString(),
       new RegExp(reason + " compiled ZX function")
     );
-    assert.deepEqual(read("index-typed.wasm"), single.code);
+    assert.deepEqual(read("build/index-typed.wasm"), single.code);
   }
   const list = path.join(work, "compiled-functions.txt");
   fs.writeFileSync(
@@ -152,7 +152,7 @@ try {
   const bad = spawnSync(compiler, args, { env });
   assert.notEqual(bad.status, 0);
   assert.match(bad.stderr.toString(), /unsupported compiled ZX function/);
-  assert.deepEqual(read("index-typed.wasm"), original.code);
+  assert.deepEqual(read("build/index-typed.wasm"), original.code);
   fs.unlinkSync(list);
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   for (const mode of ["original", "image", "code", "probe"]) {
@@ -168,7 +168,7 @@ try {
       if (!name.startsWith("index")) {
         return route.fulfill({ status: 204 });
       }
-      let body = read(name);
+      let body = read("build/" + name);
       if (mode === "image" && name === "index-web.zx") {
         body[0] ^= 1;
       }
@@ -205,7 +205,7 @@ try {
     await page.close();
   }
   execFileSync(compiler, args, { env: { ...env, ZIRAN_WEB_TYPED: undefined } });
-  assert(!fs.existsSync(path.join(work, "index-typed.wasm")));
+  assert(!fs.existsSync(path.join(work, "build/index-typed.wasm")));
   console.log(
     "PASS offline direct web Wasm, native parity, execution, checksums, refusals and cleanup"
   );

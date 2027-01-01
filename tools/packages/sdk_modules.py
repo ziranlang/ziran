@@ -2,6 +2,7 @@
 """Install SDK module sources before the compiler itself exists."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -37,7 +38,8 @@ def parse(text):
     if not isinstance(pins, dict) or not pins:
         raise ValueError(f'invalid {LOCK}')
     for name, commit in pins.items():
-        if not re.fullmatch('[a-z0-9][a-z0-9_-]*', name) or not isinstance(commit, str) or not re.fullmatch('[0-9a-f]{40}', commit):
+        if (not re.fullmatch('[a-z0-9][a-z0-9_-]*', name) or not isinstance(commit, str)
+                or not re.fullmatch('[0-9a-f]{40}', commit)):
             raise ValueError(f'invalid SDK pin for {name}')
     return pins
 
@@ -126,20 +128,24 @@ def install(root, names, update=False, history=False, candidate=None):
     pending = set(pins if names is None else names)
     if pending - pins.keys():
         raise ValueError(f'unknown modules: {sorted(pending - pins.keys())}')
+
+    def resolve(name):
+        return prepare(root / 'modules' / name, pins[name], update, history)
+
     selected = {}
-    while pending:
-        name = min(pending)
-        pending.remove(name)
-        if name == candidate:
-            continue
-        path = root / 'modules' / name
-        head, pin, dependencies = prepare(path, pins[name], update, history)
-        selected[name] = head, pin, dependencies
-        for package in dependencies:
-            if not package.startswith('ziran/') or package[6:] not in pins:
-                raise ValueError(f'{name}: unknown dependency {package}')
-            if package[6:] not in selected:
-                pending.add(package[6:])
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        while pending:
+            batch = sorted(pending - {candidate})
+            pending.clear()
+            for name, entry in zip(batch, pool.map(resolve, batch)):
+                selected[name] = entry
+                if names is None and len(selected) % 10 == 0:
+                    print(f'Checked {len(selected)}/{len(pins)} SDK modules', file=sys.stderr, flush=True)
+                for package in entry[2]:
+                    if not package.startswith('ziran/') or package[6:] not in pins:
+                        raise ValueError(f'{name}: unknown dependency {package}')
+                    pending.add(package[6:])
+            pending.difference_update(selected)
     result = {**pins, **{name: item[1] for name, item in selected.items()}}
     moves = {}
     for name, (head, pin, dependencies) in selected.items():
@@ -160,7 +166,8 @@ def install(root, names, update=False, history=False, candidate=None):
             git(path, 'config', 'ziran.installed', pin)
     if result != pins:
         save(root, pins, result)
-    print(f'{len(selected)} SDK modules ready, {len(moves)} checkouts changed')
+    changes = sum(result[name] != pins[name] for name in pins)
+    print(f'{len(selected)} SDK modules ready, {len(moves)} checkouts changed, {changes} versions updated')
     return selected
 
 

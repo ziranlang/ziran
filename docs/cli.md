@@ -160,8 +160,8 @@ takes some seconds longer, while the GPU's driver prepares the shaders.
 
 Ziran's own compiler can be built with it: `make SELF=1`, or `ZIRAN_SELF ?= 1` in
 `~/.config/ziran/build.mk`. The first time, `CC` builds the `ziran-compile` that does this
-work. It stays in `~/.cache/ziran/first`. Delete it there to get a new one, or name another
-one with `ZIRAN_FIRST`.
+work. It stays in `build/tools/first`. Delete it there to get a new one, or name another one with
+`ZIRAN_FIRST`.
 
 ## Build a Go main package
 

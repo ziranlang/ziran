@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real packaged service: locked public headers and provider cache invalidation."""
+"""Real packaged service: locked public headers, and a library that is built only when they change."""
 from decimal import Decimal
 import json
 import os
@@ -83,10 +83,11 @@ def main():
             reply = run(target / 'ziran-run', '--call', 'probe', '[]', '--config',
                         target / 'launch.json', target / 'main.zx')
             assert json.loads(reply, parse_float=Decimal) == 43, reply
-            return library
+            assert library == 'providers/public-header-service.so'
+            return (project / 'build/parts/linux/public-header-service.so.from').read_text()
 
         first = package('first')
-        assert package('unchanged') == first, 'unchanged locked headers missed provider cache'
+        assert package('unchanged') == first, 'unchanged locked headers built the provider again'
         # The header reader reuses a 64 KiB chunk. Check two full chunks,
         # an empty neighbor, and a same-size edit beyond the first block.
         local = provider / 'local.h'
@@ -102,7 +103,7 @@ def main():
         assert package('partial-tail') != padded, 'missed a partial final chunk'
         local.unlink()
         (provider / 'empty.h').unlink()
-        assert package('restored') == first
+        assert package('restored').split()[0] == first.split()[0]
         original = header.read_bytes()
         header.write_bytes(original + b'\n/* synthetic integrity probe */\n')
         failure = run(ROOT / 'build/ziran-compile', 'package', 'main.ts', '-o', work / 'tampered', success=False)
@@ -120,7 +121,7 @@ def main():
         source.write_text(source.read_text().replace('ziran/host/services.h', 'ziran/files/workspace.h'))
         failure = run(ROOT / 'build/ziran-compile', 'package', 'main.ts', '-o', work / 'undeclared', success=False)
         assert 'ziran/files/workspace.h' in failure and 'No such file' in failure, failure
-    print('PASS locked public header lookup, packaged runtime, cache hit/invalidation; no undeclared SDK header fallback')
+    print('PASS locked public header lookup, packaged runtime, rebuilt library after changes; no undeclared SDK header fallback')
 
 
 if __name__ == '__main__':

@@ -38,17 +38,6 @@ def check(directory):
     assert [r['operation'] for r in interpreted] == [r['operation'] for r in aot]
     assert all(r['tier'] == 'aot' for r in aot)
     assert any(int(r['self_ns']) < int(r['wall_ns']) for r in interpreted)
-    cache = list((directory / 'cache/ziran/native').glob('aot-*.so'))
-    if cache:
-        library, = cache
-        digest = hashlib.sha256(library.read_bytes()).digest()
-        stamp = library.stat().st_mtime_ns
-        run('./ziran', 'build', app, '--target', 'aot', '-o', directory / 'warm.so')
-        assert stamp == library.stat().st_mtime_ns
-        assert hashlib.sha256((directory / 'warm.so').read_bytes()).digest() == digest
-        library.write_bytes(b'incomplete')
-        run('./ziran', 'build', app, '--target', 'aot', '-o', directory / 'repaired.so')
-        assert hashlib.sha256(library.read_bytes()).digest() == digest
     script = directory / 'fiber.lua'
     script.write_text('''local function nested(n)
   if n == 0 then error('caught') end

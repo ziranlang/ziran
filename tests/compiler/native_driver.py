@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the production module driver and its reuse of unchanged modules."""
 import argparse
-import hashlib
 import os
 from pathlib import Path
 import re
@@ -40,13 +39,7 @@ def main():
     args = parser.parse_args()
     if args.warm_runs < 1:
         parser.error('--warm-runs must be positive')
-    cache_home = os.environ.get('XDG_CACHE_HOME')
-    home = Path(cache_home) if cache_home else Path.home() / '.cache'
-    if not home.is_absolute():
-        raise ValueError('XDG_CACHE_HOME must be an absolute path')
-    cache = home / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=cache) as temporary:
+    with tempfile.TemporaryDirectory() as temporary:
         project = Path(temporary)
         (project / 'ziran.toml').write_text('name = "native-driver-test"\n')
         source = project / 'main.c'
@@ -77,7 +70,7 @@ def main():
         source.write_text(source.read_text().replace('zxv_number(42)', 'zxv_number(43)'))
         build()
         execute(43)
-        assert sorted(path.name for path in output.parent.iterdir()) == ['program']
+        assert sorted(path.name for path in output.parent.iterdir()) == ['.gitignore', 'parts', 'program']
     print('PASS native driver: module execution, app edit, warm reuse, only the program in the output folder')
 
 

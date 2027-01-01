@@ -34,7 +34,7 @@ def check(work):
                        env=env, cwd=work, check=True, timeout=90)
         elapsed = time.monotonic() - start
         assert reference.read_bytes() == output.read_bytes()
-        providers = list((cache / 'ziran/native').glob('*.so'))
+        providers = list(ROOT.glob('modules/*/build/parts/linux/*.so'))
         assert providers, 'no providers restored'
         manifest = ROOT / 'build/compilers/c99.sha256'
         if sys.platform.startswith('linux') and os.uname().machine == 'x86_64':

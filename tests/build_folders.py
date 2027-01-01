@@ -61,6 +61,39 @@ def contents(folder):
             if path.is_file() else None for path in folder.rglob("*")}
 
 
+def program(folder, text):
+    """An app with its own C source, and with a module that is gone in some versions."""
+    (folder / "host").mkdir(exist_ok=True)
+    (folder / "host/service.json").write_text(json.dumps(
+        {"prepare": "answer_prepare", "native": {"sources": ["answer.c"]}}))
+    (folder / "host/answer.c").write_text(
+        '#include "services.h"\n'
+        "static ZxValue answer(ZxRuntime *r, void *c, ZxValue v) {\n"
+        f" (void)r; (void)c; (void)v; return zx_number({text}); }}\n"
+        "void answer_prepare(ZxRuntime *r, void *host) {\n"
+        ' (void)host; zx_register_value_service(r, "answer", answer, 0, 0); }\n')
+    with (folder / "ziran.toml").open("a") as manifest:
+        manifest.write('[services]\nanswer = "host"\n')
+    used = int(text) % 2
+    (folder / "more.ts").unlink(missing_ok=True)
+    if used:
+        (folder / "more.ts").write_text(f"export function more() {{ return {text}; }}\n")
+    (folder / "main.ts").write_text(
+        'import { print, valueService } from "ziran";\nimport { value } from "test/one/value";\n'
+        + ('import { more } from "./more";\n' if used else "")
+        + 'const ask = valueService("answer");\nexport function main() { '
+        + f"print(value(), ask({{}}), {'more()' if used else text}); }}\n")
+
+
+def names(folder):
+    """The files of a build. The linker names optimized code by its contents."""
+    found = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*")
+                   if not path.name.startswith("llvmcache-"))
+    return found, len(list(folder.rglob("llvmcache-*")))
+
+
+BUILD = ("build", "main.ts", "--target", "native", "-o", "build/app")
+
 with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
     work = Path(os.path.realpath(directory))
     cache = work / "cache"
@@ -96,4 +129,32 @@ with tempfile.TemporaryDirectory(prefix="ziran-folders-") as directory:
     ziran(fresh, cache, "update")
     assert contents(app / "modules") == contents(fresh / "modules")
     assert ziran(app, cache, "run", "main.ts").split() == [str(number)]
-print("PASS modules/ holds one version of each package, after changes, kills and two installs at once")
+
+    def both(folder, text):
+        project(folder, pins)
+        program(folder, text)
+        ziran(folder, cache, *BUILD)
+        wanted = [str(number), text, text]
+        assert subprocess.check_output([folder / "build/app"], text=True).split() == wanted
+        assert ziran(folder, cache, "run", "main.ts").split() == wanted
+
+    for text in ("10", "11", "12", "13"):
+        both(app, text)
+    for delay in (0.1, 0.3, 0.6, 1.0):
+        program(app, str(14 + int(delay * 10)))
+        process = start(app, cache, *BUILD)
+        time.sleep(delay)
+        process.kill()
+        process.communicate()
+        before = subprocess.run([app / "build/app"], capture_output=True, text=True)
+        assert before.returncode == 0, "a stopped build damaged the last program"
+    project(app, pins)
+    program(app, "31")
+    together = [start(app, cache, *BUILD) for _ in range(2)]
+    for process in together:
+        output = process.communicate()[0]
+        assert process.returncode == 0, output
+    both(app, "31")
+    both(fresh, "31")
+    assert names(app / "build") == names(fresh / "build")
+print("PASS modules/ and build/ hold what one fresh build leaves, after changes, kills and two at once")

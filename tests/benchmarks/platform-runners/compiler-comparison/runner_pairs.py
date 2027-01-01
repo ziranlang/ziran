@@ -18,17 +18,15 @@ import time
 from compare import HOST, READER, ROOT, call_chain, command, digest, timed
 
 
-def libraries(work):
-    exports = {p: subprocess.check_output(['nm', '-D', p], text=True).splitlines()
-               for p in (work / 'ziran/native').glob('*.so')}
+def libraries():
     result = []
-    for name, entry in [('time', 'zx_time_register'), ('process', 'zx_process_prepare'),
-                        ('host', 'zx_host_register')]:
-        paths = [p for p, lines in exports.items() if any(
-            line.endswith(' T ' + entry) for line in lines)]
-        if len(paths) != 1:
-            raise RuntimeError(f'Expected one {name} provider, got {paths}')
-        result.append(dict(name=name, entry=entry, path=str(paths[0]), stringService=False))
+    for name, file, entry in [('time', 'time.so', 'zx_time_register'),
+                              ('process', 'process-service.so', 'zx_process_prepare'),
+                              ('host', 'host.so', 'zx_host_register')]:
+        path = ROOT / 'modules' / name / 'build/parts/linux' / file
+        if not path.is_file():
+            raise RuntimeError(f'Expected the {name} provider at {path}')
+        result.append(dict(name=name, entry=entry, path=str(path), stringService=False))
     return result
 
 
@@ -52,7 +50,7 @@ def run(exe, image, args, env, libs, expected=b''):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('work', type=Path, help='Directory with compiler.zx and its warmed XDG cache')
+    parser.add_argument('work', type=Path, help='Directory with compiler.zx')
     parser.add_argument('base', type=Path)
     parser.add_argument('trial', type=Path)
     parser.add_argument('--rounds', type=int, default=10)
@@ -67,7 +65,7 @@ def main():
     image = work / 'compiler.zx'
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(work), TMPDIR=str(work),
                ZIRAN_COMPILER_PROFILE='0', ZIRAN_HOT_CODE='0')
-    libs = libraries(work)
+    libs = libraries()
     tools = dict(base=opts.base.resolve(), trial=opts.trial.resolve())
     files = dict(**tools, guest=image, host=HOST, reader=READER)
     files.update({('host_provider' if lib['name'] == 'host' else lib['name']): Path(lib['path'])

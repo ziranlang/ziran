@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Compile/link for real; confirm compiler spills are scoped and cleaned."""
-import hashlib
 import importlib.util
 import json
 import os
@@ -17,12 +16,7 @@ spec.loader.exec_module(cache_tool)
 
 
 def main():
-    home = Path(os.environ.get('XDG_CACHE_HOME', ''))
-    if not home.is_absolute():
-        home = Path.home() / '.cache'
-    scratch = home / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch, prefix='cache-scratch-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='ziran-parts-') as tmp:
         work = Path(tmp)
         wrapper = work / 'cc.py'
         record = work / 'calls.jsonl'
@@ -42,18 +36,18 @@ sys.exit(subprocess.run(['cc', *sys.argv[2:]]).returncode)
         source = work / 'main.c'
         helper = work / 'helper.c'
         helper.write_text('int answer(void) { return 42; }\n')
-        cache = work / 'cache'
+        parts = work / 'parts'
         command = [sys.executable, str(wrapper), str(record), '-std=c99']
         source.write_text('extern int answer(void); int main(void) { return answer(); }\n')
         with patch.dict(os.environ, MAKEFLAGS='-j1'):
-            cache_tool.build(cache, work / 'program', command,
+            cache_tool.build(parts / 'program', work / 'program', command,
                              [str(source), str(helper)], None)
         assert subprocess.run([work / 'program']).returncode == 42
         for text in ('this is not C;\n',
                      'extern int absent(void); int main(void) { return absent(); }\n'):
             source.write_text(text)
             try:
-                cache_tool.build(cache, work / 'failed', command, [str(source)], None)
+                cache_tool.build(parts / 'program', work / 'failed', command, [str(source)], None)
             except subprocess.CalledProcessError:
                 pass
             else:
@@ -61,8 +55,8 @@ sys.exit(subprocess.run(['cc', *sys.argv[2:]]).returncode)
             assert not (work / 'failed').exists()
         paths = [Path(json.loads(line)) for line in record.read_text().splitlines()]
         assert len(paths) >= 5
-        assert all(path.parent == cache and not path.exists() for path in paths)
-        assert {path.name for path in cache.iterdir()} == {'lock', 'compiler.a', 'compiler.json'}
+        assert all(path.parent == parts and not path.exists() for path in paths)
+        assert {path.name for path in parts.iterdir()} == {'program.a', 'program.json'}
         print('PASS compiler scratch: execution, -j1 serialization, compile/link failures; all spills cleaned outside /tmp')
 
 

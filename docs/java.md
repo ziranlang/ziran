@@ -140,17 +140,30 @@ create runtime layers or handle the full module resolution and reflection APIs.
   signed 32 bits, division truncates toward zero and division or remainder by
   zero throws. Float arguments to ordinary methods round to binary32 on entry.
   Compound assignments, mixed numeric expressions and calls across module
-  boundaries can differ from Java. `x++` on an `int` does not wrap at 2147483647,
-  and a `long` is exact up to 9007199254740991.
+  boundaries can differ from Java. `x++` on an `int` does not wrap at 2147483647.
+  A `long` keeps all 64 bits in programs that use large values: with constants
+  such as `Long.MAX_VALUE`, products, left shifts or `^` of longs, `nextLong` and
+  `Double.doubleToLongBits`. In other programs a `long` above 9007199254740991
+  stops with an error.
+- A number or character in an `Object` keeps its class: `Object o = 1f` prints
+  `1.0`, is an instance of `Float` and equals only another `Float`. Collections
+  print the elements of their declared type, so `List<Double>` prints `[1.0, 2.0]`.
+  Where the declared type is gone, such as in a `Collection<?>` or after
+  `Object o = List.of(1.0)`, a whole number prints without its point.
 - `System.out` and `System.err` have `print`, `println`, `printf`, `format` and
   `flush`. Floats and doubles print with the digits of the JDK. `String.format`
   writes the numbers of every locale like `Locale.ROOT`.
 - The collections of `java.util` are
   [Java source](https://git.waozi.xyz/ziran/java/src/branch/master/library/java/util)
   which the compiler reads like a file of the program: lists, maps, sets, queues,
-  their iterators and views, `Collections`, `Arrays.asList` and `Random`. They keep
-  the order of the JDK and throw what it throws. `java.util.function` has its
-  interfaces, without default methods such as `andThen`.
+  their iterators and views, `Collections`, `Arrays.asList`, `Random`, `Optional`,
+  `UUID`, the streams of `java.util.stream`, atomic values, locks and the concurrent
+  collections. They keep the order of the JDK and throw what it throws. Readers,
+  texts, patterns, bit sets and random generators give these streams too.
+- `java.util.concurrent` has executors, blocking queues, `CompletableFuture`,
+  `ForkJoinPool` and the latches, and `java.math` has `BigInteger` and `BigDecimal`.
+  Their threads take turns in one process, so `availableProcessors()` is 1.
+  `java.nio.file.Files` is missing.
 - Classes, interfaces and methods can declare type parameters. Simple wildcard
   arguments and raw types use the shared structural type checker. Its constraints
   differ from Java capture conversion and inference. Single-argument overloads
@@ -172,9 +185,9 @@ create runtime layers or handle the full module resolution and reflection APIs.
 - Class literals, `getClass()` and `Class.forName()` give one object for each
   class in the whole program, with its names, superclass, enum constants,
   `isInstance`, `isAssignableFrom`, `cast` and `newInstance()`. Lookup by name
-  only finds registered types. It cannot load new code. Class annotations support runtime retention, inheritance, marker
-  annotations and repeated integer values. Other reflection APIs and general
-  annotation element types are unsupported. `getDeclaredField` supports
+  only finds registered types. It cannot load new code. `getAnnotation` gives the
+  values of annotations kept at run time: numbers, texts, enums, classes, lists and
+  other annotations. Other reflection APIs are unsupported. `getDeclaredField` supports
   reading and setting ordinary instance `int` fields, including blank finals
   after `setAccessible(true)`.
 - A main-method `System.gc()` can queue unreachable finalizable objects in a

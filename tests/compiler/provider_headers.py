@@ -85,7 +85,10 @@ def main():
             return (project / 'build/parts/linux/public-header-service.so.from').read_text()
 
         first = package('first')
-        assert package('unchanged') == first, 'unchanged locked headers built the provider again'
+        old = work / 'first/providers' / ('0' * 64 + '.so')
+        old.touch()
+        assert package('first') == first, 'unchanged locked headers built the provider again'
+        assert not old.exists(), 'a new package kept the library of an older one'
         # The header reader reuses a 64 KiB chunk. Check two full chunks,
         # an empty neighbor, and a same-size edit beyond the first block.
         local = provider / 'local.h'

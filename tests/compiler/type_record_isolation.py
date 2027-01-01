@@ -26,7 +26,12 @@ LIBRARY = 'semantics/types/library.c'
 # Ordinary source input, explicit user declaration text and editor output are
 # separate from parsing saved signatures or SDK records during a build.
 EXPECTED = {
-    (LOADER, 'parse_module', 'source_parse'),
+    (LOADER, 'parse_module', 'parse_script_source'),
+    (LOADER, 'parse_script_source', 'source_parse'),
+    # JavaScript of the project, ambient modules and JSDoc are source input too.
+    (LOADER, 'import_js_project_roots', 'parse_script_source'),
+    (LOADER, 'index_ambient_modules', 'parse_script_source'),
+    (LOADER, 'jsdoc_var_redeclarations', 'parse_script_source'),
     (LOADER, 'compile_source', 'type_views_ts_roots'),
     (RECORDS, 'print_record', 'type_views_ts_type'),
 }
@@ -57,7 +62,7 @@ def inspect(work, unit, flags):
         raise AssertionError(f'no function relocations decoded for {unit}')
     return {(unit, caller, target) for caller, target in edges
             if (unit == LIBRARY and target in {'lex_next', 'token_is', 'token_take'})
-            or target in {'source_parse', 'compiler_parse_type', 'parse_type',
+            or target in {'source_parse', 'parse_script_source', 'compiler_parse_type', 'parse_type',
                           'parse_type_parameters', 'type_records_source'}
             or target.startswith('type_views_ts')
             or (caller == 'library_declarations' and target == 'load_module')}

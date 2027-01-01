@@ -43,7 +43,7 @@
     "src/zx/load.c": "0d8bd6405b6db6c90ebdb29cf260cd723ba23798b44f625a987d1fbe7c0bce5f",
     "src/zx/locale_data.h": "c5134d94316272c53509c2ce6377589ee60b744c16dadfcd72c17294698c92ba",
     "src/zx/locale_memo.h": "93ce7fd7eb9e90823cfdf2cd74844d7190b326b8ecf5afed1b08724ec1252fa7",
-    "src/zx/memory.h": "021dc1dd06a8cc72281ffc504f2abaa687b5cfd1b84ba04f192d4abc08374a38",
+    "src/zx/memory.h": "cd6d67bf0971adcdc7cb7f5b1a0186922826feaf1f7e5f9fdbaded291b8cd281",
     "src/zx/methods.h": "3d8a8508111a7b9d83312b7cfd68e2556db2c63f93f0a2983ce1616f7f414fc3",
     "src/zx/module_import.h": "7662e25c1569b8d956e7681bd0d58661038cbdc4ff3659a073a50191a4efed37",
     "src/zx/native.c": "d753499d28c9dd2816e7d9e1e161cd4204a53ebe2b9ad3683f1a760be3759f47",

@@ -1,6 +1,8 @@
 # Reproducing the benchmark page
 
-See also the [jq filter benchmark](jq/README.md) for standalone JSON workloads.
+See also the [jq filter benchmark](jq/README.md) for standalone JSON workloads
+and the [database benchmark](databases/README.md) for the C interfaces of
+SQLite, PostgreSQL, MySQL, MariaDB and DuckDB.
 
 The page reads [platform reports](../../website/site/assets/benchmark-platforms.json)
 and [runtime and application pairs](../../website/site/assets/benchmark-pairs.json).

@@ -21,6 +21,18 @@ CASES = {
         ('m.Wire.imap("A1")', '4131204341504142494c4954590d0a'),
         ('m.Wire.pop3("demo")', '555345522064656d6f0d0a'),
     ],
+    'ip/socks5': [
+        ('hello = m.greeting([0, 2])', None), ('hello.length', 4), ('hello[1]', 2), ('hello[3]', 2),
+        ('offered = m.readGreeting(hello)', None), ('offered.length', 2), ('offered[1]', 2),
+        ('ask = m.message(1, "example.com", 443)', None), ('ask.length', 18), ('ask[3]', 3), ('ask[16]', 1),
+        ('asked = m.readMessage(ask)', None), ('asked.code', 1), ('asked.host', 'example.com'),
+        ('asked.port', 443), ('asked.size', 18), ('start = m.readGreeting(m.greeting([5]))', None), ('m.readMessage(start) is None', True),
+        ('packet = m.datagram("2001:DB8::1", 53, m.login("me", "key"))', None),
+        ('packet.length', 30), ('packet[22]', 1),
+        ('read = m.readDatagram(packet)', None), ('read.host', '2001:db8::1'), ('read.start', 22),
+        ('bad = fixture("callbacks.c", "attempt", lambda: m.readMessage(offered))', None),
+        ('bad[0]', False), ('bad[1]', 'SOCKS5: malformed message'),
+    ],
     'ip/ip': [
         ('m.Ip.address("2001:0DB8::1")', '2001:db8::1'),
         ('m.Ip.network("192.0.2.129/25")', '192.0.2.128/25'),

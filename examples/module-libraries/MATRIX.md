@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-308 example entries / 363 manifest library entries outside the Python compatibility inventory.
+309 example entries / 364 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -124,6 +124,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/image-folders:image-folders` | [image-folders/image-folders.ts](../../modules/image-folders/image-folders.ts) | P | P | P | P | P | P |
 | `ziran/ip:ip` | [ip/ip.c](../../modules/ip/ip.c) | P | P | P | P | P | P |
 | `ziran/ip:wire` | [ip/wire.c](../../modules/ip/wire.c) | P | P | P | P | P | P |
+| `ziran/ip:socks5` | [ip/socks5.c](../../modules/ip/socks5.c) | P | P | P | P | P | P |
 | `ziran/javascript:date-fns` | [javascript/date-fns.c](../../modules/javascript/date-fns.c) | P | P | P | P | P | P |
 | `ziran/javascript:dayjs` | [javascript/dayjs.c](../../modules/javascript/dayjs.c) | P | P | P | P | P | P |
 | `ziran/javascript:luxon` | [javascript/luxon.c](../../modules/javascript/luxon.c) | P | P | P | P | P | P |
@@ -370,6 +371,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 308}; ts {'passed': 308}; js {'passed': 308}; lua {'passed': 308}; c99 {'passed': 308}; java {'passed': 308}.
+Per frontend: python {'passed': 309}; ts {'passed': 309}; js {'passed': 309}; lua {'passed': 309}; c99 {'passed': 309}; java {'passed': 309}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

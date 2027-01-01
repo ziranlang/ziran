@@ -861,6 +861,13 @@
     "example": true
   },
   {
+    "module": "ip/socks5",
+    "source": "ip/socks5.c",
+    "package": "ziran/ip",
+    "entry": "socks5",
+    "example": true
+  },
+  {
     "module": "javascript/date-fns",
     "source": "javascript/date-fns.c",
     "package": "ziran/javascript",

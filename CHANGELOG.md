@@ -6,6 +6,7 @@
 - Packaged C programs spend less time in calls of native functions and of function pointers, for example with a database.
 - On Linux, starting an app again shows its open window, and a newer build takes over that window with its state. `severalWindows` keeps windows apart. `ziran run` shows the name and icon of the app.
 - `ziran/text/glob` matches paths against patterns such as `src/**/*.{c,h}`, and `ziran/process/seccomp` builds Linux system call filters from rules.
+- `ziran/ip/socks5` reads and writes SOCKS5 messages, for programs that use a proxy or are one.
 - Coverage tests and API inventories are an optional download in `tests/coverage`.
 - `ziran modules install` fetches just the toolchain modules and your selection. `ziran modules update` gets every module’s latest source.
 - React Native's texts, fields and dialogs on Android have the same line breaks, line heights, font sizes and room around the letters as in the original. Some lines are a little higher or lower than before, so look at tight layouts once.

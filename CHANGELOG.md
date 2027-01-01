@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Rounded buttons and cards with matching corners draw faster, especially on 32-bit ARM Android phones.
 - Packaged C programs spend less time in calls of native functions and of function pointers, for example with a database.
 - On Linux, starting an app again shows its open window, and a newer build takes over that window with its state. `severalWindows` keeps windows apart. `ziran run` shows the name and icon of the app.
 - Coverage tests and API inventories are an optional download in `tests/coverage`.

@@ -5,7 +5,7 @@
 - `performance.measure()` uses the same clock as `performance.now()` for document events, so rounding cannot put a completed event in the future.
 - JavaScript and TypeScript browser coverage slows during interactive work and resumes idle workers as capacity returns.
 - The headless Linux runner skips mapping small images, touches less stack memory at startup and runs loops with repeated calls and standard input faster.
-- TypeScript checks deferred imports, computed module names, JSDoc imports and self-referencing JavaScript variables. Checks respect leading `@ts-nocheck` directives. What a callback without parameter types returns decides the type of its call.
+- TypeScript checks deferred imports, computed module names, JSDoc imports, classes destructured from CommonJS exports and self-referencing JavaScript variables. Checks respect leading `@ts-nocheck` directives. What a callback without parameter types returns decides the type of its call.
 - On 32-bit phones, large histories use less temporary memory. Android can reclaim unused pages as the app runs.
 - Rounded buttons and cards with matching corners draw faster, especially on 32-bit ARM Android phones.
 - Packaged C programs spend less time in calls of native functions and of function pointers, for example with a database.

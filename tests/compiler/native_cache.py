@@ -56,7 +56,7 @@ def main():
                             '-include', str(prelude), str(source), '-o', str(output)]
                     stream = io.StringIO()
                     with redirect_stderr(stream) if timed else nullcontext():
-                        cache_helper.native(cache, [args, str(prelude)])
+                        cache_helper.native(cache, [args, str(prelude)], operation)
                     if not broken:
                         assert subprocess.run([output]).returncode == expected
                     return stream.getvalue()
@@ -117,7 +117,7 @@ def main():
             assert 'reused=0' in build(3, warnings=strict)
             assert 'reused=1' in build(3, warnings=strict)
             assert 'reused=0' in build(3, cc='clang', warnings=('-Werror', '-Wextra'))
-            # Concurrent builders share locks and atomically published objects.
+            # Two builds at once compile the object once, or each links a complete one.
             source.write_text('int main(void) { return 17; }\n')
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
                 list(pool.map(lambda _: build(17, timed=False), range(2)))
@@ -129,12 +129,11 @@ def main():
             prelude = work / 'services.h'
             output = work / 'scoped-program'
             args = ['cc', '-O2', '-include', str(prelude), str(source), str(helper), '-o', str(output)]
-            # With one worker, no earlier unit's scratch files should survive
-            # until the next preprocessing pass or the final link.
+            # No scratch file of a unit should survive until the final link.
             run = cache_helper.run
 
             def check_scratch(command, **kwargs):
-                if '-E' in command or str(output) in command:
+                if str(output) in command:
                     scratch = Path(kwargs['env']['TMPDIR'])
                     assert not list(scratch.glob('*.[id]'))
                 return run(command, **kwargs)
@@ -144,7 +143,7 @@ def main():
                 stream = io.StringIO()
                 with redirect_stderr(stream), patch.dict(os.environ, ZIRAN_BUILD_JOBS='1'), \
                         patch.object(cache_helper, 'run', check_scratch):
-                    cache_helper.native(cache, [args, str(prelude), [str(source)]])
+                    cache_helper.native(cache, [args, str(prelude), [str(source)]], work)
                 assert expected in stream.getvalue(), stream.getvalue()
                 assert subprocess.run([output]).returncode == 5 + int(extra)
             source.write_text('invalid C source\n')

@@ -312,7 +312,7 @@ def native(folder, plan, scratch):
     object of each source; others go to FOLDER.
     """
     started = time.monotonic()
-    argv, generated = plan[:2]
+    argv, generated = list(plan[0]), plan[1]
     prelude = plan[2] if len(plan) > 2 else None
     places = plan[3] if len(plan) > 3 else {}
     # Drivers that own the generated service prelude name its entry units.

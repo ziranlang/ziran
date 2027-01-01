@@ -4,7 +4,6 @@
 import argparse
 from datetime import datetime, timezone
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,22 +28,21 @@ def installed_sources(app, packages):
     """Verify the installed native sources actually consumed by the player."""
     stamp = (app / 'modules/.ziran-installed').read_text().strip()
     verify.require(re.fullmatch('[0-9a-f]{64}', stamp), 'Invalid Shovey installation stamp')
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    project = hashlib.sha256(str(app.resolve()).encode()).hexdigest()
-    installed = cache / 'ziran/projects' / project / 'packages' / stamp
-    verify.require(installed.is_dir(), 'Missing canonical Shovey lock cache')
+    installed = app.resolve() / 'modules'
     files = {}
-    for source in installed.rglob('*'):
-        if not source.is_file():
+    for source in installed.glob('*/*/**/*'):
+        if not source.is_file() or source.suffix == '.zx':
             continue
         relative = source.relative_to(installed)
         package = '/'.join(relative.parts[:2])
         name = '/'.join(relative.parts[2:])
-        expected = packages.get(package, {}).get('files', {}).get(name)
+        record = packages.get(package, {})
+        expected = (record.get('manifest_sha256') if name == 'manifest.json' else
+                    record.get('files', {}).get(name))
         digest = run.sha256(source)
         verify.require(digest == expected, f'Installed source differs from Shovey lock: {relative}')
         files[str(source)] = digest
-    verify.require(files, 'Empty Shovey lock cache')
+    verify.require(files, 'No installed Shovey packages')
     return files
 
 

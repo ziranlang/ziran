@@ -147,7 +147,7 @@ For an SDK under development, `[sources]` can name Git repositories relative to
 the project, for example `"ziran/react" = "../../../modules/react"`. Supply exact
 commits in `[dependencies]` for these packages and for any of their peers marked
 `latest`. Transitive exact pins come from `zx-package.json`. Both `update` and
-`install` read committed files at those revisions into the managed package cache.
+`install` read committed files at those revisions into `modules/`.
 The lock records their SHA-256 hashes. A package locked this way, or linked from a
 checkout, also gives its other files by name, such as `ziran/bytes/buffer.c`; an
 installed image gives only its published entries. A fully source-pinned graph installs
@@ -183,19 +183,18 @@ before replacing `modules/`. A package with a single entry image installs as
 multiple images keeps its own folder, for example `modules/ziran/love/love.zx`
 and `modules/ziran/love/ui.zx`. Imports keep their published names, including
 `ziran/audio` and `ziran/love/ui`.
-Declarations, manifests, assets and platform provider inputs live in the
-lock-addressed project cache. The compiler links the installed ZX images
-directly; it resolves language declarations and host build inputs from that
-cache. The inspector presents language-agnostic ZX identities such as
+The folder `modules/OWNER/NAME/` also holds the package's manifest, declarations,
+assets and platform provider inputs. `modules/` has one copy of each package, in the
+version of the lock. An update replaces the packages that changed and removes those
+that the lock no longer names. An older or newer layout reads as out of date until
+`ziran install` replaces it. Build and run use the installed files offline.
+The inspector presents language-agnostic ZX identities such as
 `modules/ziran/audio.zx`, with C source origins or C host bindings when recorded.
 Stored linker IDs and language declarations are compatibility metadata, not
 module implementation labels.
-A `modules/` installed with another
-layout reads as out of date until `ziran install` replaces it. Build and run use
-the installed files offline.
-Downloads stage under the project’s external cache in
-`${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/`.
-`ziran clean` preserves installed package inputs while removing build output.
+Downloads are collected and checked in `modules/.install` first. An install that was
+stopped leaves the old packages in place, or the next install finishes it.
+`ziran clean` keeps `modules/` while removing build output.
 The package commands need `curl` and `tar`. For private packages, set
 `ZIRAN_GITEA_TOKEN` or put a read token in
 `${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token`.
@@ -239,9 +238,8 @@ Import a published entry as `ziran/mui/checkbox`. A package name by itself
 selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example
 `import "ziran/mui/foundation.css"`. A published type source can be imported
-with `import type`. The Ziran compiler resolves declarations from the managed
-cache; standalone TypeScript tooling needs declaration paths mapped to that
-cache rather than the image-only `modules/` directory.
+with `import type`. The Ziran compiler resolves declarations from `modules/`.
+Standalone TypeScript tooling needs its paths mapped to that folder.
 
 ## Local module development
 

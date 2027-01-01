@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Run tsc with the installed snapshot and the project’s linked source entries."""
-import hashlib
+"""Run tsc with the installed packages and the project’s linked source entries."""
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -18,19 +16,15 @@ def main():
     project = config.parent
     if not tomllib.loads((project / 'ziran.toml').read_text()).get('dependencies'):
         return subprocess.run([TSC, '-p', config]).returncode
-    cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
-    key = hashlib.sha256(os.fsencode(project)).hexdigest()
-    stamp = (project / 'modules/.ziran-installed').read_text().strip()
-    if not re.fullmatch('[0-9a-f]{64}', stamp):
-        raise SystemExit('Invalid package stamp. Run ziran install in the project.')
-    snapshot = cache / 'ziran/projects' / key / 'packages' / stamp
-    if not snapshot.is_dir():
-        raise SystemExit('Package declarations missing. Run ziran install in the project.')
+    installed = project / 'modules'
+    stamp = installed / '.ziran-installed'
+    if not stamp.is_file() or not re.fullmatch('[0-9a-f]{64}', stamp.read_text().strip()):
+        raise SystemExit('Packages are not installed. Run ziran install in the project.')
     # Replace the editor's source aliases entirely. Unlinked packages must be
     # checked against the installed interfaces, even in an SDK checkout.
     paths = {
         f'{owner.name}/*': [str(owner / '*.zx.d.ts'), str(owner / '*')]
-        for owner in snapshot.iterdir() if owner.is_dir()
+        for owner in installed.iterdir() if owner.is_dir()
     }
     manifest = tomllib.loads((project / 'ziran.toml').read_text())
     lock = json.loads((project / 'ziran.lock').read_text())
@@ -40,7 +34,7 @@ def main():
     local = project / 'ziran.local.toml'
     links = tomllib.loads(local.read_text()).get('links', {}) if local.is_file() else {}
     for package, record in lock['packages'].items():
-        directory = snapshot / package
+        directory = installed / package
         if package in links:
             directory = (project / links[package]).resolve()
             record = json.loads((directory / 'zx-package.json').read_text())

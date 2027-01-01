@@ -133,6 +133,7 @@ GROUPS = {
     ],
     'hosts': [
         'python3 tools/packages/tests/local_links.py',
+        'python3 tests/build_folders.py',
         'python3 tests/android/openssl_abis.py',
         'python3 tests/android/tiny_png.py',
         'python3 tests/private_display.py',

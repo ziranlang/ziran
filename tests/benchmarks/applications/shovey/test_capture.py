@@ -200,17 +200,16 @@ class EvidenceChecks(unittest.TestCase):
                     capture.unchanged(before, after, allow_build=True)
 
     def test_installed_native_files_match_the_lock(self):
-        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, XDG_CACHE_HOME=folder):
+        with tempfile.TemporaryDirectory() as folder:
             app = Path(folder) / 'app'
             (app / 'modules').mkdir(parents=True)
             stamp = 'a' * 64
             marker = app / 'modules/.ziran-installed'
             marker.write_text(stamp)
-            project = hashlib.sha256(str(app.resolve()).encode()).hexdigest()
-            source = Path(folder) / 'ziran/projects' / project / 'packages' / stamp / 'ziran/love/module.c'
+            source = app.resolve() / 'modules/ziran/love/module.c'
             source.parent.mkdir(parents=True)
             packages = {'ziran/love': {'files': {'module.c': hashlib.sha256(b'provider').hexdigest()}}}
-            with self.assertRaisesRegex(ValueError, 'Empty Shovey lock cache'):
+            with self.assertRaisesRegex(ValueError, 'No installed Shovey packages'):
                 capture.installed_sources(app, packages)
             source.write_bytes(b'provider')
             self.assertEqual(capture.installed_sources(app, packages), {str(source): run.sha256(source)})

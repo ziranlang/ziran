@@ -18,9 +18,7 @@ has to be one with loopback alone, as `unshare -rn` makes it. To start both toge
 `tools/private-app sh -c 'server & app'` instead.
 
 `ziran run` works in here with the downloaded libraries of the compiler, but compiles everything
-anew. An app with locked packages needs them in a cache of its own, filled before:
-`XDG_CACHE_HOME=$PWD/build/test-cache ziran install`, then
-`tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache ziran run ...`.
+anew. An app with locked packages needs `ziran install` before.
 A folder inside the user's home is refused with status 97. A command that comes near 2000
 processes and threads is ended with status 96; the kernel refuses more than that ("Cannot fork").
 """

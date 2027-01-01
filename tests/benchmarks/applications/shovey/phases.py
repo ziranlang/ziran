@@ -93,24 +93,8 @@ def prepare(scratch, work, report):
     build = tree / 'build'
     build.mkdir()
     log = work / 'compile.log'
-    # The retained project already installed the exact locked module inputs.
-    # A fresh directory gets a different cache key even with the same lock.
-    env = run.build_environment(compiler)
-    cache = Path(env.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/projects'
-    stamp = (tree / 'modules/.ziran-installed').read_text().strip()
-
-    def project(path):
-        return cache / hashlib.sha256(str(path.resolve()).encode()).hexdigest()
-
-    original = project(scratch / 'shovey') / 'packages' / stamp
-    phase_cache = project(tree)
-    phase_cache.mkdir()
-    try:
-        shutil.copytree(original, phase_cache / 'packages' / stamp)
-        run.build_instrumented_image(tree, log, 'ZX01', compiler)
-        run.assemble_runtime(tree, player, True, log, compiler)
-    finally:
-        shutil.rmtree(phase_cache)
+    run.build_instrumented_image(tree, log, 'ZX01', compiler)
+    run.assemble_runtime(tree, player, True, log, compiler)
     run.provider_config(tree)
     verify_file(work / 'providers.json', love['providers.json']['sha256'])
     package = run.build_love_package(tree)

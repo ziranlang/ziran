@@ -50,15 +50,12 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
     lock_path.write_text(json.dumps(lock))
     stamp = install_stamp(lock_path)
     (modules / ".ziran-installed").write_text(stamp)
-    # Match the normal project cache location, including XDG overrides. The
-    # compiler hashes the resolved root, so resolve here too: temporary
-    # directories may sit behind a symlink.
+    (modules / "test/linked").mkdir()
+    (modules / "test/linked/manifest.json").write_bytes(encoded)
+    # The compiler hashes the resolved root: temporary directories may sit behind a symlink.
     cache_root = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
     project_cache = cache_root / "ziran/projects" / hashlib.sha256(
         os.path.realpath(root).encode()).hexdigest()
-    cache = project_cache / "packages" / stamp / "test/linked"
-    cache.mkdir(parents=True)
-    (cache / "manifest.json").write_bytes(encoded)
     try:
         result = subprocess.run([str(SDK / "ziran"), "run", "main.ts"], cwd=root,
                                 capture_output=True, text=True)
@@ -77,7 +74,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
         assert result.returncode != 0 and "invalid ZX01 package image header" in result.stderr, result.stderr
         # A linked package supplies its Android service through any link path:
         # absolute, relative, or through a symlink. The lock pins it, so the
-        # descriptor must come from the link and not from the snapshot.
+        # descriptor must come from the link and not from modules/.
         (source / "speech").mkdir()
         (source / "speech/service.json").write_text(json.dumps(
             {"prepare": "speech_prepare", "android": {"sources": ["speech.c"]}}))
@@ -146,5 +143,5 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
                       if line.endswith("/host/services.c")}
         assert registries == {os.path.realpath(host / "services.c")}, registries
     finally:
-        shutil.rmtree(project_cache)
+        shutil.rmtree(project_cache, ignore_errors=True)
 print("PASS source links replace obsolete images; linked manifests and unlinked images remain checked")

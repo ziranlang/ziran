@@ -173,9 +173,7 @@ def operand_mutations(data, offset):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='wire-framing-', dir=cache) as directory:
+    with tempfile.TemporaryDirectory(prefix='wire-framing-') as directory:
         work = Path(directory)
         env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT))
         executable = work / 'wire-framing'

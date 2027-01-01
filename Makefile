@@ -7,15 +7,12 @@ ifneq ($(filter-out $(abspath build)/%,$(filter $(abspath $(CURDIR))/%,$(abspath
 $(error One build folder per project: use build/, not $(BUILD_DIR))
 endif
 endif
-CACHE_HOME := $(if $(filter /%,$(XDG_CACHE_HOME)),$(XDG_CACHE_HOME),$(HOME)/.cache)
-PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
-PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
 # Settings of this computer for every checkout, such as ZIRAN_SELF ?= 1.
 -include $(HOME)/.config/ziran/build.mk
 CC ?= cc
-# CC builds every tool. SELF=1 builds the self-contained ones (ziran-compile, ziran-cache,
-# the Android helper) with Ziran itself instead, much faster. CC then only builds the first
+# CC builds every tool. SELF=1 builds the self-contained ones (ziran-compile, the
+# Android helper) with Ziran itself instead, much faster. CC then only builds the first
 # ziran-compile, see tools/ziran-cc.sh. ZIRAN_SELF=1 in the environment or in build.mk does
 # so unless a CC is given. SELF=0 turns it off.
 SELF ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_SELF))
@@ -73,15 +70,7 @@ android-run:
 	@./android/build.sh run
 
 clean:
-	rm -rf $(BUILD_DIR) modules/*/build/parts "$(PROJECT_CACHE)"
-
-# Bootstrap the shared native retention policy without the compiler archive.
-$(BUILD_DIR)/ziran-cache: Makefile src/compiler/tools/cache-retain.c src/compiler/driver/cache_retention.h
-	@mkdir -p $(BUILD_DIR)
-	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
-	trap 'rm -f "$$output"' EXIT; \
-	$(or $(HOST_WHOLE),$(CC)) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
-	chmod u+x "$$output"; mv -f "$$output" "$@"
+	rm -rf $(BUILD_DIR) modules/*/build/parts
 
 .PHONY: all check android android-install android-run clean
 

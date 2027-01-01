@@ -24,7 +24,6 @@ from host_compilers import PROGRAMS, ROOT
 FLAGS = ["-O2", "-Wall", "-Wextra"]
 COMPILER_FLAGS = ["-std=gnu11", *FLAGS, "-DZIRAN_NATIVE", "-Isrc",
                   '-DZIRAN_COMPILER_INPUTS=""', '-DZIRAN_RUNNER_INPUTS=""']
-CACHE = ["src/compiler/tools/cache-retain.c"]
 ANDROID = [f"src/compiler/tools/android_crypto/{name}.c" for name in ("main", "profile")]
 
 
@@ -85,30 +84,28 @@ def same_images(current, compiler, folder):
         assert images[0] == images[1], f"{program}: another image from the compiler that Ziran built"
 
 
-def small_tools(compiler, jobs, folder, gpu=False):
-    """ziran-cache and ziran-android-crypto behave as those of the system's C compiler."""
-    # Without arguments ziran-cache cleans the user's cache, so give it an empty one.
+def small_tool(compiler, jobs, folder, gpu=False):
+    """ziran-android-crypto behaves as that of the system's C compiler."""
     home = folder / "home"
     home.mkdir()
     settings = dict(os.environ, HOME=str(home), XDG_CACHE_HOME=str(home))
-    for name, sources in (("cache", CACHE), ("android", ANDROID)):
-        tools = []
-        for command, path in ((own(compiler, jobs, gpu), ""), (["cc"], os.environ["PATH"])):
-            tools.append(folder / f"{name}-{len(tools)}")
-            build(command, ["-std=c99", *FLAGS], sources, tools[-1], path=path)
-        for arguments in ([], ["--help"], ["true"], ["no-such-file"]):
-            done = [subprocess.run([tool, *arguments], executable=tool, cwd=folder, capture_output=True,
-                                   stdin=subprocess.DEVNULL, env=settings) for tool in tools]
-            answers = [(run.returncode, run.stdout, run.stderr.replace(tool.name.encode(), b"TOOL"))
-                       for tool, run in zip(tools, done)]
-            assert answers[0] == answers[1], f"{name} {arguments}: {answers}"
+    tools = []
+    for command, path in ((own(compiler, jobs, gpu), ""), (["cc"], os.environ["PATH"])):
+        tools.append(folder / f"android-{len(tools)}")
+        build(command, ["-std=c99", *FLAGS], ANDROID, tools[-1], path=path)
+    for arguments in ([], ["--help"], ["true"], ["no-such-file"]):
+        done = [subprocess.run([tool, *arguments], executable=tool, cwd=folder, capture_output=True,
+                               stdin=subprocess.DEVNULL, env=settings) for tool in tools]
+        answers = [(run.returncode, run.stdout, run.stderr.replace(tool.name.encode(), b"TOOL"))
+                   for tool, run in zip(tools, done)]
+        assert answers[0] == answers[1], f"{arguments}: {answers}"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--gpu", action="store_true",
-                        help="build all generations and both tools on the GPU, compare with CPU")
+                        help="build all generations and the Android tool on the GPU, compare with CPU")
     parser.add_argument("--skip-images", action="store_true", help="check only the host tools")
     options = parser.parse_args()
     if options.gpu:
@@ -121,11 +118,11 @@ def main():
         compiler = generations(current, sources, options.jobs, folder, options.gpu)
         if not options.skip_images:
             same_images(current, compiler, folder)
-        small_tools(compiler, options.jobs, folder, options.gpu)
+        small_tool(compiler, options.jobs, folder, options.gpu)
     mode = "GPU" if options.gpu else "CPU"
     images = "" if options.skip_images else f", {len(PROGRAMS)} images match"
     print(f"PASS {len(sources)} C files: {mode} generations 2 and 3 match the single-threaded CPU "
-          f"build byte for byte, both tools match system cc behavior{images}")
+          f"build byte for byte, the Android tool matches system cc behavior{images}")
 
 
 if __name__ == "__main__":

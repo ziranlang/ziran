@@ -33,19 +33,15 @@ int main(void) {
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    wrapper = cache / 'asan-driver-cc'
-    if not wrapper.exists():
-        wrapper.write_text(f'#!/bin/sh\nexec {os.environ.get("CC", "cc")} '
-                           '-fsanitize=address,undefined -g "$@"\n')
-        wrapper.chmod(0o755)
-    with tempfile.TemporaryDirectory(prefix='driver-uses-html-', dir=cache) as directory:
+    # Too large for a /tmp in memory.
+    with tempfile.TemporaryDirectory(prefix='driver-uses-html-', dir='/var/tmp') as directory:
         work = Path(directory)
+        wrapper = work / 'asan-driver-cc'
+        wrapper.write_text(f'#!/bin/sh\nexec {os.environ.get("CC", "cc")} '
+                           '-fsanitize=address,undefined -g1 "$@" -O0\n')
+        wrapper.chmod(0o755)
         build = work / 'build'
-        environment = dict(os.environ, ZIRAN_ROOT=str(ROOT),
-                           XDG_CACHE_HOME=str(cache / 'asan-driver-compile'),
-                           ASAN_OPTIONS='detect_leaks=0')
+        environment = dict(os.environ, ZIRAN_ROOT=str(ROOT), ASAN_OPTIONS='detect_leaks=0')
         subprocess.run(['make', '-s', f'BUILD_DIR={build}', f'CC={wrapper}',
                         f'{build}/ziran-compile'], cwd=ROOT, env=environment,
                        check=True, timeout=1800)

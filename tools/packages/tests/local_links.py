@@ -52,96 +52,89 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
     (modules / ".ziran-installed").write_text(stamp)
     (modules / "test/linked").mkdir()
     (modules / "test/linked/manifest.json").write_bytes(encoded)
-    # The compiler hashes the resolved root: temporary directories may sit behind a symlink.
-    cache_root = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
-    project_cache = cache_root / "ziran/projects" / hashlib.sha256(
-        os.path.realpath(root).encode()).hexdigest()
-    try:
-        result = subprocess.run([str(SDK / "ziran"), "run", "main.ts"], cwd=root,
-                                capture_output=True, text=True)
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "current source", result.stdout
-        assert image.read_bytes() == b"ZX03 obsolete published image\n"
-        # The linked manifest must still identify the requested package.
-        (source / "zx-package.json").write_text(json.dumps(dict(manifest, name="test/wrong")))
-        result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
-                                capture_output=True, text=True)
-        assert result.returncode != 0 and "points to another package" in result.stderr, result.stderr
-        (source / "zx-package.json").write_text(json.dumps(manifest))
-        links.write_text("[links]\n")
-        result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
-                                capture_output=True, text=True)
-        assert result.returncode != 0 and "invalid ZX01 package image header" in result.stderr, result.stderr
-        # A linked package supplies its Android service through any link path:
-        # absolute, relative, or through a symlink. The lock pins it, so the
-        # descriptor must come from the link and not from modules/.
-        (source / "speech").mkdir()
-        (source / "speech/service.json").write_text(json.dumps(
-            {"prepare": "speech_prepare", "android": {"sources": ["speech.c"]}}))
-        (source / "speech/speech.c").write_text("void speech_prepare(void) {}\n")
-        alias = root / "alias"
-        alias.symlink_to(source, target_is_directory=True)
-        (root / "main.ts").write_text(
-            'import {service} from "ziran";\n'
-            'export function main() { service("speech")("hello"); }\n')
-        (root / "ziran.toml").write_text(
-            '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n'
-            '[entries.android]\nspeech="test/linked/speech/service.json"\n')
-        for link in (str(source), "source", "alias"):
-            links.write_text('[links]\n"test/linked"=' + json.dumps(link) + '\n')
-            output = root / "android"
-            shutil.rmtree(output, ignore_errors=True)
-            output.mkdir()
-            for command in (["build", "main.ts", "-o", "main.zx"],
-                            ["services", "main.zx", "--sdk-from", ".", "--target", "android",
-                             "-o", str(output)]):
-                result = subprocess.run([str(SDK / "build/ziran-compile"), *command], cwd=root,
-                                        capture_output=True, text=True,
-                                        env={**os.environ, "ZIRAN_ROOT": str(SDK)})
-                assert result.returncode == 0, (link, command[0], result.stderr)
-            sources = (output / "services.sources").read_text().splitlines()
-            assert os.path.realpath(source / "speech/speech.c") in sources, (link, sources)
-        # A ziran/host linked from outside the SDK is the only one in the program:
-        # its service registry must not meet the SDK's own copy.
-        host = root / "packages/host"
-        shutil.copytree(SDK / "modules/host", host, ignore=shutil.ignore_patterns(".git"))
-        (source / "zx-package.json").write_text(json.dumps(
-            dict(manifest, hosts={"service": "echo/service.json"})))
-        (source / "echo").mkdir()
-        (source / "echo/service.json").write_text(json.dumps(
-            {"prepare": "echo_prepare", "native": {"sources": ["echo.c"]},
-             "android": {"sources": ["echo.c"]}}))
-        (source / "echo/echo.c").write_text(
-            '#include "services.h"\n'
-            'static ZxValue echo(ZxRuntime *r, void *data, ZxValue request) {\n'
-            '  (void)r; (void)data; return request;\n}\n'
-            'void echo_prepare(ZxRuntime *r, void *platform) {\n'
-            '  (void)platform; zx_register_service(r, "echo", echo, NULL, NULL);\n}\n')
-        (root / "main.ts").write_text(
-            'import {print, service} from "ziran"; import {service as bound} from "ziran/host";\n'
-            'export function main() { print(service("echo")("hello"), bound("echo")("again")); }\n')
-        (root / "ziran.toml").write_text(
-            '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n"ziran/host"="latest"\n')
-        links.write_text('[links]\n"test/linked"="source"\n"ziran/host"="packages/host"\n')
-        lock["dependencies"]["ziran/host"] = "latest"
-        lock["packages"]["ziran/host"] = {"commit": "2" * 40, "entries": {}, "files": {},
-                                          "manifest_sha256": "0" * 64}
-        lock_path.write_text(json.dumps(lock))
-        (modules / ".ziran-installed").write_text(install_stamp(lock_path))
-        env = {**os.environ, "ZIRAN_ROOT": str(SDK)}
-        compiler = str(SDK / "build/ziran-compile")
+    result = subprocess.run([str(SDK / "ziran"), "run", "main.ts"], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "current source", result.stdout
+    assert image.read_bytes() == b"ZX03 obsolete published image\n"
+    # The linked manifest must still identify the requested package.
+    (source / "zx-package.json").write_text(json.dumps(dict(manifest, name="test/wrong")))
+    result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and "points to another package" in result.stderr, result.stderr
+    (source / "zx-package.json").write_text(json.dumps(manifest))
+    links.write_text("[links]\n")
+    result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
+                            capture_output=True, text=True)
+    assert result.returncode != 0 and "invalid ZX01 package image header" in result.stderr, result.stderr
+    # A linked package supplies its Android service through any link path:
+    # absolute, relative, or through a symlink. The lock pins it, so the
+    # descriptor must come from the link and not from modules/.
+    (source / "speech").mkdir()
+    (source / "speech/service.json").write_text(json.dumps(
+        {"prepare": "speech_prepare", "android": {"sources": ["speech.c"]}}))
+    (source / "speech/speech.c").write_text("void speech_prepare(void) {}\n")
+    alias = root / "alias"
+    alias.symlink_to(source, target_is_directory=True)
+    (root / "main.ts").write_text(
+        'import {service} from "ziran";\n'
+        'export function main() { service("speech")("hello"); }\n')
+    (root / "ziran.toml").write_text(
+        '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n'
+        '[entries.android]\nspeech="test/linked/speech/service.json"\n')
+    for link in (str(source), "source", "alias"):
+        links.write_text('[links]\n"test/linked"=' + json.dumps(link) + '\n')
         output = root / "android"
-        for command in ([compiler, "build", "main.ts", "--target", "native", "-o", "program"],
-                        [compiler, "build", "main.ts", "-o", "main.zx"],
-                        [compiler, "services", "main.zx", "--sdk-from", ".", "--target",
-                         "android", "-o", str(output)]):
-            result = subprocess.run(command, cwd=root, capture_output=True, text=True, env=env)
-            assert result.returncode == 0, (command, result.stderr)
-        result = subprocess.run([str(root / "program")], capture_output=True, text=True)
-        assert (result.returncode, result.stdout) == (0, "hello again\n"), result
-        registries = {line for line in (output / "services.sources").read_text().splitlines()
-                      if line.endswith("/host/services.c")}
-        assert registries == {os.path.realpath(host / "services.c")}, registries
-    finally:
-        shutil.rmtree(project_cache, ignore_errors=True)
+        shutil.rmtree(output, ignore_errors=True)
+        output.mkdir()
+        for command in (["build", "main.ts", "-o", "main.zx"],
+                        ["services", "main.zx", "--sdk-from", ".", "--target", "android",
+                         "-o", str(output)]):
+            result = subprocess.run([str(SDK / "build/ziran-compile"), *command], cwd=root,
+                                    capture_output=True, text=True,
+                                    env={**os.environ, "ZIRAN_ROOT": str(SDK)})
+            assert result.returncode == 0, (link, command[0], result.stderr)
+        sources = (output / "services.sources").read_text().splitlines()
+        assert os.path.realpath(source / "speech/speech.c") in sources, (link, sources)
+    # A ziran/host linked from outside the SDK is the only one in the program:
+    # its service registry must not meet the SDK's own copy.
+    host = root / "packages/host"
+    shutil.copytree(SDK / "modules/host", host, ignore=shutil.ignore_patterns(".git"))
+    (source / "zx-package.json").write_text(json.dumps(
+        dict(manifest, hosts={"service": "echo/service.json"})))
+    (source / "echo").mkdir()
+    (source / "echo/service.json").write_text(json.dumps(
+        {"prepare": "echo_prepare", "native": {"sources": ["echo.c"]},
+         "android": {"sources": ["echo.c"]}}))
+    (source / "echo/echo.c").write_text(
+        '#include "services.h"\n'
+        'static ZxValue echo(ZxRuntime *r, void *data, ZxValue request) {\n'
+        '  (void)r; (void)data; return request;\n}\n'
+        'void echo_prepare(ZxRuntime *r, void *platform) {\n'
+        '  (void)platform; zx_register_service(r, "echo", echo, NULL, NULL);\n}\n')
+    (root / "main.ts").write_text(
+        'import {print, service} from "ziran"; import {service as bound} from "ziran/host";\n'
+        'export function main() { print(service("echo")("hello"), bound("echo")("again")); }\n')
+    (root / "ziran.toml").write_text(
+        '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n"ziran/host"="latest"\n')
+    links.write_text('[links]\n"test/linked"="source"\n"ziran/host"="packages/host"\n')
+    lock["dependencies"]["ziran/host"] = "latest"
+    lock["packages"]["ziran/host"] = {"commit": "2" * 40, "entries": {}, "files": {},
+                                      "manifest_sha256": "0" * 64}
+    lock_path.write_text(json.dumps(lock))
+    (modules / ".ziran-installed").write_text(install_stamp(lock_path))
+    env = {**os.environ, "ZIRAN_ROOT": str(SDK)}
+    compiler = str(SDK / "build/ziran-compile")
+    output = root / "android"
+    for command in ([compiler, "build", "main.ts", "--target", "native", "-o", "program"],
+                    [compiler, "build", "main.ts", "-o", "main.zx"],
+                    [compiler, "services", "main.zx", "--sdk-from", ".", "--target",
+                     "android", "-o", str(output)]):
+        result = subprocess.run(command, cwd=root, capture_output=True, text=True, env=env)
+        assert result.returncode == 0, (command, result.stderr)
+    result = subprocess.run([str(root / "program")], capture_output=True, text=True)
+    assert (result.returncode, result.stdout) == (0, "hello again\n"), result
+    registries = {line for line in (output / "services.sources").read_text().splitlines()
+                  if line.endswith("/host/services.c")}
+    assert registries == {os.path.realpath(host / "services.c")}, registries
 print("PASS source links replace obsolete images; linked manifests and unlinked images remain checked")

@@ -6,6 +6,7 @@
 - On phones, cards and buttons with a border no longer show a faint line across their fill.
 - Builds for Linux, Windows, Android and the web keep compiled parts in the `build/` folder of each module, and only the newest version.
 - `ziran run` keeps a program's machine code beside it in `build/`, in one file that a changed program replaces.
+- Ziran no longer fills `~/.cache/ziran`. `ziran install` also removes what older versions left there and no longer use.
 - Type checks show where to reinstall missing declarations.
 
 ## [0.14.2] - 2026-12-31

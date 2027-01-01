@@ -1,73 +1,54 @@
-# Compiler cache retention
+# Build folders
 
-Ziran bounds disposable compiler caches under `$XDG_CACHE_HOME/ziran` (or
-`$HOME/.cache/ziran`) to an 8 GiB high watermark and a 6 GiB low watermark.
-The shared native C99 policy runs in the compiler and the existing archive
-build helper. There is no service or timer. Ordinary scans run at most once
-per five minutes; skipped scans retry on subsequent compiler/build completions.
-The scan streams directories with bounded memory.
-The budget counts allocated regular-file blocks in the recognized cache entries.
+Every module has one build folder, `build/`, and it holds only what belongs to the latest version
+of the module. A new build replaces the old results, so the folder does not grow. An app is a
+module too. Git ignores the folder, and `ziran clean` removes it.
 
-The budget covers `artifacts`, `frontend`, `native` and `objects`, plus
-`compiler`, `build` and `web-artifacts` under `projects/<sha256>/`.
-Cleanup also recognizes legacy `zx2c` directories. Project outputs, package
-downloads, sources, SDKs and histories stay outside this budget.
-Flat cache entries must have recognized compiler hash names and suffixes.
-Symlinks, multiply linked files, foreign-owned or writable-by-others entries,
-lock files and entries read or written during the last hour are preserved.
-Eligible old files are removed in streaming directory order until the low
-watermark is reached. Individual disposable cache files can be regenerated
-independently; missing archive manifests or sidecar receipts force a rebuild.
+| Place | What lies there |
+| --- | --- |
+| `build/` | the results you asked for, such as `build/app.zx` or `build/app` |
+| `build/parts/TARGET/` | the compiled parts of the module for Linux, Windows, one Android processor or the web |
+| `build/parts/TARGET/ENTRY/` | what belongs to one program of the module |
+| `build/parts/run/` | machine code and notes of `ziran run`, which make the next start fast |
+| `modules/` of an app | the packages of its `ziran.lock`, each once |
+| `build/tools/` of the SDK | downloaded or built tools, in the version that this Ziran needs |
 
-Every compiler and archive build holds a shared lease inherited by descendants.
-Some job nearly always holds it, so most of the cache is trimmed without waiting:
+Names are fixed: they contain no version and no checksum. Beside each part a small note, for
+example `dom.c.o.from`, says what it was made from: the compiler, its options and the content of
+every file it read. If that is still the same, the part is used again. Otherwise it is built and
+replaces the old one.
 
-- Native objects (`native`, `native/llvm`, `android`) have a lock of their own, and
-  a build reads an object completely before it uses it. Cleanup takes that lock and
-  removes an object that nobody read for two hours. The file system's access time
-  proves it: when an object was read since its last change, cleanup only renews the
-  change time, so that the next read is recorded again also with `relatime`.
-- LLVM's link cache (`thinlto-*`) allows removal at any time.
+An app uses the parts in the build folders of the modules it imports and does not copy them. So
+two apps beside each other compile a module once. Packages that an app downloads have their parts
+in `modules/OWNER/NAME/build/`, and an update replaces both.
 
-Everything else needs a separate exclusive lease and stays while any job is active, as
-do objects on a file system without access times and on systems other than Linux.
-Linux also defers these for an older compiler using the same cache without
-a lease, or when process inspection cannot establish its cache location.
-An entry that must stay never keeps cleanup from the next one.
-Running applications, builds and tasks are never stopped. Protected
-working sets can temporarily exceed the bound.
+For a single file outside any project, its folder counts as the module. It gets a `build/` folder
+only when you build into one, or when `ziran run` has something to keep: for a Python script, or
+for a program with much to compute.
 
-The cache filesystem also has a default 10 GiB free-space reserve, configurable
-with `ZIRAN_CACHE_RESERVE_GIB` (an integer GiB value, `0` disables this pressure
-threshold). Free-space pressure bypasses the scan interval and removes eligible
-old files even below the size watermark. This policy only reclaims disposable
-compiler caches; it cannot guarantee free space against unrelated writers.
+## Interrupted and simultaneous builds
 
-`build/ziran-cache` requests an immediate eligible maintenance pass and reports whether it
-scanned or deferred; with command arguments it
-holds a lease while running that command. The normal compiler build creates
-this small helper automatically. Focused isolated checks:
+A part is written under a temporary name in its folder and renamed when it is complete. A build
+that fails or is killed leaves the last good part, and the next one removes what was unfinished.
+
+Two builds of one module follow each other: the second waits for that module only and then uses
+the finished parts. Builds of other modules do not wait.
+
+## Installed apps
+
+An installed app has its machine code in one file beside it. An update of the app replaces it.
+
+## Older versions
+
+Up to version 0.14 Ziran kept build results of all projects in `~/.cache/ziran`. Such a version
+can run beside this one. `ziran install` and `ziran update` remove the old results of their
+project. Once a day they also remove what no older version has used lately: single results after
+two days, packages and tools after two weeks. Files of apps stay.
+
+## Checks
 
 ```sh
-python3 tests/cache_retention.py
+python3 tests/build_folders.py  # after many changes the folders hold what one fresh build leaves
+python3 tests/build_places.py   # no source writes build results anywhere else
+python3 tests/old_cache.py      # what older versions left is cleared
 ```
-
-## Native builds on Windows
-
-A build that runs on Windows keeps the objects of its C sources without Python, in
-`%LOCALAPPDATA%\ziran\projects\<sha256>\compiler\native`
-(`src/compiler/driver/windows_objects.c`). It follows the rules of
-`tools/compiler-cache.py`: the key covers the compiler's own programs, the flags and
-the text of every file GCC read, each object has a checksum, and new files are renamed
-into place under a lock.
-
-Two things differ, because starting a program is slow on Windows. Linux preprocesses
-every source on every build. Windows keeps the list of headers that GCC wrote, and also
-each place where GCC looked for a header and found none, so that a new header in such a
-place compiles the source again. Sources with `__DATE__`, `__TIME__` or `__TIMESTAMP__`
-aren't kept. And the limit is 1 GiB: a build that compiled something and finds more
-removes the objects used least lately down to 768 MiB, but none from the last hour.
-
-One processor stays free, and each running GCC gets 512 MiB beyond 1 GiB of free
-memory; the largest source of Ziran needs 245 MiB. `python3 tests/windows/run.py`
-covers the rules, `python3 tests/windows/build_time.py` a whole app.

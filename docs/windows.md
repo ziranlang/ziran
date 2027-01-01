@@ -548,10 +548,10 @@ against the Windows backend, including long and Unicode paths, file identity,
 binary mapping, directory operations, lock contention, argument quoting,
 environment inheritance and child exit status.
 
-Native build output is staged in the compiler cache and published through the
+Native build output is staged in the build folder and published through the
 file host interface. This permits Unicode destination paths even when the
-external GCC linker uses ANSI filenames. The external toolchain and compiler
-cache still need paths supported by that GCC distribution.
+external GCC linker uses ANSI filenames. The external toolchain and the build
+folder still need paths supported by that GCC distribution.
 
 On Windows, point the same test at the installed GCC and Clang executables.
 

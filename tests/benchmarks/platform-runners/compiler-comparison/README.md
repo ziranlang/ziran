@@ -478,7 +478,7 @@ The portable compiler improved on metadata and slowed on the other three inputs.
 
 A separate launch trace showed repeated automatic cleanup reaching the 25 ms scan budget in a large development cache. Compiler 9117dea checks for active readers once for up to 16 files in one directory. Each candidate is revalidated under the lease. Enumeration still releases the lease and the scan never checkpoints pending unlinks. Explicit maintenance and the automatic scanner use the same removal path.
 
-`retention.py` compares two builds of `tests/cache_retention.c` with `cc -std=c99 -O2`, before and after the change. It alternates order over eight pairs on CPU 9 and checks the final size each time. A complete trim of 36 old 8 KiB objects down to two took a median **215.71 ms before and 33.00 ms after**. See `retention.json`. This measures explicit maintenance. The end-to-end compiler tests use small isolated caches, so this result cannot be subtracted from their times.
+Two builds of the cleaner with `cc -std=c99 -O2`, before and after the change, were compared. The run alternates order over eight pairs on CPU 9 and checks the final size each time. A complete trim of 36 old 8 KiB objects down to two took a median **215.71 ms before and 33.00 ms after**. See `retention.json`. This measures explicit maintenance. The end-to-end compiler tests use small isolated caches, so this result cannot be subtracted from their times.
 
 ## Reading initialized globals across C files
 

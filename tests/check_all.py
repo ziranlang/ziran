@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
     'repositories': [
         'npm run check:layout',
+        'python3 tests/build_places.py',
         'sh src/ui/tests/run.sh',
         'sh src/platform/tests/run.sh',
         'python3 -B zx-runner/tests/provider_sources.py',
@@ -136,6 +137,7 @@ GROUPS = {
     'hosts': [
         'python3 tools/packages/tests/local_links.py',
         'python3 tests/build_folders.py',
+        'python3 tests/old_cache.py',
         'python3 tests/android/openssl_abis.py',
         'python3 tests/android/tiny_png.py',
         'python3 tests/private_display.py',

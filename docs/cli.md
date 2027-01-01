@@ -63,12 +63,12 @@ prepares `build/library-records` for the listed compilers that omit C. Keep
 those records and the required SDK modules with the launcher. The generator
 writes a local catalog and never uploads anything. Keep this catalog with
 the SDK, separate from the download location. For each listed compiler the
-launcher verifies local or cached bytes against the pinned digest. It uses
-`curl` only when a listed image is missing or its cached bytes have changed.
+launcher verifies local or downloaded bytes against the pinned digest. It uses
+`curl` only when a listed image is missing or its bytes in `build/compilers` have changed.
 A verified image works offline. An unlisted missing compiler is an error.
 
 When an import requires another language, the launcher retries once with
-`all.zx` and remembers a successful choice in the user cache. Editing the
+`all.zx` and remembers a successful choice beside the compilers. Editing the
 entry, switching image directories or changing a catalog digest invalidates
 the hint. Syntax errors and SDK
 version errors stop immediately. Use a new output path for each build.
@@ -262,7 +262,7 @@ original NASM decoder with the saved-image build and its reassembled listing.
 Inspect the IR with `./ziran emit-native build/greetings.zx -o build/greetings.ll`.
 
 On POSIX hosts, native builds share compiled C runtime and provider objects in
-the SDK's managed cache. Each build preprocesses its current sources and headers;
+the [build folders](compiler-cache.md) of the modules. Each build preprocesses its current sources and headers;
 only matching preprocessed content, compiler tools and flags reuse an object.
 Program code still compiles at `-O2`, and each executable links separately.
 Set `ZIRAN_BUILD_JOBS=2` to limit C compilation to two jobs. An explicit

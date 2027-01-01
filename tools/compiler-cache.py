@@ -21,13 +21,6 @@ import tempfile
 import time
 
 
-def run(*args, **kwargs):
-    lease = os.environ.get("ZIRAN_CACHE_LEASE_FD")
-    if lease is not None and int(lease) >= 0:
-        kwargs["pass_fds"] = (*kwargs.get("pass_fds", ()), int(lease))
-    return subprocess.run(*args, **kwargs)
-
-
 def checksum(path):
     digest = hashlib.sha256()
     with path.open("rb") as file:
@@ -152,7 +145,7 @@ class Archive:
         )
         obj = self.tmp / (name + ".o")
         depfile = obj.with_suffix(".d")
-        run(
+        subprocess.run(
             [*self.cc, "-MD", "-MF", depfile, "-MT", "unit", "-c", file, "-o", obj],
             check=True,
             env=self.env,
@@ -167,7 +160,7 @@ class Archive:
         library = self.tmp / "parts.a"
         if self.reusable:
             shutil.copyfile(self.archive, library)
-        run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True,
+        subprocess.run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True,
             env=self.env)
         for file, (_, deps) in zip(self.dirty, compiled):
             # An edit during compilation must still be visible to the next make.
@@ -323,7 +316,7 @@ def tool_checksums(cc, env):
     """Hash the driver and its code generator and assembler, not only their versions. A
     toolchain updated in place invalidates old objects."""
     tools = []
-    for name in [cc, *[run([cc, "-print-prog-name=" + name], check=True, stdout=subprocess.PIPE,
+    for name in [cc, *[subprocess.run([cc, "-print-prog-name=" + name], check=True, stdout=subprocess.PIPE,
                            env=env).stdout.decode().strip() for name in ("cc1", "as")]]:
         resolved = shutil.which(name)
         if resolved:
@@ -359,7 +352,7 @@ def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
             source, place = sources[number]
             preprocessed, depfile = tmp / f"{number}.i", tmp / f"{number}.d"
             # Preserve fall-through annotations used by warning/error policies.
-            run([cc, *flags(source), "-E", "-CC", listing, "-MF", depfile, "-MT", "unit",
+            subprocess.run([cc, *flags(source), "-E", "-CC", listing, "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
             depfile.unlink()
@@ -384,7 +377,7 @@ def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
                 staged = stages[place.parent] / f"{number}.o"
                 # Passing preprocessor options again is unnecessary and Clang diagnoses
                 # them under -Werror.
-                run([cc, *code_flags(flags(source)), "-c", "-x", "cpp-output", preprocessed,
+                subprocess.run([cc, *code_flags(flags(source)), "-c", "-x", "cpp-output", preprocessed,
                      "-o", staged], check=True, env=env)
                 replace(staged, place, key, source)
                 current(place, key, copy(number))
@@ -470,7 +463,7 @@ def native(folder, plan, scratch):
         for (position, _), (copy, _) in zip(sources, units):
             argv[position] = str(copy)
         prepared = time.monotonic()
-        run(argv, check=True, env=dict(env, TMPDIR=tmp))
+        subprocess.run(argv, check=True, env=dict(env, TMPDIR=tmp))
         if os.environ.get("ZIRAN_BUILD_TIMINGS") == "1":
             print(f"native-build: units={len(sources)} "
                   f"reused={len(units) - compiled} jobs={workers} "
@@ -557,7 +550,7 @@ def assembly_listing(command, objects, names, output, env):
             link = listing.parent / Path(obj).name
             link.symlink_to(Path(obj).resolve())
             inputs.append(str(link))
-        run([*command, *inputs, '-Wl,--lto-emit-asm', '-o', str(listing)],
+        subprocess.run([*command, *inputs, '-Wl,--lto-emit-asm', '-o', str(listing)],
             check=True, env=env)
         with listing.open('xb') as out:
             for index, (obj, name) in enumerate(zip(objects, names)):
@@ -622,7 +615,7 @@ def native_units(folder, plan, assembly=False):
     if tool is None:
         raise FileNotFoundError(compiler[0])
     tool = Path(tool).resolve(strict=True)
-    linker_name = run([*compiler, '-print-prog-name=ld.lld'], check=True,
+    linker_name = subprocess.run([*compiler, '-print-prog-name=ld.lld'], check=True,
                       stdout=subprocess.PIPE).stdout.decode().strip()
     linker = shutil.which(linker_name)
     if linker is None:
@@ -646,7 +639,7 @@ def native_units(folder, plan, assembly=False):
             reused = current(obj, key)
             if not reused:
                 staged = tmp / obj.name
-                run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
+                subprocess.run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
                     check=True, env=env)
                 replace(staged, obj, key)
             return position, str(obj), reused, key
@@ -683,7 +676,7 @@ def native_units(folder, plan, assembly=False):
         if not hit:
             staged = tmp / 'linked.o'
             with thinlto(folder, tmp, [linker_digest, passed], len(files)) as options:
-                run([*link_command(workers), *options, *objects, '-o', str(staged)],
+                subprocess.run([*link_command(workers), *options, *objects, '-o', str(staged)],
                     check=True, env=env)
             replace(staged, combined, key.hexdigest())
         # Editing an output must never change what stays here, so do not hard-link it.
@@ -742,7 +735,7 @@ def link(group, output, flags):
         inputs = ["-Wl,--whole-archive", *inputs, "-Wl,--no-whole-archive", *flags]
     else:
         inputs.append("-lm")
-    run([*group.cc, "-o", output, *inputs], check=True, env=group.env)
+    subprocess.run([*group.cc, "-o", output, *inputs], check=True, env=group.env)
 
 
 def build(path, output, cc, sources, link_flags):
@@ -763,7 +756,7 @@ def prepare_native_host(build, profile, archive="ziran-native.pack"):
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         app = Path(tmp) / "app"
-        run(
+        subprocess.run(
             ["./ziran", "package", profile, "-o", app],
             env=env,
             check=True,
@@ -803,7 +796,7 @@ def prepare_compiler_code(build, image):
     root = Path(__file__).resolve().parent.parent
     env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(build.resolve()),
                ZIRAN_HOT_CODE="0", ZIRAN_KEEP_CODE="1")
-    run([build / "ziran-compile", "run", image, "--", "build",
+    subprocess.run([build / "ziran-compile", "run", image, "--", "build",
          root / "examples/hello-world/main.c", "--target", "zx", "-o", image.parent / "hello.zx"],
         env=env, check=True)
     if not image.with_name(image.name + ".code").exists():
@@ -829,23 +822,6 @@ def providers(plan):
             replace(staged, path, key)
 
 
-def helper_current(root, helper):
-    # Mirror the ziran-cache prerequisites in Makefile for a standard checkout.
-    if os.environ.get("MAKEFLAGS", "") not in ("", "-j1") or any(
-            os.environ.get(key) for key in ("MAKEFILES", "GNUMAKEFLAGS")):
-        return False
-    if any((root / name).exists() for name in ("GNUmakefile", "makefile")):
-        return False
-    try:
-        built = helper.stat().st_mtime_ns
-        inputs = ("Makefile", "src/compiler/tools/cache-retain.c",
-                  "src/compiler/driver/cache_retention.h")
-        return helper.is_file() and os.access(helper, os.X_OK) and all(
-            (root / name).stat().st_mtime_ns <= built for name in inputs)
-    except OSError:
-        return False
-
-
 def main():
     if sys.argv[1:] == ["--jobs"]:
         print(worker_limit())
@@ -853,16 +829,6 @@ def main():
     if sys.argv[1] == "--web-objects":
         web_objects(json.loads(Path(sys.argv[2]).read_text()))
         return
-    if "ZIRAN_CACHE_LEASE_FD" not in os.environ:
-        root = Path(__file__).resolve().parent.parent
-        build_dir = Path(os.environ.get("BUILD_DIR", root / "build"))
-        if not build_dir.is_absolute():
-            build_dir = root / build_dir
-        helper = build_dir / "ziran-cache"
-        if not helper_current(root, helper):
-            run(["make", "-s", "-C", str(root), "BUILD_DIR=" + str(build_dir),
-                 str(helper)], check=True)
-        os.execv(helper, [str(helper), sys.executable, __file__, *sys.argv[1:]])
     if sys.argv[1] == "--prepare-native":
         prepare_native_host(Path(sys.argv[2]), sys.argv[3])
     elif sys.argv[1] == "--prepare-compiler":

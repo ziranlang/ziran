@@ -195,10 +195,7 @@ def retired_guards(image, portable, env):
 
 
 def compare(name, program_text, check_guards=False):
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    scratch = cache / "ziran/tests/python-strings"
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+    with tempfile.TemporaryDirectory(prefix="python-strings-") as directory:
         work = Path(directory)
         env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(BUILD))
         source, image = work / (name + ".py"), work / (name + ".zx")

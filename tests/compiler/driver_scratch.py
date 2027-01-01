@@ -10,14 +10,10 @@ COMPILER = ROOT / 'build/ziran-compile'
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='driver-scratch-', dir=cache) as directory:
+    with tempfile.TemporaryDirectory(prefix='driver-scratch-') as directory:
         work = Path(directory)
-        cache_home = work / 'cache'
-        cache_home.mkdir()
-        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), TMPDIR=str(work),
-                   XDG_CACHE_HOME=str(cache_home))
+        build = work / 'build'
+        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), TMPDIR=str(work), BUILD_DIR=str(build))
         source = work / 'main.c'
         source.write_text('int main(void) { return 0; }\n')
         image = work / 'main.zx'
@@ -39,14 +35,14 @@ def main():
             assert result.returncode != 0, changes
             assert 'cannot start' in result.stderr or 'exited with status' in result.stderr, result.stderr
             assert executable.read_bytes() == sentinel, changes
-            assert not list(cache_home.rglob('build-*')), changes
+            assert not list((build / 'work').iterdir()), changes
             assert not list(work.glob('program.*')), changes
         executable.unlink()
         result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,
                                 text=True, timeout=300)
         assert result.returncode == 0, result.stderr
         subprocess.run([executable], cwd=ROOT, env=env, check=True, timeout=10)
-        assert not list(cache_home.rglob('build-*'))
+        assert not list((build / 'work').iterdir())
         assert not list(work.glob('program.*'))
     print('PASS native driver scratch: compiler start/compile/link failures and successful execution; no build folders left; previous output preserved')
 

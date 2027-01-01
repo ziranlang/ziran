@@ -11,9 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='provider-headers-', dir=cache) as temporary:
+    with tempfile.TemporaryDirectory(prefix='provider-headers-') as temporary:
         work = Path(temporary)
         project = work / 'project'
         provider = project / 'provider'

@@ -34,10 +34,7 @@ def expected(values):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    scratch = cache / 'ziran/tests/math-sum'
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+    with tempfile.TemporaryDirectory(prefix='math-sum-') as directory:
         work = Path(directory)
         env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT))
         for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):

@@ -47,7 +47,7 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
   The ZX interpreter runs the remaining functions and dynamically loaded code.
   `ziran run` picks them itself: after a second of computing it compiles the busiest
   functions in the background, eight at a time, and uses them at once. When nothing new is
-  busy it makes one library of them all, which the native cache keeps for later runs.
+  busy it makes one library of them all and keeps it beside the program for later runs.
   Shorter launches add up in a record beside that library. After a second of them it
   compiles every function they used, and the launches after that start with the result.
   See [LLVM lowering and measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md).
@@ -156,7 +156,7 @@ saved memory consumer executes on core and TypeScript. Current
 compiler/runtime headers consume it without a second declaration set. Remaining
 semantic metadata, provider interfaces and validation still need separation.
 
-Compiler operation directories live in the owning project's external cache.
+Compiler operation directories live in `build/work` of the SDK.
 The driver tracks directories it creates independently of frontend arenas,
 removes them on completion and retires outstanding directories during process
 exit after fatal diagnostics. `python3 tests/compiler/driver_scratch.py` checks
@@ -189,12 +189,11 @@ verifier, inspector and backend metadata from one schema remains unfinished.
 These gaps must be closed without changing ZX01 bytes merely to rename or
 reorganize implementation code.
 
-Compiler-cache jobs keep their compiler/linker temporary files in the same
-managed external cache scope as their objects. Native-provider preparation also
-uses a per-project cache directory. Those temporary scopes clean up after both
+Jobs of `tools/compiler-cache.py` keep their temporary files in the
+[build folder](compiler-cache.md) of the module they compile. They clean up after both
 success and failure; `make -jN` also bounds the Python worker pool. Verify with
-`python3 tests/compiler/cache_scratch.py`. Persistent archives remain cached;
-benchmark evidence belongs with the benchmark, not in temporary directories.
+`python3 tests/compiler/cache_scratch.py`. Benchmark evidence belongs with the
+benchmark, not in temporary directories.
 
 ## Services and natives
 

@@ -19,16 +19,6 @@ spec.loader.exec_module(cache_helper)
 def main():
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
-        helper = work / 'ziran-cache'
-        with patch.dict(os.environ, MAKEFLAGS='', MAKEFILES='', GNUMAKEFLAGS=''):
-            assert not cache_helper.helper_current(ROOT, helper)
-            helper.touch(mode=0o700)
-            assert cache_helper.helper_current(ROOT, helper)
-            os.environ['MAKEFLAGS'] = '-B'
-            assert not cache_helper.helper_current(ROOT, helper)
-            os.environ['MAKEFLAGS'] = ''
-            os.utime(helper, (1, 1))
-            assert not cache_helper.helper_current(ROOT, helper)
         cache = work / 'cache'
         deps = work / 'unit.d'
         deps.write_text('unit: main.c common.h \\\n  extra.h $$generated.h\n')
@@ -130,7 +120,7 @@ def main():
             output = work / 'scoped-program'
             args = ['cc', '-O2', '-include', str(prelude), str(source), str(helper), '-o', str(output)]
             # No scratch file of a unit should survive until the final link.
-            run = cache_helper.run
+            run = subprocess.run
 
             def check_scratch(command, **kwargs):
                 if str(output) in command:
@@ -142,7 +132,7 @@ def main():
                 prelude.write_text('#define EXTRA ' + extra + '\n')
                 stream = io.StringIO()
                 with redirect_stderr(stream), patch.dict(os.environ, ZIRAN_BUILD_JOBS='1'), \
-                        patch.object(cache_helper, 'run', check_scratch):
+                        patch.object(cache_helper.subprocess, 'run', check_scratch):
                     cache_helper.native(cache, [args, str(prelude), [str(source)]], work)
                 assert expected in stream.getvalue(), stream.getvalue()
                 assert subprocess.run([output]).returncode == 5 + int(extra)

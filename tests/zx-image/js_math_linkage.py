@@ -120,10 +120,7 @@ export async function main() {
 
 
 def main(artifacts=None):
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    context = nullcontext(artifacts) if artifacts else tempfile.TemporaryDirectory(
-        prefix='js-math-linkage-', dir=cache)
+    context = nullcontext(artifacts) if artifacts else tempfile.TemporaryDirectory(prefix='js-math-linkage-')
     with context as directory:
         work = Path(directory).resolve()
         work.mkdir(parents=True, exist_ok=True)

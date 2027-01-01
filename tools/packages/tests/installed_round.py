@@ -102,26 +102,18 @@ def freeze_sdk(work, revision):
     return sdk, provenance, hashes
 
 
-def stage_dependencies(work, sdk):
-    """Take the prepared C includes named by the pinned packages into the private cache."""
-    def project(cache, root):
-        return cache / "ziran/projects" / hashlib.sha256(os.fsencode(root.resolve())).hexdigest()
-
-    home = Path(os.environ.get("XDG_CACHE_HOME", ""))
-    source = project(home if home.is_absolute() else Path.home() / ".cache", SDK)
-    cache = work / "cache"
-    target = project(cache, sdk)
+def stage_dependencies(sdk):
+    """Take the prepared C includes named by the pinned packages into the staged SDK."""
     names = set()
     for file in (sdk / "modules").glob("*/*.c"):
         names.update(re.findall(rb'^\s*#include\s*<ziran/(dependencies/[^>]+)>',
                                 file.read_bytes(), re.MULTILINE))
     for name in names:
-        path = Path(os.fsdecode(name))
+        path = Path("build/tools", os.fsdecode(name))
         if ".." in path.parts:
             raise RuntimeError(f"invalid dependency include: {path}")
-        (target / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / path, target / path)
-    os.environ["XDG_CACHE_HOME"] = str(cache)
+        (sdk / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SDK / path, sdk / path)
 
 
 def pinned_packages(folder, revision):
@@ -264,7 +256,7 @@ def main():
         os.environ.pop("BUILD_DIR", None)
         sdk, toolchain, hashes = freeze_sdk(work, revision)
         pins, manifests, originals = pinned_packages(sdk / "modules", revision)
-        stage_dependencies(work, sdk)
+        stage_dependencies(sdk)
         index = build_registry(manifests, registry, pins, originals, sdk, toolchain)
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=registry)
         handler.func.log_message = lambda *_: None

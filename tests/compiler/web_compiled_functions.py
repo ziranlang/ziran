@@ -64,14 +64,11 @@ def run(*args, env, fails=False):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    scratch = cache / 'ziran/tests/web-compiled-functions'
-    scratch.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_WEB_ENGINE='build',
                HARMONY_DESKTOP_RECOVERY='0')
     for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(name, None)
-    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+    with tempfile.TemporaryDirectory(prefix='web-compiled-functions-') as directory:
         work = Path(directory)
         (work / 'ziran.toml').write_text('[package]\nname = "List"\nentry = "main.lua"\n')
         (work / 'main.lua').write_text(PROGRAM)

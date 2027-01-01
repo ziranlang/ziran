@@ -2,9 +2,7 @@
 """Links stored relative to the project root survive relocating the workspace."""
 import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 
@@ -44,13 +42,6 @@ def run_ziran(args, cwd):
                           capture_output=True, text=True)
 
 
-def cache_roots(roots):
-    base = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
-    return [base / "ziran/projects" / hashlib.sha256(
-        os.path.realpath(root).encode()).hexdigest()
-        for root in roots]
-
-
 with tempfile.TemporaryDirectory(prefix="ziran-relocated-links-") as directory:
     parent = Path(directory)
     workspace = parent / "workspace"
@@ -84,29 +75,25 @@ with tempfile.TemporaryDirectory(prefix="ziran-relocated-links-") as directory:
     write_lock(app, {"test/relocated": "value", "test/second": "helper"})
 
     links = ""
-    try:
-        # The link writer stores the target relative to the project root.
-        result = run_ziran(["link", "test/relocated", "../lib"], cwd=app)
-        assert result.returncode == 0, result.stderr
-        result = run_ziran(["link", "test/second", "../lib2"], cwd=app)
-        assert result.returncode == 0, result.stderr
-        links = (app / "ziran.local.toml").read_text()
-        assert '"../lib"' in links and '"../lib2"' in links, links
-        assert str(workspace) not in links, links
+    # The link writer stores the target relative to the project root.
+    result = run_ziran(["link", "test/relocated", "../lib"], cwd=app)
+    assert result.returncode == 0, result.stderr
+    result = run_ziran(["link", "test/second", "../lib2"], cwd=app)
+    assert result.returncode == 0, result.stderr
+    links = (app / "ziran.local.toml").read_text()
+    assert '"../lib"' in links and '"../lib2"' in links, links
+    assert str(workspace) not in links, links
 
-        # The linked workspace builds, then keeps building after relocation:
-        # every module resolves inside the moved tree.
-        result = run_ziran(["run", "main.ts"], cwd=app)
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "linked second", result.stdout
-        moved = parent / "moved"
-        workspace.rename(moved)
-        app = moved / "app"
-        result = run_ziran(["run", "main.ts"], cwd=app)
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "linked second", result.stdout
-    finally:
-        for cache in cache_roots([workspace, parent / "moved"]):
-            shutil.rmtree(cache, ignore_errors=True)
+    # The linked workspace builds, then keeps building after relocation:
+    # every module resolves inside the moved tree.
+    result = run_ziran(["run", "main.ts"], cwd=app)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "linked second", result.stdout
+    moved = parent / "moved"
+    workspace.rename(moved)
+    app = moved / "app"
+    result = run_ziran(["run", "main.ts"], cwd=app)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "linked second", result.stdout
 
 print("PASS links relocate with the workspace and keep building after the move")

@@ -19,9 +19,6 @@ def run(*args, env):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    scratch = cache / 'ziran/tests/direct-calls'
-    scratch.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, ZIRAN_ROOT=str(ROOT), HARMONY_DESKTOP_RECOVERY='0')
     for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(name, None)
@@ -30,7 +27,7 @@ def main():
               env=env).strip())
     for name in ('math', 'reflect'):
         source = ROOT / f'tests/zx-image/js_{name}_direct.ts'
-        with tempfile.TemporaryDirectory(dir=scratch) as directory:
+        with tempfile.TemporaryDirectory(prefix='direct-calls-') as directory:
             work = Path(directory)
             run(COMPILER, 'build', source, '-o', work / 'app.zx', env=env)
             run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'app', env=env)

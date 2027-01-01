@@ -84,7 +84,7 @@ class Unit:
         else:
             # A file, since Clang reports what it cannot find only after some output.
             preprocessed, rule = tmp / f"{self.number}.i", tmp / f"{self.number}.d"
-            parts.run([*self.command, "-E", self.source, "-o", preprocessed, "-MD", "-MF", rule, "-MT", "unit"],
+            subprocess.run([*self.command, "-E", self.source, "-o", preprocessed, "-MD", "-MF", rule, "-MT", "unit"],
                       cwd=self.folder, check=True)
             text = preprocessed.read_bytes()
             self.dependencies = [os.path.join(self.folder, name) for name in parts.read_dependencies(rule)]
@@ -98,7 +98,7 @@ class Unit:
         """Make the object in its locked folder, unless another build has made it meanwhile."""
         if not parts.current(self.place, self.key, self.copy):
             staged = stages[self.place.parent] / f"{self.number}.o"
-            parts.run([*self.command, "-c", self.source, "-o", staged], cwd=self.folder, check=True)
+            subprocess.run([*self.command, "-c", self.source, "-o", staged], cwd=self.folder, check=True)
             # Generated units have a new path in every project, and tidy() knows them.
             parts.replace(staged, self.place, self.key, "" if self.own else self.path)
             parts.current(self.place, self.key, self.copy)
@@ -159,7 +159,7 @@ def main():
             identity = [parts.checksum(clang.with_name("ld.lld")), passed]
             with ExitStack() as staged, \
                     parts.thinlto(folder, parts.staging(staged, folder), identity, len(units)) as options:
-                parts.run([*link[:at], *objects, *link[at + 1:], *options], cwd=out, check=True)
+                subprocess.run([*link[:at], *objects, *link[at + 1:], *options], cwd=out, check=True)
             used = {name for unit in units if unit.own
                     for name in (unit.place.name, parts.note(unit.place).name)}
             for path in folder.iterdir():

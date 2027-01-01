@@ -805,6 +805,13 @@
     "example": true
   },
   {
+    "module": "i18n/resources",
+    "source": "i18n/resources.ts",
+    "package": "ziran/i18n",
+    "entry": "resources",
+    "example": true
+  },
+  {
     "module": "i18n/languages",
     "source": "i18n/languages.ts",
     "package": "ziran/i18n",

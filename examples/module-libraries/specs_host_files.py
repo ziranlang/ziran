@@ -1,6 +1,13 @@
 """Real app asset reads and prior-version file reads from isolated fixtures."""
 
 CASES = {
+    'i18n/resources': [
+        ('inputs = fixture("catalog-inputs.ts", "catalogs")', None),
+        ('translate = m.createResourceI18n(inputs)', None),
+        ('translate(0, "hello")', 'Hello'),
+        ('translate(1, "hello")', '¡Hola!'),
+        ('translate(0, "hello")', 'Hello'),
+    ],
     'assets/assets': [
         ('m.assetText("assets/example.txt")', 'ZX asset: café\n'),
         ('asset = m.asset("assets/example.txt")', None),
@@ -16,3 +23,6 @@ CASES = {
 }
 
 FIXTURES = {'assets/assets': ['examples/module-libraries/entries/assets_assets/assets/example.txt']}
+
+FIXTURES['i18n/resources'] = ['examples/module-libraries/' + path for path in (
+    'catalog-inputs.ts', 'fixtures/en.txt', 'fixtures/es.txt')]

@@ -114,7 +114,8 @@ this subset. Type declarations cover more operations than the runtime.
   throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
   embedded NULs and unknown object fields. Parsed objects have own fields only.
 - `print`, `today`, `signal` from `ziran`.
-- Side-effect `.css` imports and default `.txt` imports. PNG, WebP and AVIF
+- Side-effect `.css` imports and default `.txt` imports. Use `.txt?resource` to
+  embed the original UTF-8 bytes as a `text/plain` resource. PNG, WebP and AVIF
   imports are image resources; Opus and WAV imports are sound resources for the
   [audio module](../modules/audio/README.md). Default `.bin` imports carry
   opaque binary resources with MIME type `application/octet-stream`. Resource

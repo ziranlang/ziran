@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-312 example entries / 367 manifest library entries outside the Python compatibility inventory.
+313 example entries / 368 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -116,6 +116,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/http:mime` | [http/mime.c](../../modules/http/mime.c) | P | P | P | P | P | P |
 | `ziran/i18n:decimal` | [i18n/decimal.c](../../modules/i18n/decimal.c) | P | P | P | P | P | P |
 | `ziran/i18n:i18n` | [i18n/i18n.ts](../../modules/i18n/i18n.ts) | P | P | P | P | P | P |
+| `ziran/i18n:resources` | [i18n/resources.ts](../../modules/i18n/resources.ts) | P | P | P | P | P | P |
 | `ziran/i18n:languages` | [i18n/languages.ts](../../modules/i18n/languages.ts) | P | P | P | P | P | P |
 | `ziran/icons:catalog` | [icons/catalog.ts](../../modules/icons/catalog.ts) | P | P | P | P | P | P |
 | `ziran/icons:icon` | [icons/icon.tsx](../../modules/icons/icon.tsx) | P | P | P | P | P | P |
@@ -374,6 +375,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 312}; ts {'passed': 312}; js {'passed': 312}; lua {'passed': 312}; c99 {'passed': 312}; java {'passed': 312}.
+Per frontend: python {'passed': 313}; ts {'passed': 313}; js {'passed': 313}; lua {'passed': 313}; c99 {'passed': 313}; java {'passed': 313}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

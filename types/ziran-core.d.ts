@@ -204,6 +204,10 @@ declare module "*.txt" {
   const text: string;
   export default text;
 }
+declare module "*.txt?resource" {
+  const data: import("ziran").Resource;
+  export default data;
+}
 declare module "*.bin" {
   const data: import("ziran").Resource;
   export default data;

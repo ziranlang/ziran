@@ -10,6 +10,7 @@ double zx_html_timers(ZxRuntime *, int);
 #include "html_missing.h"
 #endif
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 extern const unsigned char zx_image[];

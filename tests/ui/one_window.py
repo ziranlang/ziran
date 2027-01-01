@@ -39,11 +39,12 @@ class App:
             text = text.replace('let count =', 'if (old) throw new Error("broken build");\nlet count =')
         (self.project / 'main.tsx').write_text(text)
 
-    def start(self, *arguments, source='main.tsx'):
+    def start(self, *arguments, source='main.tsx', program=None):
         log = self.project / f'log-{len(self.running)}'
+        command = [program] if program else [ROOT / 'build/ziran-compile', 'run', source]
         with log.open('w') as output:
-            process = subprocess.Popen(['stdbuf', '-oL', ROOT / 'build/ziran-compile', 'run', source,
-                                        *arguments], cwd=self.project, stdout=output, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(['stdbuf', '-oL', *command, *arguments], cwd=self.project,
+                                       stdout=output, stderr=subprocess.STDOUT)
         process.log = log
         self.running.append(process)
         return process
@@ -150,6 +151,21 @@ def check(folder):
     print('PASS another program of the project is not the app')
 
 
+def check_native(folder):
+    """A native build and `ziran run` are the same app."""
+    app = App(folder, 'native')
+    program = folder / 'native-program'
+    subprocess.run([ROOT / 'build/ziran-compile', 'build', 'main.tsx', '--target', 'native', '-o',
+                    program], cwd=app.project, check=True, stdout=subprocess.DEVNULL)
+    first = app.start(program=program)
+    opened(app, first)
+    second = app.start()
+    opened(app, second, 'start 1')
+    assert first.wait(60) == 0 and len(app.windows()) == 1, first.log.read_text()
+    app.end()
+    print('PASS a native build and ziran run are one app')
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1:
         with tempfile.TemporaryDirectory(prefix='one-window-') as temporary:
@@ -157,6 +173,7 @@ if __name__ == '__main__':
             home.mkdir()
             os.environ.update(ZIRAN_ROOT=str(ROOT), XDG_DATA_HOME=str(home),
                               XMODIFIERS='@im=none', HARMONY_DESKTOP_RECOVERY='0')
+            check_native(Path(temporary))
             check(Path(temporary))
             # A frame must not move the window that takes the place of another.
             manager = subprocess.Popen(['dbus-run-session', 'xfwm4', '--compositor=off'],

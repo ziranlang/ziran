@@ -184,8 +184,6 @@ assert m.Format.toGdx2DPixmapFormat(m.Format.Intensity) == 1, "m.Format.toGdx2DP
 assert (m.Format.fromGdx2DPixmapFormat(1) == m.Format.Alpha) == True, "equal(m.Format.fromGdx2DPixmapFormat(1), m.Format.Alpha)"
 assert m.Format.toGlFormat(m.Format.RGB565) == 6407, "m.Format.toGlFormat(m.Format.RGB565)"
 assert m.Format.toGlType(m.Format.RGBA4444) == 32819, "m.Format.toGlType(m.Format.RGBA4444)"
-assert m.Gdx2DPixmap.toGlFormat(2) == 6410, "m.Gdx2DPixmap.toGlFormat(2)"
-assert m.Gdx2DPixmap.toGlType(5) == 33635, "m.Gdx2DPixmap.toGlType(5)"
 assert m.TextureFilter.Linear.isMipMap() == False, "m.TextureFilter.Linear.isMipMap()"
 assert m.TextureFilter.MipMap.isMipMap() == True, "m.TextureFilter.MipMap.isMipMap()"
 assert m.TextureFilter.MipMap.getGLEnum() == 9987, "m.TextureFilter.MipMap.getGLEnum()"

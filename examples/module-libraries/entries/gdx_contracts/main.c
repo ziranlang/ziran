@@ -577,18 +577,6 @@ int main(void) {
     return 1;
   };
   if (!zx_equal(
-          zx_method(zx_import("ziran/gdx/contracts", "Gdx2DPixmap"), "toGlFormat", 2),
-          6410)) {
-    zxv_print(zx("FAIL gdx/contracts: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
-          zx_method(zx_import("ziran/gdx/contracts", "Gdx2DPixmap"), "toGlType", 5),
-          33635)) {
-    zxv_print(zx("FAIL gdx/contracts: assertion"));
-    return 1;
-  };
-  if (!zx_equal(
           zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureFilter"), "Linear"),
                     "isMipMap"),
           zx_bool(0))) {

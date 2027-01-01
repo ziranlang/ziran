@@ -37,9 +37,6 @@ static void zx_module_init(void) {
   Value v_Format = zx_import("ziran/gdx/contracts", "Format");
   zx_set(api, "Format", v_Format);
   zxv_export("Format", v_Format);
-  Value v_Gdx2DPixmap = zx_import("ziran/gdx/contracts", "Gdx2DPixmap");
-  zx_set(api, "Gdx2DPixmap", v_Gdx2DPixmap);
-  zxv_export("Gdx2DPixmap", v_Gdx2DPixmap);
   Value v_HttpStatus = zx_import("ziran/gdx/contracts", "HttpStatus");
   zx_set(api, "HttpStatus", v_HttpStatus);
   zxv_export("HttpStatus", v_HttpStatus);

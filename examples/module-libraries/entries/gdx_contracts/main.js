@@ -391,12 +391,6 @@ export function main() {
   if (!(m.Format.toGlType(m.Format.RGBA4444) == 32819)) {
     throw new Error("m.Format.toGlType(m.Format.RGBA4444)");
   }
-  if (!(m.Gdx2DPixmap.toGlFormat(2) == 6410)) {
-    throw new Error("m.Gdx2DPixmap.toGlFormat(2)");
-  }
-  if (!(m.Gdx2DPixmap.toGlType(5) == 33635)) {
-    throw new Error("m.Gdx2DPixmap.toGlType(5)");
-  }
   if (!(m.TextureFilter.Linear.isMipMap() == false)) {
     throw new Error("m.TextureFilter.Linear.isMipMap()");
   }

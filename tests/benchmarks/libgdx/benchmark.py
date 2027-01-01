@@ -16,6 +16,8 @@ import interpolation_cases as curves
 import counter_cases as counters
 
 REPLAY_SCOPE = 'Petal Catch checkpoints'
+# Classes of the contracts cases that other modules hold.
+ELSEWHERE = ('MeshBuilder', 'G3dModelLoader')
 
 
 def ts_import(name):
@@ -37,7 +39,8 @@ def collection_or_vector_sources(directory, probes, cases):
     elif cases is suite.gl_cases:
         imports = [(f'com.badlogic.gdx.graphics.GL{version}', 'gl.c') for version in (20, 30, 31, 32)]
     elif cases is suite.color_cases:
-        imports = [(cases.OWNER, 'color.c'), (suite.PACKAGE + 'Vector2', 'gdx.c')]
+        imports = [(cases.OWNER, 'color.c'), ('com.badlogic.gdx.utils.NumberUtils', 'color.c'),
+                   (suite.PACKAGE + 'Vector2', 'gdx.c')]
     elif cases is suite.array_extra_cases:
         imports = [('com.badlogic.gdx.utils.' + name, 'arrays.c') for name in ('CharArray', 'BooleanArray')]
         imports.extend(('com.badlogic.gdx.utils.' + name, 'collections.c') for name in ('Array', 'Queue'))
@@ -54,7 +57,11 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases, suite.ray_cases, suite.clip_cases, suite.pool_cases, suite.collection_type_cases, suite.point_set_cases,
                    suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.math_type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.tiled_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.font_cases, suite.bitmap_cases, suite.atlas_cases, suite.mesh_data_cases, suite.builder_cases, suite.uniform_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
-        imports = cases.IMPORTS
+        imports = list(cases.IMPORTS)
+        if cases is suite.action_cases:
+            scene = 'com.badlogic.gdx.scenes.scene2d.'
+            imports += [(scene + name, 'scene.c') for name in ('Event', 'InputEvent', 'InputListener', 'ui.Widget',
+                                                          'utils.FocusListener.FocusEvent')]
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
         imports = [material, ('com.badlogic.gdx.utils.Array', 'collections.c'), ('com.badlogic.gdx.graphics.Color', 'color.c'),
@@ -146,6 +153,11 @@ def collection_or_vector_sources(directory, probes, cases):
     java_extra = ts_extra = ''
     if cases in (suite.spawn_cases, suite.viewport_cases, suite.texture_cases, suite.region_cases, suite.tiled_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.bitmap_cases, suite.atlas_cases):
         java_extra, ts_extra = cases.imports(directory)
+    if cases is suite.http_cases:
+        java_extra, ts_extra = suite.algorithm_cases.imports(directory)
+    if cases is suite.action_cases:
+        (directory / 'fixture').mkdir(exist_ok=True)
+        java_extra, ts_extra = cases.task_imports(directory)
     if cases is suite.heap_cases:
         java_extra = cases.java_import(directory)
         ts_extra = f'import {{Node as HeapNode}} from "{ROOT}/modules/gdx/arrays.c";\n'
@@ -166,7 +178,15 @@ def collection_or_vector_sources(directory, probes, cases):
     if cases in (suite.contracts_cases, suite.records_cases):
         java_extra = cases.java_imports()
         entry = 'contracts' if cases is suite.contracts_cases else 'records'
-        ts_extra = f'import {{ {cases.exports()} }} from "{ROOT}/modules/gdx/{entry}.c";\n'
+        names = [name for name in cases.exports().split(', ') if name not in ELSEWHERE]
+        ts_extra = f'import {{ {", ".join(names)} }} from "{ROOT}/modules/gdx/{entry}.c";\n'
+        if cases is suite.contracts_cases:
+            java_extra += ('import com.badlogic.gdx.graphics.g2d.Gdx2DPixmap; '
+                           'import com.badlogic.gdx.scenes.scene2d.actions.RepeatAction;\n')
+            ts_extra += (f'import {{Gdx2DPixmap}} from "{ROOT}/modules/gdx/pixmaps.c";\n'
+                         f'import {{RepeatAction}} from "{ROOT}/modules/gdx/scene.c";\n'
+                         f'import {{MeshBuilder}} from "{ROOT}/modules/gdx/records.c";\n'
+                         f'import {{G3dModelLoader}} from "{ROOT}/modules/gdx/assets.c";\n')
 
     java.write_text(java_extra + ''.join(f'import {name};\n' for name, _ in imports) + 'class Reference {\n'
                     + helpers('java') + 'public static void main(String[] args) {\n'

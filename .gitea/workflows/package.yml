@@ -56,7 +56,9 @@ concurrency:
 jobs:
   package:
     if: github.ref == 'refs/heads/master'
-    runs-on: build-native
+    # Pushes use the runner that only Ziran has. The two shared runners stay free for
+    # releases and the website. That runner does not take requested runs.
+    runs-on: ${{ github.event_name == 'push' && 'build-native-ziran' || 'build-native' }}
     env:
       PACKAGE_GROUP: ${{ github.event.inputs.package_group || 'cohort' }}
     steps:
@@ -69,6 +71,8 @@ jobs:
         run: |
           set -eu
           : "${CHECKOUT_TOKEN:?checkout: the package token is not set}"
+          # Ziran's own runner keeps /tmp in memory, which is too small for all packages.
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           server=${GITHUB_SERVER_URL%/}
           url=$server/$GITHUB_REPOSITORY.git
           cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci

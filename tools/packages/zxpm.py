@@ -121,7 +121,8 @@ def compiler_inputs(root):
     return paths
 
 
-def toolchain_source_dirty(root):
+def toolchain_source_dirty(root, inputs=None):
+    """Whether the compiler's sources differ from HEAD. INPUTS saves listing them with Make."""
     status = git(
         root, "status", "--porcelain", "-z", "--ignore-submodules=all",
         "--untracked-files=all", "--", *TOOLCHAIN_SOURCES,
@@ -133,7 +134,7 @@ def toolchain_source_dirty(root):
                                 and not record.startswith("?? src/compiler/frontends/lua/"))
         if record and not uncompiled_candidate:
             return True
-    return compiler_inputs_dirty(root, compiler_inputs(root))
+    return compiler_inputs_dirty(root, inputs or compiler_inputs(root))
 
 
 def compiler_inputs_dirty(root, inputs):
@@ -543,7 +544,11 @@ def command_build(options):
     ziran_path = find_ziran(options.ziran, root)
     toolchain_root = os.path.dirname(ziran_path)
     core_commit = repository_commit(toolchain_root)
-    core_dirty = toolchain_source_dirty(toolchain_root)
+    inputs = None
+    if options.compiler_inputs:
+        with open(options.compiler_inputs, encoding="utf-8") as handle:
+            inputs = set(json.load(handle))
+    core_dirty = toolchain_source_dirty(toolchain_root, inputs)
     commit = repository_commit(root)
     dirty = repository_dirty(root)
     reg = pkg_registry.Registry(options.registry, token=options.token)
@@ -560,7 +565,7 @@ def command_build(options):
     toolchain = toolchain_info(ziran_path)
     if toolchain["commit"] != core_commit or repository_commit(root) != commit:
         raise CommandError("package or Ziran toolchain HEAD changed during the build; rebuild")
-    if core_dirty or toolchain_source_dirty(toolchain_root):
+    if core_dirty or toolchain_source_dirty(toolchain_root, inputs):
         toolchain["dirty"] = True
         print("warning: Ziran toolchain sources are dirty; publish refuses this build")
     publication["toolchain"] = toolchain
@@ -1354,6 +1359,8 @@ def parser():
     build = sub.add_parser("build", help="build all public entry images")
     common(build)
     build.add_argument("--out", help="staging directory (default build/packages/<commit>+<toolchain>)")
+    build.add_argument("--compiler-inputs", metavar="FILE",
+                       help="JSON list of the compiler's sources, for many builds of one checkout")
 
     publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
     common(publish)

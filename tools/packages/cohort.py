@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -306,13 +307,14 @@ def command_check(options):
     return 1 if problems else 0
 
 
-def build_module(row, staging, registry):
+def build_module(row, staging, registry, compiler_inputs):
     '''Stage one module and return its exit code and combined output.'''
     directory, _slug, _name = row
     command = [
         sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build',
         '--root', os.path.join(MODULES, directory),
         '--out', os.path.join(staging, directory),
+        '--compiler-inputs', compiler_inputs,
     ]
     if registry:
         command += ['--registry', registry]
@@ -341,8 +343,14 @@ def command_build(options):
         subprocess.run(['make', '-sr', '-C', CORE, os.path.join(build_dir, 'ziran-compile')],
                        check=True)
     results = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=options.jobs) as pool:
-        futures = [pool.submit(build_module, row, staging, options.registry) for row in rows]
+    # Listing the compiler's sources took most of the time of a package, twice each. The
+    # list is the same for all of them; each build still checks the files on it for changes.
+    with (tempfile.NamedTemporaryFile('w', suffix='.json') as inputs,
+          concurrent.futures.ThreadPoolExecutor(max_workers=options.jobs) as pool):
+        json.dump(sorted(zxpm_module.compiler_inputs(CORE)), inputs)
+        inputs.flush()
+        futures = [pool.submit(build_module, row, staging, options.registry, inputs.name)
+                   for row in rows]
         # Print each module's output in cohort order as soon as it is ready.
         for (directory, slug, _name), future in zip(rows, futures):
             code, output = future.result()

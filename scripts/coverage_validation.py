@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from site_coverage import ROOT, PY_LIB_SUITES, pinned_files
+from site_coverage import ROOT, PY_LIB_SUITES, pinned_files, sdk_modules
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
@@ -507,8 +507,9 @@ def verified_sdk_imports(suite, frozen):
             extra.update({'src/compiler/shared/jvm/calendar.c', 'src/compiler/shared/jvm/tables.bin'})
         else:
             extra.add('src/compiler/frontends/java/calendar.c')
-        # Measurements before 2027 had no text output without a line break.
-        extra.update({'src/compiler/frontends/java/console.c'} & paths)
+        # Measurements before 2027 had no text output without a line break, and no sleep.
+        extra.update({'src/compiler/frontends/java/console.c',
+                      'src/compiler/frontends/java/pause.c'} & paths)
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')
@@ -855,17 +856,16 @@ def javascript_dependency_matches(revision, item):
         return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
 
     try:
-        entry = git('ls-tree', revision, '--', repo)
-        if not entry.startswith(b'160000 commit '):
+        pin = sdk_modules.committed(ROOT, revision).get(name)
+        if not pin:
             return False
-        pin = entry.split()[2].decode()
         if item.get('source_url') != f'https://git.waozi.xyz/ziran/{name}/src/commit/{pin}/{source}':
             return False
         if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
             return False
         data = git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo)
         return sha256(data).hexdigest() == item['sha256']
-    except subprocess.CalledProcessError:
+    except (subprocess.CalledProcessError, ValueError):
         return False
 
 

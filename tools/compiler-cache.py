@@ -328,7 +328,7 @@ def tool_checksums(cc, env):
 
 
 @contextmanager
-def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
+def objects(cc, sources, flags, tools, env, scratch, options=("-CC", "-MD")):
     """Compile C sources that changed. SOURCES is a list of (source, place of its object),
     FLAGS gives the flags for a source, and TOOLS tells what the compiler is. The result has
     a copy of the object and the files read for each source, how many were compiled, and the
@@ -351,8 +351,9 @@ def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
             copy(number).parent.mkdir(exist_ok=True)
             source, place = sources[number]
             preprocessed, depfile = tmp / f"{number}.i", tmp / f"{number}.d"
-            # Preserve fall-through annotations used by warning/error policies.
-            subprocess.run([cc, *flags(source), "-E", "-CC", listing, "-MF", depfile, "-MT", "unit",
+            # Comments stay for GCC, which reads fall-through annotations in them. Clang does
+            # not, and in EM_JS a comment would hide the code after it.
+            subprocess.run([cc, *flags(source), "-E", *options, "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
             depfile.unlink()
@@ -506,7 +507,7 @@ def web_objects(plan):
     sources = [(source, part_place(source, plan["target"], plan["project"])) for source in plan["sources"]]
     out = Path(plan["out"])
     with objects(plan["compiler"], sources, lambda source: plan["flags"], lambda: plan["tool"],
-                 dict(os.environ), str(out), plan["listing"]) as (units, _, _):
+                 dict(os.environ), str(out), [plan["listing"]]) as (units, _, _):
         for number, (copy, _) in enumerate(units):
             os.replace(copy, out / f"{number}.o")
         json.dump([dependencies for _, dependencies in units], sys.stdout)

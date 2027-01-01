@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from site_coverage import ROOT, PY_LIB_SUITES, pinned_files, sdk_modules
+from site_coverage import ROOT, PY_LIB_SUITES, pinned_files
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
@@ -856,16 +856,17 @@ def javascript_dependency_matches(revision, item):
         return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
 
     try:
-        pin = sdk_modules.committed(ROOT, revision).get(name)
-        if not pin:
+        entry = git('ls-tree', revision, '--', repo)
+        if not entry.startswith(b'160000 commit '):
             return False
+        pin = entry.split()[2].decode()
         if item.get('source_url') != f'https://git.waozi.xyz/ziran/{name}/src/commit/{pin}/{source}':
             return False
         if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
             return False
         data = git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo)
         return sha256(data).hexdigest() == item['sha256']
-    except (subprocess.CalledProcessError, ValueError):
+    except subprocess.CalledProcessError:
         return False
 
 

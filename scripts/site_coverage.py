@@ -7,12 +7,8 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools/packages'))
-import sdk_modules
-
 PY_LIB_SUITES = {
     "re", "pathlib", "collections", "datetime", "struct",
     "random", "requests", "numpy", "itertools", "argparse", "tkinter",
@@ -603,17 +599,12 @@ def capture_inputs(name, paths):
     mounts = []
     module_roots = {'/'.join(path.split('/', 2)[:2])
                     for path in paths if path.startswith('modules/') and path.count('/') >= 2}
-    pins = sdk_modules.committed(ROOT, commit) if module_roots else {}
     for repo in ('src/compiler', 'src/ui', 'src/platform', 'zx-runner', 'zx-runtime', *sorted(module_roots)):
         if any(path.startswith(repo + '/') for path in paths):
-            if repo in module_roots:
-                pin = pins.get(repo[8:])
-            else:
-                entry = git('ls-tree', commit, '--', repo)
-                pin = entry.split()[2] if entry.startswith('160000 commit ') else None
-            if pin:
+            entry = git('ls-tree', commit, '--', repo)
+            if entry.startswith('160000 commit '):
                 mounts.append(repo + '/')
-                sources.update(pinned_files(repo, pin, requested=paths))
+                sources.update(pinned_files(repo, entry.split()[2], requested=paths))
     modified = set(git("diff", commit, "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []

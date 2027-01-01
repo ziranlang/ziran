@@ -25,6 +25,7 @@ all check groups and their commands.
 | `src/ui` | [ziran/ziran-ui](https://git.waozi.xyz/ziran/ziran-ui) | Portable controls, layout, HTML and CSS |
 | `src/platform` | [ziran/ziran-platform](https://git.waozi.xyz/ziran/ziran-platform) | Native and web host implementations and GPU providers |
 | `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
+| `tests/coverage` | [ziran/coverage](https://git.waozi.xyz/ziran/coverage) | Optional language and library tests, standards fixtures and API inventories |
 | `website` | [ziran/website](https://git.waozi.xyz/ziran/website) | Build and publish ziran.run from pinned SDK inputs |
 | `zx-runner` | [ziran/zx-runner](https://git.waozi.xyz/ziran/zx-runner) | Provide installable ZX hosts and runner profiles for Linux, Windows, Android, macOS, iOS and web |
 | `spec/zx-spec` | [ziran/zx-spec](https://git.waozi.xyz/ziran/zx-spec) | Define the format and supply conformance tests |
@@ -187,8 +188,8 @@ dependency, it reports the conflict and keeps the recorded versions. It never
 pushes changes. Existing `master` branches can only fast-forward. Ziran leaves
 other development branches and local edits in place and reports blocked moves.
 
-For a full layout check, include the optional website with
-`git submodule update --init --checkout -- website` and install all modules.
+For a full layout check, include the optional website and coverage suites with
+`git submodule update --init --checkout -- website tests/coverage` and install all modules.
 Develop on `master` in the module that owns a change. Verify and push it first.
 Use `python3 tools/packages/align.py raise NAME --dry-run` to inspect dependent
 pins. The same command without `--dry-run` updates and pushes the affected

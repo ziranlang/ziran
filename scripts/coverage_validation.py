@@ -707,7 +707,7 @@ def archived_makefile(baseline, current, build_rules):
 def sdk_source(revision, path):
     """Read either a pinned provider file or its historical SDK blob."""
     root = ROOT
-    for mount in ('src/ui', 'src/platform'):
+    for mount in ('src/ui', 'src/platform', 'tests/coverage'):
         if path.startswith(mount + '/'):
             entry = subprocess.check_output(['git', 'ls-tree', revision, '--', mount], cwd=root)
             if entry.startswith(b'160000 commit '):
@@ -905,7 +905,7 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
                 return False
             harness.append('ziran')
         for path in harness:
-            source = subprocess.check_output(['git', 'cat-file', 'blob', revisions[0] + ':' + path], cwd=ROOT)
+            _, source = sdk_source(revisions[0], path)
             pinned[path] = sha256(source).hexdigest()
     # Compiler, runner and web artifacts were hashed before and after use.
     # Verify explicitly pinned language runtimes from Git and all other

@@ -118,7 +118,7 @@ jobs:
             set --
             printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
           else
-            set -- tools/vscode website
+            set -- tools/vscode website tests/coverage
           fi
           # Git starts a separate repository operation for each private module.
           auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"

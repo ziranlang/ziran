@@ -25,6 +25,7 @@ on:
       - tools/check-repository-layout.py
       - tools/vscode
       - tests/repository-layout/**
+      - tests/coverage
       - tests/compiler/check.py
       - tests/compiler/languages.py
       - tests/compiler/test_selection.py
@@ -57,7 +58,7 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          set -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform tools/vscode website
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform tools/vscode website tests/coverage
           git submodule update --init --checkout --recursive --depth 1 --jobs 4 -- "$@"
           ./ziran modules install --all
       - uses: actions/setup-node@v4

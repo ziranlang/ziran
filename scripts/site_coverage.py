@@ -604,7 +604,7 @@ def capture_inputs(name, paths):
     module_roots = {'/'.join(path.split('/', 2)[:2])
                     for path in paths if path.startswith('modules/') and path.count('/') >= 2}
     pins = sdk_modules.committed(ROOT, commit) if module_roots else {}
-    for repo in ('src/compiler', 'src/ui', 'src/platform', 'zx-runner', 'zx-runtime', *sorted(module_roots)):
+    for repo in ('src/compiler', 'src/ui', 'src/platform', 'zx-runner', 'zx-runtime', 'tests/coverage', *sorted(module_roots)):
         if any(path.startswith(repo + '/') for path in paths):
             if repo in module_roots:
                 pin = pins.get(repo[8:])

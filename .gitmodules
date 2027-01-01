@@ -27,3 +27,8 @@
 	path = src/platform
 	url = https://git.waozi.xyz/ziran/ziran-platform.git
 	branch = master
+[submodule "tests/coverage"]
+	path = tests/coverage
+	url = https://git.waozi.xyz/ziran/coverage.git
+	update = none
+	shallow = true

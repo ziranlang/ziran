@@ -212,6 +212,26 @@ class Layout(unittest.TestCase):
         git(self.root, 'add', 'modules/versions.json')
         self.reject('modules/sample.*missing object')
 
+    def test_coverage_source_uses_recorded_commit(self):
+        mount = self.root / 'tests/coverage'
+        initialize(mount)
+        git(mount, 'remote', 'add', 'origin', layout['BASE'] + 'coverage.git')
+        source = mount / 'run.ts'
+        source.write_text('tested')
+        git(mount, 'add', 'run.ts')
+        git(mount, 'commit', '-qm', 'suite')
+        pin = git(mount, 'rev-parse', 'HEAD').strip()
+        git(self.root, 'update-index', '--add', '--cacheinfo', '160000,' + pin + ',tests/coverage')
+        git(self.root, 'commit', '-qm', 'record test suite')
+        capture = runpy.run_path(ROOT / 'scripts/site_coverage.py')['capture_inputs']
+        with patch.dict(capture.__globals__, ROOT=self.root):
+            item, = capture('test', ['tests/coverage/run.ts'])['inputs']
+            self.assertEqual(item['source_url'], layout['BASE'] + 'coverage/src/commit/' + pin + '/run.ts')
+            source.write_text('draft')
+            item, = capture('test', ['tests/coverage/run.ts'])['inputs']
+            self.assertTrue(item['modified'])
+            self.assertNotIn('source_url', item)
+
     def test_missing_ui_pin(self):
         git(self.root, 'update-index', '--force-remove', 'src/ui')
         self.reject('src/ui.*missing gitlink')

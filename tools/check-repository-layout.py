@@ -90,6 +90,8 @@ def audit(root, revision):
             if mode != '100644' or path.split('/')[1] not in metadata:
                 raise ValueError(f'{path} owner=SDK pin={revision}: unclassified module path')
     expected = {**INFRA, **modules}
+    if 'tests/coverage' in pins:
+        expected['tests/coverage'] = 'coverage'
     if 'site/index.html' in sdk:
         del expected['website']
     for mount in ('src/ui', 'src/platform'):

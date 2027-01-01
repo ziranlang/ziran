@@ -5,7 +5,7 @@ into a portable `.zx` file. Run the same [ZX01 image](https://git.waozi.xyz/zira
 native host or package it for the web or Android.
 
 For a single-file Go `package main`, run `./ziran run src/compiler/frontends/go/tests/main.go`.
-See [Go grammar coverage](tests/coverage/go/README.md) for the tested scope and limitations.
+See [Go grammar coverage](https://git.waozi.xyz/ziran/coverage/src/branch/master/go/README.md) for the tested scope and limitations.
 
 ## Build and run
 
@@ -41,10 +41,14 @@ The first install downloads the modules needed for the command-line tools.
 `./ziran modules install --all` restores all recorded sources. To get the
 latest source of every SDK module and update [the lock](modules/versions.json),
 run `./ziran modules update`. See [source development](modules/repositories.md#source-development).
-The website is optional and is skipped by a default recursive checkout.
+The website and [coverage suites](https://git.waozi.xyz/ziran/coverage) are optional.
+A default recursive checkout skips both. To measure coverage, run
+`git submodule update --init --checkout --depth 1 -- tests/coverage`.
+For a small source download with no historical branches or tags, use
+`git clone --single-branch --no-tags --depth 1 https://git.waozi.xyz/ziran/ziran.git`.
 
 ## Explore
 
 - [Examples](examples/) · [SDK modules](modules/README.md) · [Repository map](modules/repositories.md)
 - [CLI and runners](docs/cli.md) · [Web development](docs/web.md) · [Packaging](docs/packaging.md)
-- [Architecture](docs/architecture.md) · [Adding a module](modules/compatibility.md) · [Language coverage](tests/coverage/README.md)
+- [Architecture](docs/architecture.md) · [Adding a module](modules/compatibility.md) · [Language coverage](https://git.waozi.xyz/ziran/coverage)

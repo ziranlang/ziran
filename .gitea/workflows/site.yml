@@ -20,7 +20,7 @@ on:
       - tests/benchmarks/gui/apps.json
       - tests/benchmarks/mui/**
       - tests/benchmarks/suites/**
-      - tests/coverage/**
+      - tests/coverage
   workflow_dispatch:
 
 permissions:
@@ -68,7 +68,7 @@ jobs:
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git submodule update --init --checkout --recursive --depth 1 --jobs 4 -- \
-            spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform tools/vscode website
+            spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform tools/vscode website tests/coverage
           ./ziran modules install --all
       - uses: actions/setup-node@v4
         with:

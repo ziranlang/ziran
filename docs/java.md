@@ -192,14 +192,20 @@ create runtime layers or handle the full module resolution and reflection APIs.
   as their Java exception, among them `StackOverflowError` after 4,000 nested calls.
   Try-with-resources closes initialized resources in reverse order.
   `printStackTrace()` prints the exception without the calls.
-- A `Thread` created with a no-argument lambda runs as a cooperative ZX
-  generator. The scheduler runs within a compilation unit at `join`, `yield`,
-  `sleep(0)`, monitor waits and entry completion. It tracks interrupts, daemon
-  status and reentrant locks. A wait releases the target monitor and restores
-  ownership before resuming. Positive-duration sleeps, timed waits, preemption
-  and parallel execution are unsupported. A deadlock can raise a runtime error.
-  This subset does not model every execution permitted by the Java memory model.
-  An unbound native method throws `UnsatisfiedLinkError` on invocation.
+- Threads take turns on one processor: a thread goes on until it sleeps, waits, joins,
+  yields or ends. `Thread` has its states, interrupts, daemon threads and handlers for
+  uncaught errors, and a program can extend it. `synchronized`, `wait` with and
+  without a time, `notify`, `Lock`, `Condition` and `ReentrantLock` work in any method.
+  In a libGDX program the threads go on between the frames, so a thread that loops
+  without sleeping or waiting stops the game. A deadlock ends the program with an
+  error. Nothing runs in parallel, so a race that the JVM allows may never show.
+- `System.getProperty` knows the properties of the system, such as `user.dir`,
+  `user.home`, `java.io.tmpdir` and `line.separator`, and those that the program sets.
+  `System.getenv(name)` and `System.exit` work. `System.out` and `System.err` are values
+  that a method can take as `PrintStream`.
+- `java.util.Date` is part of programs that use a library such as libGDX. Its text and
+  its fields are in the local time zone.
+- An unbound native method throws `UnsatisfiedLinkError` on invocation.
 - The Java compiler accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
   visibility or checked exception rules. General reflection, Java

@@ -121,7 +121,7 @@ def compiler_sources(name):
         paths.add("src/compiler/shared/jvm/tables.bin")
     if name == "java":
         paths.update({"src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/console.c",
-                      "src/compiler/frontends/java/numeric.c", "src/compiler/frontends/java/pause.c",
+                      "src/compiler/frontends/java/numeric.c", "src/compiler/frontends/java/host.c",
                       "src/compiler/shared/jvm/calendar.c"})
         paths.update(directory_inputs(ROOT, JAVA_LIBRARY))
     return paths
@@ -214,7 +214,7 @@ def libgdx_runtime_sources():
              "tools/web-library.py", "tools/runner/sources.py", "tools/runner/register.c",
              "src/compiler/shared/jvm/tables.bin", "src/compiler/frontends/java/numeric.c",
              "src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/console.c",
-             "src/compiler/frontends/java/pause.c", "src/compiler/shared/jvm/calendar.c",
+             "src/compiler/frontends/java/host.c", "src/compiler/shared/jvm/calendar.c",
              "package.json", "tsconfig.json", "src/accessibility.c", "src/pcre2.c",
              "src/platform/image.h", "src/platform/image_file.h", "src/platform/window.h",
              "modules/color/names.h", "modules/crypto/sha256.h", "modules/tasks/fibers.h"}

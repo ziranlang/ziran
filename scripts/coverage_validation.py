@@ -509,7 +509,7 @@ def verified_sdk_imports(suite, frozen):
             extra.add('src/compiler/frontends/java/calendar.c')
         # Measurements before 2027 had no text output without a line break, and no sleep.
         extra.update({'src/compiler/frontends/java/console.c',
-                      'src/compiler/frontends/java/pause.c'} & paths)
+                      'src/compiler/frontends/java/host.c'} & paths)
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')

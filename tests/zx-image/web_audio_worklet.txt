@@ -8,8 +8,8 @@ slow 0 true 1
 chain 0.875,0.875,0.875
 osc 0.2611,2,-1,2 0.2611,2,-1,2
 two 1,1
-bad 0,0,0,0 processorerror|ErrorEvent|true|true|Uncaught Error: no
-late 1,1,0,0 processorerror|ErrorEvent|true|true|Uncaught Error: later
+bad 0,0,0,0 error|ErrorEvent|true|true|Uncaught Error: no
+late 1,1,0,0 error|ErrorEvent|true|true|Uncaught Error: later
 once 0.5,0.5,0,0 
 NotSupportedError;NotSupportedError;TypeError;TypeError;
 name InvalidStateError

@@ -1,0 +1,17 @@
+view 5
+floats 12
+buffer 3
+map 2
+set true
+big bigint2361183241434822606848
+date 5true
+pattern bgix
+own truebgitrue
+error RangeErrorfartrue7
+exception AbortErrorstop20
+thread 8 RangeError 7 9 4n y
+channel TypeError loop true true
+cause true 1,/d/m,
+DataCloneError
+DataCloneError
+DataCloneError

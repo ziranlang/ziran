@@ -19,7 +19,7 @@ def main():
     installed = project / 'modules'
     stamp = installed / '.ziran-installed'
     if not stamp.is_file() or not re.fullmatch('[0-9a-f]{64}', stamp.read_text().strip()):
-        raise SystemExit('Packages are not installed. Run ziran install in the project.')
+        raise SystemExit(f'Packages are not installed. Run ziran install in {project}.')
     # Replace the editor's source aliases entirely. Unlinked packages must be
     # checked against the installed interfaces, even in an SDK checkout.
     paths = {
@@ -46,7 +46,12 @@ def main():
                 # Source snapshots and linked checkouts both ship these files.
                 file = entry + '.d.ts'
             if file and file.endswith(('.ts', '.tsx')):
-                paths[f'{package}/{entry}'] = [str(directory / file)]
+                declaration = directory / file
+                if (package not in links and descriptor.get('interface') == file
+                        and not declaration.is_file()):
+                    raise SystemExit(f'Missing installed declaration {declaration}. '
+                                     f'Run ziran install in {project}.')
+                paths[f'{package}/{entry}'] = [str(declaration)]
         slug = package.split('/')[1]
         default = ('index' if 'index' in entries else slug if slug in entries else
                    next(iter(entries)) if len(entries) == 1 else None)

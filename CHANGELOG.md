@@ -7,7 +7,7 @@
 - Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.
 - `ziran --version` prints the version, on Linux and Windows.
 - `ziran/http` offers `parseEvents` and its types to TypeScript.
-- An app keeps one copy of each installed package, in its `modules/` folder. Run `ziran install` once after the update. Old copies in the cache are removed.
+- Apps keep one copy of each package in `modules/`. Run `ziran install` once to remove old cached copies. Type checks now show where to reinstall missing declarations.
 
 ## [0.14.1] - 2026-12-31
 

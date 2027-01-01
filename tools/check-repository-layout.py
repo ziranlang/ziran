@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/packages'))
+import sdk_modules
 INFRA = {'src/compiler': 'ziran-compiler', 'spec/zx-spec': 'zx-spec',
          'zx-runtime': 'zx-runtime', 'zx-runner': 'zx-runner',
          'src/ui': 'ziran-ui', 'src/platform': 'ziran-platform',
@@ -64,7 +66,7 @@ def require_commit(root, path, pin, context):
             subprocess.run(['git', '-C', mount, 'cat-file', '-t', pin],
                            capture_output=True).stdout != b'commit\n'):
         raise ValueError(f'{context}: missing object. Restore the recorded commit in {path} '
-                         'with git submodule update --init --recursive in a clean SDK checkout')
+                         'using ziran modules install --all and initializing the toolchain submodules')
 
 
 def audit(root, revision):
@@ -74,9 +76,15 @@ def audit(root, revision):
     config = configuration(git(root, 'config', '--null', '--blob', revision + ':.gitmodules', '--list'))
     catalog = json.loads(git(root, 'show', revision + ':modules/catalog.json'), object_pairs_hook=unique)
     modules = unique(('modules/' + name, name) for group in catalog.values() for name in group)
+    if sdk_modules.LOCK in sdk:
+        if any(path.startswith('modules/') for path in config):
+            raise ValueError('SDK modules must not be registered in .gitmodules')
+        for name, pin in sdk_modules.committed(root, revision).items():
+            pins['modules/' + name] = pin
+            config['modules/' + name] = BASE + name + '.git'
     # An ordinary SDK directory under modules/ would otherwise evade both
     # the gitlink inventory and the catalog check.
-    metadata = {'README.md', 'catalog.json', 'compatibility.md', 'repositories.md'}
+    metadata = {'versions.json', 'README.md', 'catalog.json', 'compatibility.md', 'repositories.md'}
     for path, (mode, _) in sdk.items():
         if path.startswith('modules/') and path.count('/') == 1 and mode != '160000':
             if mode != '100644' or path.split('/')[1] not in metadata:
@@ -124,6 +132,8 @@ def audit(root, revision):
         if not owner or (path in modules and not re.fullmatch(r'[\w.-]+', owner)):
             raise ValueError(f'{context}: unexpected mount or missing catalog key')
         if path not in pins:
+            if path in modules and sdk_modules.LOCK in sdk:
+                raise ValueError(f'{context}: missing SDK version')
             raise ValueError(f'{context}: missing gitlink')
         if config.get(path) != BASE + owner + '.git':
             raise ValueError(f'{context}: URL mismatch in .gitmodules')

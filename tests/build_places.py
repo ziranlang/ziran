@@ -41,6 +41,7 @@ def main():
     repositories = [ROOT, *(ROOT / line.split("\t")[1] for line in subprocess.run(
         ["git", "ls-files", "--stage"], cwd=ROOT, check=True, capture_output=True,
         text=True).stdout.splitlines() if line.startswith("160000"))]
+    repositories += [path.parent for path in (ROOT / "modules").glob("*/.git")]
     repositories += [path.parent for path in (ROOT / "src/compiler/frontends").glob("*/.git")]
     repositories = [path for path in repositories if (path / ".git").exists()]
     with ThreadPoolExecutor() as pool:

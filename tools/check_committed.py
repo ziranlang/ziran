@@ -29,6 +29,8 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/packages'))
+import sdk_modules
 JOBS = 4
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*"([^"\n]+)"', re.M)
 GUEST = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*<ziran_value\.h>', re.M)
@@ -57,7 +59,8 @@ def gitlinks(folder, commit):
 
 
 def pins(commit, moved):
-    result = gitlinks(ROOT, commit) | moved
+    modules = {'modules/' + name: pin for name, pin in sdk_modules.committed(ROOT, commit).items()}
+    result = gitlinks(ROOT, commit) | modules | moved
     compiler = 'src/compiler'
     if compiler in result:
         for path, pin in gitlinks(ROOT / compiler, result[compiler]).items():

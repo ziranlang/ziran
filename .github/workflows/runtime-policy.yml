@@ -41,14 +41,6 @@ jobs:
       ZIRAN_CLANG: clang-18
     steps:
       - uses: actions/checkout@v4
-      # Modules come from their GitHub mirrors, so a check here does not load Gitea.
-      # These three have no public mirror.
-      - name: Fetch modules from GitHub
-        run: |
-          git config --global url."https://github.com/ziranlang/".insteadOf "https://git.waozi.xyz/ziran/"
-          for name in ziran-compiler mesh gdx; do
-            git config --global url."https://git.waozi.xyz/ziran/$name".insteadOf "https://git.waozi.xyz/ziran/$name"
-          done
       - name: Install the libraries the graphical runner links
         run: |
           sudo apt-get update -qq
@@ -59,13 +51,9 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          set -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules
-          # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
-          git submodule update --init --depth 1 --jobs 4 --recursive -- "$@" || {
-            git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
-            # Without --force, a module that was cloned but not checked out yet stays empty.
-            git submodule update --init --force --depth 1 --jobs 4 --recursive -- "$@"
-          }
+          set -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+          git submodule update --init --checkout --recursive --depth 1 --jobs 4 -- "$@"
+          ./ziran modules install --all
       - name: Check the pinned ZX01 specification independently
         run: make -C spec/zx-spec -j1 check
       - name: Test the policy gate and build the current archive

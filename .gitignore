@@ -16,3 +16,6 @@ __pycache__/
 # Local Python analysis caches.
 /.pytest_cache/
 /.ruff_cache/
+
+# Independent SDK repositories installed by ziran modules.
+/modules/*/

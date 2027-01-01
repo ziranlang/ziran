@@ -85,8 +85,9 @@ with tempfile.TemporaryDirectory(prefix="ziran-raise-") as directory:
     git(work, "init", "-q", "--bare", "-b", "master", str(origin))
     git(sdk, "init", "-q", "-b", "master")
     git(sdk, "remote", "add", "origin", str(origin))
-    for name, sha in (("base", base), ("mid", mid), ("top", top), ("side", side)):
-        git(sdk, "update-index", "--add", "--cacheinfo", "160000,%s,modules/%s" % (sha, name))
+    (modules / "versions.json").write_text(json.dumps(dict(base=base, mid=mid, top=top, side=side)))
+    (sdk / ".gitignore").write_text("/modules/*/\n")
+    git(sdk, "add", "modules/versions.json", ".gitignore")
     git(sdk, "update-index", "--add", "--cacheinfo", "160000,%s,src/compiler" % compiler)
     git(sdk, "commit", "-q", "-m", "sdk")
     git(sdk, "push", "-q", "origin", "HEAD:master")

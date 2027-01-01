@@ -15,6 +15,7 @@ import sys
 import tomllib
 
 import align
+import sdk_modules
 
 MANIFEST = "zx-package.json"
 APP_FILES = ("ziran.toml", MANIFEST, "ziran.lock")
@@ -105,7 +106,7 @@ def compiles(root, paths, by_dir, commits):
 
 
 def raise_modules(root, names, dry):
-    tip = inspect(root, "the SDK", [])
+    tip = inspect(root, "the SDK", [sdk_modules.LOCK])
     if head(root) != tip:
         if dry:
             raise align.AlignError("the SDK checkout is behind origin/master")
@@ -164,7 +165,18 @@ def raise_modules(root, names, dry):
                 raise align.AlignError("%s moved meanwhile; run the same command again" % path)
         compiles(root, paths, by_dir, commits)
         what = ", ".join(names) if names else "modules"
-        publish(root, "the SDK", "Raise %s and the modules that pin them" % what, paths)
+        before = {module["dir"]: module["gitlink"] for module in modules.values()}
+        updated = {modules[n]["dir"]: commit for n, commit in commits.items()}
+        original = align.git(root, "show", "HEAD:" + sdk_modules.LOCK)
+        try:
+            sdk_modules.save(root, before, updated)
+        except ValueError as error:
+            raise align.AlignError(str(error)) from error
+        try:
+            publish(root, "the SDK", "Raise %s and the modules that pin them" % what, [sdk_modules.LOCK])
+        except align.AlignError:
+            sdk_modules.save(root, updated, before, original=original)
+            raise
     if align.check(align.load(root)):
         raise align.AlignError("pins still differ")
     print("SDK %s" % head(root))

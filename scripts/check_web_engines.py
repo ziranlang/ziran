@@ -5,7 +5,7 @@ usage: check_web_engines.py [--modules]
 
 tools/web/engines.json records every source of the engines. All of them have to be
 the ones in this checkout, and the registry has to hold every engine as recorded.
---modules prints the submodules that hold such sources, for a checkout without them."""
+--modules prints the repositories that hold such sources, for a checkout without them."""
 import gzip
 import hashlib
 import json
@@ -102,10 +102,13 @@ def validate(record):
 
 
 def modules(record):
-    """The submodules with sources of the engines."""
+    """The repositories with sources of the engines."""
     listed = subprocess.check_output(
         ['git', 'config', '-f', ROOT / '.gitmodules', '--get-regexp', r'\.path$'], text=True)
     paths = [line.split(' ', 1)[1] for line in listed.splitlines()]
+    lock = ROOT / 'modules/versions.json'
+    if lock.is_file():
+        paths.extend('modules/' + name for name in json.loads(lock.read_text()))
     return [path for path in paths
             if any(source.startswith(path + '/') for source in record['sources'])]
 

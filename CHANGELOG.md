@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `ziran modules install` fetches just the toolchain modules and your selection. `ziran modules update` gets every module’s latest source.
 - React Native's texts, fields and dialogs on Android have the same line breaks, line heights, font sizes and room around the letters as in the original. Some lines are a little higher or lower than before, so look at tight layouts once.
 - On phones, cards and buttons with a border no longer show a faint line across their fill.
 - Builds for Linux, Windows, Android and the web keep compiled parts in the `build/` folder of each module, and only the newest version.

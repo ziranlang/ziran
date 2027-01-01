@@ -168,17 +168,31 @@ Waozi apps retain their own identities.
 
 ## Source development
 
-Initialize the pinned checkout with:
+Git tracks the compiler, specification, runtime, runner and platform repositories.
+Ziran manages the independent module repositories in `modules/`. They are ignored
+by the SDK's Git index. Existing module checkouts can stay in place.
 
 ```sh
 git submodule update --init --recursive
+./ziran modules install               # compiler and command-line runner
+./ziran modules install sqlite react  # add packages and their dependencies
+./ziran modules install --all         # every recorded revision
+./ziran modules update                # all current master tips, then write versions.json
 ```
 
-Develop on `master` in the real module or app directory. Verify and push that
-repository first, then commit its new Git pointer in Ziran. A source checkout
-stays pinned until its pointer is explicitly updated. Module repositories
-retain the history extracted from their original paths in Ziran. App
-repositories retain their original branches and release tags.
+`install` reads [versions.json](versions.json) and fetches missing commits shallowly.
+It reuses local commits offline. Use `--history` for publication. `update` checks
+all manifests before moving checkouts. If upstream commits disagree about a
+dependency, it reports the conflict and keeps the recorded versions. It never
+pushes changes. Existing `master` branches can only fast-forward. Ziran leaves
+other development branches and local edits in place and reports blocked moves.
+
+For a full layout check, include the optional website with
+`git submodule update --init --checkout -- website` and install all modules.
+Develop on `master` in the module that owns a change. Verify and push it first.
+Use `python3 tools/packages/align.py raise NAME --dry-run` to inspect dependent
+pins. The same command without `--dry-run` updates and pushes the affected
+manifests and SDK lock. App repositories keep their own histories and locks.
 
 ## Published ZX packages
 

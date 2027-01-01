@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 from test_sources import GraphicalSources
 from test_ui_headers import ModuleHeaders
+from test_sdk_modules import ModuleInstall
 
 ROOT = Path(__file__).resolve().parents[2]
 layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')
@@ -21,7 +22,7 @@ audit = layout['audit']
 class RuntimeDependencies(unittest.TestCase):
     def test_standalone_math_matches_sdk(self):
         runtime = git(ROOT, 'rev-parse', 'HEAD:zx-runtime').strip()
-        math = git(ROOT, 'rev-parse', 'HEAD:modules/math').strip()
+        math = layout['sdk_modules'].committed(ROOT)['math']
         lock = json.loads(git(ROOT / 'zx-runtime', 'show', runtime + ':dependencies.json'))['math']
         for path, expected in lock['files'].items():
             with self.subTest(header=path):
@@ -195,6 +196,21 @@ class Layout(unittest.TestCase):
         git(self.root, 'commit', '-qm', 'broken pin')
         with self.assertRaisesRegex(ValueError, 'frontends/go.*missing object'):
             audit(self.root, 'HEAD')
+
+    def test_sdk_lock_owns_module_sources(self):
+        pin = git(self.root / 'modules/sample', 'rev-parse', 'HEAD').strip()
+        lock = self.root / 'modules/versions.json'
+        lock.write_text(json.dumps({'sample': pin}))
+        git(self.root, 'config', '-f', '.gitmodules', '--remove-section', 'submodule.modules/sample')
+        git(self.root, 'add', '.gitmodules', 'modules/versions.json')
+        with self.assertRaisesRegex(ValueError, 'both module gitlinks'):
+            audit(self.root, git(self.root, 'write-tree').strip())
+        git(self.root, 'update-index', '--force-remove', 'modules/sample')
+        git(self.root, 'commit', '-qm', 'use SDK module versions')
+        self.assertEqual(audit(self.root, 'HEAD'), (9, 1, 3))
+        lock.write_text(json.dumps({'sample': '1' * 40}))
+        git(self.root, 'add', 'modules/versions.json')
+        self.reject('modules/sample.*missing object')
 
     def test_missing_ui_pin(self):
         git(self.root, 'update-index', '--force-remove', 'src/ui')

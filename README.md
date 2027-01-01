@@ -28,12 +28,20 @@ with symbolic links enabled. These three repositories define the toolchain.
 - [Compiler](https://git.waozi.xyz/ziran/ziran-compiler) at `src/compiler` builds images from source.
 
 ```sh
-git submodule update --init --recursive
+git submodule update --init --recursive --depth 1 -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+./ziran modules install
 ./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran run build/greetings.zx
 ```
 
 To run the example directly, use `./ziran run examples/greetings/main.ts`.
+
+The first install downloads the modules needed for the command-line tools.
+`./ziran modules install sqlite` adds SQLite and its dependencies.
+`./ziran modules install --all` restores all recorded sources. To get the
+latest source of every SDK module and update [the lock](modules/versions.json),
+run `./ziran modules update`. See [source development](modules/repositories.md#source-development).
+The website is optional and is skipped by a default recursive checkout.
 
 ## Explore
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve the current published ZX packages for every checked-out SDK module."""
+"""Resolve the current published ZX packages for every SDK module."""
 
 import argparse
 import json
@@ -17,13 +17,8 @@ def main():
     parser.add_argument("--sdk", help="Shared SDK cache directory")
     args = parser.parse_args()
 
-    packages = []
-    for manifest in sorted((ROOT / "modules").glob("*/zx-package.json")):
-        package = json.loads(manifest.read_text(encoding="utf-8"))
-        packages.append(package["name"])
-    if not packages:
-        parser.error("No module manifests are checked out; initialize the Git submodules")
-
+    catalog = json.loads((ROOT / "modules/catalog.json").read_text())
+    packages = sorted("ziran/" + name for group in catalog.values() for name in group)
     command = [sys.executable, str(ROOT / "tools/packages/zxpm.py"), "update", "--root", str(ROOT)]
     for name in packages:
         command.extend(["--name", name])

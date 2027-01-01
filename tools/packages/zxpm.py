@@ -37,6 +37,7 @@ import tarfile
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sdk_modules
 
 import manifest as pkg_manifest
 import registry as pkg_registry
@@ -154,6 +155,11 @@ def compiler_inputs_dirty(root, inputs):
     # both the index and the checked-out commit against HEAD before descending.
     parents = sorted({name.split("/", 1)[0] for name in remaining})
     tree = git(root, "--literal-pathspecs", "ls-tree", "-rz", "HEAD", "--", *parents)
+    if "modules" in parents and "\tmodules/versions.json\0" in tree:
+        if git(root, "status", "--porcelain", "--", sdk_modules.LOCK):
+            return True
+        tree += "".join(f"160000 commit {pin}\tmodules/{name}\0"
+                        for name, pin in sdk_modules.committed(root).items())
     for record in tree.split("\0"):
         if not record.startswith("160000 commit "):
             continue

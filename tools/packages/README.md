@@ -130,7 +130,7 @@ ZIRAN_GITEA_TOKEN=... python3 tools/packages/zxpm.py publish --root modules/text
 Publishing requires a clean tree whose `HEAD` equals the staged commit.
 The build also records whether the compiler inputs or any declared sibling
 dependency contained uncommitted changes. For compiler inputs inside a
-submodule, the index and checkout must match the committed gitlink and the
+module, the checkout must match `modules/versions.json` and the
 owning repository must track each input without local edits. Publication
 refuses builds with dirty inputs.
 Files upload to the Gitea generic registry under package `ziran/<module>`
@@ -187,7 +187,7 @@ command provider and its pinned Kanban CLI consumer. `explorer` combines both
 sets in a single index update. `terminal` stages Terminal. Choose `desktop`
 to publish all six packages for both apps in one index update. Each group
 checks out its module sources, shared headers and contract fixtures at the
-recorded root gitlinks. These groups use the same full-index dry run and
+recorded SDK versions. These groups use the same full-index dry run and
 publication checks described above. Only select a group whose exact peers
 are already present in the registry or included in that group. Pushes and
 manual runs with `cohort` keep the full SDK workflow.
@@ -235,11 +235,11 @@ that carries the `build-primary` label.
 ### Core repository (pinned cohort publisher)
 
 `.gitea/workflows/package.yml` in `ziran/ziran` runs on each push to
-`master`: it checks out the core with its submodules (the recorded module
-cohort), installs the toolchain, runs the end-to-end fixtures, stages the
+`master`: it initializes the toolchain and runs
+`./ziran modules install --history --all`, runs the end-to-end fixtures, stages the
 whole cohort with `cohort.py build`, and then publishes the pinned cohort
-with `cohort.py publish`. The publish step validates that every root HEAD
-gitlink matches a clean checked-out module commit and that every staged
+with `cohort.py publish`. The publish step validates that every committed SDK
+pin matches a clean checked-out module commit and that every staged
 manifest agrees with the cohort and the core toolchain, uploads and
 byte-verifies every immutable artifact before publishing the owner’s next
 index generation, verifies already-published builds byte for byte, and never
@@ -267,7 +267,7 @@ prediction, then run `cohort.py publish`.
 `check` compares the rendered workflows with the local trees and the
 files registered on the Gitea master branches; `build` builds every
 module with the current core (`--jobs N` builds N at once), staging only; `publish`
-publishes immutable versions for the pinned gitlink cohort
+publishes immutable versions for the pinned cohort
 (`--dry-run` predicts uploads and pointer moves without writing);
 `provenance` prints the core and module commits. The token is read the
 same way `registry.py` reads it and is only ever sent as an authorization

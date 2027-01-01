@@ -5,7 +5,7 @@ name: Windows hosts
 on:
   push:
     branches: [master]
-    paths: [spec/zx-spec, zx-runtime, zx-runner, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, modules/react, modules/scroll, modules/websocket, modules/http, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, zx-runner, src/compiler, src/**, tools/runner/**, tests/windows/**, tools/windows/**, examples/windows-app/**, modules/versions.json, tools/packages/sdk_modules.py, zx2exe.cmd, Makefile, .github/workflows/windows.yml]
   workflow_dispatch:
 
 # A run finishes even when master moves on. Only the newest push waits for it.
@@ -20,7 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+          ./ziran modules install color
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -79,7 +82,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+          ./ziran modules install color
       # Ubuntu's mirror sometimes needs an hour for these, so later runs keep them.
       - uses: actions/cache@v4
         with:
@@ -123,7 +129,10 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform modules/crypto modules/host modules/javascript modules/lua modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text modules/color modules/process modules/image-folders modules/react modules/scroll modules/ui modules/websocket
+        shell: bash
+        run: |
+          git submodule update --init --recursive -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+          ./ziran modules install color image-folders react scroll ui websocket
       - name: Fetch the GCC and Clang of the guide
         run: python tests\windows\toolchain.py
       - name: Build Ziran
@@ -212,7 +221,10 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the shared headers
-        run: git submodule update --init -- spec/zx-spec zx-runtime modules/color
+        shell: bash
+        run: |
+          git submodule update --init -- spec/zx-spec zx-runtime
+          ./ziran modules install color
       - name: Fetch the GCC of the guide, whose shell has unzip
         run: |
           python tests/windows/toolchain.py "$env:RUNNER_TEMP/tools"

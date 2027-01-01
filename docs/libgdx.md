@@ -9,6 +9,7 @@ From your Ziran checkout, initialize the modules once.
 
 ```sh
 git submodule update --init --recursive
+./ziran modules install --all
 ```
 
 ## Play Petal Catch

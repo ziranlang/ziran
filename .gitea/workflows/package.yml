@@ -1,10 +1,10 @@
 # Core cohort workflow for ziran/ziran.
 #
-# The pinned gitlink cohort recorded in this core revision is the package
+# The pinned cohort recorded in this core revision is the package
 # publisher. A change to the SDK or its toolchain on master runs the package
-# tooling contract fixtures, stages the cohort at its recorded gitlinks, and
+# tooling contract fixtures, stages the cohort at its recorded revisions, and
 # publishes commit-addressed packages with `cohort.py publish`.
-# Every root HEAD gitlink must match a clean
+# Every root HEAD pin must match a clean
 # checked-out module commit, every staged manifest must agree with the
 # cohort and the core toolchain, every immutable artifact is uploaded and
 # byte-verified before one atomic registry index update, and
@@ -115,18 +115,10 @@ jobs:
             *) exit 1 ;;
           esac
           if test -n "$modules"; then
-            # The contract fixtures use bytes and text. The selected entries also
-            # consume shared SDK headers from host, text and ui. The compiler itself
-            # is built from the others.
-            set -- modules/bytes modules/text modules/crypto modules/host modules/ui \
-              modules/asm modules/elf modules/javascript modules/json modules/lua \
-              modules/math modules/pcre2 modules/time
-            for name in $modules; do
-              set -- "$@" "modules/$name"
-            done
+            set --
             printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
           else
-            set -- modules tools/vscode website
+            set -- tools/vscode website
           fi
           # Git starts a separate repository operation for each private module.
           auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"
@@ -135,7 +127,12 @@ jobs:
           # Publication proves each new package descends from the live version.
           # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive --jobs 4 --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform "$@"
+            submodule update --init --checkout --recursive --jobs 4 --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform "$@"
+          if test -n "$modules"; then
+            ./ziran modules install --history ui $modules
+          else
+            ./ziran modules install --history --all
+          fi
 
       - name: Use Node 22
         uses: actions/setup-node@v4
@@ -168,7 +165,7 @@ jobs:
           test -n "$DESKTOP_MODULES"
           for name in $DESKTOP_MODULES; do
             directory="modules/$name"
-            test "$(git rev-parse HEAD:"$directory")" = "$(git -C "$directory" rev-parse HEAD)"
+            test "$(python3 -c 'import json, sys; print(json.load(open("modules/versions.json"))[sys.argv[1]])' "$name")" = "$(git -C "$directory" rev-parse HEAD)"
             python3 tools/packages/zxpm.py build --root "$directory" --out "$RUNNER_TEMP/ziran-packages/$name"
             python3 tools/packages/zxpm.py verify --staged "$RUNNER_TEMP/ziran-packages/$name" --ziran ./ziran
           done

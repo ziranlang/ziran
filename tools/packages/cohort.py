@@ -2,16 +2,16 @@
 '''Workspace orchestrator for the Ziran ZX package cohort.
 
 The cohort is the set of independent SDK module repositories checked out
-under modules/ and pinned by this core's gitlinks.  This tool enumerates
+under modules/ and recorded in modules/versions.json.  This tool enumerates
 that set, renders each module repository's candidate workflow from the one
 reusable template (tools/packages/workflow/package.yml), checks the rendered
 workflows against the local trees and the Gitea registrations, builds the
 whole cohort sequentially with the current core, and publishes the pinned
 cohort.
 
-Publishing is a root decision: the pinned gitlink cohort of ziran/ziran is
+Publishing is a root decision: the pinned cohort of ziran/ziran is
 the package publisher.  `cohort publish` validates that every root HEAD
-gitlink matches a clean checked-out module commit and that every staged
+pin matches a clean checked-out module commit and that every staged
 manifest and its dependency closure agree with the cohort and the core
 toolchain, publishes every module as an immutable build of its version
 (<module commit>+<toolchain commit>, so a new core publishes new builds
@@ -48,6 +48,7 @@ sys.path.insert(0, TOOLS)
 
 import manifest as pkg_manifest  # noqa: E402
 import registry as pkg_registry  # noqa: E402
+import sdk_modules
 import zxpm as zxpm_module  # noqa: E402
 
 CORE_REPOSITORY = zxpm_module.CORE_REPOSITORY
@@ -55,29 +56,6 @@ CORE_REPOSITORY = zxpm_module.CORE_REPOSITORY
 
 class CohortError(Exception):
     '''A cohort request that cannot be served from the current workspace.'''
-
-
-def read_gitmodules():
-    '''Map every .gitmodules path to its repository slug (owner/name).'''
-    mapping = {}
-    path = os.path.join(CORE, '.gitmodules')
-    if not os.path.isfile(path):
-        return mapping
-    current = None
-    with open(path, 'r', encoding='utf-8') as handle:
-        for raw in handle:
-            line = raw.strip()
-            if line.startswith('[submodule'):
-                current = None
-            elif '=' not in line:
-                continue
-            elif line.startswith('path'):
-                current = line.split('=', 1)[1].strip()
-            elif line.startswith('url') and current:
-                url = line.split('=', 1)[1].strip()
-                repository = urllib.parse.urlsplit(url).path.strip('/')
-                mapping[current] = repository.removesuffix('.git')
-    return mapping
 
 
 def load_package_name(directory):
@@ -94,13 +72,13 @@ def load_package_name(directory):
 
 
 def cohort_modules():
-    '''Sorted (directory, slug, name) rows plus gitlinks without checkouts.
+    '''Sorted (directory, slug, name) rows plus pins without checkouts.
 
     The directory is the checkout name under modules/ (mesh, crypto, oqs);
     it is also the MODULE_DIR value of the module workflow. The slug is the
-    repository path from .gitmodules (for example ziran/mesh).
+    repository path from modules/versions.json (for example ziran/mesh).
     '''
-    mapping = read_gitmodules()
+    mapping = {'modules/' + name: 'ziran/' + name for name in sdk_modules.committed(CORE)}
     rows = []
     missing = []
     for path in sorted(mapping):
@@ -151,24 +129,7 @@ def render_module_workflow(directory):
 
 def warn_missing(missing):
     for path in missing:
-        print('warning: %s is pinned in .gitmodules but not checked out' % path, file=sys.stderr)
-
-
-def gitlink_commit(root_commit, path):
-    '''The commit the pinned root tree records for one module path, or None.'''
-    result = subprocess.run(
-        ['git', '-C', CORE, 'ls-tree', root_commit, '--', path],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        raise CohortError('git ls-tree failed for %s: %s' % (path, result.stderr.strip()))
-    line = result.stdout.strip()
-    if not line:
-        return None
-    fields = line.split('\t', 1)[0].split()
-    if len(fields) < 3 or fields[0] != '160000' or fields[1] != 'commit':
-        raise CohortError('%s is not a gitlink in Ziran %s' % (path, root_commit))
-    return fields[2]
+        print('warning: %s is pinned in modules/versions.json but not checked out' % path, file=sys.stderr)
 
 
 def command_modules(options):
@@ -426,7 +387,8 @@ def publication_report(pins, index, published_at):
 def command_published(options):
     rows, missing = cohort_modules()
     warn_missing(missing)
-    pins = {name: gitlink_commit('HEAD', 'modules/' + directory) for directory, _slug, name in rows}
+    versions = sdk_modules.committed(CORE)
+    pins = {name: versions[directory] for directory, _slug, name in rows}
     try:
         reg = pkg_registry.Registry(options.registry, token='')
         index = {'%s/%s' % (owner, package): row
@@ -578,19 +540,20 @@ def _publish_cohort(options, rows, reg):
     print('Validating %d staged packages for Ziran %s' % (len(rows), root_commit), flush=True)
     publications = {}
     conflicts = []
+    versions = sdk_modules.committed(CORE, root_commit)
     for directory, slug, name in rows:
         root = os.path.join(MODULES, directory)
-        recorded = gitlink_commit(root_commit, 'modules/' + directory)
+        recorded = versions.get(directory)
         checkout = module_commit(root)
         if recorded is None:
             raise CohortError(
-                'the root HEAD gitlink for modules/%s is missing; integrate the cohort first'
+                'the root HEAD pin for modules/%s is missing; integrate the cohort first'
                 % directory
             )
         if recorded != checkout:
             raise CohortError(
-                'modules/%s is checked out at %s but the root HEAD gitlink is %s;'
-                ' integrate the gitlink before publishing'
+                'modules/%s is checked out at %s but the root HEAD pin is %s;'
+                ' integrate the pin before publishing'
                 % (directory, checkout[:12], recorded[:12])
             )
         staging = os.path.join(staging_root, directory)
@@ -767,7 +730,7 @@ def command_publish(options):
     warn_missing(missing)
     if missing:
         raise CohortError(
-            'cannot publish: %s is pinned in .gitmodules but not checked out' % missing[0]
+            'cannot publish: %s is pinned in modules/versions.json but not checked out' % missing[0]
         )
     reg = pkg_registry.Registry(options.registry)
     try:
@@ -811,7 +774,7 @@ def parser():
 
     publish = sub.add_parser(
         'publish',
-        help='publish the pinned gitlink cohort from clean staged module builds',
+        help='publish the pinned cohort from clean staged module builds',
     )
     publish.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
     publish.add_argument(

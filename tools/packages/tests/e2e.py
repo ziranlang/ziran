@@ -20,6 +20,7 @@ import hashlib
 import io
 import json
 import os
+from pathlib import Path
 import shutil
 import struct
 import subprocess
@@ -735,6 +736,15 @@ def run_fixture(workspace, registry):
 
 
 def main():
+    # Independent candidate workflows supply their own checkout at MODULE_DIR.
+    # Resolve its peers without moving the candidate to the SDK's revision.
+    if os.environ.get("CORE_REPO") == "ziran/ziran" and os.environ.get("MODULE_DIR"):
+        from sdk_modules import BOOTSTRAP, install
+        candidate = os.environ["MODULE_DIR"]
+        root = Path(SDK_ROOT)
+        manifest = json.loads((root / "modules" / candidate / "zx-package.json").read_text())
+        peers = {name.removeprefix("ziran/") for name in manifest.get("dependencies", {})}
+        install(root, set(BOOTSTRAP) | peers, candidate=candidate)
     check(
         os.path.isfile(ZIRAN) and os.access(ZIRAN, os.X_OK),
         "missing executable %s" % ZIRAN,

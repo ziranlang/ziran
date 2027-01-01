@@ -119,10 +119,7 @@ def stage_dependencies(sdk):
 def pinned_packages(folder, revision):
     """Use only Git objects named by one SDK revision, including for sibling imports."""
     pins, packages = {}, {}
-    for row in zxpm.git(SDK, "ls-tree", revision + ":modules").splitlines():
-        mode, _, commit, name = row.split(maxsplit=3)
-        if mode != "160000":
-            continue
+    for name, commit in zxpm.sdk_modules.committed(SDK, revision).items():
         source = SDK / "modules" / name
         if zxpm.git(source, "rev-parse", "--show-toplevel") != str(source):
             raise RuntimeError(f"missing module repository: {source}")

@@ -42,6 +42,8 @@ import re
 import subprocess
 import sys
 
+import sdk_modules
+
 BARE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -61,12 +63,10 @@ def succeeds(directory, *args):
 
 
 def committed_gitlinks(root, commit="HEAD"):
-    links = {}
-    for line in git(root, "ls-tree", commit, "modules/").splitlines():
-        mode, kind, sha, path = line.split(None, 3)
-        if mode == "160000" and kind == "commit":
-            links[path.split("/", 1)[1]] = sha
-    return links
+    try:
+        return sdk_modules.committed(root, commit)
+    except ValueError as error:
+        raise AlignError(str(error)) from error
 
 
 def local_state(path, link):

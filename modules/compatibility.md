@@ -50,7 +50,7 @@ put library names or special cases into the compiler or execution engine.
 ## 3. Register the module
 
 - Follow [the repository workflow](repositories.md#source-development). Use a
-  public `ziran/NAME` repository and pin it under `modules/NAME` in this SDK.
+  public `ziran/NAME` repository and record its full commit under `NAME` in [versions.json](versions.json).
   Update [the catalog](README.md) and [repository list](repositories.md).
 - In `zx-package.json`, declare the library entries, dependencies, public
   headers, required assets and license. Keep host providers behind the same
@@ -83,7 +83,7 @@ For Python, run these commands from the SDK root. For another module, change
 ```sh
 module=python
 cat "modules/$module/zx-package.json"
-git ls-files --stage -- modules/bytes modules/crypto
+python3 -c 'import json; pins = json.load(open("modules/versions.json")); print(pins["bytes"], pins["crypto"])'
 git -C modules/bytes rev-parse HEAD
 git -C modules/crypto rev-parse HEAD
 stage=$(mktemp -d /tmp/ziran-package.XXXXXXXX)

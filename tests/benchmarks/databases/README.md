@@ -1,6 +1,6 @@
 # Databases
 
-These programs time the C interfaces of SQLite, PostgreSQL, MySQL, MariaDB and DuckDB: once as a native program and once as a packaged `.zx` app. Both use the same source and the same database library and take turns. Clang writes the machine code of both, also where packages use the graphics card. For MySQL and MariaDB, the native program uses MySQL's own client library and the app uses Ziran's client.
+These programs time the C interfaces of SQLite, PostgreSQL, MySQL, MariaDB and DuckDB: once as a native program and once as a packaged `.zx` app. Both use the same source and the same database library and take turns. The machine code of the app always comes from Clang, also on a computer where `ziran package` uses the graphics card. For MySQL and MariaDB, the native program uses MySQL's own client library and the app uses Ziran's client.
 
 Each test adds up everything it reads. A different sum stops the run, so both sides do the same work.
 

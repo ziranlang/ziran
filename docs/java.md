@@ -163,7 +163,9 @@ create runtime layers or handle the full module resolution and reflection APIs.
 - `java.util.concurrent` has executors, blocking queues, `CompletableFuture`,
   `ForkJoinPool` and the latches, and `java.math` has `BigInteger` and `BigDecimal`.
   Their threads take turns in one process, so `availableProcessors()` is 1.
-  `java.nio.file.Files` is missing.
+- `java.io`, `java.nio` with its buffers, `java.nio.charset`, `java.nio.file` and
+  `java.util.zip` with `java.util.jar` are Java source as well. The charsets are
+  UTF-8, UTF-16, UTF-32, ISO-8859-1 and US-ASCII. `java.nio.channels` is missing.
 - Classes, interfaces and methods can declare type parameters. Simple wildcard
   arguments and raw types use the shared structural type checker. Its constraints
   differ from Java capture conversion and inference. Single-argument overloads

@@ -120,8 +120,9 @@ def compiler_sources(name):
     if name == "java" or name in PY_LIB_SUITES:
         paths.add("src/compiler/shared/jvm/tables.bin")
     if name == "java":
-        paths.update({"src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/console.c",
+        paths.update({"src/compiler/frontends/java/files.c", "src/compiler/frontends/java/console.c",
                       "src/compiler/frontends/java/numeric.c", "src/compiler/frontends/java/host.c",
+                      "src/compiler/frontends/java/zip.c",
                       "src/compiler/shared/jvm/calendar.c"})
         paths.update(directory_inputs(ROOT, JAVA_LIBRARY))
     return paths
@@ -213,7 +214,8 @@ def libgdx_runtime_sources():
              "tests/coverage/portable.ts", "tests/coverage/javascript/isolated-window.ts",
              "tools/web-library.py", "tools/runner/sources.py", "tools/runner/register.c",
              "src/compiler/shared/jvm/tables.bin", "src/compiler/frontends/java/numeric.c",
-             "src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/console.c",
+             "src/compiler/frontends/java/files.c", "src/compiler/frontends/java/console.c",
+             "src/compiler/frontends/java/zip.c",
              "src/compiler/frontends/java/host.c", "src/compiler/shared/jvm/calendar.c",
              "package.json", "tsconfig.json", "src/accessibility.c", "src/pcre2.c",
              "src/platform/image.h", "src/platform/image_file.h", "src/platform/window.h",

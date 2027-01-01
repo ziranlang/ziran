@@ -502,7 +502,11 @@ def verified_sdk_imports(suite, frozen):
     if frozen.get('suite') == 'java':
         # Older measurements predate extraction of the shared JVM sources.
         paths = {row['path'] for row in frozen['inputs']}
-        extra = {'src/compiler/frontends/java/archives.c', 'src/compiler/frontends/java/numeric.c'}
+        extra = {'src/compiler/frontends/java/numeric.c'}
+        if 'src/compiler/frontends/java/zip.c' in paths:
+            extra.update({'src/compiler/frontends/java/files.c', 'src/compiler/frontends/java/zip.c'})
+        else:
+            extra.add('src/compiler/frontends/java/archives.c')
         if 'src/compiler/shared/jvm/calendar.c' in paths:
             extra.update({'src/compiler/shared/jvm/calendar.c', 'src/compiler/shared/jvm/tables.bin'})
         else:

@@ -6,7 +6,7 @@ not produce PASS markers. Device-secret is owned by the crypto helper.
 """
 
 FIXTURES = {name: ['examples/module-libraries/scratch-inputs.ts']
-            for name in ('process/process', 'process/fs')}
+            for name in ('process/process', 'process/folders', 'process/fs')}
 FIXTURES['records/keymap'] = ['modules/records/keymap.h', 'modules/records/lru.h']
 
 CASES = {
@@ -37,6 +37,23 @@ CASES = {
         ('absent = fixture("scratch-inputs.ts", "scratch", "adapters-absent-file")', None),
         ('m.access(root)', True),
         ('m.access(absent)', False),
+    ],
+    'process/folders': [
+        ('root = fixture("scratch-inputs.ts", "scratch", "adapters-folders")', None),
+        ('one = fixture("scratch-inputs.ts", "scratch", "adapters-folders/one")', None),
+        ('two = fixture("scratch-inputs.ts", "scratch", "adapters-folders/one/two")', None),
+        ('note = fixture("scratch-inputs.ts", "scratch", "adapters-folders/one/note")', None),
+        ('three = fixture("scratch-inputs.ts", "scratch", "adapters-folders/three")', None),
+        ('fixture("ziran/process/fs", "mkdirSync", two, {"recursive": True})', None),
+        ('fixture("ziran/process/fs", "writeFileSync", note, "ZX")', None),
+        ('m.copy(one, three, {"recursive": True})', None),
+        ('found = m.walk(root, {"depth": 1})', None),
+        ('found.truncated', False),
+        ('found.entries[4].folder', False), ('found.entries[5].folder', True),
+        ('first = m.walk(root, {"entries": 1})', None),
+        ('first.entries[0].folder', True), ('first.truncated', True),
+        ('m.resolve("/no-such/./folder")', '/no-such/folder'),
+        ('fixture("ziran/process/fs", "rmSync", root, {"recursive": True})', None),
     ],
     'process/fs': [
         ('path = fixture("scratch-inputs.ts", "scratch", "adapters-file.txt")', None),

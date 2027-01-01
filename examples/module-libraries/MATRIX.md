@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-309 example entries / 364 manifest library entries outside the Python compatibility inventory.
+310 example entries / 365 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -76,21 +76,20 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:game` | [gdx/game.c](../../modules/gdx/game.c) | P | P | P | P | P | P |
 | `ziran/gdx:gl` | [gdx/gl.c](../../modules/gdx/gl.c) | P | P | P | P | P | P |
 | `ziran/gdx:geometry` | [gdx/geometry.c](../../modules/gdx/geometry.c) | P | P | P | P | P | P |
-| `ziran/gdx:json` | [gdx/json.c](../../modules/gdx/json.c) | U | U | U | U | U | U |
 | `ziran/gdx:math` | [gdx/math.c](../../modules/gdx/math.c) | P | P | P | P | P | P |
 | `ziran/gdx:contracts` | [gdx/contracts.c](../../modules/gdx/contracts.c) | P | P | P | P | P | P |
 | `ziran/gdx:collections` | [gdx/collections.c](../../modules/gdx/collections.c) | P | P | P | P | P | P |
 | `ziran/gdx:color` | [gdx/color.c](../../modules/gdx/color.c) | P | P | P | P | P | P |
 | `ziran/gdx:scene` | [gdx/scene.c](../../modules/gdx/scene.c) | P | P | P | P | P | P |
 | `ziran/gdx:records` | [gdx/records.c](../../modules/gdx/records.c) | P | P | P | P | P | P |
-| `ziran/gdx:shapes` | [gdx/shapes.c](../../modules/gdx/shapes.c) | U | U | U | U | U | U |
 | `ziran/gdx:batches` | [gdx/batches.c](../../modules/gdx/batches.c) | U | U | U | U | U | U |
+| `ziran/gdx:shapes` | [gdx/shapes.c](../../modules/gdx/shapes.c) | U | U | U | U | U | U |
 | `ziran/gdx:files` | [gdx/files.c](../../modules/gdx/files.c) | U | U | U | U | U | U |
 | `ziran/gdx:controllers` | [gdx/controllers.c](../../modules/gdx/controllers.c) | U | U | U | U | U | U |
 | `ziran/gdx:devices` | [gdx/devices.c](../../modules/gdx/devices.c) | U | U | U | U | U | U |
+| `ziran/gdx:network` | [gdx/network.c](../../modules/gdx/network.c) | U | U | U | U | U | U |
 | `ziran/gdx:maps` | [gdx/maps.c](../../modules/gdx/maps.c) | U | U | U | U | U | U |
 | `ziran/gdx:maprenderers` | [gdx/maprenderers.c](../../modules/gdx/maprenderers.c) | U | U | U | U | U | U |
-| `ziran/gdx:network` | [gdx/network.c](../../modules/gdx/network.c) | U | U | U | U | U | U |
 | `ziran/gdx:particlebatches` | [gdx/particlebatches.c](../../modules/gdx/particlebatches.c) | U | U | U | U | U | U |
 | `ziran/gdx:particles3d` | [gdx/particles3d.c](../../modules/gdx/particles3d.c) | U | U | U | U | U | U |
 | `ziran/gdx:compression` | [gdx/compression.c](../../modules/gdx/compression.c) | U | U | U | U | U | U |
@@ -103,6 +102,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:pixmap_packer` | [gdx/pixmap_packer.c](../../modules/gdx/pixmap_packer.c) | U | U | U | U | U | U |
 | `ziran/gdx:decals` | [gdx/decals.c](../../modules/gdx/decals.c) | U | U | U | U | U | U |
 | `ziran/gdx:i18n` | [gdx/i18n.c](../../modules/gdx/i18n.c) | U | U | U | U | U | U |
+| `ziran/gdx:json` | [gdx/json.c](../../modules/gdx/json.c) | U | U | U | U | U | U |
 | `ziran/gdx:assets` | [gdx/assets.c](../../modules/gdx/assets.c) | U | U | U | U | U | U |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
@@ -258,6 +258,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
 | `ziran/process:children` | [process/children.c](../../modules/process/children.c) | P | P | P | P | P | P |
 | `ziran/process:command` | [process/command.ts](../../modules/process/command.ts) | P | P | P | P | P | P |
+| `ziran/process:folders` | [process/folders.c](../../modules/process/folders.c) | P | P | P | P | P | P |
 | `ziran/process:fs` | [process/fs.ts](../../modules/process/fs.ts) | P | P | P | P | P | P |
 | `ziran/process:fs-promises` | [process/fs-promises.ts](../../modules/process/fs-promises.ts) | P | P | P | P | P | P |
 | `ziran/process:node` | [process/node.ts](../../modules/process/node.ts) | P | P | P | P | P | P |
@@ -371,6 +372,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 309}; ts {'passed': 309}; js {'passed': 309}; lua {'passed': 309}; c99 {'passed': 309}; java {'passed': 309}.
+Per frontend: python {'passed': 310}; ts {'passed': 310}; js {'passed': 310}; lua {'passed': 310}; c99 {'passed': 310}; java {'passed': 310}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

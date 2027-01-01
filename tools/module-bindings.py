@@ -9,6 +9,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Git ignores the modules, which are repositories of their own, but Prettier formats them.
+PRETTIER = [ROOT / 'node_modules/.bin/prettier', '--ignore-path', ROOT / '.prettierignore', '--stdin-filepath']
+
+
 def bindings(directory):
     package = json.loads((directory / 'zx-package.json').read_text())
     for name, entry in package['entries'].items():
@@ -22,14 +26,11 @@ def bindings(directory):
         with tempfile.TemporaryDirectory(prefix='ziran-bindings-') as temporary:
             draft = Path(temporary) / target.name
             draft.write_bytes(subprocess.check_output(
-                [ROOT / 'node_modules/.bin/prettier', '--stdin-filepath', target],
-                cwd=ROOT, input=raw))
+                [*PRETTIER, target], cwd=ROOT, input=raw))
             subprocess.run(['node', ROOT / 'tools/expand-control-flow.mjs', draft],
                            cwd=ROOT, check=True)
             raw = draft.read_bytes()
-        formatted = subprocess.check_output(
-            [ROOT / 'node_modules/.bin/prettier', '--stdin-filepath', target],
-            cwd=ROOT, input=raw)
+        formatted = subprocess.check_output([*PRETTIER, target], cwd=ROOT, input=raw)
         yield target, formatted
 
 

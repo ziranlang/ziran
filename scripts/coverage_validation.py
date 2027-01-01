@@ -511,7 +511,8 @@ def verified_sdk_imports(suite, frozen):
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')
     imports = [row for row in frozen['inputs'] if row['path'].startswith(
-        ('modules/', 'src/compiler/frontends/c99/include/')) or row['path'] in extra]
+        ('modules/', 'src/compiler/frontends/c99/include/',
+         'src/compiler/frontends/java/library/')) or row['path'] in extra]
     encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
     if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
         raise ValueError('Frozen SDK import digest mismatch')

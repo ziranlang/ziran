@@ -35,7 +35,8 @@ class LibgdxSources(unittest.TestCase):
 
     def test_runtime_files_and_unrelated_changes(self):
         required = {'modules/bytes/base64.h', 'modules/bytes/encoding.c', 'modules/lua/module.lua',
-                    'modules/gdx/fixture.c.d.ts', 'modules/other/java.bindings', 'src/app.h',
+                    'modules/gdx/fixture.c.d.ts', 'modules/other/java.bindings', 'modules/other/java.types', 'src/app.h',
+                    'src/compiler/frontends/java/library/java/util/List.java',
                     'modules/pcre2/src/pcre2_compile.c', 'src/platform/image.h', 'src/accessibility.c',
                     'modules/raster/png_core.h', 'modules/zip/codecs.c', 'modules/zip/archive.h',
                     'modules/pcre2/src/config.h.generic', 'modules/pcre2/src/pcre2.h.generic',

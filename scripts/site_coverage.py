@@ -92,6 +92,12 @@ def javascript_inputs():
     return compiler, {os.path.normpath(path) for path in paths}
 
 
+# The collections of java.util, which a Java program compiles like its own sources.
+JAVA_LIBRARY = "src/compiler/frontends/java/library"
+# What a module tells the Java frontend about its classes.
+JAVA_TABLES = ("java.bindings", "java.types")
+
+
 def compiler_sources(name):
     # Use the same preprocessor inputs as the package publisher. The compiler
     # also opens the selected language's SDK files at program compile time.
@@ -112,6 +118,7 @@ def compiler_sources(name):
     if name == "java":
         paths.update({"src/compiler/frontends/java/archives.c", "src/compiler/frontends/java/numeric.c",
                       "src/compiler/shared/jvm/calendar.c"})
+        paths.update(directory_inputs(ROOT, JAVA_LIBRARY))
     return paths
 
 
@@ -211,8 +218,9 @@ def libgdx_runtime_sources():
         paths.update(path for path in directory_inputs(ROOT, folder)
                      if path.endswith((".h", ".c")) and "tests" not in Path(path).parts)
     paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-    paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))
-    for folder in ("tests/coverage/libgdx", "src/compiler/frontends/c99/include", "src/zx",
+    paths.update(str(p.relative_to(ROOT)) for table in JAVA_TABLES
+                 for p in (ROOT / "modules").glob("*/" + table))
+    for folder in (JAVA_LIBRARY, "tests/coverage/libgdx", "src/compiler/frontends/c99/include", "src/zx",
                    "src/ui/html", "src/platform/posix", "src/platform/web", "tools/web"):
         paths.update(directory_inputs(ROOT, folder))
     # The Java and TypeScript clients and the independent Lua replay import
@@ -336,7 +344,8 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         # Java reads module bindings and lazily links value helpers. Larger SDK
         # probes also pull in operators and the RegExp implementation.
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))
+        paths.update(str(p.relative_to(ROOT)) for table in JAVA_TABLES
+                     for p in (ROOT / "modules").glob("*/" + table))
         paths.update("modules/javascript/" + source for source in (
             "zx-package.json", "parents.c", "string-number.c", "operands.c", "operators.c",
             "regexp.c", "regexp-pattern.c"))

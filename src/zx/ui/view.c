@@ -151,13 +151,18 @@ static void set_number(ZxValue packet, const char *name, double value) {
 /* CONTEXT holds the lines so far, which the caller keeps alive. */
 static void take_line(void *context, const LayoutTextLine *line) {
   ZxRuntime *r = zx_ui.runtime;
-  ZxValue live[] = {zx_layout_event(r, line->x, line->y, line->width, line->height),
-                    zx_void()};
+  ZxValue live[] = {
+      zx_layout_event(r, line->x, (int)line->y, line->width, (int)line->height),
+      zx_void()};
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
+  set_number(live[0], "y", line->y);
+  set_number(live[0], "height", line->height);
   set_number(live[0], "ascent", line->ascent);
   set_number(live[0], "descent", line->descent);
   set_number(live[0], "size", line->size);
+  set_number(live[0], "capital", line->capital);
+  set_number(live[0], "small", line->small);
   char *text = strndup(line->text, line->length);
   if (!text) {
     zx_error("out of memory");
@@ -204,6 +209,12 @@ static void add_detail(ZxValue place, int index) {
  * again. A handler hears of every layout and compares places itself. */
 static int publish_layout(NotificationRange range) {
   int used = 0;
+#ifdef __ANDROID__
+  /* The program starts before the window has its size, and is laid out again for it. */
+  if (!zx_ui.viewport_w) {
+    return 0;
+  }
+#endif
   for (int i = range.first; i < range.end; i++) {
     const Node *node = &zx_ui.bundle->node[i];
     if (node->layout_event == EVENT_ENTRY) {
@@ -363,7 +374,7 @@ static void place_scrolled(App *scene) {
     }
     scene->scrolled[scene->nscrolled++] =
         (AppScrolled){box->paints[0], box->paints[1], box->layout_x - box->begin_x,
-                      box->layout_y, clip, {n->x, n->y, n->w, n->h}};
+                      box->layout_y,  clip,           {n->x, n->y, n->w, n->h}};
   }
 }
 
@@ -1315,8 +1326,9 @@ static ScrollBox *box_of(uint64_t owner) {
 
 static void latch_begin(int across, int pixels) {
   Bundle *bundle = zx_ui.bundle;
-  int hit = zx_ui.pointer.valid ? ui_pointer_hit(bundle, zx_ui.pointer.x, zx_ui.pointer.y)
-                                : ui_dialog_focused(&zx_ui.dialogs, bundle);
+  int hit = zx_ui.pointer.valid
+                ? ui_pointer_hit(bundle, zx_ui.pointer.x, zx_ui.pointer.y)
+                : ui_dialog_focused(&zx_ui.dialogs, bundle);
   ScrollBox *box = ui_scroll_mover(bundle, hit, !across, pixels);
   latch.kind = ROUTE_NONE;
   latch.owner = 0;

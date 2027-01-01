@@ -428,7 +428,8 @@ typedef struct {
    * that the computed style makes a fixed height. */
   unsigned char line_height_relative, text_align; /* TEXT_ALIGN_* */
   unsigned char white_space, text_overflow, overflow_wrap, word_break;
-  unsigned char balanced; /* text-wrap-style: balance */
+  unsigned char balanced;  /* text-wrap-style: balance */
+  unsigned char paragraph; /* PARAGRAPH_ bits of a text that is set as on Android. */
   short min_height, max_height;
   BoxShadows shadows;
   unsigned long accent;
@@ -513,6 +514,8 @@ typedef struct {
    * an ancestor's. Zero size in a style that no element has. */
   float text_size;
   unsigned char text_font, text_weight, text_italic;
+  /* Axes and features of a font, see css/font.h, and its family without them. */
+  unsigned char font_setting, text_family;
   /* The size comes from px or rem, and the family is monospace alone: see css_page. */
   unsigned char size_fixed, monospace;
   CssTextPaint text_paint;
@@ -525,6 +528,17 @@ static inline unsigned long style_text_fill(const Style *style, unsigned long co
 }
 
 enum { LINE_HEIGHT_PERCENT = 2 };
+
+enum {
+  PARAGRAPH_ON = 1,
+  PARAGRAPH_BARE = 2, /* Without the room the font wants around its letters. */
+  PARAGRAPH_SIMPLE = 4,
+  PARAGRAPH_HYPHENS = 8,
+  PARAGRAPH_HYPHENS_FULL = 16,
+  /* A line that is too long loses its beginning or its middle. */
+  PARAGRAPH_HEAD = 32,
+  PARAGRAPH_MIDDLE = 64
+};
 
 enum {
   LIST_DISC = 0,

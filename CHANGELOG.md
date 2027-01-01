@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- React Native's texts, fields and dialogs on Android have the same line breaks, line heights, font sizes and room around the letters as in the original. Some lines are a little higher or lower than before, so look at tight layouts once.
 - `new` works again in TypeScript on a function expression without a name, such as `new THREE.DirectionalLight()`. 0.14.0 and 0.14.1 stopped with “expected a constructor”.
 - Native Lua programs are almost half the size again. Only programs that can look at Lua's local variables need the larger code.
 - Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.

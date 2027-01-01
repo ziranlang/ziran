@@ -54,11 +54,11 @@ def check(found):
     for before, line in zip(plain, plain[1:]):
         assert line['y'] == before['y'] + before['height'], plain
     assert all(0 < line['width'] <= 120 for line in plain), plain
-    # A text that shrinks takes one line, unless its smallest size does not allow it.
+    # A text that shrinks takes one line. At its smallest size it is cut.
     fitted, limited, boxed = lines['fitted'], lines['limited'], lines['boxed']
     assert len(fitted) == 1 and fitted[0]['width'] <= 120, fitted
     assert fitted[0]['capHeight'] < plain[0]['capHeight'], (fitted, plain)
-    assert len(limited) > 1, limited
+    assert len(limited) == 1 and limited[0]['text'].rstrip('\ufeff').endswith('…'), limited
     assert abs(limited[0]['capHeight'] - 16 * 0.711) < 0.01, limited
     assert sum(line['height'] for line in boxed) <= 40, boxed
     sizes = [tuple(map(float, size.split())) for size in found['sizes']]

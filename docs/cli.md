@@ -338,9 +338,8 @@ disks it sees only tools, the folder that holds the ziran checkout, and the proj
 in the home it changes nothing. All of it ends with the command. A folder in the
 user's home is refused with status 97, and so is a kernel without Landlock 10.
 
-`ziran run` works inside with the libraries the compiler has downloaded, but compiles everything
-anew. An app with locked packages first needs `XDG_CACHE_HOME=$PWD/build/test-cache ziran install`;
-then start it with `tools/private-app env XDG_CACHE_HOME=$PWD/build/test-cache`. Variables that
+`ziran run` works inside with what the SDK and the project have in their `build/` folders, and
+adds nothing to them. So run or build the app once outside before. Variables that
 begin with `ZX_` are dropped; pass one with `tools/private-app env ZX_NAME=value build/app`. Python
 packages in `~/.local` are found with `PYTHONUSERBASE=$HOME/.local` before `tools/private-app`.
 

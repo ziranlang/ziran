@@ -169,12 +169,12 @@ def run_app_tests(root, build_dir, work, path, capture, wine, cc, clang):
     # an extension becomes a .exe.
     console = work / 'My Apps é' / 'console'
     console.mkdir()
-    fetched = work / 'fetched/ziran/windows-toolchain'
+    fetched = root / 'build/tools/windows'
     fetched.mkdir(parents=True)
     for name, tool in (('w64devkit', cc), ('llvm', clang)):
         tool = Path(tool if os.path.isfile(tool) else shutil.which(tool)).resolve()
         (fetched / name).symlink_to(tool.parents[1], target_is_directory=True)
-    short = {'ZIRAN_CLANG': None, 'XDG_CACHE_HOME': path(work / 'fetched')}
+    short = {'ZIRAN_CLANG': None}
     if wine:
         short['WINEPATH'] = path(root)
     (console / 'main.ts').write_text('import { print } from "ziran";\nprint("Hello é");\n',

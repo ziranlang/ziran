@@ -70,7 +70,7 @@ published builds: a build-qualified pin resolves through the registry at
 that exact build, a sibling checkout that matches a bare pin wins, and a
 `latest` dependency resolves through the registry's published manifest.
 
-By default, `build/packages/<commit>+<toolchain>/` receives one
+By default, `build/packages/` in the package receives one
 `manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
 deterministic `bundle.tar` with the host and asset files. Every file is
 hashed with SHA-256. Builds record any uncommitted package or Ziran toolchain
@@ -119,7 +119,7 @@ refuses to commit one and names the packages missing in `[sources]`, and
 
 For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
 `python3 tools/packages/cohort.py publish --dry-run` to preview publication.
-Cohort staging lives under `${XDG_CACHE_HOME:-~/.cache}/ziran/cohort/<root-commit>/`.
+Cohort staging lives in `build/cohort/` of the SDK, for one commit at a time.
 `cohort.py publish` removes that staging directory after every immutable
 artifact has been verified and all latest pointers have been recorded.
 

@@ -17,14 +17,13 @@ folders go.
 has to be one with loopback alone, as `unshare -rn` makes it. To start both together, run
 `tools/private-app sh -c 'server & app'` instead.
 
-`ziran run` works in here with the downloaded libraries of the compiler, but compiles everything
-anew. An app with locked packages needs `ziran install` before.
+`ziran run` works in here with what the SDK and the project have in their build folders, and
+adds nothing to them. Run the app once outside before, or build it.
 A folder inside the user's home is refused with status 97. A command that comes near 2000
 processes and threads is ended with status 96; the kernel refuses more than that ("Cannot fork").
 """
 
 import ctypes
-import hashlib
 import os
 import pwd
 import re
@@ -68,8 +67,8 @@ READ = READ_FILE | READ_DIR
 WRITE = WRITE_FILE | TRUNCATE | CHANGE_FOLDER
 ON_FILE = WRITE_FILE | TRUNCATE | READ_FILE
 SCOPED = 1 | 2  # abstract sockets and signals stay inside too
-# What an app may read in the user's home: tools and downloads, never records or settings.
-READABLE = ('.cache/ziran', '.nix-profile', 'emsdk')
+# What an app may read in the user's home: tools, never records or settings.
+READABLE = ('.nix-profile', 'emsdk')
 RECORDS = ('share', 'state')  # in ~/.local
 # Where the user's other disks and the session are.
 CLOSED = tuple(map(Path, ('/mnt', '/media', '/srv', '/run/media', '/run/user')))
@@ -174,15 +173,6 @@ def restrict(homes, own):
     allow(own, READ | WRITE)
     libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
     system('Landlock', RESTRICT_SELF, rules, 0)
-
-
-def downloads(home, cache):
-    """Show the compiler the libraries it has downloaded for this checkout."""
-    root = os.environ.get('ZIRAN_ROOT') or str(DISPLAY.parents[1])
-    project = Path('ziran/projects', hashlib.sha256(root.encode()).hexdigest(), 'dependencies')
-    if (home / '.cache' / project).is_dir() and not (cache / project).exists():
-        (cache / project).parent.mkdir(parents=True, exist_ok=True)
-        (cache / project).symlink_to(home / '.cache' / project)
 
 
 def only_loopback():
@@ -306,7 +296,6 @@ def main():
             up = f'ip link set lo up && exec {limits} "$@"'
             user = ['unshare', '--map-current-user', '--keep-caps', '--net']
             command = [*user, 'sh', '-c', up, 'private-app', *command]
-        downloads(homes[0], base / 'cache')
 
         def prepare():
             libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM)

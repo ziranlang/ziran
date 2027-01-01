@@ -2,7 +2,7 @@
 # Runs TCC as the C compiler of a build: make TCC=1. It compiles fastest, and its programs
 # run slowest. A tcc on PATH is used if it has thread-local variables and atomic
 # operations, which 0.9.27 has not. Otherwise this builds one pinned version once in the
-# user's cache, with cc.
+# build folder of the SDK, with cc.
 commit=ec246b34fea6d0ff5851f954194a9cfa392067ce
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd) || exit
 
@@ -16,37 +16,41 @@ suitable() {
     "$1" -c -o /dev/null - >/dev/null 2>&1
 }
 
-cache=${XDG_CACHE_HOME:-${HOME:?tcc: HOME is not set}/.cache}/ziran/tcc
-folder=$cache/$commit
+. "$root/tools/kept.sh"
+folder=$tools/tcc/installed
 tool=$folder/bin/tcc
-if [ ! -x "$tool" ]; then
+# TCC finds its own files by the folder that it was built for.
+wanted="$commit $folder"
+made=
+if [ -x "$tool" ]; then
+  read -r made <"$folder.from"
+fi
+if [ "$made" != "$wanted" ]; then
   installed=$(command -v tcc) || installed=
   if [ -n "$installed" ] && suitable "$installed"; then
     tool=$installed
   else
-    mkdir -p "$cache" || fail "cannot write to $cache"
     # One build at a time. The others wait and use its result.
-    exec 9>"$cache/lock" && flock 9 || fail "cannot lock $cache"
+    keep_in "$tools/tcc"
+    if ! is_kept installed "$wanted"; then
+      start_work
+      echo "Building TCC $commit" >&2
+      # Git checks the files against the commit.
+      mkdir "$work/source" && git init -q --bare "$work/git" &&
+        git -C "$work/git" fetch -q --depth 1 https://github.com/TinyCC/tinycc.git "$commit" &&
+        git -C "$work/git" archive "$commit" | tar -x -C "$work/source" &&
+        [ -f "$work/source/tcc.c" ] || fail "cannot download its source"
+      printf '#!/bin/sh\nexec cc -w "$@"\n' >"$work/cc"
+      chmod u+x "$work/cc"
+      (
+        cd "$work/source" && unset MAKEFLAGS MFLAGS MAKELEVEL &&
+          ./configure --prefix="$folder" --cc="$work/cc" && make && make install DESTDIR="$work/new"
+      ) >"$work/log" 2>&1 || { tail -n 5 "$work/log" >&2; fail "cannot build its source"; }
+      keep "$work/new$folder" installed "$wanted" || fail "cannot write to $tools/tcc"
+      end_work
+    fi
+    exec 9<&-
   fi
-fi
-if [ ! -x "$tool" ]; then
-  work=$(mktemp -d "$cache/.build.XXXXXXXX") || fail "cannot write to $cache"
-  trap 'rm -rf "$work"' EXIT
-  echo "Building TCC $commit" >&2
-  # Git checks the files against the commit.
-  mkdir "$work/source" && git init -q --bare "$work/git" &&
-    git -C "$work/git" fetch -q --depth 1 https://github.com/TinyCC/tinycc.git "$commit" &&
-    git -C "$work/git" archive "$commit" | tar -x -C "$work/source" &&
-    [ -f "$work/source/tcc.c" ] || fail "cannot download its source"
-  printf '#!/bin/sh\nexec cc -w "$@"\n' >"$work/cc"
-  chmod u+x "$work/cc"
-  (
-    cd "$work/source" && unset MAKEFLAGS MFLAGS MAKELEVEL &&
-      ./configure --prefix="$folder" --cc="$work/cc" && make && make install DESTDIR="$work/new"
-  ) >"$work/log" 2>&1 || { tail -n 5 "$work/log" >&2; fail "cannot build its source"; }
-  mv "$work/new$folder" "$folder" || fail "cannot write to $cache"
-  rm -rf "$work"
-  trap - EXIT
 fi
 # The options that a build gives GCC and Clang and that TCC does not know.
 header=1

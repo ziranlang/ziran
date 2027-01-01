@@ -386,8 +386,8 @@ WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -iquote src/zx -static -DWIN
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
-# and SHA-256, outside the checkout; see docs/windows.md.
-WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
+# and SHA-256; see docs/windows.md.
+WINDOWS_TOOLCHAIN ?= $(BUILD_DIR)/tools/windows
 # Windows programs load ANGLE for windows, SQLite and curl. The compiler copies the
 # DLLs from the build folder beside each program that needs them, and links with the
 # headers and import libraries in build/windows. tools/windows/libraries.txt

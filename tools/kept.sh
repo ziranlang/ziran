@@ -20,6 +20,12 @@ start_work() {
     mkdir "$work"
 }
 
+# For a script that goes on with something else.
+end_work() {
+    rm -rf "$work"
+    trap - EXIT HUP INT TERM
+}
+
 # is_kept NAME KEY: whether NAME was made from what KEY stands for.
 is_kept() {
     [ -e "$kept/$1" ] && [ "$(cat "$kept/$1.from" 2>/dev/null)" = "$2" ]

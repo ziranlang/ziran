@@ -77,10 +77,7 @@ def main():
 
     if native:
         configured = os.environ.get("CLANG_FORMAT")
-        cache_home = Path(os.environ.get("XDG_CACHE_HOME", ""))
-        if not cache_home.is_absolute():
-            cache_home = Path.home() / ".cache"
-        format_tools = cache_home / "ziran/format-tools"
+        format_tools = ROOT / "build/tools/format"
         compiler = configured or str(format_tools / "bin/clang-format")
         if not Path(compiler).is_file():
             compiler = shutil.which("clang-format-19")

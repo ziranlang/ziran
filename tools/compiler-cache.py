@@ -759,11 +759,7 @@ def prepare_native_host(build, profile, archive="ziran-native.pack"):
     build = build.resolve()
     env = dict(os.environ, BUILD_DIR=str(build), ZIRAN_PREPARE_NATIVE="1")
     root = Path(__file__).resolve().parent.parent
-    home = Path(os.environ.get("XDG_CACHE_HOME", ""))
-    if not home.is_absolute():
-        home = Path.home() / ".cache"
-    key = hashlib.sha256(os.fsencode(root)).hexdigest()
-    scratch = home / "ziran" / "projects" / key / "packaging"
+    scratch = build / "work"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         app = Path(tmp) / "app"

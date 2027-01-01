@@ -43,14 +43,13 @@ git config --global core.symlinks true
 git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git C:\ziran
 cd C:\ziran
 python tests\windows\toolchain.py
-set PATH=%USERPROFILE%\.cache\ziran\windows-toolchain\w64devkit\bin;%PATH%
+set PATH=C:\ziran\build\tools\windows\w64devkit\bin;%PATH%
 make compiler-windows
 ```
 
 `toolchain.py` downloads the same w64devkit and LLVM-MinGW, checks them
-against their SHA-256 and unpacks them into
-`%USERPROFILE%\.cache\ziran\windows-toolchain`, with the `tar.exe` that comes
-with Windows. Builds find GCC and Clang there by themselves, so `Path` and
+against their SHA-256 and unpacks them into `build\tools\windows`, with the
+`tar.exe` that comes with Windows. Builds find GCC and Clang there by themselves, so `Path` and
 `ZIRAN_CLANG` stay as they are. The `set PATH` line lends `make` to this one
 Command Prompt. With Python from python.org, type `py -3` instead of `python`.
 
@@ -532,8 +531,7 @@ python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
 ```
 
 `make -j1 test-windows` performs the fetch, the build and this run in one
-step, keeping the toolchain in the cache directory (`~/.cache` unless
-`XDG_CACHE_HOME` is set) and the tools in `BUILD_DIR`.
+step, keeping the toolchain in `build/tools/windows` and the tools in `BUILD_DIR`.
 
 Both downloads are pinned by version and SHA-256. The test creates an isolated
 Wine prefix and removes it on completion. It runs the actual Windows compiler,

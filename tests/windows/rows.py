@@ -66,7 +66,7 @@ def peak_charge(process):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--toolchain', type=Path,
-                        default=Path.home() / '.cache/ziran/windows-toolchain',
+                        default=ROOT / 'build/tools/windows',
                         help='directory tests/windows/toolchain.py fills')
     parser.add_argument('--build-dir', type=Path, default=ROOT / 'build',
                         help='directory holding ziran-compile.exe')

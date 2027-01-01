@@ -48,7 +48,7 @@ class TccBuild(unittest.TestCase):
 
     def runner_line(self, *args, **env):
         lines = self.run_ok("make", "-n", "-W", "src/zx/main.c", *args, RUNNER, **env)
-        return next(line for line in lines.splitlines() if "compiler/runner" in line)
+        return next(line for line in lines.splitlines() if "parts/runner" in line)
 
     def test_switch(self):
         home = self.tmp / "home"

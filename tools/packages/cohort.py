@@ -334,7 +334,13 @@ def command_build(options):
             raise CohortError('no checked-out module directory: %s' % ', '.join(unknown))
     if options.jobs < 1:
         raise CohortError('--jobs must be at least 1')
-    staging = cohort_staging_root(module_commit(CORE))
+    root_commit = module_commit(CORE)
+    staging = cohort_staging_root()
+    if staged_commit(staging) != root_commit:
+        shutil.rmtree(staging, ignore_errors=True)
+        os.makedirs(staging)
+        with open(os.path.join(staging, 'from'), 'w', encoding='ascii') as note:
+            note.write(root_commit)
     if options.jobs > 1:
         # Every module build starts the ./ziran launcher, which rebuilds the
         # shared compiler when it is out of date. Bring it up to date once here
@@ -527,14 +533,17 @@ def cohort_source_dirty():
     return bool(tracked) or zxpm_module.toolchain_source_dirty(CORE)
 
 
-def cohort_staging_root(root_commit):
-    cache = os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache')
-    parent = os.path.realpath(os.path.join(cache, 'ziran', 'cohort'))
-    staging = os.path.join(parent, root_commit)
-    checkout = os.path.realpath(CORE)
-    if os.path.commonpath((checkout, staging)) == checkout or os.path.islink(staging):
-        raise CohortError('cohort staging must be outside the source checkout')
-    return staging
+def cohort_staging_root():
+    """The staged cohort. The file `from` in it names the commit that it was made of."""
+    return os.path.join(CORE, os.environ.get('BUILD_DIR') or 'build', 'cohort')
+
+
+def staged_commit(staging):
+    try:
+        with open(os.path.join(staging, 'from'), encoding='ascii') as note:
+            return note.read()
+    except FileNotFoundError:
+        return None
 
 
 def _publish_cohort(options, rows, reg):
@@ -542,7 +551,9 @@ def _publish_cohort(options, rows, reg):
     root_commit = module_commit(CORE)
     if cohort_source_dirty():
         raise CohortError('publish requires committed root files and Ziran toolchain sources')
-    staging_root = cohort_staging_root(root_commit)
+    staging_root = cohort_staging_root()
+    if staged_commit(staging_root) != root_commit:
+        raise CohortError('no cohort of %s is staged; run cohort.py build first' % root_commit[:12])
     rows_by_name = {name: directory for directory, _slug, name in rows}
     owners = {pkg_registry.Registry.split_name(name)[0] for name in rows_by_name}
     if len(owners) != 1:

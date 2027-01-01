@@ -21,11 +21,9 @@ builds just the portable images. `ziran run build/hello.zx` runs one directly.
 The Linux launcher uses Python 3.11 or newer for project configuration.
 It downloads only the selected converter programs on first use. The SDK pins
 [the commit and SHA-256 of each image](../tools/converters/pins.json).
-It verifies the bytes before running them, including on cache hits. Cached
-converters work offline. A missing download or damaged image stops the build.
-Remove a damaged file from `$XDG_CACHE_HOME/ziran/converters` (by default
-`~/.cache/ziran/converters`) to fetch it again. Set `ZIRAN_CONVERTER_CACHE`
-to use another absolute directory. Each target still needs its host toolchain.
+They lie in `build/tools/converters` of the SDK and work offline. It verifies
+the bytes each time before running them, and fetches a damaged or outdated file
+again. Each target still needs its host toolchain.
 App libraries remain separate and use `ziran.lock`.
 
 Each converter has its own source, tests and runnable image in

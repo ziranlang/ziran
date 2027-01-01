@@ -51,6 +51,11 @@ def main():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
         parser.error('Wine is required on non-Windows hosts')
+
+    def work_folders():
+        return {folder.name for folder in (ROOT / 'build/work-windows').glob('build-*')}
+
+    before = work_folders()
     with tempfile.TemporaryDirectory(prefix='ziran-windows-') as scratch:
         work = Path(scratch)
         env = dict(os.environ)
@@ -299,6 +304,9 @@ def main():
             run_provider_tests(ROOT, args.build_dir, work, path, run, cc, image)
             run_link_option_tests(ROOT, args.build_dir, work, path, run, cc)
             run_contract_tests()
+            # Also builds that end with an error take their work folder away.
+            left = work_folders() - before
+            assert not left, left
             print('Windows CLI: check, imports, declarations, encode, inspect, LLVM emission, run, '
                   'native GCC, kept objects, three-file app, parallel compilation, relocated package, Unicode and errors passed')
         finally:

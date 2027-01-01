@@ -547,7 +547,10 @@ def capture(name):
     if name in {'go', 'go-stdlib', 'java'} or name in PY_LIB_SUITES:
         directories.remove('src/ui/html')  # compiler_sources includes the linked parser
     for directory in directories:
-        if compiler is None or directory != "src/compiler":
+        if name == "c" and directory == "src":
+            # compiler_sources lists the compiler's files without the tests of every language.
+            paths.update(p for p in directory_inputs(ROOT, directory) if not p.startswith("src/compiler/"))
+        elif compiler is None or directory != "src/compiler":
             paths.update(directory_inputs(ROOT, directory))
     if compiler is not None:
         paths.update(compiler)

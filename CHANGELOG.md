@@ -4,6 +4,7 @@
 
 - Native Lua programs are almost half the size again. Only programs that can look at Lua's local variables need the larger code.
 - Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.
+- `ziran --version` prints the version, on Linux and Windows.
 - `ziran/http` offers `parseEvents` and its types to TypeScript.
 - An app keeps one copy of each installed package, in its `modules/` folder. Run `ziran install` once after the update. Old copies in the cache are removed.
 

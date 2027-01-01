@@ -29,6 +29,7 @@ GROUPS = {
     ],
     'compiler': [
         'make -s build/ziran-compile',
+        'python3 tests/compiler/version.py',
         'python3 tests/compiler/library_on_demand.py',
         'python3 tests/compiler/languages.py',
         'python3 -B tests/compiler/check.py --regressions',

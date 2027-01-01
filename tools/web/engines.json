@@ -140,6 +140,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -174,7 +175,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "34d4578b75493caaf8be382d5fa605dc99a9a44e2d459a1d58c14acbc90d9762",
-      "fingerprint": "83ccf672527ac101ad7bd0b2e915e6dc3046a1954bf402279652cb874ec44161"
+      "fingerprint": "e0e4f3aa181cdfcf0d9fdb73e053a77afba57fd1ad88eba56333b0135fc23dd3"
     },
     "console": {
       "inputs": [
@@ -269,6 +270,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -303,7 +305,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "814bdb28b487b6a250ffe86e6bede1f8f15b04f444c23ee00cfbe1f29c82b3c0",
-      "fingerprint": "5d62e8f4c9baf9386b6c58d45964fea21b9f8b0d3d9923206ce528b53d51369b"
+      "fingerprint": "5db31f9a277a67267da6e29e6f4773693242fa6d763c63bc061d480aad4eab35"
     },
     "console-async-patterns": {
       "inputs": [
@@ -448,6 +450,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -483,7 +486,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "554b07ded8fa757037963fa183ce8b244f506e230f11d95b92be80d91917e52f",
-      "fingerprint": "1da5dcec3fd4e429c2ac76dfb05c8658f0a6aa752f0d8bdd85772a71fc2a7fda"
+      "fingerprint": "b2ee6b9ed4abaf88c2f6e4e2f3e5b57282a474fcaa8453d4ed215ec55266df32"
     },
     "console-async": {
       "inputs": [
@@ -582,6 +585,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -617,7 +621,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "ba19a6813a669c1be04cde52077d45736819fb3075090927423169ec533fa2b3",
-      "fingerprint": "5b262bffb211b33dbdfd07b7ab290510d36736bede07413f978151fec896bce6"
+      "fingerprint": "3ef16d038df6890ebdf7e6df4d06cb67cc328de855c2046a521a1be0d96b99a2"
     },
     "view-patterns": {
       "inputs": [
@@ -937,6 +941,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -990,7 +995,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "3923a2415e607bdc831220fd599705e14c6d28e03a61ecd79525c5bc569fa784",
-      "fingerprint": "4d5f5eff4dab47c6ddb626aab7c6a69e8d6c3d35f76ff8b7d43b1ba9edbed9cf"
+      "fingerprint": "5780c0cc8bd27989b9e80886c2215bb05ddda74e44ca429b0cf1dce5f2b48bd6"
     },
     "view": {
       "inputs": [
@@ -1264,6 +1269,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -1317,7 +1323,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "92ed65fd3976245b4f73cad189ca1938a41f0ac8272f12c85f03da3705dbfed2",
-      "fingerprint": "3106afea8fe7ba694a202214bd9ae21fdb20fd511adf87ca8b4a8fcf088e2d27"
+      "fingerprint": "c0be0415c3ef73bc12b4669475e091214d241b0fcfa24d431e9a2a575b6a2bb2"
     },
     "view-async-patterns": {
       "inputs": [
@@ -1641,6 +1647,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -1695,7 +1702,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "9212df97e7630e969f56d9c2387dff9e6347c06cfaa37bc55fd5a182bb12a3e5",
-      "fingerprint": "295ce429c53d7e1ea17d3bcbbac63f2bc2e69719075f6a7d4eec87b71b0af2ce"
+      "fingerprint": "8b74179d7402bb64a53ace64ab8c71520e37d4daa0a8804d6527fee329a51919"
     },
     "view-async": {
       "inputs": [
@@ -1973,6 +1980,7 @@
         "src/zx/trace_fields.h",
         "src/zx/trace_llvm.h",
         "src/zx/trace_reduce.h",
+        "src/zx/tracing.h",
         "src/zx/typed.h",
         "src/zx/typed_array.h",
         "src/zx/typed_encoding.h",
@@ -2027,7 +2035,7 @@
         "tools/web/zoneinfo.ts"
       ],
       "tool": "96b09cab5eaebd082b82437f53edfce12581a4bfb1b76c1f90b725cd8f334565",
-      "fingerprint": "e8a05209bbfd6a4f5d55fd0adbb3dc983321c0b8a3524cb48743386116f6477d"
+      "fingerprint": "ad99ce7d9c2e5534ffc5334f8a568843387bd060bafe43b8605bfb766dc43ee2"
     }
   },
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
@@ -2113,12 +2121,12 @@
     "src/platform/gpu/renderer.c": "1a6a4c3d3da4651751b8846d83a953403cd6617a0ab9ad4ade0b9fd393ac81b1",
     "src/platform/gpu/renderer.h": "cbb673d95045cba147a86753fa72823329be75059de705ab90a20ef10322c598",
     "src/platform/gpu/rgba.h": "09c1e31e94194f8a801930b9cfb6739fe9230c8fb847346b47a6e3a974a0958f",
-    "src/platform/gpu/scene.c": "f205d5e0335da16da92688199aaa4b85b88d7f13e8b157443eb186c43657ce46",
+    "src/platform/gpu/scene.c": "1b63db5ef5a3ba6986c9ec53a64a7639ed106f8e823e2a58bc268a20504de46d",
     "src/platform/gpu/scene.h": "284e393b5e5be31888807d7e23452b589321ce3d4deb3b9cd61cd533fe15e03c",
     "src/platform/gpu/three_snapshot.c": "22cf3901603cf9e90446f872e069cdbdb8e92d06be9eeac30e212117451cc520",
     "src/platform/gpu/three_snapshot.h": "84a8d5d846a884c3a146552864612beb98c1be0ee653f259541b90e0f3d9dbf8",
-    "src/platform/image.h": "3aac8bb001a36a31c9b6cc0fa71e32cff44965992766ae71c9d72b6f50b9e3f2",
-    "src/platform/image_file.h": "6338ec6f62e0e80419a5ede8da1ff01ac727308fa1466e6dcb48bcc241491d27",
+    "src/platform/image.h": "43298535e2f766f3d2af741b092a337b53e5573bb55fc0b8d6a47ec5468c8292",
+    "src/platform/image_file.h": "aef43e412ef6e4f13eaa405c7ce27ab4e2a5d5aaec06e4c291f21d0075eaaf1b",
     "src/platform/posix/image.h": "8eefcfca2b63e908787388334c0c4d8401324a504517dea504b4647e98609ccd",
     "src/platform/web/apps.c": "ec1f50543eec081a1253d85a35c7ffd35f5dfba6bc42d6863ba795b3c112876c",
     "src/platform/web/gpu-library.js": "661d7d2277da46c60529004233dd2c8e11f2c43b852d8e014b15c957fbe95168",
@@ -2161,7 +2169,7 @@
     "src/ui/css/extended_grammar.h": "0d31ce0a9c126e32cfc2c2a8f82621aac53427d29376ab73da9cdd6a0cc07183",
     "src/ui/css/font.c": "7c00fe78f75d67dd725d4470e9d0a473809a000c71cd3b018356bc3efdbb2902",
     "src/ui/css/font.h": "28a38b6350b134bb71fb9e51bbd4f8d0352f9e05e726ab5d31d310cb5fa581c8",
-    "src/ui/css/gradient.c": "51508cfd49a06bc26264b63e8eebbc35289d2f7d99bc29663c37698428762b9c",
+    "src/ui/css/gradient.c": "50a1be00cbaec7cafffe8dc0fbfa96c2f0769ddfb4ec9354730a3731e4acaf2a",
     "src/ui/css/gradient.h": "636e4e50e1728efb04b55abbe6807494af64135305244cad35d05bb005389c27",
     "src/ui/css/grammar.h": "d3809e8e79a90573154e56b7a1ea58c388dd1ebc762a4ea091ab7edab35e0c79",
     "src/ui/css/grid.c": "f6e55f8a73e2bd5686882eac7c0507d4ac18ee239b2b6d6d0648bcca3ca330fd",
@@ -2221,13 +2229,13 @@
     "src/ui/layout/grid.c": "6d9c932d1d9af50a943b24eb5047e56e4e286d50339fb522e92df5aee50efec6",
     "src/ui/layout/images.c": "6deb703c317235545ca7b625898721893b0173cc3fbda5aaaf293eca0d956db7",
     "src/ui/layout/images.h": "bffcfc4e49d252277c58ab13f6586d148bed8a0fe6366c2e6a3e7f23fc061e73",
-    "src/ui/layout/internal.h": "44a2d0ee632d4105017ffdb713de497a49a0309f76d9042f8f102b321408a46a",
+    "src/ui/layout/internal.h": "2b7752449410071552789714eaf63feff3e319ea5c1d9807eedb16eeeaede573",
     "src/ui/layout/list.h": "0ab01e0cfd4549074d3d70b9965fa89411de73a1d1a6a31e818917bb3ba378dd",
     "src/ui/layout/margins.h": "110ea5da117cf5744eefc2bb94955fd5a8e1f29e6d961bb1bf1fa45481bd6426",
-    "src/ui/layout/node.c": "c1a820b988c689375090f50853874cfe481051b76aabd7fdc75ff30b243960ae",
+    "src/ui/layout/node.c": "a6c4bc65f89a3836fe3ac84df9617d51e7b1e75600b41c90630c0507eeabd063",
     "src/ui/layout/overlays.c": "b7cf47ab4a1abf66ef8525c465eb4086dcb510c3cfb8958ae96fa244c4f5b43b",
-    "src/ui/layout/scene.c": "7ce5feb0a4ed6f50b1fdfc9fcaa3049fd1e920e8c4b07548b9d2970ef113f6b6",
-    "src/ui/layout/scroll.c": "ce72134ab6a8ab7c05bdd4b1ba33550658f913175e1f1d043f7ec7e0732c8b2d",
+    "src/ui/layout/scene.c": "8dbff22a6629677f77b154e6b50ae53432020a338718c270a9db59b2bc977be6",
+    "src/ui/layout/scroll.c": "2f7691fbfcc5826b3713c9bdca42ed374b00e03211ad01cd54d36a9d951c1847",
     "src/ui/layout/text.c": "5075aba88687959561b6d98d8e1d31fe5e69fab82ea24d90569842fafe744331",
     "src/ui/layout/transform.c": "11ed3777bd54e8d55cf5789452f1cc2c6a66a7a32696e2b2e5c7e00cf386b4e7",
     "src/ui/masks.c": "32da73b83260156b3585059cf904bd856ab486313575062a1d8f4d93983e894c",
@@ -2251,7 +2259,7 @@
     "src/ui/scene3d_math.c": "ff22f134f325a276ac00780e1414a1acdcf9e9ff2ea4623e5a1e5654818e7392",
     "src/ui/scene3d_math.h": "e82781418e29238e544bcc7961fcfffeda20c346583d0d543d704e0fe9df42c2",
     "src/ui/scroll.c": "8a1d491cc348f92a00474ba4d384be4734475bac36badeb074baabeb087c1a16",
-    "src/ui/scroll.h": "f0c6152d09be196888a8e755847b2b940f7f17fbff1bd08c640de3a8bcbe2a33",
+    "src/ui/scroll.h": "09e944c2142ad0f3c9c04338216c3eeb2649f2d6be40efea336fb6b38cfde421",
     "src/ui/select.c": "a1430e77ff4d7144e2cabb5bb6bdd4645c11f5a0afd16edb7f666889e33edfa4",
     "src/ui/select.h": "7a93f36cb4307a02f22c19c7a305200037933d017f77bdfd12bdd12c52350336",
     "src/ui/selection.c": "7bd8ce6aa1e816b953c8d475fb62f2fb0d2a0b06b3333c7deb23b3dce7dcb500",
@@ -2279,7 +2287,7 @@
     "src/zx/capabilities.h": "6881e56032e2a4ebd8eebdbfa4788efe40b0130d094b7a2e8c8a50f2e0e3cd73",
     "src/zx/closure.h": "3336e605f778c69764b1ece3831d6bcb62aa7cccbaaf2a125f7f5c3e49c22e27",
     "src/zx/collections.h": "c5c3c702ea474b0e2400765c50c7bd88c320521c222e8294cec454a4c22d623e",
-    "src/zx/compiled.c": "86e37b6e2b112e2d9c897fb70ecbf3720b7104b201fa5f92750d0c25771134e4",
+    "src/zx/compiled.c": "d82b0f54a38b79da4f0617cd9711dfad86418421294e91d07dc5ad82c91d6929",
     "src/zx/compiled_access.h": "1c909b665787d6bc2d794fa89edfedfd1c16e5797228472aec52acff95263160",
     "src/zx/context.h": "e8777b53a80f41ea89793b6864cb19d2923de86b91c42963665433246be55106",
     "src/zx/data_view.h": "69362b7973c016aea47beafa60475ba8dc40116b25c1d650b7e213e298b747f5",
@@ -2288,7 +2296,7 @@
     "src/zx/errors.h": "d12900651d5e582e1214ad7437021736baf733ae4e0a6d547c5208c8268e9199",
     "src/zx/events.c": "71d78c35b0d0e875f2cb5bd031e4611a71b211d73e58ca2219d8f4de42e79323",
     "src/zx/events.h": "7e68894ad7091effa83b88167afbc983c6545509fd07b69c38e5ebb918cc31e0",
-    "src/zx/execute.c": "57a737b9eb2f5568f2026856d49b6e857faf4516d06579e80d73dacb16f9452a",
+    "src/zx/execute.c": "b5ea8899927c8698da5cccee372647132a5bf2bf8deb21575282112572b28e5c",
     "src/zx/exotic.h": "486fcac4ddc956ad545489d6515d6a237beb63e1764cf79ed59573f8ebf40fa1",
     "src/zx/fiber.c": "32af7fd7511ed6d03607e2cb7b9225030d958054a741e0cf7b0d6408909e67d8",
     "src/zx/float16.h": "ee294528b0ff50b4aa5f7084590451599049559669d8108882cb4781f425afa5",
@@ -2296,10 +2304,10 @@
     "src/zx/frames.h": "63bc43cc852e05769928902e61ae545615c638bfc469f2c91ede6e686da94437",
     "src/zx/frontend.c": "16a43487c4fdfdfc26ec76c648f9b22f837737519437e9f54bc40b4b4fef0b9c",
     "src/zx/frontend.h": "d214defb50a48e08cc24c7cdb364d1d49100f4e9ad2e4bc6d36aa29c4712ad10",
-    "src/zx/function_members.h": "34b31911eb4d08c521caed9e5811ed7d001bcd63be9302f3a6397b3401c1bce7",
+    "src/zx/function_members.h": "60b43571c86f13b2f630e7d7cee657f7e5967db904b04f2fd9ae2562a9e5756a",
     "src/zx/guard_ids.h": "9d6eac56b2cf49425e2bc86c371fc5a64c5f416e5e1eed0a9040600520b1652f",
     "src/zx/guarded.h": "f231897cef766c5fc51002578519a89ebf6bc0b51845ce11a6c5049f9c2c1bae",
-    "src/zx/heap.h": "6a936784f15272d7f2509339606676bbec7508bcbb8fe25652ebeffc1b8f79db",
+    "src/zx/heap.h": "29a2f4e2b495ff066c28b22b96ec0edd7b628ef377cfb29de15cd3232bfcae53",
     "src/zx/i32.h": "b0d3123b72af01126f411d723cfba0b0a96ccb00ac2aeca9effc3e8564966f9f",
     "src/zx/image.h": "cb099dd6f1e97735f889e9a8fc5831aa4e3ca134e34d2632e5d04639247a13b0",
     "src/zx/instructions.def": "f7c5ff6810d3ac4c0b51844c1d9555335f35af09cfb41a16b2b0452599366d3a",
@@ -2332,7 +2340,7 @@
     "src/zx/reflection.h": "91b5171eef32ce204242d6b4a3d5ad2f3cb3ba3554dfb6974604da292da0bde1",
     "src/zx/resources.c": "90e133dbfbe78dd4c6c7ecc432d67a997f3add77cfa0e739531383b84378c345",
     "src/zx/roots.h": "5d910c0d1ddde02cdc26de4f20f6e25096cd3db72a206411554b1556443e4b64",
-    "src/zx/runtime.h": "4221724a960918714b051e8c02874098bea438a5e807aca860e9b0ea1de0ce2f",
+    "src/zx/runtime.h": "0ae896b123a1fc3240e826058bd9770111f94afac7acdac301fcf59708b9092f",
     "src/zx/scalar_trace.h": "8a9c37947a837be6867ca036e31db0d84120d56b41d30e26f38024d271c5e35d",
     "src/zx/scene3d_values.c": "532b003cd9a90a8565b17c87b4e5e2b47bb121768cd9dcd6b5c851467ba56890",
     "src/zx/scene3d_values.h": "3038dc3235587505f2b3cfd56acbbd0d1df8ec0490973f4457f2431345df258d",
@@ -2353,6 +2361,7 @@
     "src/zx/trace_fields.h": "3d13cd4267c806d1dd9ae3da04607af17abd45a2d65b5b3c8a7d000da1c15cc1",
     "src/zx/trace_llvm.h": "0451dc80788a1e3d291cdd193033a595efafbaec4202c6a0e370eba61b235f36",
     "src/zx/trace_reduce.h": "61bcb3f7457b33d595b7c331a4a478276153113d4171a1466a00440159b8d82c",
+    "src/zx/tracing.h": "22ef755d29e7258ed5b7e9294ed0dccc303b7976d515752e08930f45102d39cf",
     "src/zx/typed.h": "ef60c06ddafbb642a2128072e053857dce9d5ed198d8b07731a675a65a7043c6",
     "src/zx/typed_array.h": "e3ffd9980ce841939f542e698c6ef11e89052be06ba0debf01ae393135758008",
     "src/zx/typed_encoding.h": "2fd134f978d273bbda6bea5ca3b604d94a4c2aec49d85fbf1ec7c4e05018c4c6",
@@ -2362,7 +2371,7 @@
     "src/zx/ui/click.c": "bcbc858dfcdad06e8d54c5bdb47905274b5c528a8364585231dc0d1a49c28d41",
     "src/zx/ui/controls.c": "9b1df67e59ad2a58b8fa2c5f8687a24b56bdf48da163f58476faf2dd389208e5",
     "src/zx/ui/document_handles.h": "8147aefac81f62d08770b9a01a217a614884cfe379e7001981e14ddd2431d2bf",
-    "src/zx/ui/host.c": "009c208b34f43cd2656f503a0838538c8bf77b39a82329bebac8a4f4b180b454",
+    "src/zx/ui/host.c": "9ee2011776b0ef7b7813358b6ae6f8feb005efdb134b170553e63e265bf0b719",
     "src/zx/ui/hover.c": "409dd9017bcf292b99ac60ffaf656f59ae1253a46ab47524bf897a8a44454aec",
     "src/zx/ui/input.c": "787a5f77e4053f312efdc3805a598a0cfad24765813f41b4987b74549b9e3441",
     "src/zx/ui/internal.h": "4ff7efea15876c1467d21e437d1c97e421a537ec435f825cb32c483e31fa7023",
@@ -2376,7 +2385,7 @@
     "src/zx/ui/tree.c": "f00cdcb180ac39d44108c7c84812d550acfb9d17f1adfb5ea5b339d82f70fff5",
     "src/zx/ui/view.c": "cbea4c9b0870e41eb35cb538a6033c006711fd03fa8aeed453e371d5f7fb52fe",
     "src/zx/uri.h": "833315d04a1e22e25415de0f06d094267e0e89ad169e2f013ce5535f917d2969",
-    "src/zx/value.c": "5e862fb67335d417d9e94f9104b831e0ba3f27251aeff875e886695620278232",
+    "src/zx/value.c": "31c35f46f356b5b583f988f8afc35e85a9c6dbcccad62a0315c66dae2b1ca5de",
     "src/zx/value_tree.h": "3c8a131c8a345a867c69668e36a6aebfce18e20d684144f2a82688ec2fb5cf98",
     "src/zx/waiting.h": "2fea7d4c5bf5709e729614673eea4c0a6470384c068d6cb6de7852d1d46e5f35",
     "src/zx/wasm/analysis.h": "ef7ad098c893a70d546af82159357a9b5878ae9dc640c1523b991c87d932b206",
@@ -2409,35 +2418,35 @@
   "engines": {
     "console-patterns": {
       "native-module.mjs": "6f1749b0093a9d7cfa016c4c314feed0c0a268c932492921867e362a5f7348d9",
-      "native-module.wasm": "e0acb1b99e0abc0ee4fd512eeb4903455b69be95c9c2cf332a9d959110fbf202"
+      "native-module.wasm": "7e88f185b610f98e011a8ca21d66b7cd27b4ca3fc8a8ee9e22ccb2b328c28ff5"
     },
     "console": {
       "native-module.mjs": "549de7868fc5ae9d80c4081c55a5c28263ff1f98bebf7bc30056770c8a8856cc",
-      "native-module.wasm": "575f5223f2859266314013aee2083605bad2ba19387c369836723c343df09750"
+      "native-module.wasm": "80de7226ebd00ea2f125801bb0fefa71fec239555c4cb68f73cb9de53bf85977"
     },
     "console-async-patterns": {
       "native-module.mjs": "56b828c1d9ed0dd6fe3e54f4a7a6057925dc8409cd58791ed3cba84e07388936",
-      "native-module.wasm": "65dbe0960470015d3b59540a2614e9bbcbe1b6f72465237f1df85878e547c8e7"
+      "native-module.wasm": "ce5599eebf78eaaaa97a9068484060bb4475dba52b9d46df2d8577101c3b7a1f"
     },
     "console-async": {
       "native-module.mjs": "0c3c4a084e8ffd1b2b19ba2bd11c002fefa3fbb4d695fb6bf21ec7988b77bbe2",
-      "native-module.wasm": "e7e276fd0092a761d2c1208ab804c49ce2d6845b781eedd3e1df8650c6d13635"
+      "native-module.wasm": "0e875871368905d4c49ac71660ebd45f3edc920cb45a17dc3757969564cd1f2d"
     },
     "view-patterns": {
-      "native-module.mjs": "4420c64b6a1db8112364bafde99fe0bce5fb8239bad11684bd7be2cd2ed60308",
-      "native-module.wasm": "8a85910bdf9b1bf95f2d40155b4271a22c455488e0ef64cedcb9a533314504d2"
+      "native-module.mjs": "e441f1f2f83fa0b3cafc9e0cb516f44d1d650768d6b77fb34d04d85188d8dbe1",
+      "native-module.wasm": "72c1de976fa1dc9b877a4de35c29c75c8f554b8079456b12114fe4eb9d39b3c5"
     },
     "view": {
-      "native-module.mjs": "89ff834e71ee6e9788a06a8a0d11d7980080a56a78eb99e24f581d19d66e623e",
-      "native-module.wasm": "6fac4dd00df32d3a6971db325dcc7609839e1b85cfb6ef93dfd0de960dd2420a"
+      "native-module.mjs": "e1d117dd7890370ec4ae30532508dfd9b7ca55207222f42d98da05e55c934c0b",
+      "native-module.wasm": "e3169f9ed9238431300c133fb0d37530de14075816963f1d4f243cc29e5b48bb"
     },
     "view-async-patterns": {
-      "native-module.mjs": "5cdbbc91b767ef3caa156b7c7a9a991a8783c88aa0c9d4daae012369a8f0ed80",
-      "native-module.wasm": "b185ae533f9477c22d29fbb03611371a511ef11c4630528f39e17fab915d906b"
+      "native-module.mjs": "c9d42504663ad49b060c755ddc22c248c018f21dc38b7ff4a1af0d05d0d85d9b",
+      "native-module.wasm": "3ee4d959e17b09ac643b71db5d02b149a8e1750ede8fca53c15af2135db81439"
     },
     "view-async": {
-      "native-module.mjs": "aabef0733e3c4149d76cd6f6b645615dc20ba4f02baf0326decd397c3ba296dc",
-      "native-module.wasm": "7621bb4ed8dd8d4f10d311b01c436e9001a240a299a929740aac3d55bf6b6866"
+      "native-module.mjs": "075305c635aa8954bbc4b309b75d7e6fc3a742af61c99be0820d0513af7220e4",
+      "native-module.wasm": "11618dd5ab8c6138192a0756f9ed5f995b1a663ae38392c661d58c5225c93e07"
     }
   }
 }

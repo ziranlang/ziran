@@ -26,9 +26,7 @@ assert.equal(isCurrentZxImage(slice.subarray(0, 15)), false);
 
 // A linked runtime header must invalidate a previously saved browser host.
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "zx-web-contract-"));
-const previous = process.env.XDG_CACHE_HOME;
 try {
-  process.env.XDG_CACHE_HOME = path.join(work, "cache");
   const root = path.join(work, "sdk");
   const output = path.join(work, "output");
   fs.mkdirSync(path.join(root, "src"), { recursive: true });
@@ -37,7 +35,8 @@ try {
   fs.writeFileSync(target, "#define ZX01_FEATURES 0\n");
   fs.symlinkSync(target, path.join(root, "src", "wire.h"));
   fs.writeFileSync(path.join(output, "reader.wasm"), "first build");
-  const cache = () => hostCache(root, output, "reader", [], []);
+  const cache = () =>
+    hostCache(path.join(work, "reader"), root, output, "reader", [], []);
   // Site ccache writes relative object rules, while registration runs from the SDK.
   const batch = path.join(output, "units-0");
   const source = path.join(root, "src", "native.c");
@@ -48,7 +47,8 @@ try {
   ).concat(dependencyRules("zx: ../output/register.c\n", root));
   assert.deepEqual(rules, [[source, path.join(root, "src", "wire.h")], [register]]);
   fs.writeFileSync(source, "");
-  const relative = () => hostCache(root, output, "relative", [source], []);
+  const relative = () =>
+    hostCache(path.join(work, "relative"), root, output, "relative", [source], []);
   relative().save(["reader.wasm"], rules, [source, register]);
   assert(relative().restore());
   const read = `zx: ${path.join(root, "src", "wire.h")}\n`;
@@ -73,7 +73,17 @@ try {
   });
   const nested = path.join(root, "src", "frontend");
   fs.mkdirSync(nested);
-  const build = () => hostCache(root, output, "preview", [], [], embedded, tracked);
+  const build = () =>
+    hostCache(
+      path.join(work, "preview"),
+      root,
+      output,
+      "preview",
+      [],
+      [],
+      embedded,
+      tracked
+    );
   const initial = build();
   fs.writeFileSync(path.join(nested, "unrelated.go"), "package something");
   assert(tracked.includeDirectories.unchanged(nested));
@@ -107,11 +117,6 @@ try {
   compiling.save(["reader.wasm"], read);
   assert.equal(build().restore(), false, "header changed during compilation");
 } finally {
-  if (previous === undefined) {
-    delete process.env.XDG_CACHE_HOME;
-  } else {
-    process.env.XDG_CACHE_HOME = previous;
-  }
   fs.rmSync(work, { recursive: true, force: true });
 }
 console.log("PASS compact web feature gate and linked-header cache invalidation");

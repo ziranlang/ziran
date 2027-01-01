@@ -4,7 +4,7 @@
 # or in ~/.config/ziran/build.mk.
 #
 # That takes a ziran-compile from before: the one that ZIRAN_FIRST names, or one that CC
-# builds here once, for all checkouts. It stays while the sources change, so a mistake in
+# builds once, in build/tools/first. It stays while the sources change, so a mistake in
 # them cannot stop the next build. Count `first` up when the sources need a newer one, and
 # after a correction of the machine code that it writes: it keeps the mistake otherwise.
 # `tools/ziran-cc.sh --check` builds nothing. It prints why this host cannot run it, or
@@ -28,19 +28,25 @@ fail() {
 [ -z "${reason:-}" ] || fail "$reason"
 tool=${ZIRAN_FIRST:-}
 if [ -z "$tool" ]; then
-  cache=${XDG_CACHE_HOME:-${HOME:?ziran cc: HOME is not set}/.cache}/ziran/first
-  tool=$cache/ziran-compile-$first
-  if [ ! -x "$tool" ]; then
-    mkdir -p "$cache" && exec 9>"$cache/.lock" && flock 9 || fail "cannot write to $cache"
+  tools=$root/build/tools/first
+  tool=$tools/ziran-compile
+  ready() {
+    [ -x "$tool" ] && [ "$(cat "$tool.from" 2>/dev/null)" = "$first" ]
+  }
+  if ! ready; then
+    mkdir -p "$tools" && exec 9<"$tools" && flock 9 || fail "cannot write to $tools"
   fi
   # Another build may have made it meanwhile.
-  if [ ! -x "$tool" ]; then
-    folder=$(mktemp -d "$cache/.build.XXXXXXXX") || fail "cannot write to $cache"
+  if ! ready; then
+    folder=$tools/unfinished
+    rm -rf "$folder"
     trap 'rm -rf "$folder"' EXIT
+    mkdir "$folder" || fail "cannot write to $tools"
     echo "Building the first ziran-compile with ${CC:-cc}, once" >&2
     env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s -j 4 -C "$root" SELF=0 TCC=0 CC="${CC:-cc}" \
       BUILD_DIR="$folder" "$folder/ziran-compile" >&2 9>&- &&
-      mv -f "$folder/ziran-compile" "$tool" || fail "cannot build the first ziran-compile with ${CC:-cc}"
+      mv -f "$folder/ziran-compile" "$tool" && echo "$first" >"$tool.from" ||
+      fail "cannot build the first ziran-compile with ${CC:-cc}"
     rm -rf "$folder"
     trap - EXIT
   fi

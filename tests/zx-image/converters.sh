@@ -13,7 +13,7 @@ for command in zx2native zx2wasm zx2apk; do
         exit 1
     fi
 done
-export ZIRAN_ANDROID_ABIS=arm64-v8a ZIRAN_CONVERTER_CACHE=$work/tools
+export ZIRAN_ANDROID_ABIS=arm64-v8a
 if [ "${1:-}" = --project ]; then
     cat > ziran.toml <<'TOML'
 [entries]

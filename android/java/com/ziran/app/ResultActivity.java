@@ -3,6 +3,7 @@ package com.ziran.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,8 @@ public abstract class ResultActivity extends Activity implements ResultHost {
     protected int statusBarColor = Color.BLACK;
     protected int navigationBarColor = Color.BLACK;
     protected boolean edgeToEdge;
+    /** Whether the scene draws under a bar for now. */
+    protected boolean underStatus, underNavigation;
 
     @SuppressWarnings("deprecation")
     public final void setDarkSystemBars(int status, int navigation) {
@@ -40,8 +43,16 @@ public abstract class ResultActivity extends Activity implements ResultHost {
 
     @SuppressWarnings("deprecation")
     protected final void configureSystemBars() {
-        getWindow().setStatusBarColor(statusBarColor);
-        getWindow().setNavigationBarColor(navigationBarColor);
+        // As React Native's enableEdgeToEdge, which has a scrim before Android 10.
+        boolean night = (getResources().getConfiguration().uiMode
+                            & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = underNavigation && Build.VERSION.SDK_INT >= 26 && !night;
+        getWindow().setStatusBarColor(underStatus ? Color.TRANSPARENT : statusBarColor);
+        getWindow().setNavigationBarColor(!underNavigation ? navigationBarColor
+                : Build.VERSION.SDK_INT >= 29              ? Color.TRANSPARENT
+                : dark                                     ? 0xe6ffffff
+                                                           : 0x801b1b1b);
         if (Build.VERSION.SDK_INT >= 29) {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);
@@ -51,18 +62,25 @@ public abstract class ResultActivity extends Activity implements ResultHost {
             if (controller != null) {
                 int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(0, light);
+                controller.setSystemBarsAppearance(
+                    dark ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
+                    light);
             }
         } else {
             View decor = getWindow().getDecorView();
             int flags = decor.getSystemUiVisibility();
-            if (edgeToEdge)
-                flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            int behind = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (edgeToEdge || underStatus)
+                flags |= behind;
+            else
+                flags &= ~behind;
             if (Build.VERSION.SDK_INT >= 23)
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26)
+            if (dark)
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            else if (Build.VERSION.SDK_INT >= 26)
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             decor.setSystemUiVisibility(flags);
         }

@@ -402,9 +402,8 @@ def run_fixture(workspace, registry):
     def build_id(commit):
         return commit + "+" + sdk_head
 
-    def staged_dir(root, commit, build=None):
-        return os.path.join(root, "build", "packages", build_id(commit) if build is None
-                            else commit + "+" + build)
+    def staged_dir(root):
+        return os.path.join(root, "build", "packages")
 
     def update_args(*extra):
         return [
@@ -453,7 +452,7 @@ def run_fixture(workspace, registry):
     zxpm("build", "--root", meshy_root, "--ziran", ZIRAN)
 
     # A valid hash alone cannot make a mismatched format promise true.
-    directory = staged_dir(bytes_root, bytes_commit)
+    directory = staged_dir(bytes_root)
     check_image_headers(directory)
     path = os.path.join(directory, "manifest.json")
     with open(path, encoding="utf-8") as handle:
@@ -502,16 +501,16 @@ def run_fixture(workspace, registry):
         "the lock records the installed commit",
     )
     check(
-        os.path.isfile(os.path.join(sdk, "ziran", "text", build_id(text_commit), "utf8.zx")),
+        os.path.isfile(os.path.join(sdk, "ziran", "text", "utf8.zx")),
         "entry images install into the SDK cache",
     )
     check(
-        os.path.isfile(os.path.join(sdk, "ziran", "bytes", build_id(bytes_commit), "array.zx")),
+        os.path.isfile(os.path.join(sdk, "ziran", "bytes", "array.zx")),
         "transitive dependencies install into the SDK cache",
     )
     check(
         os.path.isfile(
-            os.path.join(sdk, "ziran", "meshy-module", build_id(meshy_commit), "service.json")
+            os.path.join(sdk, "ziran", "meshy-module", "service.json")
         ),
         "host files install at their repository-relative paths",
     )
@@ -529,7 +528,7 @@ def run_fixture(workspace, registry):
     zxpm(
         "verify",
         "--directory",
-        os.path.join(sdk, "ziran", "text", build_id(text_commit)),
+        os.path.join(sdk, "ziran", "text"),
         "--ziran",
         ZIRAN,
     )
@@ -541,7 +540,7 @@ def run_fixture(workspace, registry):
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
 
     def staged(root, commit):
-        return root, staged_dir(root, commit)
+        return root, staged_dir(root)
 
     revision_two = ("publish-group", "--package", *staged(bytes_root, bytes_commit_two),
                     "--package", *staged(text_root, text_commit_two))
@@ -657,7 +656,7 @@ def run_fixture(workspace, registry):
         toolchain_two = "b2" * 20
         fake_toolchain["commit"] = toolchain_one
         zxpm("build", "--root", text_root, "--ziran", ZIRAN)
-        build_one = staged_dir(text_root, text_commit_three, toolchain_one)
+        build_one = staged_dir(text_root)
         zxpm("publish", "--root", text_root, "--out", build_one)
         check(
             registry.get("ziran", "text",
@@ -677,8 +676,8 @@ def run_fixture(workspace, registry):
         check(lock["packages"]["ziran/text"]["build"] == toolchain_one,
               "the lock pins the installed build")
         check(os.path.isfile(
-            os.path.join(sdk, "ziran", "text", text_commit_three + "+" + toolchain_one, "utf8.zx")
-        ), "each build installs into its own SDK cache tree")
+            os.path.join(sdk, "ziran", "text", "utf8.zx")
+        ), "a new build takes the place of the installed one")
 
         # The same build republishes as verified bytes, never a second copy.
         stdout, _ = zxpm("publish", "--root", text_root, "--out", build_one)
@@ -696,7 +695,7 @@ def run_fixture(workspace, registry):
         fake_toolchain["commit"] = toolchain_two
         zxpm("build", "--root", text_root, "--ziran", ZIRAN)
         zxpm("publish", "--root", text_root, "--out",
-             staged_dir(text_root, text_commit_three, toolchain_two))
+             staged_dir(text_root))
         row = json.loads(registry.generic[registry.index_key("ziran")])["packages"]["text"]
         check(row["build"] == toolchain_two, "the pointer follows the newer build")
 
@@ -717,7 +716,7 @@ def run_fixture(workspace, registry):
         check(peer["commit"] == text_commit_three and peer["build"] == toolchain_one,
               "a qualified pin resolves the exact build")
         staged = json.loads(open(os.path.join(
-            staged_dir(os.path.join(modules_root, "pinner"), pinner_commit, toolchain_two),
+            staged_dir(os.path.join(modules_root, "pinner")),
             "manifest.json"), encoding="utf-8").read())
         check(staged["dependencies"]["ziran/text"]["build"] == toolchain_one,
               "the staged manifest pins the peer build")

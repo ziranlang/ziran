@@ -23,6 +23,13 @@ def tool(*words):
     return subprocess.run(words, env=env, check=True, capture_output=True).stdout
 
 
+def place(line):
+    """The first and last row and column with a letter."""
+    dark = [divmod(at // 3, WIDTH) for at in range(0, len(line), 3) if line[at + 1] < 100]
+    rows, columns = zip(*dark) if dark else ([0], [0])
+    return min(rows), max(rows), min(columns), max(columns)
+
+
 with tempfile.TemporaryDirectory(prefix='ziran-direction-') as folder:
     picture = Path(folder) / 'window.png'
     app = subprocess.Popen([ROOT / 'build/ziran-compile', 'run', 'tests/ui/react_text_direction.tsx'],
@@ -39,7 +46,9 @@ with tempfile.TemporaryDirectory(prefix='ziran-direction-') as folder:
                      if ours != wanted or min(ours) > 100]
             if not wrong:
                 break
-            assert time.monotonic() < deadline, f'not as wanted: {", ".join(wrong)}'
+            assert time.monotonic() < deadline, 'not as wanted: ' + ', '.join(
+                f'{name} at {place(ours)}, not {place(wanted)}'
+                for name, ours, wanted in zip(NAMES, lines, lines[6:]) if name in wrong)
             time.sleep(.2)
     finally:
         app.terminate()

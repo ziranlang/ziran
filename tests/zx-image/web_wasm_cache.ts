@@ -13,7 +13,10 @@ import { buildCService } from "../../tools/web/c-service.ts";
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "wasm-cache-"));
 try {
-  process.env.XDG_CACHE_HOME = path.join(work, "cache");
+  // Objects of the SDK and its tools for the web go here.
+  process.env.BUILD_DIR = path.join(work, "sdk");
+  const kept = { folder: path.join(work, "kept"), project: work };
+  fs.mkdirSync(kept.folder);
   const log = path.join(work, "calls");
   const driver = path.join(work, "driver");
   process.env.REAL_CC = process.env.ZIRAN_WASM_CC || "clang";
@@ -40,15 +43,15 @@ int run(const char *a, unsigned n, char *b, unsigned size) {
   fs.writeFileSync(header, "#define VALUE 11\n");
   fs.writeFileSync(path.join(work, "other/wrapper.h"), '#include "../value.h"\n');
   fs.writeFileSync(other, '#include "wrapper.h"\nint value(void){return VALUE;}\n');
-  function check(expected: number, changed: string[]) {
+  const compilations = (calls: string) => calls.split("cpp-output").length - 1;
+  function check(expected: number, changed: number) {
     const wasm = path.join(work, "service.wasm");
     fs.rmSync(wasm, { force: true });
     fs.writeFileSync(log, "");
-    buildCService({ entry: "run", sources: [main, other] }, wasm);
+    buildCService({ entry: "run", sources: [main, other] }, wasm, undefined, kept);
     const calls = fs.readFileSync(log, "utf8");
-    const compiled = calls.split(/\s+/).filter((arg) => arg.endsWith(".c"));
-    assert.deepEqual(compiled.sort(), changed.sort());
-    if (!changed.length) {
+    assert.equal(compilations(calls), changed);
+    if (!changed) {
       assert.equal(calls, "");
     }
     const module = new WebAssembly.Module(fs.readFileSync(wasm));
@@ -68,14 +71,14 @@ int run(const char *a, unsigned n, char *b, unsigned size) {
     assert.equal(call(capacity), expected + capacity);
     assert.equal(call(capacity + 1), -1);
   }
-  check(11, [main, other, path.resolve("modules/host/c_service_wasm.c")]);
-  check(11, []);
+  check(11, 3);
+  check(11, 0);
   fs.writeFileSync(header, "#define VALUE 12\n");
-  check(12, [other]);
+  check(12, 1);
   fs.writeFileSync(other, "int value(void){return 13;}\n");
-  check(13, [other]);
+  check(13, 1);
   fs.writeFileSync(header, "#define VALUE 14\n");
-  check(13, []);
+  check(13, 0);
   console.log("PASS Wasm service reuse, source and transitive dependency invalidation");
 
   const wrong = path.join(work, "wrong.c");
@@ -114,15 +117,15 @@ EMSCRIPTEN_KEEPALIVE int value(void){return ${value};}
         ports: [],
         features: ["no-patterns"]
       },
-      inputs
+      inputs,
+      [],
+      false,
+      kept
     );
     const calls = fs.readFileSync(log, "utf8");
-    const compiled = calls
-      .split(/\s+/)
-      .filter((arg) => arg.endsWith(".c"))
-      .map((arg) => path.basename(arg));
+    const compiled = compilations(calls);
     console.log(
-      `web preview: ${compiled.length} C inputs, ${Math.round(performance.now() - start)} ms`
+      `web preview: ${compiled} compiled, ${Math.round(performance.now() - start)} ms`
     );
     assert(inputs.has(other));
     assert(![...inputs].some((file) => file.includes("/sysroot/")));
@@ -131,13 +134,13 @@ EMSCRIPTEN_KEEPALIVE int value(void){return ${value};}
     return { compiled, bytes, calls };
   }
   const first = build(1);
-  assert(first.compiled.length > 2);
+  assert(first.compiled > 2);
   const repeated = build(1);
   assert.match(first.calls, /^--version$/m);
   assert.equal(repeated.calls, "");
   assert.deepEqual(repeated.bytes, first.bytes);
   const edited = build(2);
-  assert.deepEqual(edited.compiled, ["main.c", "register.c"]);
+  assert.equal(edited.compiled, 1);
   assert(!edited.bytes.equals(first.bytes));
   assert.equal(build(2).calls, "");
   // Probe from a fresh Node process. A process-local memo cannot serve CLI builds.
@@ -164,7 +167,7 @@ EMSCRIPTEN_KEEPALIVE int value(void){return ${value};}
   );
   const changed = build(2);
   assert.match(changed.calls, /^--version$/m);
-  assert.deepEqual(changed.compiled, first.compiled);
+  assert.equal(changed.compiled, first.compiled);
   assert.deepEqual(changed.bytes, edited.bytes);
   probe(0);
   const config = path.join(work, "config");
@@ -176,20 +179,18 @@ EMSCRIPTEN_KEEPALIVE int value(void){return ${value};}
   process.env.EM_CONFIG = config;
   probe(1);
   probe(0);
-  assert.deepEqual(build(2).compiled, first.compiled);
+  assert.equal(build(2).compiled, first.compiled);
   assert.equal(build(2).calls, "");
   fs.appendFileSync(config, "# edited in place\n");
   const configured = build(2);
   assert.match(configured.calls, /^--version$/m);
-  assert.deepEqual(configured.compiled, first.compiled);
+  assert.equal(configured.compiled, first.compiled);
   assert.deepEqual(configured.bytes, edited.bytes);
   probe(0);
-  const slots = path.join(work, "cache/ziran/web-compilers");
-  for (const slot of fs.readdirSync(slots)) {
-    fs.truncateSync(path.join(slots, slot));
-  }
+  fs.truncateSync(path.join(process.env.BUILD_DIR, "tools/web/emcc-version"));
   probe(1);
   probe(0);
+  assert.deepEqual(fs.readdirSync(kept.folder).sort(), ["preview-host", "service"]);
   console.log(
     "PASS cross-process emcc reuse, wrapper and configuration edits, damaged cache"
   );

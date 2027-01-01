@@ -52,7 +52,9 @@ def main():
             assert text == 'string\n', text
             read = sum('/modules/host/' in line and '.h"' in line
                        for line in log.read_text().splitlines())
-            return read, {p.name for p in (folder / 'cache').rglob('native/*.so')}
+            # A library keeps its name, so the time tells a new one.
+            return read, {(library.name, library.stat().st_ctime_ns)
+                          for library in root.glob('modules/process/build/parts/*/*.so')}
 
         header = root / 'modules/host/interfaces.h'
         # Files from the last seconds are read each time.

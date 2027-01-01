@@ -10,18 +10,15 @@ case "$abi" in
     *) exit 2 ;;
 esac
 bin=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
-sources=$(dirname "$0")/../tools/avif-sources.sh
-. "$sources"
-key=$({ cat "$0" "$sources" "$ndk/source.properties"; echo "$abi"; } | sha256sum)
-output=$cache/android-${key%% *}
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+. "$root/tools/kept.sh"
+. "$root/tools/avif-sources.sh"
+key=$({ cat "$0" "$root/tools/avif-sources.sh" "$ndk/source.properties"; echo "$abi"; } | sha256sum)
+output=$tools/android/$abi/avif
 (
-    flock 9
-    if [ -f "$output/lib/libavif.a" ] && [ -f "$output/lib/libdav1d.a" ]; then
-        exit 0
-    fi
-    work=$(mktemp -d "$cache/build.XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    trap 'exit 1' HUP INT TERM
+    keep_in "$tools/android/$abi"
+    if is_kept avif "$key"; then exit 0; fi
+    start_work
     extract_source videolan/dav1d "$dav1d_commit" "$dav1d_digest"
     extract_source AOMediaCodec/libavif "$avif_commit" "$avif_digest"
     prefix=$work/output
@@ -56,6 +53,6 @@ END
     cmake --build "$work/avif-build" -j "$jobs"
     cmake --install "$work/avif-build"
     write_licenses
-    mv "$prefix" "$output"
-) 9>"$cache/android-$abi.lock" >&2
+    keep "$prefix" avif "$key"
+) >&2
 printf '%s\n' "$output"

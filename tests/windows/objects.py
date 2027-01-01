@@ -3,7 +3,6 @@ its program is the one that a single call of GCC makes."""
 import re
 import shutil
 import threading
-import time
 
 SOURCES = ('src/compiler/core/arena.c', 'src/platform/files.c',
            'src/platform/windows/environment.c', 'src/platform/windows/files.c',
@@ -49,15 +48,17 @@ def run_object_tests(root, work, path, capture, cc):
                 *more, '-static', '-lm']
 
     def build(call, cache='cache', fails=False, compare=True, header=True, jobs=3):
-        """Build with the cache. Returns the program's text and how much was reused."""
+        """Build and keep the objects in CACHE. Returns the program's text and how many
+        sources were compiled."""
         # Each build of the compiler has its own folder and its own copy of the header.
         scratch = project / f'build-{next(scratches)}'
         scratch.mkdir()
+        (project / cache).mkdir(exist_ok=True)
         service = scratch / 'services.h'
         shutil.copy(project / 'services.h', service)
         program = scratch / 'app.exe'
         _, code, output, errors = capture(
-            tool, 'build', path(project / cache), path(scratch), path(service) if header else '',
+            tool, path(project / cache), path(scratch), path(service) if header else '',
             path(project / 'main.c') if header else '', cc,
             *(['-include', path(service)] if header else []), *call, '-o', path(program),
             cwd=project, extra={'ZIRAN_BUILD_TIMINGS': '1', 'ZIRAN_BUILD_JOBS': str(jobs)})
@@ -90,7 +91,7 @@ def run_object_tests(root, work, path, capture, cc):
     write('second/sub/part.h', '#define PART 20\n')
     expect('1 5 120 7', 1)
     write('second/sub/part.h', '#define PART 10\n')
-    expect('1 5 110 7', 0)
+    expect('1 5 110 7', 1)
     # A new header that GCC finds before the one it read: by name, by a macro, by a question.
     write('first/sub/part.h', '#define PART 30\n')
     expect('1 5 130 7', 1)
@@ -105,27 +106,26 @@ def run_object_tests(root, work, path, capture, cc):
     expect('1 5 110 47', 1)
     (project / 'extra.h').unlink()
     expect('1 5 110 7', 1)
-    # Other flags, and the header of a build, which only one source reads.
-    expect('1 5 110 8', 3, call=arguments(flag=8))
-    expect('1 5 110 7', 0)
+    # Another macro matters only to the source that uses it, another optimization to all.
+    expect('1 5 110 8', 1, call=arguments(flag=8))
+    expect('1 5 110 7', 1)
+    expect('1 5 110 7', 3, call=arguments('-O1'))
+    expect('1 5 110 7', 3)
+    # The header of a build, which only one source reads.
     write('services.h', '#define SERVICE 6\n')
     expect('1 6 110 7', 1)
-    # A damaged object, a lost receipt and a lost list.
+    # A damaged object, and a lost note.
     cache = project / 'cache'
-    before = {file.name for file in cache.glob('*.o')}
+    names = {name + end for name in ('main.o', 'one.o', 'two.o') for end in ('', '.from')}
+    assert {file.name for file in cache.iterdir()} == names | {'services.h'}
     for file in cache.glob('*.o'):
         file.write_bytes(file.read_bytes()[:-1])
     expect('1 6 110 7', 3)
     expect('1 6 110 7', 0)
-    for file in cache.glob('*.sha256'):
-        file.unlink()
-    expect('1 6 110 7', 3)
-    for file in cache.glob('*.inputs'):
+    for file in cache.glob('*.from'):
         file.unlink()
     expect('1 6 110 7', 3)
     expect('1 6 110 7', 0)
-    assert before == {file.name for file in cache.glob('*.o')}
-    assert not list(cache.glob('*.new'))
 
     # The time of the build is in this one, so no object of it is kept.
     write('clock.c', 'const char *built(void) { return __TIME__; }\n')
@@ -157,22 +157,10 @@ def run_object_tests(root, work, path, capture, cc):
     assert [text for text, _ in results] == ['1 6 110 7'] * 2, results
     assert sum(compiled for _, compiled in results) == 3, results
 
-    # The limit removes what was used least lately, and nothing from the last while.
-    def trim(high, low, seconds):
-        _, code, _, errors = capture(tool, 'trim', path(cache), str(high), str(low),
-                                     str(seconds), cwd=project)
-        assert code == 0, errors
-
-    objects = len(list(cache.glob('*.o')))
-    trim(1, 0, 3600)
-    assert len(list(cache.glob('*.o'))) == objects
-    time.sleep(4)
-    start = time.time()
+    # The object of a source that is gone goes with the next change.
+    assert (cache / 'clock.o').exists()
+    (project / 'clock.c').unlink()
     write('two.c', (project / 'two.c').read_text('utf-8').replace('EXTRA +', '3 +'))
     expect('1 6 110 10', 1)
-    trim(10**9, 0, 1)
-    assert len(list(cache.glob('*.o'))) == objects + 1
-    trim(1, 0, int(time.time() - start) + 2)
-    assert len(list(cache.glob('*.o'))) == 1, list(cache.iterdir())
-    expect('1 6 110 10', 2)
-    print('Object cache of Windows builds passed')
+    assert {file.name for file in cache.iterdir()} == names | {'services.h'}
+    print('Kept objects of Windows builds passed')

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Exercise production module emission, relocation invariance and optimized links."""
-import hashlib
 import importlib.util
 import io
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import tempfile
@@ -32,9 +30,6 @@ def android_units(work, outputs, dependency, backend_reuse=False):
     sdk = Path(os.environ.get('ANDROID_SDK_ROOT', Path.home() / 'Android/Sdk'))
     ndk = Path(os.environ['ANDROID_NDK_HOME']) if 'ANDROID_NDK_HOME' in os.environ else sorted((sdk / 'ndk').iterdir())[-1]
     toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
-    script = (ROOT / 'android/build.sh').read_text()
-    functions = script[script.index('compiler_identity() {'):script.index('# Each job takes a token')]
-    toolchain_id = subprocess.check_output(['sha256sum', str(toolchain / 'clang')], text=True)
     for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
         cache = work / (abi + '-' + outputs[0].name +
                         ('-backend-cache' if backend_reuse else '-cache'))
@@ -54,23 +49,10 @@ def android_units(work, outputs, dependency, backend_reuse=False):
             for name in files:
                 target = output / (abi + name + '.o')
                 command = [str(compiler), '-Os', '-flto=thin', '-fPIC', '-Wno-override-module']
-                env = dict(os.environ, OBJECT_CACHE=str(cache), BUILD=str(output),
-                           PROJECT=str(work), TOOLCHAIN=str(toolchain), toolchain_id=toolchain_id,
-                           ZIRAN_ROOT=str(ROOT), SQLITE=str(work), PROJECT_CACHE=str(work),
-                           ZIRAN_BUILD_TIMINGS='1')
-                shell = ('set -eu\n' + functions + '\ncompiler_id=$(compiler_identity ' +
-                         shlex.quote(compiler.name) + ')\ncompile_object ' +
-                         shlex.join([str(target), str(output / name), *command]))
-                subprocess.run(['sh', '-c', shell], cwd=ROOT, env=env, check=True)
+                run(*command, '-c', str(output / name), '-o', str(target))
                 if name == dependency:
-                    status = Path(str(target) + '.timing').read_text().split('\t')[0]
-                    assert status == ('compiled' if variant == 0 else 'reused')
-                    if variant == 0:
-                        dependency_bytes = target.read_bytes()
-                    else:
-                        fresh = output / (abi + '-fresh.o')
-                        run(*command, '-c', str(output / name), '-o', str(fresh))
-                        assert target.read_bytes() == fresh.read_bytes() == dependency_bytes
+                    dependency_bytes = dependency_bytes or target.read_bytes()
+                    assert target.read_bytes() == dependency_bytes
                 objects.append(str(target))
             run(str(compiler), '-Os', '-flto=thin', '-fPIC', '-shared',
                 '-Wl,--no-undefined,--thinlto-jobs=1', *link_flags, *objects,
@@ -95,7 +77,7 @@ def android_units(work, outputs, dependency, backend_reuse=False):
             # inline a runtime function reading those tables.
             assert backend_misses == [6, 2, 0], backend_misses
             print(f'PASS {abi}: dependency backend preserved; cold/edit/warm new entries 6/2/0')
-        print(f'PASS {abi}: production cache hit equals fresh bitcode; full optimized shared link')
+        print(f'PASS {abi}: same bitcode after an edit elsewhere; full optimized shared link')
 
 
 def types(parameters):
@@ -120,12 +102,9 @@ def declarations_match(files):
 
 def main():
     os.environ.update(ZIRAN_BUILD_JOBS='1', ZIRAN_BUILD_TIMINGS='1')
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    scratch = cache / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    scratch.mkdir(parents=True, exist_ok=True)
     cc = shutil.which('clang-19')
     assert cc, 'Clang 19 required for native-unit correctness checks'
-    with tempfile.TemporaryDirectory(dir=scratch) as temporary:
+    with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         emitter = work / 'emitter'
         run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-O2', '-ffunction-sections', '-fdata-sections',
@@ -188,7 +167,8 @@ def main():
                             stream = io.StringIO()
                             with redirect_stderr(stream):
                                 cache_helper.native_units(llvm_cache, arguments)
-                            assert f'reused={expected_hits}' in stream.getvalue(), stream.getvalue()
+                            if expected_hits is not None:
+                                assert f'reused={expected_hits}' in stream.getvalue(), stream.getvalue()
 
                             if link_hit is not None:
                                 assert f'link_reused={link_hit}' in stream.getvalue(), stream.getvalue()
@@ -198,7 +178,7 @@ def main():
                         linked.write_bytes(b'edited output')
                         cached_build(plan, len(files), 1)
                         assert linked.read_bytes() == original
-                        combined = next((llvm_cache / 'links').glob('*.o'))
+                        combined = llvm_cache / 'linked.o'
                         # A new worker budget must hit the same link. Force a fresh
                         # link under that budget too, then compare the object bytes.
                         with patch.dict(os.environ, ZIRAN_BUILD_JOBS='2'):
@@ -208,12 +188,10 @@ def main():
                             cached_build(plan, len(files), 0)
                             assert linked.read_bytes() == original
                         cached_build(plan, len(files), 1)
-                        assert list((llvm_cache / 'links').glob('*.o')) == [combined]
-                        combined.with_suffix('.sha256').write_bytes(b'\xff')
+                        combined.with_name('linked.o.from').write_bytes(b'\xff')
                         cached_build(plan, len(files), 0)
                         cached_build(plan, len(files), 1)
-                        corrupt = next(llvm_cache.glob('*.o'))
-                        corrupt.write_bytes(b'corrupt bitcode')
+                        (llvm_cache / 'app.o').write_bytes(b'corrupt bitcode')
                         cached_build(plan, len(files) - 1)
                         cached_build([[*plan[0], '-fno-unroll-loops'], *plan[1:]], 0, 0)
                         previous = (output / 'app.o').read_bytes()
@@ -222,7 +200,7 @@ def main():
                         try:
                             binding.write_bytes(b'invalid LLVM\n')
                             try:
-                                cached_build(plan, 0)
+                                cached_build(plan, None)
                             except subprocess.CalledProcessError:
                                 pass
                             else:
@@ -230,7 +208,11 @@ def main():
                             assert (output / 'app.o').read_bytes() == previous
                         finally:
                             binding.write_bytes(contents)
-                        cached_build(plan, len(files))
+                        cached_build(plan, None)
+                        cached_build(plan, len(files), 1)
+                        kept = {name for file in [*files, 'linked.ll'] for name in
+                                (file[:-3] + '.o', file[:-3] + '.o.from')}
+                        assert {path.name for path in llvm_cache.iterdir()} == kept | {'thinlto'}
                         print('PASS Linux cache: warm hits, corrupt-object repair, flag invalidation, '
                               'failed compile preserves the existing output')
             if mode == 'duplicates':
@@ -265,8 +247,9 @@ def main():
                     [[cc, '-Os', '-fPIC', '-Wno-override-module'],
                      str(output), str(output / 'app.o')])
             current_backend = {path.name for path in
-                               backend_cache.glob('thinlto-*/llvmcache-*')}
+                               backend_cache.glob('thinlto/llvmcache-*')}
             backend_misses.append(len(current_backend - previous_backend))
+            assert len(current_backend) == 5, 'the code of an older version is still there'
             previous_backend = current_backend
             executable = output / 'program'
             run(cc, '-Os', str(output / 'app.o'),

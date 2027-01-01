@@ -80,23 +80,31 @@ class SelfSwitch(unittest.TestCase):
                               capture_output=True)
         self.assertEqual((done.returncode, done.stdout), (7, f"{ROOT}\ncc\n-O2\na file.c\n"))
         # Make gets the C compiler, and the result stays for the next time.
+        def sdk(name):
+            root = self.folder / name
+            (root / "tools").mkdir(parents=True)
+            shutil.copy(ROOT / "tools/ziran-cc.sh", root / "tools")
+            return root
+
+        root = sdk("sdk")
         self.tool("make", f'for word; do case $word in CC=*) echo "$word" >>{self.folder}/calls ;; esac; done\n'
                           f'cp {first} "$word"\n')
         path = f"{self.folder}{os.pathsep}{self.env['PATH']}"
         for _ in range(2):
-            done = subprocess.run(run, cwd=ROOT, env=dict(self.env, PATH=path, CC="my-cc"), text=True,
+            done = subprocess.run(run, cwd=root, env=dict(self.env, PATH=path, CC="my-cc"), text=True,
                                   capture_output=True)
-            self.assertEqual((done.returncode, done.stdout), (7, f"{ROOT}\ncc\n-O2\na file.c\n"), done.stderr)
+            self.assertEqual((done.returncode, done.stdout), (7, f"{root}\ncc\n-O2\na file.c\n"), done.stderr)
         self.assertEqual((self.folder / "calls").read_text(), "CC=my-cc\n")
-        self.assertEqual(sorted(path.name for path in (self.folder / "cache/ziran/first").iterdir()),
-                         [".lock", "ziran-compile-1"])
+        self.assertEqual(sorted(path.name for path in (root / "build/tools/first").iterdir()),
+                         ["ziran-compile", "ziran-compile.from"])
         # A failure names the way out and leaves nothing behind.
         self.tool("make", "exit 1\n")
-        done = subprocess.run(run, cwd=ROOT, env=dict(self.env, PATH=path, XDG_CACHE_HOME=str(self.folder / "new")),
-                              text=True, capture_output=True)
+        root = sdk("new")
+        done = subprocess.run(run, cwd=root, env=dict(self.env, PATH=path), text=True,
+                              capture_output=True)
         self.assertEqual(done.returncode, 1)
         self.assertIn("cannot build the first ziran-compile with cc. Build with SELF=0", done.stderr)
-        self.assertEqual([path.name for path in (self.folder / "new/ziran/first").iterdir()], [".lock"])
+        self.assertEqual(list((root / "build/tools/first").iterdir()), [])
 
 
 if __name__ == "__main__":

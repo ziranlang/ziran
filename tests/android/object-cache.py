@@ -1,229 +1,147 @@
 #!/usr/bin/env python3
-"""Check real NDK ThinLTO object reuse and dependency/ABI invalidation."""
-import concurrent.futures
-import hashlib
-import json
+"""The Android build keeps one object for each source in the build folder of its module.
+
+Two projects with other paths share the objects of the SDK, and each object is what a fresh
+compilation gives. Only real changes compile again, and a new object replaces the old one."""
 import os
 from pathlib import Path
+import resource
 import shlex
+import shutil
 import subprocess
-import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+SDK = Path(os.environ.get('ANDROID_SDK_ROOT', Path.home() / 'Android/Sdk'))
+NDK = Path(os.environ.get('ANDROID_NDK_HOME') or sorted((SDK / 'ndk').iterdir())[-1])
+TOOLCHAIN = NDK / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+FLAGS = ['-flto=thin', '-gline-tables-only', '-fPIC', '-ffile-compilation-dir=.']
+SHARED = 'src/zx/pattern_missing.c'
+
+
+def objects(folder):
+    return {path: path.stat().st_ino for path in Path(folder).rglob('*.o')}
+
+
+class App:
+    def __init__(self, work, name, toolchain=TOOLCHAIN):
+        self.root, self.work, self.toolchain = work / name, work, toolchain
+        self.build = self.root / 'build/android'
+        self.build.mkdir(parents=True, exist_ok=True)
+        (self.root / 'ziran.toml').write_text(f'name = "{name}"\n')
+        (self.root / 'main.tsx').write_text('export {};\n')
+        (self.root / 'native.c').write_text('#include "value.h"\nint native(void) { return VALUE; }\n')
+        (self.root / 'value.h').write_text('#define VALUE 3\n')
+        self.units = ['app.ll', 'module-a.ll']
+        for unit in self.units:
+            (self.build / unit).write_text(f'define i32 @{unit[:-3].replace("-", "_")}() {{ ret i32 1 }}\n')
+
+    def command(self, cc, optimization):
+        return [self.toolchain / cc, optimization, *FLAGS, f'-DUNUSED="{self.root}"', f'-I{ROOT}/src',
+                f'-ffile-prefix-map={ROOT}=.', f'-ffile-prefix-map={self.root}=/ziran-android-project',
+                f'-ffile-prefix-map={self.build}=/ziran-android-build']
+
+    def compile(self, cc='aarch64-linux-android21-clang', optimization='-O2', files=1024):
+        out = self.build / 'libs'
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir()
+        command = self.command(cc, optimization)
+        units = [(ROOT, self.build / unit, *command, '-Wno-override-module') for unit in self.units]
+        units += [(ROOT, SHARED, *command), (self.root, 'native.c', *command)]
+        env = dict(os.environ, BUILD=str(self.build), PROJECT=str(self.root), SQLITE='', CRYPTO_PREFIX='',
+                   BUILD_DIR=str(self.work / 'sdk'), ZIRAN_BUILD_TIMINGS='1')
+        done = subprocess.run(
+            [ROOT / 'tools/android-objects.py', 'android-test', self.root / 'main.tsx', out,
+             ROOT / 'build/ziran-compile', self.toolchain / cc, *FLAGS, optimization, '-shared', '-nostdlib',
+             '-Wl,--unresolved-symbols=ignore-all', '-o', 'libtest.so', '@objects'],
+            input=''.join(f'{word}\0' for unit in units for word in [*unit, '']).encode(), env=env,
+            capture_output=True, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (files, files)))
+        assert not done.returncode, done.stderr.decode()
+        assert (out / 'libtest.so').is_file()
+        return int(done.stderr.decode().split('reused=')[1].split()[0])
+
+
+def routes(work):
+    """Only the files that prepare the app's services get the header with their names."""
+    build, glue = work / 'routing', NDK / 'sources/android/native_app_glue/android_native_app_glue.c'
+    build.mkdir()
+    source = (ROOT / 'android/build.sh').read_text()
+    function = source[source.index('compile_source() {'):source.index('ABIS=${')]
+    env = dict(os.environ, BUILD=str(build), PROJECT=str(work), ZIRAN_ROOT=str(ROOT), SQLITE=str(work / 'sqlite'),
+               NDK=str(NDK), TOOLCHAIN=str(TOOLCHAIN), CRYPTO_PREFIX='', GLUE=str(glue), CFLAGS='-Os',
+               LTO_FLAGS='-Os', cc='clang', out=str(build), SQLITE_SOURCE='')
+    for unit, expected in ((SHARED, []), ('src/platform/android/zx_host.c', [build / 'services.h']),
+                           ('modules/love/window_android.c', [build / 'services.h']),
+                           (glue, [build / 'android-exports.h'])):
+        units = build / 'units'
+        units.unlink(missing_ok=True)
+        subprocess.run(['sh', '-c', f'set -eu\n{function}\ncompile_source {shlex.quote(str(unit))}'],
+                       env=env, check=True)
+        words = units.read_text().split('\0')
+        assert words[-2:] == ['', ''] and '' not in words[:-2], words
+        headers = [Path(words[i + 1]) for i, word in enumerate(words) if word == '-include']
+        assert headers == expected, (unit, headers)
 
 
 def main():
-    sdk = Path(os.environ.get('ANDROID_SDK_ROOT', Path.home() / 'Android/Sdk'))
-    ndk = Path(os.environ['ANDROID_NDK_HOME']) if 'ANDROID_NDK_HOME' in os.environ else sorted((sdk / 'ndk').iterdir())[-1]
-    toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
-    source = (ROOT / 'android/build.sh').read_text()
-    functions = source[source.index('compiler_identity() {'):source.index('# Each job takes a token')]
-    source_function = source[source.index('compile_source() {'):source.index('ABIS=${')]
-    toolchain_id = subprocess.check_output(['sha256sum', str(toolchain / 'clang')], text=True)
-    cache_home = Path(os.environ.get('XDG_CACHE_HOME', ''))
-    if not cache_home.is_absolute():
-        cache_home = Path.home() / '.cache'
-    scratch = cache_home / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as temporary:
+    with tempfile.TemporaryDirectory(prefix='android-objects-') as temporary:
         work = Path(temporary)
-        cache = work / 'objects'
-        cache.mkdir()
-        (work / 'unit.c').write_text('#include "value.h"\nint answer(void) { return VALUE; }\n')
-        header = work / 'value.h'
-        header.write_text('#define VALUE 3\n')
-
-        def compile(abi, operation, optimization='-O2', project='app-one', compiler_root=toolchain, direct=False, map_package=False):
-            build = work / operation
-            build.mkdir(exist_ok=True)
-            target = build / 'unit.o'
-            compiler = compiler_root / (abi + '-clang')
-            project_cache = work / ('cache-' + project)
-            sqlite = project_cache / 'dependencies/sqlite'
-            sqlite.mkdir(parents=True, exist_ok=True)
-            shared_header = ('extern volatile int external_value;\n'
-                             '__attribute__((noinline)) static int shared_read(void) { return external_value + 19; }\n')
-            (sqlite / 'shared.h').write_text(shared_header)
-            includes = project_cache / 'packages/module/include'
-            includes.mkdir(parents=True, exist_ok=True)
-            (includes / 'physical.h').write_text(shared_header)
-            command = [str(compiler), optimization, '-flto=thin', '-gline-tables-only',
-                       '-fPIC', '-ffile-compilation-dir=.',
-                       '-ffile-prefix-map=' + str(build) + '=/ziran-android-build',
-                       '-ffile-prefix-map=' + str(work / project) + '=/ziran-android-project',
-                       '-ffile-prefix-map=' + str(sqlite) + '=/ziran-android-sqlite',
-                       '-I' + str(sqlite), '-iquote', str(project_cache / 'packages/module/include'),
-                       '-DAPP_PATH="' + str(work / project) + '"',
-                       '-DBUILD_PATH="' + str(build) + '"']
-            if map_package:
-                command.append('-ffile-prefix-map=' + str(includes) + '=.')
-            if direct:
-                subprocess.run([*command, '-c', 'unit.c', '-o', str(target)], cwd=work, check=True)
-                return target.read_bytes(), 'compiled'
-            env = dict(os.environ, OBJECT_CACHE=str(cache), BUILD=str(build),
-                       PROJECT=str(work / project), TOOLCHAIN=str(compiler_root), toolchain_id=toolchain_id,
-                       ZIRAN_ROOT=str(ROOT), SQLITE=str(sqlite), PROJECT_CACHE=str(project_cache),
-                       ZIRAN_BUILD_TIMINGS='1')
-            script = ('set -eu\n' + functions + '\ncompiler_id=$(compiler_identity ' +
-                      shlex.quote(compiler.name) + ')\ncompile_object ' +
-                      shlex.join([str(target), 'unit.c', *command]))
-            subprocess.run(['sh', '-c', script], cwd=work, env=env, check=True)
-            return target.read_bytes(), Path(str(target) + '.timing').read_text().split('\t')[0]
-
-        for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
-            first, status = compile(abi, 'first')
-            assert status == 'compiled'
-            second, status = compile(abi, 'second')
-            assert status == 'reused' and first == second
-            shared, status = compile(abi, 'second', project='app-two')
-            assert status == 'reused' and first == shared
-            actual, _ = compile(abi, 'uncached', project='app-two', direct=True)
-            assert actual == first, 'cache hit must match fresh codegen with the second app flags'
-            _, status = compile(abi, 'second', '-O3')
-            assert status == 'compiled'
-            stamp = header.stat()
-            header.write_text('#define VALUE 7\n')
-            os.utime(header, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
-            changed, status = compile(abi, 'second')
-            assert status == 'compiled' and changed != first
-            header.write_text('#define VALUE 3\n')
-        assert len(list(cache.glob('*.o'))) == 6
-        header.unlink()
-        try:
-            compile('armv7a-linux-androideabi21', 'second')
-            raise AssertionError('failed preprocessing accepted as a cache key')
-        except subprocess.CalledProcessError:
-            pass
-        assert not list(work.glob('*/unit.o.input')), 'preprocessing spill left behind'
-        header.write_text('#define VALUE 3\n')
-        (work / 'unit.c').write_text('#include <shared.h>\nint answer(void) { return shared_read(); }\n')
-        for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
-            first, status = compile(abi, 'first')
-            assert status == 'compiled'
-            second, status = compile(abi, 'second', project='app-two')
-            assert status == 'reused' and first == second, 'remapped dependency headers must share'
-            actual, _ = compile(abi, 'uncached', project='app-two', direct=True)
-            assert actual == first, 'line-marker normalization must match real debug prefix maps'
-        (work / 'unit.c').write_text('#include "physical.h"\nint answer(void) { return shared_read(); }\n')
-        first, status = compile('armv7a-linux-androideabi21', 'first')
-        assert status == 'compiled'
-        second, status = compile('armv7a-linux-androideabi21', 'second', project='app-two')
-        assert status == 'compiled' and first != second, 'unmapped debug paths must invalidate'
-        for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
-            first, status = compile(abi, 'first', map_package=True)
-            assert status == 'compiled'
-            second, status = compile(abi, 'second', project='app-two', map_package=True)
-            assert status == 'reused' and first == second, 'mapped package headers must share'
-            actual, _ = compile(abi, 'uncached', project='app-two', direct=True, map_package=True)
-            assert actual == first, 'package path normalization must match fresh codegen'
-        (work / 'unit.c').write_text('const char *build_path(void) { return BUILD_PATH; }\n')
-        first, status = compile('armv7a-linux-androideabi21', 'first')
-        assert status == 'compiled'
-        second, status = compile('armv7a-linux-androideabi21', 'second')
-        assert status == 'compiled' and first != second, 'real build path strings must keep their value'
-        # A runtime string containing a real project path must keep its value,
-        # even though equivalent prefix-map and unused include flags can share.
-        (work / 'unit.c').write_text('const char *app_path(void) { return APP_PATH; }\n')
-        first, status = compile('armv7a-linux-androideabi21', 'first')
-        assert status == 'compiled'
-        second, status = compile('armv7a-linux-androideabi21', 'second', project='app-two')
-        assert status == 'compiled' and first != second
+        routes(work)
+        one, two = App(work, 'one'), App(work, 'two')
+        assert one.compile() == 0
+        assert one.compile() == 4
+        # The other project has its own units and shares those of the SDK.
+        assert two.compile() == 1
+        fresh = work / 'fresh.o'
+        subprocess.run([*two.command('aarch64-linux-android21-clang', '-O2'), '-c', SHARED, '-o', fresh],
+                       cwd=ROOT, check=True)
+        kept = next(path for path in objects(work / 'sdk') if path.name.endswith('pattern_missing.o'))
+        assert kept.read_bytes() == fresh.read_bytes(), 'a kept object must be what a fresh build gives'
+        before = objects(work)
+        # A change counts even when the file keeps its time.
+        header = one.root / 'value.h'
+        stamp = header.stat()
+        header.write_text('#define VALUE 7\n')
+        os.utime(header, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        assert one.compile() == 3
+        changed = {path for path, inode in objects(work).items() if before.get(path) != inode}
+        assert {path.name for path in changed if 'parts' in path.parts} == {'native.o'}, changed
+        assert one.compile(optimization='-O3') == 0
+        assert one.compile('armv7a-linux-androideabi21-clang') == 0
+        assert set(objects(work)) == set(before), 'another setting must replace the objects'
+        # A module that is gone, and what a killed build left.
+        one.units.pop()
+        folder = kept.parent
+        (folder / '.staged-old').mkdir()
+        assert one.compile(optimization='-O3') == 0
+        assert not (folder / '.staged-old').exists()
+        assert not list((one.root / 'build/parts').rglob('module-a.*'))
+        # An app can have more objects than a process may have open files.
+        large = App(work, 'large')
+        large.units = ['app.ll', *(f'module-{number}.ll' for number in range(70))]
+        for number, unit in enumerate(large.units):
+            (large.build / unit).write_text(f'define i32 @large_{number}() {{ ret i32 {number} }}\n')
+        large.compile(files=64)
+        assert large.compile(files=64) == 73
+        # A changed compiler with the same version text.
         wrappers = work / 'toolchain'
         wrappers.mkdir()
-        driver = wrappers / 'armv7a-linux-androideabi21-clang'
-        original = toolchain / driver.name
-        script = ('#!/bin/sh\nfor option do\n'
-                  '    if [ "$option" = -c ]; then sleep 0.05; fi\n'
-                  'done\nexec ' + shlex.quote(str(original)) + ' "$@"\n')
-        driver.write_text(script)
-        driver.chmod(0o755)
-        _, status = compile('armv7a-linux-androideabi21', 'first', compiler_root=wrappers)
-        assert status == 'compiled'
-        (work / 'unit.c').write_text('int answer(void) { return 123458; }\n')
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(lambda operation: compile('armv7a-linux-androideabi21', operation,
-                compiler_root=wrappers), ('parallel-first', 'parallel-second')))
-        statuses = sorted(result[1] for result in results)
-        assert statuses == ['compiled', 'reused'], statuses
-        assert results[0][0] == results[1][0]
-        driver.write_text(script + '# same --version, updated driver\n')
-        _, status = compile('armv7a-linux-androideabi21', 'first', compiler_root=wrappers)
-        assert status == 'compiled', 'driver update with unchanged --version must invalidate'
-        # Exercise the production source router as well as object lookup. An
-        # immutable module must not acquire an app's unrelated service prelude.
-        flags = work / 'flags.json'
-        build = work / 'routing'
-        build.mkdir()
-        env = dict(os.environ, BUILD=str(build), PROJECT=str(work), ZIRAN_ROOT=str(ROOT),
-                   SQLITE=str(work / 'sqlite'), NDK=str(ndk), TOOLCHAIN=str(toolchain),
-                   CRYPTO_PREFIX='', GLUE=str(ndk / 'sources/android/native_app_glue/android_native_app_glue.c'),
-                   CFLAGS='-Os -flto=thin -fPIC', LTO_FLAGS='-Os -flto=thin -fPIC',
-                   cc='armv7a-linux-androideabi21-clang', out=str(build),
-                   FLAGS=str(flags), OBJECT_CACHE=str(cache), toolchain_id=toolchain_id,
-                   ZIRAN_BUILD_TIMINGS='1')
-        router = '''start_object() {
-    python3 -c 'import json,os,sys; json.dump(sys.argv[1:],open(os.environ["FLAGS"],"w"))' "$@"
-}
-object_count=0
-objects=
-'''
-        for unit, expected in [
-                (str(work / 'unit.c'), []),
-                ('src/platform/android/zx_host.c', [str(build / 'services.h')]),
-                ('modules/love/window_android.c', [str(build / 'services.h')]),
-                (env['GLUE'], [str(build / 'android-exports.h')])]:
-            script = 'set -eu\n' + source_function + router + '\ncompile_source ' + shlex.quote(unit)
-            subprocess.run(['sh', '-c', script], env=env, check=True)
-            routed = json.loads(flags.read_text())
-            headers = [routed[i + 1] for i, flag in enumerate(routed[:-1]) if flag == '-include']
-            assert headers == expected, (unit, headers)
-        # Removing the unrelated preludes must preserve optimized module bytes.
-        (work / 'unit.c').write_text('int answer(void) { return 42; }\n')
-        (build / 'services.h').write_text('typedef struct ZxRuntime ZxRuntime;\n'
-            'void unused_register(ZxRuntime *,void *);\n'
-            'static inline void prepare(ZxRuntime *r,void *p){unused_register(r,p);}\n'
-            '#define ZIRAN_PREPARE_SERVICES prepare\n')
-        (build / 'android-exports.h').write_text('#include <android/native_activity.h>\n'
-            '__attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActivity *,void *,size_t);\n')
-        for abi in ('armv7a-linux-androideabi21', 'aarch64-linux-android21'):
-            compiler = toolchain / (abi + '-clang')
-            command = [str(compiler), '-Os', '-flto=thin', '-fPIC', '-gline-tables-only',
-                       '-ffile-compilation-dir=.', '-c', 'unit.c']
-            clean, original = build / 'clean.o', build / 'original.o'
-            subprocess.run([*command, '-o', str(clean)], cwd=work, check=True)
-            subprocess.run([*command, '-include', str(build / 'services.h'),
-                            '-include', str(build / 'android-exports.h'), '-o', str(original)],
-                           cwd=work, check=True)
-            assert clean.read_bytes() == original.read_bytes(), abi
-        # One process looks up all generated units with the key of a single lookup.
-        tool, units = ROOT / 'tools/android-object-key.py', build / 'units.list'
-        roots = ['compiler', str(build), str(work), '', '', '']
-        for name in ('one.ll', 'two.ll'):
-            (build / name).write_text(f'; {name}\n')
-        units.write_text('one.ll\ntwo.ll\n')
-        key = subprocess.check_output([sys.executable, str(tool), str(build / 'two.ll'), str(build / 'two.ll'),
-                                       *roots, 'clang', '-Os'], text=True).strip()
-        (cache / (key + '.o')).write_bytes(b'cached object')
-
-        def reuse(*flags):
-            found = work / ('reuse' + ''.join(flags))
-            found.mkdir()
-            subprocess.run([sys.executable, str(tool), '--reuse', str(cache), str(found), str(units), *roots,
-                            'clang', *flags], env=env, check=True)
-            return found, sorted(path.name for path in found.iterdir())
-
-        found, names = reuse('-Os')
-        assert names == ['2.o', '2.o.timing', '2.reused'], names
-        assert (found / '2.o').read_bytes() == b'cached object'
-        assert reuse('-O2')[1] == [], 'other flags must not reuse an object'
-        (build / 'two.ll').write_text('; changed\n')
-        units.write_text('two.ll\n')
-        found.rename(work / 'reused-before')
-        assert reuse('-Os')[1] == [], 'a changed unit must not reuse an object'
-    print('PASS Android cache: real ARMv7/ARM64 ThinLTO reuse across apps/operation paths, '
-          'fresh-codegen equivalence, flags/header/ABI/driver invalidation, concurrent compile-once, '
-          'preserved path strings, entry prelude routing and byte-identical -Os module objects')
+        for name in ('clang', 'ld.lld'):
+            (wrappers / name).symlink_to(TOOLCHAIN / name)
+        driver = wrappers / 'aarch64-linux-android21-clang'
+        for text, reused in (('', 0), ('', 3), ('# changed\n', 0)):
+            driver.write_text(f'#!/bin/sh\n{text}exec {shlex.quote(str(TOOLCHAIN / driver.name))} "$@"\n')
+            driver.chmod(0o755)
+            one.toolchain = wrappers
+            assert one.compile() == reused
+        header.unlink()
+        try:
+            one.compile()
+        except AssertionError as error:
+            assert 'value.h' in str(error)
+        else:
+            raise AssertionError('a build without its header passed')
+    print('PASS Android objects: one for each source, shared by projects, equal to a fresh build')
 
 
 if __name__ == '__main__':

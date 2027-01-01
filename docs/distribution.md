@@ -358,8 +358,8 @@ The function and all direct callees must use supported numeric operations.
 For groups with multiple functions, the driver caches unlinked Wasm bodies.
 After an edit it checks the operands, types, source lines and direct call
 signatures of each function and links unchanged bodies with the new indices.
-The local `web-typed-bodies` cache holds up to 32 snapshots of 4 MiB each.
-A missing or damaged snapshot causes a fresh compile.
+The last bodies lie in the `build` folder of the app. A missing or damaged file causes
+a fresh compile.
 Hosted consoles can use these functions alongside browser services. A caller
 can wait for a host service between numeric calls and reuse the same provider
 pack after editing the numeric code. The selected functions and their callees

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Exercise stable Android staging, stale-output cleanup and the real build lock."""
-import hashlib
 import os
 from pathlib import Path
 import select
@@ -14,13 +13,7 @@ def main():
     source = (ROOT / 'android/build.sh').read_text()
     start = source.index('prepare_build_directory() {')
     function = source[start:source.index('\n}\n', start) + 3]
-    cache_home = os.environ.get('XDG_CACHE_HOME')
-    home = Path(cache_home) if cache_home else Path.home() / '.cache'
-    if not home.is_absolute():
-        raise ValueError('XDG_CACHE_HOME must be an absolute path')
-    scratch = home / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as temporary:
+    with tempfile.TemporaryDirectory() as temporary:
         project = Path(temporary)
         build = project / 'build'
         stage = build / 'android'

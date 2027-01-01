@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { webTools } from "./host-cache.ts";
 import {
   buildNatives,
   emscriptenCompiler,
@@ -243,11 +244,9 @@ function bundledEngine(
 /** Returns a checked engine file, downloading it on first use. */
 function engineFile(record: Record, name: string, file: string) {
   const hash = record.engines[name][file];
-  const cache = path.join(
-    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
-    "ziran/web-engines"
-  );
-  const cached = path.join(cache, hash);
+  const engines = path.join(webTools(), "engines");
+  const cache = path.join(engines, name);
+  const cached = path.join(cache, file);
   if (fs.existsSync(cached)) {
     const bytes = fs.readFileSync(cached);
     if (sha256(bytes) === hash) {
@@ -279,6 +278,12 @@ function engineFile(record: Record, name: string, file: string) {
     const complete = path.join(staging, "complete");
     fs.writeFileSync(complete, bytes);
     fs.renameSync(complete, cached);
+    // The next SDK can have other engines.
+    for (const old of fs.readdirSync(engines)) {
+      if (!record.engines[old]) {
+        fs.rmSync(path.join(engines, old), { recursive: true, force: true });
+      }
+    }
     return bytes;
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });

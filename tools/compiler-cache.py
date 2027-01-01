@@ -1,4 +1,8 @@
-"""Build the compiler, native runner and provider archives outside the checkout."""
+"""Compile C parts and keep them in the build folders of their modules.
+
+Each part has a fixed name, so a new one replaces the old one. The note beside it,
+NAME.from, tells what it was made from. src/compiler/driver/parts.c does the same.
+"""
 
 import concurrent.futures
 from contextlib import ExitStack, contextmanager
@@ -20,7 +24,7 @@ import time
 def run(*args, **kwargs):
     lease = os.environ.get("ZIRAN_CACHE_LEASE_FD")
     if lease is not None and int(lease) >= 0:
-        kwargs["pass_fds"] = (int(lease),)
+        kwargs["pass_fds"] = (*kwargs.get("pass_fds", ()), int(lease))
     return subprocess.run(*args, **kwargs)
 
 
@@ -32,11 +36,66 @@ def checksum(path):
     return digest.hexdigest()
 
 
-def lock_file(stack, path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    stack.callback(os.close, fd)
-    fcntl.flock(fd, fcntl.LOCK_EX)
+STAGE = ".staged-"
+
+
+@contextmanager
+def locked(folders):
+    """Change FOLDERS alone. Another build of the same modules waits here."""
+    with ExitStack() as stack:
+        # Always in the same order, so that two builds never wait for each other.
+        for folder in sorted(set(folders)):
+            folder.mkdir(parents=True, exist_ok=True)
+            fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+            stack.callback(os.close, fd)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            # Nobody else works here now, so these come from a build that was stopped.
+            for left in folder.glob(STAGE + "*"):
+                shutil.rmtree(left)
+        yield
+
+
+def staging(stack, folder):
+    """A place for unfinished files on the same disk, only for a locked folder."""
+    return Path(stack.enter_context(tempfile.TemporaryDirectory(dir=folder, prefix=STAGE)))
+
+
+def note(path):
+    return path.with_name(path.name + ".from")
+
+
+def note_text(info, key):
+    return f"{key} {info.st_size} {info.st_ctime_ns}\n"
+
+
+def current(path, key, copy=None):
+    """Whether PATH was made from what KEY stands for. COPY gets this very version, also when
+    another build replaces the file meanwhile."""
+    try:
+        file = open(path, "rb", opener=lambda name, flags: os.open(name, flags | os.O_NOFOLLOW))
+    except OSError:
+        return False
+    with file:
+        info = os.fstat(file.fileno())
+        try:
+            written = note(path).read_bytes()
+        except FileNotFoundError:
+            return False
+        if not info.st_size or not written.startswith(note_text(info, key).encode()):
+            return False
+        # Closed again at once: an app can have more objects than a process may have open files.
+        if copy is not None:
+            with open(copy, "wb") as out:
+                shutil.copyfileobj(file, out)
+    return True
+
+
+def replace(staged, path, key, source=""):
+    """Put a finished file in its place. Its folder is locked."""
+    os.replace(staged, path)
+    written = staged.with_name(staged.name + ".from")
+    written.write_text(note_text(path.stat(), key) + (f"{source}\n" if source else ""))
+    os.replace(written, note(path))
 
 
 def read_dependencies(depfile):
@@ -51,14 +110,14 @@ def read_dependencies(depfile):
 class Archive:
     """Keep one dependency manifest and archive per set of translation units."""
 
-    def __init__(self, cache, cc, sources, stack, hashes):
-        self.tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
+    def __init__(self, path, cc, sources, stack, hashes):
+        self.tmp = staging(stack, path.parent)
         # GCC/Clang also create assembly and linker intermediates. Keep those
         # in the same owned lifetime as the objects, not the global /tmp tmpfs.
         self.env = dict(os.environ, TMPDIR=str(self.tmp.resolve()))
         self.started = time.time_ns()
-        self.archive = cache / "compiler.a"
-        self.manifest = cache / "compiler.json"
+        self.archive = path.with_name(path.name + ".a")
+        self.manifest = path.with_name(path.name + ".json")
         tool = Path(shutil.which(cc[0]) or cc[0]).resolve()
         self.cc = cc
         self.config = [cc, str(tool), tool.stat().st_mtime_ns, sources]
@@ -105,7 +164,7 @@ class Archive:
             return
         # Preserve source order regardless of which compiler process finished first.
         compiled = [pending[self, file].result() for file in self.dirty]
-        library = self.tmp / "compiler.a"
+        library = self.tmp / "parts.a"
         if self.reusable:
             shutil.copyfile(self.archive, library)
         run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True,
@@ -116,7 +175,7 @@ class Archive:
                 dep: None if newer(dep, self.started) else self.digest(dep)
                 for dep in deps
             }
-        saved = self.tmp / "compiler.json"
+        saved = self.tmp / "parts.json"
         data = {"config": self.config, "units": self.units, "digest": checksum(library)}
         saved.write_text(json.dumps(data))
         os.replace(library, self.archive)
@@ -232,158 +291,232 @@ def worker_limit(default=None):
     return workers
 
 
-def native(cache, plan):
-    """Compile current C inputs once; retain the driver's link order and flags.
+def remove_orphans(folder, used):
+    """Remove the objects of sources that are gone. The folder is locked. Generated sources
+    lie in another place in each build, so the objects in USED stay."""
+    for written in folder.glob("*.o.from"):
+        _, source = (written.read_text() + "\n").split("\n")[:2]
+        if source and not os.path.exists(source) and written.with_suffix("") not in used:
+            written.with_suffix("").unlink(missing_ok=True)
+            written.unlink()
 
-    Preprocess every input on every build. The key therefore covers actual
+
+PREPROCESSOR = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros", "-D", "-U",
+                "-Xpreprocessor"}
+
+
+def code_flags(flags):
+    """Leave out what has its effect in the preprocessed text. Packages such as GTK add
+    -pthread, which only defines a macro here: programs with and without a window share the
+    objects of the SDK."""
+    kept, options = [], iter(flags)
+    for flag in options:
+        if flag in PREPROCESSOR:
+            next(options)
+        elif flag != "-pthread" and not flag.startswith(
+                ("-I", "-D", "-U", "-Wp,", "-include", "-imacros", "--use-port=")):
+            kept.append(flag)
+    return kept
+
+
+def tool_checksums(cc, env):
+    """Hash the driver and its code generator and assembler, not only their versions. A
+    toolchain updated in place invalidates old objects."""
+    tools = []
+    for name in [cc, *[run([cc, "-print-prog-name=" + name], check=True, stdout=subprocess.PIPE,
+                           env=env).stdout.decode().strip() for name in ("cc1", "as")]]:
+        resolved = shutil.which(name)
+        if resolved:
+            path = Path(resolved).resolve()
+            tools.append([str(path), checksum(path)])
+    return [tools, {key: env.get(key) for key in (
+        "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
+        "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}]
+
+
+@contextmanager
+def objects(cc, sources, flags, tools, env, scratch, listing="-MD"):
+    """Compile C sources that changed. SOURCES is a list of (source, place of its object),
+    FLAGS gives the flags for a source, and TOOLS tells what the compiler is. The result has
+    a copy of the object and the files read for each source, how many were compiled, and the
+    number of jobs.
+
+    Every source is preprocessed on every build. The key therefore covers actual
     header resolution, generated macros, time macros and system headers, not
     just the dependencies found by a previous compilation.
     """
-    started = time.monotonic()
-    argv, generated = plan[:2]
-    # Drivers that own the generated service prelude name its entry units.
-    # Generic native plans still apply their explicitly supplied header to all
-    # inputs. Only entry units should depend on an app's service registration.
-    prelude_sources = set(plan[2]) if len(plan) == 3 else None
-    cache.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
-        tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
-        env = dict(os.environ, TMPDIR=str(tmp.resolve()))
-        # Give the driver's generated prelude a content-addressed filename.
-        # Random operation paths must not invalidate every runtime object.
-        if generated and generated in argv:
-            header = Path(generated)
-            contents = header.read_bytes()
-            stable = cache / (hashlib.sha256(contents).hexdigest() + ".h")
-            with ExitStack() as header_lock:
-                lock_file(header_lock, stable.with_suffix(".lock"))
-                if not stable.exists() or stable.read_bytes() != contents:
-                    staged = tmp / "services.h"
-                    staged.write_bytes(contents)
-                    os.replace(staged, stable)
-            argv = [str(stable) if arg == generated else arg for arg in argv]
-            generated = str(stable)
-        flags, sources = [], []
-        paired = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros",
-                  "-isysroot", "--sysroot", "-D", "-U", "-B", "-Xpreprocessor"}
-        index = 1
-        while index < len(argv):
-            arg = argv[index]
-            if arg in paired:
-                flags.extend(argv[index:index + 2])
-                index += 2
-                continue
-            if arg in {"-o", "-L", "-l", "-Xlinker"}:
-                index += 2
-                continue
-            if arg.startswith(("-Wl,", "-l", "-L")) or arg in {
-                    "-static", "-shared", "-rdynamic", "-pie", "-s", "-mwindows"}:
-                index += 1
-                continue
-            if not arg.startswith("-"):
-                if arg.endswith(".c"):
-                    sources.append((index, arg))
-            else:
-                flags.append(arg)
-            index += 1
-        # The second pass reads already preprocessed C. Passing preprocessor
-        # options again is unnecessary and Clang diagnoses them under -Werror.
-        codegen = []
-        options = iter(flags)
-        for arg in options:
-            if arg in paired - {"-B", "-isysroot", "--sysroot"}:
-                next(options)
-            elif not arg.startswith(("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
-                codegen.append(arg)
-        def configuration():
-            # Hash the driver and its code generator/assembler, not only their
-            # version strings. In-place toolchain updates invalidate old objects.
-            tools = []
-            for name in [argv[0], *[
-                    run([argv[0], "-print-prog-name=" + name], check=True,
-                        stdout=subprocess.PIPE, env=env).stdout.decode().strip()
-                    for name in ("cc1", "as")]]:
-                resolved = shutil.which(name)
-                if resolved:
-                    path = Path(resolved).resolve()
-                    tools.append([str(path), checksum(path)])
-            return json.dumps([
-                "native-object-2", argv[0], tools, str(Path.cwd()),
-                {key: os.environ.get(key) for key in (
-                    "PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH",
-                    "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
-            ], sort_keys=True).encode()
+        tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=scratch)))
+        env = dict(env, TMPDIR=str(tmp.resolve()))
 
-        def compile_one(item):
-            position, source = item
-            unit_flags = flags
-            if prelude_sources is not None and source not in prelude_sources:
-                unit_flags = []
-                index = 0
-                while index < len(flags):
-                    if flags[index:index + 2] == ["-include", generated]:
-                        index += 2
-                    else:
-                        unit_flags.append(flags[index])
-                        index += 1
-            preprocessed = tmp / (str(position) + ".i")
+        def copy(number):
+            # The linker shows this name in messages.
+            return tmp / str(number) / sources[number][1].name
+
+        def examine(number):
+            """Preprocess a source and take its object if that is still right."""
+            copy(number).parent.mkdir(exist_ok=True)
+            source, place = sources[number]
+            preprocessed, depfile = tmp / f"{number}.i", tmp / f"{number}.d"
             # Preserve fall-through annotations used by warning/error policies.
-            depfile = tmp / (str(position) + ".d")
-            run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
+            run([cc, *flags(source), "-E", "-CC", listing, "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
             depfile.unlink()
-            digest = hashlib.sha256(config.result())
-            digest.update(json.dumps(unit_flags).encode())
-            with preprocessed.open("rb") as file:
-                for block in iter(lambda: file.read(65536), b""):
-                    digest.update(block)
-            obj = cache / (digest.hexdigest() + ".o")
-            receipt = obj.with_suffix(".sha256")
-            with ExitStack() as unit_lock:
-                lock_file(unit_lock, obj.with_suffix(".lock"))
-                valid = (obj.exists() and receipt.exists()
-                         and receipt.read_text() == checksum(obj))
-                if not valid:
-                    staged = preprocessed.with_suffix(".o")
-                    run([argv[0], *codegen, "-c", "-x", "cpp-output", preprocessed,
-                         "-o", staged], check=True, env=env)
-                    stamp = preprocessed.with_suffix(".sha256")
-                    stamp.write_text(checksum(staged))
-                    os.replace(staged, obj)
-                    os.replace(stamp, receipt)
-            # Keep scratch proportional to active workers, even on cache hits.
+            # The effect of search folders and macros is in the preprocessed text.
+            digest = hashlib.sha256(json.dumps([config.result(), code_flags(flags(source))],
+                                               sort_keys=True).encode())
+            # Generated files lie in another folder in every build.
+            digest.update(preprocessed.read_bytes().replace(os.fsencode(scratch), b""))
+            key = digest.hexdigest()
+            there = current(place, key, copy(number))
+            if there:
+                preprocessed.unlink()
+            return number, key, there, dependencies
+
+        def compile_one(unit):
+            """Make the object of a source in its locked folder."""
+            number, key, _, dependencies = unit
+            source, place = sources[number]
+            preprocessed = tmp / f"{number}.i"
+            # Another build can have made it meanwhile.
+            if not current(place, key, copy(number)):
+                staged = stages[place.parent] / f"{number}.o"
+                # Passing preprocessor options again is unnecessary and Clang diagnoses
+                # them under -Werror.
+                run([cc, *code_flags(flags(source)), "-c", "-x", "cpp-output", preprocessed,
+                     "-o", staged], check=True, env=env)
+                replace(staged, place, key, source)
+                current(place, key, copy(number))
             preprocessed.unlink()
-            return position, str(obj), valid, dependencies
+            return number, key, True, dependencies
 
         with parallel_jobs(len(sources)) as workers, \
                 concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             # Submit first so a single worker also makes progress. Hash the
             # toolchain while other workers preprocess the largest units.
-            config = pool.submit(configuration)
-            # Largest translation units start first; restore link order by
-            # replacing each source at its original argument position.
-            ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
-                             reverse=True)
+            config = pool.submit(tools)
+            # Largest translation units start first.
+            ordered = sorted(range(len(sources)), reverse=True,
+                             key=lambda number: Path(sources[number][0]).stat().st_size)
             for _ in range(3):
                 begun = time.time_ns()
-                compiled = list(pool.map(compile_one, ordered))
+                units = list(pool.map(examine, ordered))
+                missing = [unit for unit in units if not unit[2]]
+                if missing:
+                    folders = {sources[unit[0]][1].parent for unit in missing}
+                    with locked(folders), ExitStack() as staged_in:
+                        for changing in folders:
+                            remove_orphans(changing, {place for _, place in sources})
+                        stages = {changing: staging(staged_in, changing) for changing in folders}
+                        units = [unit for unit in units if unit[2]]
+                        units += pool.map(compile_one, missing)
                 # Check shared headers once, after the final unit has finished.
-                dependencies = {dep for _, _, _, deps in compiled for dep in deps}
-                changed = [dep for dep in dependencies if newer(dep, begun)]
+                changed = [dep for dep in {dep for unit in units for dep in unit[3]}
+                           if newer(dep, begun)]
                 if not changed:
                     break
             config.result()  # Propagate tool failures even for link-only plans.
         refuse_changes(changed)
-        for position, obj, _, _ in compiled:
-            argv[position] = obj
+        read = {number: dependencies for number, _, _, dependencies in units}
+        yield [(copy(number), read[number]) for number in range(len(sources))], len(missing), workers
+
+
+def native(folder, plan, scratch):
+    """Compile current C inputs once; retain the driver's link order and flags. The plan
+    names the object of each source; others go to FOLDER."""
+    started = time.monotonic()
+    argv, generated = list(plan[0]), plan[1]
+    # Drivers that own the generated service prelude name its entry units.
+    # Generic native plans still apply their explicitly supplied header to all
+    # inputs. Only entry units should depend on an app's service registration.
+    prelude = set(plan[2]) if len(plan) > 2 and plan[2] is not None else None
+    places = plan[3] if len(plan) > 3 else {}
+    flags, sources = [], []
+    paired = PREPROCESSOR | {"-B", "-isysroot", "--sysroot"}
+    index = 1
+    while index < len(argv):
+        arg = argv[index]
+        if arg in paired:
+            flags.append(argv[index:index + 2])
+            index += 2
+            continue
+        if arg in {"-o", "-L", "-l", "-Xlinker"}:
+            index += 2
+            continue
+        if arg.startswith(("-Wl,", "-l", "-L")) or arg in {
+                "-static", "-shared", "-rdynamic", "-pie", "-s", "-mwindows"}:
+            index += 1
+            continue
+        if not arg.startswith("-"):
+            if arg.endswith(".c"):
+                sources.append((index, arg))
+        else:
+            flags.append([arg])
+        index += 1
+
+    def unit_flags(source):
+        skipped = ["-include", generated] if prelude is not None and source not in prelude else None
+        return [word for flag in flags if flag != skipped for word in flag]
+
+    def place(source):
+        name = os.path.relpath(source).replace("../", "").replace("/", ".")
+        return Path(places.get(source) or folder / (name[:-2] + ".o"))
+
+    env = dict(os.environ)
+    with objects(argv[0], [(source, place(source)) for _, source in sources], unit_flags,
+                 lambda: tool_checksums(argv[0], env), env, scratch) as (units, compiled, workers), \
+            tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        for (position, _), (copy, _) in zip(sources, units):
+            argv[position] = str(copy)
         prepared = time.monotonic()
-        run(argv, check=True, env=env)
+        run(argv, check=True, env=dict(env, TMPDIR=tmp))
         if os.environ.get("ZIRAN_BUILD_TIMINGS") == "1":
             print(f"native-build: units={len(sources)} "
-                  f"reused={sum(hit for _, _, hit, _ in compiled)} jobs={workers} "
+                  f"reused={len(units) - compiled} jobs={workers} "
                   f"compile={prepared - started:.3f}s "
                   f"link={time.monotonic() - prepared:.3f}s", file=sys.stderr)
+
+
+SDK = Path(os.path.abspath(__file__)).parents[1]
+MARKS = ("zx-package.json", "ziran.toml", ".git", "../../.ziran-installed")
+
+
+def part_place(source, target, project):
+    """Where the object of a source stays. driver/parts.c has the same rule."""
+    source, sdk_build = Path(os.path.abspath(source)), SDK / (os.environ.get("BUILD_DIR") or "build")
+    if source.is_relative_to(SDK):
+        name = source.relative_to(SDK)
+        build = sdk_build
+        if name.parts[0] == "modules" and len(name.parts) > 2:
+            module = Path(*name.parts[:2])
+            name = name.relative_to(module)
+            build = SDK / module / "build" if sdk_build == SDK / "build" else sdk_build / module
+    else:
+        owner = next((folder for folder in source.parents
+                      if any((folder / mark).exists() for mark in MARKS)), None)
+        if owner is None:
+            owner = Path(project) if source.is_relative_to(project) else source.parent
+        build, name = owner / "build", source.relative_to(owner)
+    folder = build / "parts" / target
+    if not folder.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        # Git must not see it in a project that doesn't say so itself.
+        if not (build / ".gitignore").exists():
+            (build / ".gitignore").write_text("*\n")
+    return folder / (str(name.with_suffix(".o")).replace("/", "."))
+
+
+def web_objects(plan):
+    """Compile C for the browser. A copy of each object goes to OUT, in the order of the
+    sources, and the result lists the files that each one read."""
+    sources = [(source, part_place(source, plan["target"], plan["project"])) for source in plan["sources"]]
+    out = Path(plan["out"])
+    with objects(plan["compiler"], sources, lambda source: plan["flags"], lambda: plan["tool"],
+                 dict(os.environ), str(out), plan["listing"]) as (units, _, _):
+        for number, (copy, _) in enumerate(units):
+            os.replace(copy, out / f"{number}.o")
+        json.dump([dependencies for _, dependencies in units], sys.stdout)
 
 
 def append_assembly_unit(source, out, index):
@@ -435,12 +568,48 @@ def assembly_listing(command, objects, names, output, env):
         os.replace(listing, output)
 
 
-def native_units(cache, plan, assembly=False):
-    """Cache immutable module bitcode, then optimize the complete app with ThinLTO.
+def read_times_work(folder):
+    """Whether the disk of FOLDER notes when a file was last read."""
+    probe = folder / "probe"
+    probe.write_bytes(b"x")
+    os.utime(probe, (0, 0))
+    probe.read_bytes()
+    return probe.stat().st_atime_ns != 0
+
+
+@contextmanager
+def thinlto(folder, tmp, identity, units):
+    """Give the options with which the linker keeps the optimized code of each module. Other
+    linkers and options, which IDENTITY stands for, must not find it. FOLDER is locked."""
+    lto = folder / 'thinlto'
+    identity = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+    if lto.is_dir() and not current(lto / 'linker', identity):
+        shutil.rmtree(lto)
+    if not lto.is_dir():
+        lto.mkdir()
+        (tmp / 'linker').write_text(identity)
+        replace(tmp / 'linker', lto / 'linker', identity)
+    before = list(lto.glob('llvmcache-*'))
+    for entry in before:
+        os.utime(entry, (0, 0))
+    yield ['-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+           '-Wl,--thinlto-cache-policy=prune_after=0s:cache_size=0%:cache_size_files=0']
+    # What this link did not read belongs to an older version of the program.
+    if read_times_work(tmp):
+        unused = [entry for entry in before if not entry.stat().st_atime_ns]
+    else:
+        unused = before if len(before) > 2 * units else []
+    for entry in unused:
+        entry.unlink()
+
+
+def native_units(folder, plan, assembly=False):
+    """Keep the bitcode of each module, then optimize the complete app with ThinLTO.
 
     The relocatable result preserves the existing native host/provider linker
     contract. Binding constants and cross-module calls remain visible to the
     optimizing link; splitting emission must not disable cross-module analysis.
+    FOLDER belongs to one program and holds only what its last build used.
     """
     compiler, directory, output = plan
     directory = Path(directory)
@@ -461,13 +630,10 @@ def native_units(cache, plan, assembly=False):
     # LLD selects its flavor from argv[0]; retain ld.lld's symlink name while
     # hashing the actual executable bytes behind it.
     linker = Path(linker).absolute()
-    configuration = json.dumps(['native-llvm-1', compiler, str(tool), checksum(tool)],
-                               sort_keys=True).encode()
+    configuration = json.dumps([compiler, str(tool), checksum(tool)]).encode()
     started = time.monotonic()
-    cache.mkdir(parents=True, exist_ok=True)
-    with parallel_jobs(len(files)) as workers, \
-            tempfile.TemporaryDirectory(dir=cache) as temporary:
-        tmp = Path(temporary)
+    with locked([folder]), parallel_jobs(len(files)) as workers, ExitStack() as stack:
+        tmp = staging(stack, folder)
         env = dict(os.environ, TMPDIR=str(tmp.resolve()))
 
         def compile_one(item):
@@ -476,23 +642,14 @@ def native_units(cache, plan, assembly=False):
             key = hashlib.sha256(configuration + checksum(source).encode()).hexdigest()
             # ThinLTO bitcode named as an object: clang hands .o files to the
             # linker, but compiles .bc inputs again on every link.
-            obj = cache / (key + '.o')
-            receipt = obj.with_suffix('.sha256')
-            with ExitStack() as stack:
-                lock_file(stack, obj.with_suffix('.lock'))
-                digest = checksum(obj) if obj.is_file() else None
-                if digest and receipt.is_file() and receipt.read_bytes() == digest.encode():
-                    os.utime(obj, None)
-                    return position, str(obj), True, digest
-                staged = tmp / (str(position) + '.o')
+            obj = folder / (source.stem + '.o')
+            reused = current(obj, key)
+            if not reused:
+                staged = tmp / obj.name
                 run([*compiler, '-flto=thin', '-c', str(source), '-o', str(staged)],
                     check=True, env=env)
-                stamp = staged.with_suffix('.sha256')
-                digest = checksum(staged)
-                stamp.write_text(digest)
-                os.replace(staged, obj)
-                os.replace(stamp, receipt)
-            return position, str(obj), False, digest
+                replace(staged, obj, key)
+            return position, str(obj), reused, key
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             ordered = sorted(enumerate(files),
@@ -500,54 +657,45 @@ def native_units(cache, plan, assembly=False):
                              reverse=True)
             compiled = sorted(pool.map(compile_one, ordered))
         prepared = time.monotonic()
-        # Cache the relocatable link, never the final executable. The host,
+        # Keep the relocatable link, never the final executable. The host,
         # providers and application metadata are still linked independently.
-        linker_digest = checksum(linker)
         # clang gives -mllvm options to its own code generation only, and the cache of
         # the linker does not know about them.
         passed = [value for flag, value in zip(compiler, compiler[1:]) if flag == '-mllvm']
         linking = [flag for before, flag in zip([None, *compiler], compiler)
                    if '-mllvm' not in (before, flag)]
         linking += ['-Wl,-mllvm,' + value for value in passed]
-        lto = cache / '-'.join(['thinlto', linker_digest, *(value.strip('-') for value in passed)])
-        lto.mkdir(exist_ok=True)
         objects = [obj for _, obj, _, _ in compiled]
         def link_command(jobs):
             return [*linking, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
-                    '-Wl,--threads=' + str(jobs), '-Wl,--thinlto-jobs=' + str(jobs),
-                    *cache_flags]
+                    '-Wl,--threads=' + str(jobs), '-Wl,--thinlto-jobs=' + str(jobs)]
 
         # Assembly and binary links must never reuse one another's outputs.
-        cache_flags = []
         if assembly:
             assembly_listing(link_command(workers), objects, files, output, env)
             return
-        cache_flags = ['-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-                       '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h']
-        # Thread limits schedule the same link. Reuse the existing single-job key
-        # even when available memory or CPU quotas change between invocations.
-        # Keep link order, all other flags and the actual bitcode digests.
-        key = hashlib.sha256(json.dumps(['relocatable-1', [*link_command(1), *objects], linker_digest,
-                                         [digest for _, _, _, digest in compiled]]).encode())
-        combined = cache / 'links' / (key.hexdigest() + '.o')
-        stamp = combined.with_suffix('.sha256')
-        with ExitStack() as stack:
-            lock_file(stack, combined.with_suffix('.lock'))
-            hit = (combined.is_file() and stamp.is_file() and
-                   stamp.read_bytes() == checksum(combined).encode())
-            if not hit:
-                staged = tmp / 'linked.o'
-                run([*link_command(workers), *objects, '-o', str(staged)], check=True, env=env)
-                receipt = tmp / 'linked.sha256'
-                receipt.write_text(checksum(staged))
-                os.replace(staged, combined)
-                os.replace(receipt, stamp)
-            # Publish independently across filesystems. Editing an output must
-            # never change the cache, so do not hard-link it.
-            with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
-                staged = Path(linked) / 'app.o'
-                shutil.copyfile(combined, staged)
-                os.replace(staged, output)
+        # Thread limits schedule the same link, so they don't belong to the key.
+        linker_digest = checksum(linker)
+        key = hashlib.sha256(json.dumps([link_command(1), linker_digest, objects,
+                                         [key for _, _, _, key in compiled]]).encode())
+        combined = folder / 'linked.o'
+        hit = current(combined, key.hexdigest())
+        if not hit:
+            staged = tmp / 'linked.o'
+            with thinlto(folder, tmp, [linker_digest, passed], len(files)) as options:
+                run([*link_command(workers), *options, *objects, '-o', str(staged)],
+                    check=True, env=env)
+            replace(staged, combined, key.hexdigest())
+        # Editing an output must never change what stays here, so do not hard-link it.
+        with tempfile.TemporaryDirectory(dir=Path(output).parent) as linked:
+            staged = Path(linked) / 'app.o'
+            shutil.copyfile(combined, staged)
+            os.replace(staged, output)
+        wanted = {name for obj in [*map(Path, objects), combined]
+                  for name in (obj.name, note(obj).name)}
+        for path in folder.iterdir():
+            if path.is_file() and path.name not in wanted:
+                path.unlink()
         if os.environ.get('ZIRAN_BUILD_TIMINGS') == '1':
             print(f'native-llvm: units={len(files)} reused={sum(reused for _, _, reused, _ in compiled)} '
                   f'jobs={workers} compile={prepared - started:.3f}s '
@@ -570,12 +718,12 @@ def refuse_changes(files):
                  + " ".join(names[:3]) + more)
 
 
-def compile_steady(cache, groups, stack, workers, attempts):
+def compile_steady(groups, stack, workers, attempts):
     """Compile the archives of GROUPS again when a file changed meanwhile: their
     units could have been built from different versions of one header."""
     for _ in range(attempts):
         hashes = {}
-        archives = {key: Archive(cache / key, cc, sources, stack, hashes)
+        archives = {key: Archive(key, cc, sources, stack, hashes)
                     for key, (cc, sources) in sorted(groups.items())}
         compile_archives(archives.values(), workers)
         changed = [dep for archive in archives.values()
@@ -597,10 +745,10 @@ def link(group, output, flags):
     run([*group.cc, "-o", output, *inputs], check=True, env=group.env)
 
 
-def build(cache, output, cc, sources, link_flags):
-    with ExitStack() as stack:
-        lock_file(stack, cache / "lock")
-        archive = compile_steady(cache, {"": (cc, sources)}, stack, worker_limit(), 3)[""]
+def build(path, output, cc, sources, link_flags):
+    """Link OUTPUT from SOURCES, whose objects stay in PATH.a."""
+    with locked([path.parent]), ExitStack() as stack:
+        archive = compile_steady({path: (cc, sources)}, stack, worker_limit(), 3)[path]
         link(archive, output, link_flags)
         os.utime(output, ns=(archive.started, archive.started))
 
@@ -611,11 +759,7 @@ def prepare_native_host(build, profile, archive="ziran-native.pack"):
     build = build.resolve()
     env = dict(os.environ, BUILD_DIR=str(build), ZIRAN_PREPARE_NATIVE="1")
     root = Path(__file__).resolve().parent.parent
-    home = Path(os.environ.get("XDG_CACHE_HOME", ""))
-    if not home.is_absolute():
-        home = Path.home() / ".cache"
-    key = hashlib.sha256(os.fsencode(root)).hexdigest()
-    scratch = home / "ziran" / "projects" / key / "packaging"
+    scratch = build / "work"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         app = Path(tmp) / "app"
@@ -653,72 +797,36 @@ def prepare_native_host(build, profile, archive="ziran-native.pack"):
 
 
 def prepare_compiler_code(build, image):
-    # Use the runner's own serializer and train against the exact installed image.
-    # The SDK keeps the expected digest outside the optional machine code file.
+    """Run the compiler once, so its machine code lies beside the image."""
     if not sys.platform.startswith("linux") or os.uname().machine != "x86_64":
         return
     root = Path(__file__).resolve().parent.parent
-    directory = build.resolve() / "compilers"
-    with tempfile.TemporaryDirectory(dir=directory) as tmp:
-        work = Path(tmp)
-        env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(build.resolve()),
-                   ZIRAN_APPS_ROOT=str(work / "apps"), XDG_CACHE_HOME=str(work),
-                   ZIRAN_HOT_CODE="0", ZIRAN_KEEP_CODE="1")
-        run([build / "ziran-compile", "run", image, "--", "build",
-             root / "examples/hello-world/main.c", "--target", "zx", "-o", work / "hello.zx"],
-            env=env, check=True)
-        code, = (work / "ziran/native").glob("*.code")
-        runner = checksum(build / "ziran-run").encode().ljust(128, b"\0")
-        digest = checksum(image).encode()
-        key = hashlib.sha256(b"ziran-kept-code-1\0" + digest + runner).hexdigest()
-        with code.open("rb") as stream:
-            if code.stem != key or stream.read(192) != runner + digest:
-                raise ValueError("compiler image or runner changed during preparation")
-        manifest = work / "c99.sha256"
-        manifest.write_text(f"{key} {checksum(code)}\n", encoding="ascii")
-        code.replace(directory / "c99.code")
-        manifest.replace(directory / manifest.name)
+    env = dict(os.environ, ZIRAN_ROOT=str(root), BUILD_DIR=str(build.resolve()),
+               ZIRAN_HOT_CODE="0", ZIRAN_KEEP_CODE="1")
+    run([build / "ziran-compile", "run", image, "--", "build",
+         root / "examples/hello-world/main.c", "--target", "zx", "-o", image.parent / "hello.zx"],
+        env=env, check=True)
+    if not image.with_name(image.name + ".code").exists():
+        raise ValueError(f"no machine code for {image}")
 
 
-def providers(cache, plan):
-    if not plan:
-        return
-    with ExitStack() as stack:
-        # Different programs may request overlapping libraries in different orders.
-        # Lock in filename order, then link in the driver's dependency order.
-        outputs = {Path(item[0]) for item in plan}
-        for path in sorted(outputs):
-            lock_file(stack, path.with_suffix(".lock"))
-        work = []
-        groups = {}
-        for output, cc, sources, flags in plan:
-            path = Path(output)
-            try:
-                existing = path.lstat()
-            except FileNotFoundError:
-                pass
-            else:
-                if not stat.S_ISREG(existing.st_mode):
-                    raise ValueError(f"invalid native cache entry {path}")
-                if existing.st_size:
-                    continue
-            key = hashlib.sha256(json.dumps([cc, sources]).encode()).hexdigest()
-            groups[key] = (cc, sources)
-            work.append((path, key, flags))
-        if not work:
-            return
-        for key in sorted(groups):
-            lock_file(stack, cache / key / "lock")
-        # The driver has named the libraries after the sources it read, so
-        # compiling changed ones would put them under the wrong name.
-        archives = compile_steady(cache, groups, stack, worker_limit(), 1)
-        with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
-            for path, key, flags in work:
-                staged = Path(tmp) / path.name
-                link(archives[key], staged, flags)
-                if not staged.stat().st_size:
-                    raise ValueError(f"empty native library {path}")
-                os.replace(staged, path)
+def providers(plan):
+    """Build libraries in the folders of their modules, in the driver's order."""
+    with locked(Path(item[0]).parent for item in plan), ExitStack() as stack:
+        # Another build may have made some of them while this one waited.
+        work = [(Path(output), cc, sources, flags, key)
+                for output, cc, sources, flags, key in plan
+                if not current(Path(output), key)]
+        # The driver has noted the libraries by the sources it read, so
+        # changed ones would get the wrong note.
+        archives = compile_steady({path: (cc, sources) for path, cc, sources, _, _ in work},
+                                  stack, worker_limit(), 1)
+        for path, _, _, flags, key in work:
+            staged = archives[path].tmp / path.name
+            link(archives[path], staged, flags)
+            if not staged.stat().st_size:
+                raise ValueError(f"empty native library {path}")
+            replace(staged, path, key)
 
 
 def helper_current(root, helper):
@@ -742,6 +850,9 @@ def main():
     if sys.argv[1:] == ["--jobs"]:
         print(worker_limit())
         return
+    if sys.argv[1] == "--web-objects":
+        web_objects(json.loads(Path(sys.argv[2]).read_text()))
+        return
     if "ZIRAN_CACHE_LEASE_FD" not in os.environ:
         root = Path(__file__).resolve().parent.parent
         build_dir = Path(os.environ.get("BUILD_DIR", root / "build"))
@@ -758,9 +869,10 @@ def main():
         prepare_native_host(Path(sys.argv[2]), sys.argv[3], "ziran-compiler.pack")
         prepare_compiler_code(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == "--providers":
-        providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+        providers(json.loads(Path(sys.argv[2]).read_text()))
     elif sys.argv[1] == "--native":
-        native(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+        native(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()),
+               Path(sys.argv[3]).parent)
     elif sys.argv[1] in ("--llvm-units", "--llvm-assembly"):
         native_units(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()),
                      assembly=sys.argv[1] == "--llvm-assembly")

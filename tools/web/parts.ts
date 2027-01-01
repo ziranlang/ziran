@@ -1239,55 +1239,8 @@ export function fitEngine(output: string, uses = everything()) {
   const file = path.join(output, "native-module.wasm");
   const bytes = fs.readFileSync(file);
   if (hasParts(bytes)) {
-    fs.writeFileSync(file, fittedBytes(bytes, uses));
+    fs.writeFileSync(file, new Engine(bytes).cutFor(uses).bytes);
   }
-}
-
-// The cut depends only on the linked engine, its reachability rules and
-// the four sets passed to cutFor. Different apps can need identical code.
-// Keep 32 slots of at most 4 MiB each even for a long sweep of programs.
-function fittedBytes(bytes: Buffer, uses: Uses) {
-  const facts = [uses.operations, uses.builtins, uses.methods, uses.values].map((set) =>
-    [...set].sort((a, b) => a - b)
-  );
-  const key = createHash("sha256")
-    .update(fs.readFileSync(new URL(import.meta.url)))
-    .update(JSON.stringify(facts))
-    .update(bytes)
-    .digest();
-  const directory = path.join(
-    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
-    "ziran/web-fitted"
-  );
-  const slot = path.join(directory, String(key[0] % 32));
-  const max = 4 << 20;
-  try {
-    const saved = fs.readFileSync(slot);
-    if (saved.length > 64 && saved.subarray(0, 32).equals(key)) {
-      const body = saved.subarray(64);
-      if (createHash("sha256").update(body).digest().equals(saved.subarray(32, 64))) {
-        return body;
-      }
-    }
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw error;
-    }
-  }
-  const body = new Engine(bytes).cutFor(uses).bytes;
-  if (body.length + 64 <= max) {
-    fs.mkdirSync(directory, { recursive: true });
-    const temporary = fs.mkdtempSync(path.join(directory, "fit-"));
-    try {
-      const pending = path.join(temporary, "module");
-      const digest = createHash("sha256").update(body).digest();
-      fs.writeFileSync(pending, Buffer.concat([key, digest, body]));
-      fs.renameSync(pending, slot);
-    } finally {
-      fs.rmSync(temporary, { recursive: true, force: true });
-    }
-  }
-  return body;
 }
 
 /** Whether an engine was compiled with ZX_PARTS. */

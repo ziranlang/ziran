@@ -6,6 +6,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import shutil
 import struct
 import subprocess
 import sys
@@ -79,9 +80,17 @@ console.log(late.map(twice).join());
 '''
 
 
+# A small image keeps only its machine code: after the head of the file and of the part.
+HEAD, CODE = 128, 128 + 256
+
+
+def code_of(image):
+    return image.with_name(image.name + '.code')
+
+
 def script(folder, base):
     """A program whose work is all in its initializer, ending in an error."""
-    source, image = folder / 'top.ts', folder / 'top.zx'
+    source, image = folder / 'top.ts', folder / 'build/top.zx'
     source.write_text(SCRIPT)
     subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '--target', 'zx', '-o', image],
                    env=base, check=True, timeout=60)
@@ -109,15 +118,13 @@ console.log(one(10), two(10), one(20));
     plain = run('0')
     assert plain == (0, b'11 12 21\n', b''), plain
     assert run('1') == plain and run('1') == plain
-    digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
-    store = Path(base['XDG_CACHE_HOME']) / 'ziran/native'
-    path, = [p for p in store.glob('*.code') if p.read_bytes()[128:192] == digest]
+    path = code_of(image)
     data = bytearray(path.read_bytes())
-    assert data[192:200] == b'ZXCODE3\0'
-    count, = struct.unpack_from('<I', data, 200)
-    offsets = struct.unpack_from(f'<{count}I', data, 192 + 40)
-    bodies = [192 + at * 8 for at in offsets if at > 1 and
-              struct.unpack_from('<I', data, 192 + at * 8 + 16)[0] == 0]
+    assert data[CODE:CODE + 8] == b'ZXCODE3\0'
+    count, = struct.unpack_from('<I', data, CODE + 8)
+    offsets = struct.unpack_from(f'<{count}I', data, CODE + 40)
+    bodies = [CODE + at * 8 for at in offsets if at > 1 and
+              struct.unpack_from('<I', data, CODE + at * 8 + 16)[0] == 0]
     assert bodies, 'no decoded closure saved'
     for offset in bodies:
         data[offset + 64] ^= 0x40
@@ -131,77 +138,73 @@ def main():
         return
     with tempfile.TemporaryDirectory(prefix='kept-code-') as temp:
         folder = Path(temp)
-        source, image = folder / 'main.c', folder / 'main.zx'
+        (folder / 'build').mkdir()
+        source, image, loose = folder / 'main.c', folder / 'build/main.zx', folder / 'main.zx'
         source.write_text(PROGRAM)
         base = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(folder / 'cache'),
                     XDG_DATA_HOME=str(folder / 'data'), ZIRAN_HOT_CODE='0')
         subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '--target', 'zx',
                         '-o', image], env=base, check=True, timeout=60)
-        store = folder / 'cache/ziran/native'
+        script(folder, base)
+        path = code_of(image)
 
-        def run(*arguments, keep='1'):
+        def run(*arguments, keep='1', image=image):
             done = subprocess.run([ROOT / 'build/ziran-run', image, *arguments],
                                   env=dict(base, ZIRAN_KEEP_CODE=keep), capture_output=True,
                                   timeout=60)
             return done.returncode, done.stdout, done.stderr
 
         def files():
-            return {p: (p.stat().st_ino, p.stat().st_size) for p in store.glob('*')}
+            return {p: (p.stat().st_ino, p.stat().st_size) for p in image.parent.glob('main.zx.code*')}
 
-        base['ZIRAN_APPS_ROOT'] = str(folder / 'apps')
-        script(folder, dict(base, XDG_CACHE_HOME=str(folder / 'cache2')))
         plain, failed, good = run(keep='0'), run('0', keep='0'), run('2', keep='0')
         assert plain[0] == 3 and plain[1].count(b'\n') == 2 and not plain[2], plain
         assert failed[0] and b'main.c:' in failed[2], failed
         assert not files(), files()
-        assert run() == plain
-        first = files()
-        assert len(first) == 1 and next(iter(first)).suffix == '.code', first
+        shutil.copyfile(image, loose)
+        assert run(image=loose) == plain and not code_of(loose).exists(), 'no place for it'
+        assert run() == plain and set(files()) == {path}, files()
         assert run('2') == good and run('2') == good
         # The failing call runs kept code and names the same source line.
         assert run('0') == failed, (run('0'), failed)
         settled = files()
         assert run() == plain and run('2') == good
         assert files() == settled, 'a run that needed nothing new wrote the code again'
-        path, = settled
         whole = path.read_bytes()
         with (ROOT / 'build/ziran-run').open('rb') as stream:
             runner = hashlib.file_digest(stream, 'sha256').hexdigest().encode()
-        with image.open('rb') as stream:
-            digest = hashlib.file_digest(stream, 'sha256').hexdigest().encode()
-        assert whole[:192] == runner.ljust(128, b'\0') + digest
-        key = hashlib.sha256(b'ziran-kept-code-1\0' + digest + whole[:128]).hexdigest()
-        assert path.name == key + '.code'
+        digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
+        assert whole[:8] == b'ZXKEPT1\0' and whole[8:72] == digest
+        assert whole[HEAD:HEAD + 80] == b'code'.ljust(16, b'\0') + runner
 
-        # Simulate a PID reassigned after a crash. exec preserves the stage owner's PID.
+        # A launch that was killed while it wrote leaves half a file to the next one.
         path.unlink()
-        launch = """import os, sys
-with open('.' + sys.argv[1] + '.' + str(os.getpid()), 'wb') as stage:
-    stage.write(b'partial')
-os.execv(sys.argv[2], sys.argv[2:])
-"""
-        done = subprocess.run([sys.executable, '-c', launch, path.name, ROOT / 'build/ziran-run', image],
-                              cwd=store, env=dict(base, ZIRAN_KEEP_CODE='1'), capture_output=True,
-                              timeout=60)
-        assert (done.returncode, done.stdout, done.stderr) == plain
-        assert set(files()) == {path} and path.stat().st_size > 0
+        path.with_name(path.name + '.new').write_bytes(b'partial')
+        assert run() == plain and set(files()) == {path} and path.stat().st_size > HEAD
         path.unlink()
         with ThreadPoolExecutor(4) as pool:
             launches = [pool.submit(run) for _ in range(4)]
             assert all(job.result() == plain for job in launches)
         published = files()
         assert set(published) == {path} and run() == plain and files() == published
-        # Each damaged file still has its name. The run must notice and go on without it.
+        # The run must notice each damage and go on without the file.
         step = max(1, len(whole) // 97)
         for at in range(0, len(whole), step):
             path.write_bytes(whole[:at] + bytes([whole[at] ^ 0x5a]) + whole[at + 1:])
             assert run('2') == good, f'byte {at} of {len(whole)}'
-        for size in (0, 100, 192, 200, len(whole) // 2, len(whole) - 8):
+        for size in (0, 100, HEAD, 200, len(whole) // 2, len(whole) - 8):
             path.write_bytes(whole[:size])
             assert run('2') == good, f'only {size} of {len(whole)} bytes'
         path.write_bytes(whole)
-        assert run('2') == good
-        assert not [p for p in store.iterdir() if p.name.startswith('.')]
+        path.chmod(0o666)
+        assert run('2') == good and path.stat().st_mode & 0o777 == 0o600, 'others could write it'
+        # A new version of the program takes the file over.
+        image.write_bytes((folder / 'build/top.zx').read_bytes())
+        assert run() == (0, b'11 12 21\n', b'') and set(files()) == {path}
+        assert path.read_bytes()[8:72] == hashlib.sha256(image.read_bytes()).hexdigest().encode()
+        assert path.stat().st_size == code_of(folder / 'build/top.zx').stat().st_size
+        left = [str(p) for name in ('cache', 'data') for p in (folder / name).glob('ziran/[!.]*')]
+        assert not left, left
     print('PASS kept machine code gives the same results, and damaged code is not run')
 
 

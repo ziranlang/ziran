@@ -642,6 +642,50 @@ static void even_border_test(GpuRenderer *renderer) {
   gpu_raster_destroy(raster);
 }
 
+/* A phone's page is a whole number of units wide and high, so the two scales differ a
+ * little, and the parts of a box meet off the display's pixels. The fill has no
+ * smoothed edges there: what is under the box would show as a line across it. Batches
+ * with a rounded shape or a clip take the program that smooths; here all of them do. */
+static void even_seam_test(GpuRenderer *renderer) {
+  char error[128];
+  GpuRaster *raster = gpu_raster_create(error, sizeof error);
+  GpuScene *s = even_scene(2, 1);
+  assert(raster && s);
+  s->capture.output_width = s->capture.output_height = 0;
+  for (size_t i = 0; i < s->batch_count; i++) {
+    s->batches[i].simple = 0;
+  }
+  int w = 500, h = 399, fw, fh;
+  gpu_raster_viewport(raster, w, h);
+  gpu_renderer_viewport(renderer, w, h);
+  assert(gpu_raster_draw(raster, s, 1) == 1);
+  assert(__real_gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  const uint32_t *cpu = gpu_raster_pixels(raster, &fw, &fh);
+  unsigned char *gl = malloc((size_t)w * h * 4);
+  assert(gl);
+  glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, gl);
+  int cpu_off = 0, gl_off = 0;
+  for (int i = 0; i < EVEN_BOXES; i++) {
+    const EvenBox *e = &even_boxes[i];
+    if (e->fill >> 24) {
+      continue;
+    }
+    int in = 2 * (int)e->line + 1, x = 2 * e->x + e->w;
+    for (int y = 2 * e->y + in; y < 2 * (e->y + e->h) - in; y++) {
+      const unsigned char *g = gl + ((size_t)(h - 1 - y) * w + x) * 4;
+      unsigned long there = (unsigned long)g[0] << 16 | g[1] << 8 | g[2];
+      cpu_off += (cpu[y * w + x] & 0xffffff) != e->fill;
+      gl_off += there != e->fill;
+    }
+  }
+  printf("even seams: %d rows off on the CPU, %d on the GPU\n", cpu_off, gl_off);
+  fflush(stdout);
+  assert(!cpu_off && !gl_off);
+  free(gl);
+  gpu_scene_destroy(s);
+  gpu_raster_destroy(raster);
+}
+
 int main(void) {
   list = calloc(1, sizeof *list);
   assert(list);
@@ -684,6 +728,7 @@ int main(void) {
   card_list_test(renderer);
   effects_test(renderer);
   even_border_test(renderer);
+  even_seam_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);

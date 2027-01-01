@@ -262,7 +262,7 @@ def run_windows(toolchain, work, native, compare_against):
 
 
 def main():
-    default = Path.home() / ".cache" / "ziran" / "windows-toolchain"
+    default = ROOT / "build/tools/windows"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", type=Path, default=default,
                         help="directory tests/windows/toolchain.py fills")

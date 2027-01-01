@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { hostCache } from "./host-cache.ts";
+import { compileObjects, hostCache, type Kept } from "./host-cache.ts";
 
 const host = fileURLToPath(new URL("../../modules/host/", import.meta.url));
 
@@ -39,7 +39,12 @@ export function readCService(value: unknown, directory: string): CService {
   return { entry: spec.entry, sources };
 }
 
-export function buildCService(service: CService, output: string, inputs?: Set<string>) {
+export function buildCService(
+  service: CService,
+  output: string,
+  inputs?: Set<string>,
+  kept: Kept = {}
+) {
   const exports = ["zx_c_capacity", "zx_c_request", "zx_c_reply", "zx_c_call"];
   const compiler = process.env.ZIRAN_WASM_CC || "clang";
   const executable = compiler.includes("/")
@@ -84,6 +89,7 @@ export function buildCService(service: CService, output: string, inputs?: Set<st
     // host headers, but do not need Clang's builtin include directory.
     const mode = inputs ? "-MMD" : "-MD";
     const cache = hostCache(
+      kept.folder && path.join(kept.folder, path.basename(output, ".wasm")),
       undefined,
       scratch,
       { tool, flags, link, sources, mode },
@@ -94,13 +100,15 @@ export function buildCService(service: CService, output: string, inputs?: Set<st
     );
     const wasm = path.join(scratch, "service.wasm");
     if (!cache.restore()) {
-      const { objects, dependencies } = cache.compileObjects(
+      const { objects, dependencies } = compileObjects(
         scratch,
         executable,
         tool,
         flags,
         sources,
-        mode
+        "wasm",
+        mode,
+        kept.project
       );
       execFileSync(executable, [...link, ...objects, "-o", wasm], { stdio: "pipe" });
       cache.save(["service.wasm"], dependencies, sources);

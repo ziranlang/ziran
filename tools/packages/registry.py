@@ -51,11 +51,27 @@ class RegistryError(Exception):
         self.retryable = retryable
 
 
+def direct_address(url):
+    """Where requests for the registry URL go: to URL, or straight to its server.
+
+    A build on the server of the default registry sets ZIRAN_REGISTRY_DIRECT to the local
+    address, so its files do not travel out to the proxy and back. Only an address of the
+    same computer is accepted, because requests carry the registry token.
+    """
+    direct = os.environ.get("ZIRAN_REGISTRY_DIRECT")
+    if not direct or url != DEFAULT_REGISTRY:
+        return url
+    if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", direct):
+        raise RegistryError("ZIRAN_REGISTRY_DIRECT must be http://127.0.0.1:PORT, not %s" % direct)
+    return direct
+
+
 class Registry:
     def __init__(self, url=None, token=None, timeout=60):
         self.url = (url or os.environ.get("ZIRAN_REGISTRY") or DEFAULT_REGISTRY).rstrip("/")
         if not self.url.startswith(("http://", "https://")):
             raise RegistryError("registry must be an http(s) URL: %s" % self.url)
+        self.address = direct_address(self.url)
         explicit = token is not None
         if token is None:
             token = os.environ.get("ZIRAN_GITEA_TOKEN") or None
@@ -140,7 +156,7 @@ class Registry:
         headers.setdefault("User-Agent", USER_AGENT)
         if self.token:
             headers["Authorization"] = "token " + self.token
-        request = urllib.request.Request(self.url + path, data=data, method=method)
+        request = urllib.request.Request(self.address + path, data=data, method=method)
         for key, value in headers.items():
             request.add_header(key, value)
         return self._open(request)

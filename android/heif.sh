@@ -5,26 +5,17 @@ set -eu
 abi=$1
 ndk=$(realpath "$2")
 case $abi in armeabi-v7a|arm64-v8a|x86|x86_64) ;; *) exit 1 ;; esac
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran/android-heif
-mkdir -p "$cache"
-cache=$(realpath "$cache")
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+. "$root/tools/kept.sh"
 toolchain=$ndk/build/cmake/android.toolchain.cmake
 key=$(sha256sum "$(realpath "$0")" "$toolchain" "$ndk/source.properties" "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" | sha256sum | cut -d' ' -f1)
-output=$cache/$abi-$key
-fetch() {
+output=$tools/android/$abi/heif
+unpack() {
     name=$1 version=$2 digest=$3
     archive=$name-$version.tar.gz
-    (
-        flock 8
-        if [ ! -f "$cache/$archive" ]; then
-            curl -fsSL --retry 2 "https://github.com/strukturag/$name/releases/download/v$version/$archive" -o "$work/$archive"
-            printf '%s  %s\n' "$digest" "$work/$archive" | sha256sum -c -
-            mv "$work/$archive" "$cache/$archive"
-        fi
-        printf '%s  %s\n' "$digest" "$cache/$archive" | sha256sum -c -
-    ) 8>"$cache/$archive.lock"
+    fetch "https://github.com/strukturag/$name/releases/download/v$version/$archive" "$work/$archive" "$digest"
     mkdir "$work/$name"
-    tar -xzf "$cache/$archive" --strip-components=1 -C "$work/$name"
+    tar -xzf "$work/$archive" --strip-components=1 -C "$work/$name"
 }
 build() {
     project=$1
@@ -43,13 +34,11 @@ build() {
     cmake --install "$work/$project-build" --strip
 }
 (
-    flock 9
-    if [ -f "$output/lib/libziran_heif.so" ]; then exit 0; fi
-    work=$(mktemp -d "$cache/heif-XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    trap 'exit 1' HUP INT TERM
-    fetch libde265 1.1.3 554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905
-    fetch libheif 1.23.7 f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475
+    keep_in "$tools/android/$abi"
+    if is_kept heif "$key"; then exit 0; fi
+    start_work
+    unpack libde265 1.1.3 554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905
+    unpack libheif 1.23.7 f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475
     build libde265 -DBUILD_SHARED_LIBS=OFF -DENABLE_DECODER=OFF -DENABLE_SDL=OFF
     # Android 9's framework already links an unrelated libheif.so. Give ours
     # a distinct filename AND SONAME so the two providers can coexist.
@@ -64,6 +53,6 @@ build() {
     cp "$work/libde265/libde265/COPYING" "$work/prefix/licenses/libde265.txt"
     "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "$work/prefix/lib/libziran_heif.so" |
         grep -F 'Library soname: [libziran_heif.so]' >/dev/null
-    mv "$work/prefix" "$output"
-) 9>"$output.lock" >&2
+    keep "$work/prefix" heif "$key"
+) >&2
 printf '%s\n' "$output"

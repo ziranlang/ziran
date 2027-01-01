@@ -1,8 +1,9 @@
 BUILD_DIR ?= build
-# One build folder per project: build/ here. Temporary scratch outside the
-# project is allowed (delete it afterwards); a second build tree inside it is not.
+# One build folder per project: build/ here. What a build keeps for the next one lies in
+# build/parts and in the build folders of the modules, see src/compiler/driver/parts.h.
+# A second build tree inside the project is not allowed.
 ifneq ($(abspath $(BUILD_DIR)),$(abspath build))
-ifneq ($(filter $(abspath $(CURDIR))/%,$(abspath $(BUILD_DIR))),)
+ifneq ($(filter-out $(abspath build)/%,$(filter $(abspath $(CURDIR))/%,$(abspath $(BUILD_DIR)))),)
 $(error One build folder per project: use build/, not $(BUILD_DIR))
 endif
 endif
@@ -72,7 +73,7 @@ android-run:
 	@./android/build.sh run
 
 clean:
-	rm -rf $(BUILD_DIR) "$(PROJECT_CACHE)"
+	rm -rf $(BUILD_DIR) modules/*/build/parts "$(PROJECT_CACHE)"
 
 # Bootstrap the shared native retention policy without the compiler archive.
 $(BUILD_DIR)/ziran-cache: Makefile src/compiler/tools/cache-retain.c src/compiler/driver/cache_retention.h
@@ -128,12 +129,12 @@ COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 # Kotlin imports Java, and the TypeScript parser follows all its consumers.
 FRONTEND_PACKAGES := kotlin java c99 go lua pascalscript python typescript
 FRONTEND_PREFIXES := $(shell echo $(FRONTEND_PACKAGES) | tr a-z A-Z)
-FRONTEND_CACHE := $(PROJECT_CACHE)/frontends/$(shell printf '%s' '$(abspath $(BUILD_DIR))' | sha256sum | cut -c1-16)
+FRONTEND_CACHE := $(BUILD_DIR)/parts/frontends
 $(foreach p,$(FRONTEND_PREFIXES),$(eval $(p)_FRONTEND_CACHE := $(FRONTEND_CACHE)))
 $(foreach p,$(FRONTEND_PREFIXES),$(eval $(p)_FRONTEND_FLAGS := $(COMPILER_FLAGS)))
 FRONTEND_MAKEFILES := $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/frontend.mk)
 include $(FRONTEND_MAKEFILES)
-# Generated in the project cache and included by the frontend makefiles. Their
+# Generated in the build folder and included by the frontend makefiles. Their
 # sources and headers reach the input list through COMPILER_SRCS instead.
 FRONTEND_DEPENDENCY_FILES := $(foreach p,$(FRONTEND_PREFIXES),$($(p)_FRONTEND_DEPENDENCIES))
 FRONTEND_ARCHIVES := $(foreach p,$(FRONTEND_PREFIXES),$($(p)_FRONTEND_ARCHIVE))
@@ -159,7 +160,7 @@ CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS
 # Ziran compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_WHOLE),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
-$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $^ -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
+$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $^ -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(BUILD_DIR)/parts/compiler/$(@F)" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
 endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
@@ -265,7 +266,7 @@ $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(CLI
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
+	python3 tools/compiler-cache.py "$(BUILD_DIR)/parts/runner/$(@F)" "$$output" $(CC) \
 	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
 	  -DZX_DIRECT_CLIB -- modules/host/clib.c $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) \
 	  --link -Wl,--export-dynamic -s -lm -ldl -pthread; \
@@ -385,8 +386,8 @@ WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -iquote src/zx -static -DWIN
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 # The Wine test drives a real Windows-native GCC plus the Clang that compiles
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
-# and SHA-256, outside the checkout; see docs/windows.md.
-WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
+# and SHA-256; see docs/windows.md.
+WINDOWS_TOOLCHAIN ?= $(BUILD_DIR)/tools/windows
 # Windows programs load ANGLE for windows, SQLite and curl. The compiler copies the
 # DLLs from the build folder beside each program that needs them, and links with the
 # headers and import libraries in build/windows. tools/windows/libraries.txt
@@ -456,8 +457,8 @@ $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(BUILD_DIR)/zx-core-execute.o 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.
 $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-runtime/portable.mk
-	@mkdir -p $(BUILD_DIR) "$(PROJECT_CACHE)"
-	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \
+	@mkdir -p $(BUILD_DIR)
+	@set -e; dir=$$(mktemp -d "$(BUILD_DIR)/.libzx.XXXXXXXX"); \
 	trap 'rm -rf "$$dir"' EXIT; \
 	for src in $(ZX_PORTABLE); do \
 	  $(CC) $(CFLAGS) -std=c11 -DZX_PORTABLE -Isrc -c "$$src" -o "$$dir/$${src##*/}.o"; \
@@ -491,7 +492,9 @@ compiler-host: ziran
 	trap 'rm -rf "$$stage"' EXIT; \
 	BUILD_DIR="$(BUILD_DIR)" python3 -B src/compiler/tools/bootstrap.py --languages c99 -o "$$stage/c99.zx"; \
 	python3 tools/compiler-cache.py --prepare-compiler "$(BUILD_DIR)" "$$stage/c99.zx"; \
-	mv -f "$$stage/c99.zx" "$(BUILD_DIR)/compilers/c99.zx"
+	for file in c99.zx c99.zx.code; do \
+		[ ! -e "$$stage/$$file" ] || mv -f "$$stage/$$file" "$(BUILD_DIR)/compilers/$$file"; \
+	done
 
 # Prepare the standard native providers without starting a game or opening X11.
 .PHONY: native-host
@@ -502,7 +505,7 @@ native-host: compiler-host
 .PHONY: preview-host
 preview-host: $(BUILD_DIR)/ziran-compile
 	@ZIRAN_ROOT="$(CURDIR)" ZIRAN_WEB_PREVIEW=prepare $(BUILD_DIR)/ziran-compile \
-	build tools/web/love.lua --target web -o "$(PROJECT_CACHE)/preview/index" >/dev/null
+	build tools/web/love.lua --target web -o "$(abspath $(BUILD_DIR))/preview/index" >/dev/null
 
 # The launchers use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin

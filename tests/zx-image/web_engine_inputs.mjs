@@ -13,6 +13,7 @@ import {
   finishedEngine,
   engineParts
 } from "../../tools/web/engines.ts";
+import { webTools } from "../../tools/web/host-cache.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const legacy = JSON.parse(fs.readFileSync(path.join(root, "tools/web/engines.json")));
@@ -25,11 +26,10 @@ if (!legacy.format) {
 }
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "engine-inputs-"));
 try {
-  process.env.XDG_CACHE_HOME = scratch;
+  process.env.BUILD_DIR = scratch;
   const record = buildEngines(root, scratch);
   delete process.env.ZIRAN_WEB_ENGINE;
-  const cache = path.join(scratch, "ziran/web-engines");
-  fs.mkdirSync(cache, { recursive: true });
+  const engines = path.join(webTools(), "engines");
   assert.equal(Object.keys(record.variants).length, 8);
   const gpu = "src/platform/web/gpu.c";
   for (const [name, files] of Object.entries(record.engines)) {
@@ -39,11 +39,12 @@ try {
     assert.equal(inputs.includes(gpu), name.startsWith("view"));
     assert.equal(inputs.includes("src/zx/pattern.c"), name.endsWith("-patterns"));
     assert.equal(staleInput(root, record, name), undefined);
-    for (const [file, hash] of Object.entries(files)) {
+    for (const file of Object.keys(files)) {
       const bytes = gunzipSync(
         fs.readFileSync(path.join(scratch, address(record, name, file)))
       );
-      fs.writeFileSync(path.join(cache, hash), bytes);
+      fs.mkdirSync(path.join(engines, name), { recursive: true });
+      fs.writeFileSync(path.join(engines, name, file), bytes);
     }
   }
   const damaged = structuredClone(record);

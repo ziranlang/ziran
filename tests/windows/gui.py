@@ -341,7 +341,7 @@ def _drive_flavor(prefix, command, work, display, environment, checks):
 
 
 def main():
-    default = Path.home() / ".cache" / "ziran" / "windows-toolchain"
+    default = ROOT / "build/tools/windows"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", type=Path, default=default,
                         help="directory tests/windows/toolchain.py fills")

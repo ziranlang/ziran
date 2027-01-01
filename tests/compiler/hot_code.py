@@ -7,6 +7,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -61,33 +62,35 @@ throw new RangeError("last");
 '''
 
 
+def made_for(image):
+    """What launches left beside the image, apart from its kept machine code."""
+    return sorted(path.name.removeprefix(image.name) for path in image.parent.glob(image.name + '.so*'))
+
+
 def short_launches(compiler, temp, env):
     """Launches too short for a look add up. The one that completes the time leaves the
     compiler running, and later ones start with every function that was used."""
-    source, image = temp / 'short.js', temp / 'short.zx'
+    source, image = temp / 'short.js', temp / 'build/short.zx'
     source.write_text(SHORT)
     subprocess.run([compiler, 'build', source, '--target', 'zx01', '-o', image],
                    check=True, env=env, stdout=subprocess.DEVNULL)
-    cache = temp / 'short'
-    native = cache / 'ziran/native'
+    library, record = (image.with_name(image.name + end) for end in ('.so', '.so.seen'))
 
     def run(after):
         result = subprocess.run([compiler, 'run', image], text=True, timeout=60, capture_output=True,
-                                env=dict(env, XDG_CACHE_HOME=str(cache), ZIRAN_HOT_CODE=after))
+                                env=dict(env, ZIRAN_HOT_CODE=after))
         return result.returncode, result.stdout, result.stderr
 
     run('0')  # The first launch of a new build may print warnings of host libraries.
     expected = run('0')
     assert expected[0] == 1 and 'RangeError: last' in expected[2], expected
-    assert not list(native.glob('aot-*')), 'ZIRAN_HOT_CODE=0 must leave nothing'
+    assert not made_for(image), 'ZIRAN_HOT_CODE=0 must leave nothing'
     assert run('1000') == expected
-    seen = list(native.glob('aot-*'))
-    assert len(seen) == 1 and seen[0].name.endswith('.so.seen'), seen
-    library = seen[0].with_suffix('')
-    first = seen[0].read_bytes()
-    seen[0].write_bytes(b'damaged')
+    assert made_for(image) == ['.so.from', '.so.seen'], made_for(image)
+    first = record.read_bytes()
+    record.write_bytes(b'damaged')
     assert run('1000') == expected
-    second = seen[0].read_bytes()
+    second = record.read_bytes()
     assert len(second) == len(first), 'a damaged record starts anew'
     seconds = struct.unpack_from('d', second, 8)[0]
     assert seconds > 0
@@ -97,7 +100,7 @@ def short_launches(compiler, temp, env):
             break
         time.sleep(0.5)
     assert library.exists(), 'the last launch must leave a library'
-    assert struct.unpack_from('d', seen[0].read_bytes(), 8)[0] < 0, 'and not start another'
+    assert struct.unpack_from('d', record.read_bytes(), 8)[0] < 0, 'and not start another'
     assert run('1000') == expected
     assert run('1000') == expected
 
@@ -105,17 +108,16 @@ def short_launches(compiler, temp, env):
 def main():
     with tempfile.TemporaryDirectory(prefix='hot-code-') as temp:
         temp = Path(temp)
-        cache = temp / 'cache'
+        (temp / 'build').mkdir()
         source = temp / 'main.ts'
         source.write_text(SOURCE.replace('ROUNDS', '500'))
-        image = temp / 'main.zx'
-        env = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+        image = temp / 'build/main.zx'
+        env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(temp / 'cache'))
         compiler = str(ROOT / 'build/ziran-compile')
         subprocess.run([compiler, 'build', source, '--target', 'zx01', '-o', image],
                        check=True, env=env, stdout=subprocess.DEVNULL)
-        env['XDG_CACHE_HOME'] = str(cache)
 
-        def run(after):
+        def run(after, image=image):
             start = time.monotonic()
             output = subprocess.run([compiler, 'run', image], check=True, text=True, timeout=300,
                                     capture_output=True, env=dict(env, ZIRAN_HOT_CODE=after)).stdout
@@ -123,14 +125,13 @@ def main():
 
         def libraries():
             """The finished libraries. A program may end before its compiler does."""
-            native = cache / 'ziran/native'
             for _ in range(240):
-                names = [path.name for path in native.glob('aot-*') if path.suffix != '.seen']
-                if not any(name.endswith(('.zx', '.profile')) for name in names):
+                names = [name for name in made_for(image) if name not in ('.so.from', '.so.seen')]
+                if all(re.fullmatch(r'\.so(\.\d+)?', name) for name in names):
                     break
                 time.sleep(0.5)
-            assert all(re.fullmatch(r'aot-\w+\.so(\.\d+)?', name) for name in names), names
-            return [native / name for name in names]
+            assert all(re.fullmatch(r'\.so(\.\d+)?', name) for name in names), names
+            return [image.with_name(image.name + name) for name in names]
 
         expected, plain = run('0')
         assert not libraries(), 'ZIRAN_HOT_CODE=0 must not compile'
@@ -152,6 +153,31 @@ def main():
             assert not libraries(), 'a library that does not fit must go'
         assert run('0.2')[0] == expected
         assert libraries()
+        # A new version of the program replaces all of it, also what a killed compiler left.
+        left = image.with_name(image.name + '.so.work.999999999')
+        left.mkdir()
+        (left / 'image.zx').touch()
+        source.write_text(SOURCE.replace('ROUNDS', '400'))
+        subprocess.run([compiler, 'build', source, '--target', 'zx01', '-o', image],
+                       check=True, env=env, stdout=subprocess.DEVNULL)
+        newer = run('0')[0]
+        assert newer != expected and run('0.2')[0] == newer
+        digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
+        assert not left.exists()
+        assert libraries() and all(digest in path.read_bytes() for path in libraries())
+        # A loose image has no place. It still gets its functions, and leaves nothing.
+        loose = temp / 'loose.zx'
+        shutil.copyfile(image, loose)
+        assert run('0.2', loose)[0] == newer and not made_for(loose)
+        # A source that belongs to no project gets a build folder with the first library.
+        lone = temp / 'lone/main.ts'
+        lone.parent.mkdir()
+        lone.write_text('console.log(1);\n')
+        assert run('0.2', lone)[0] == '1\n' and [lone] == list(lone.parent.iterdir())
+        shutil.copyfile(source, lone)
+        assert run('0.2', lone)[0] == newer
+        kept = lone.parent / 'build/parts/run/main.ts/program'
+        assert '.so' in ' '.join(made_for(kept)), made_for(kept)
         short_launches(compiler, temp, env)
         print(f'PASS compiled while running; {plain:.1f} s interpreted, {compiled:.1f} s compiled')
 

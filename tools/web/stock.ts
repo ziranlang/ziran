@@ -378,6 +378,7 @@ async function providerModule(
       if (port === "avif") {
         files.push(path.join(root, "tools/avif-sources.sh"));
       }
+      files.push(path.join(root, "tools/kept.sh"));
     }
   }
   const providers = serviceProviders(services, directories, output);

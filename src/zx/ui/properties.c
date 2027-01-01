@@ -202,6 +202,11 @@ unsigned long zx_ui_color(ZxValue value, unsigned long initial) {
   return rgb;
 }
 
+int css_font_set(int font, int setting) {
+  return css_font_stack_set(font, setting, &zx_ui.bundle->nfontstacks,
+                            zx_ui.bundle->fontstack_len, zx_ui.bundle->fontstacks);
+}
+
 void css_font_family(Style *style, const char *value) {
   int index =
       css_font_stack_register(value, &zx_ui.bundle->nfontstacks,

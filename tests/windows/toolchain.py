@@ -1,6 +1,6 @@
 """Fetch the pinned Windows-native GCC and Clang that the Wine tests compile
 with. The SDK's own Windows libraries come from tools/windows/libraries.sh.
-Without a destination they go into the Makefile's WINDOWS_TOOLCHAIN, where the
+Without a destination they go into build/tools/windows of the SDK, where the
 compiler on Windows finds them. On Windows, the tar.exe that Windows ships
 unpacks GCC when 7-Zip is not installed."""
 import argparse
@@ -38,11 +38,8 @@ def fetch(archive, url, digest):
 
 
 def default_destination():
-    """The Makefile's WINDOWS_TOOLCHAIN: an absolute XDG_CACHE_HOME, else
-    ~/.cache, then ziran/windows-toolchain."""
-    cache = os.environ.get('XDG_CACHE_HOME', '')
-    cache = Path(cache) if cache and Path(cache).is_absolute() else Path.home() / '.cache'
-    return cache / 'ziran/windows-toolchain'
+    """The Makefile's WINDOWS_TOOLCHAIN."""
+    return Path(__file__).resolve().parents[2] / os.environ.get('BUILD_DIR', 'build') / 'tools/windows'
 
 
 def unpack_gcc(archive, destination):
@@ -97,20 +94,29 @@ def main():
     parser.add_argument('destination', type=Path, nargs='?', default=default_destination(),
                         help='default: %(default)s')
     args = parser.parse_args()
-    args.destination.mkdir(parents=True, exist_ok=True)
-    name = f'w64devkit-x64-{VERSION}.7z.exe'
-    archive = fetch(args.destination / name,
-                    f'https://github.com/skeeto/w64devkit/releases/download/v{VERSION}/{name}', SHA256)
-    unpack_gcc(archive, args.destination)
-    compiler = args.destination / 'w64devkit/bin/gcc.exe'
-    if not compiler.is_file():
-        raise ValueError('Windows GCC archive did not contain gcc.exe')
-    print(compiler.resolve())
-    name = f'llvm-mingw-{LLVM_VERSION}-ucrt-x86_64.zip'
-    archive = fetch(args.destination / name,
-                    f'https://github.com/mstorsjo/llvm-mingw/releases/download/{LLVM_VERSION}/{name}',
-                    LLVM_SHA256)
-    print(extract_clang(archive, args.destination).resolve())
+    gcc, clang = args.destination / 'w64devkit/bin/gcc.exe', args.destination / 'llvm/bin/clang.exe'
+    note, versions = args.destination / 'from', f'{VERSION} {LLVM_VERSION}\n'
+    if not (note.is_file() and note.read_text() == versions and gcc.is_file() and clang.is_file()):
+        note.unlink(missing_ok=True)
+        for old in ('w64devkit', 'llvm'):
+            shutil.rmtree(args.destination / old, ignore_errors=True)
+        args.destination.mkdir(parents=True, exist_ok=True)
+        name = f'w64devkit-x64-{VERSION}.7z.exe'
+        archive = fetch(args.destination / name,
+                        f'https://github.com/skeeto/w64devkit/releases/download/v{VERSION}/{name}', SHA256)
+        unpack_gcc(archive, args.destination)
+        archive.unlink()
+        if not gcc.is_file():
+            raise ValueError('Windows GCC archive did not contain gcc.exe')
+        name = f'llvm-mingw-{LLVM_VERSION}-ucrt-x86_64.zip'
+        archive = fetch(args.destination / name,
+                        f'https://github.com/mstorsjo/llvm-mingw/releases/download/{LLVM_VERSION}/{name}',
+                        LLVM_SHA256)
+        extract_clang(archive, args.destination)
+        archive.unlink()
+        note.write_text(versions)
+    print(gcc.resolve())
+    print(clang.resolve())
 
 
 if __name__ == '__main__':

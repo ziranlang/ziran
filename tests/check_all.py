@@ -19,6 +19,7 @@ GROUPS = {
         'python3 tools/packages/tests/raise_pins.py',
         'python3 tests/check_committed.py',
         'python3 tools/packages/tests/published.py',
+        'python3 tools/packages/tests/direct_address.py',
     ],
     'interfaces': [
         'python3 tools/zx-opcodes.py --check',

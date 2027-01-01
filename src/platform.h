@@ -151,4 +151,53 @@ typedef struct {
 
 PlatformFontMetrics platform_font_metrics(int font, float size, int weight, int italic);
 
+#ifdef __ANDROID__
+/* A line as Android's StaticLayout breaks it, in pixels of the display. TOP and BOTTOM
+ * are how far the font reaches beyond ASCENT and DESCENT. Places in the text count
+ * UTF-16 units. */
+typedef struct {
+  int end;
+  int ascent, descent, top, bottom;
+  int hyphen;
+  int cut, rest; /* A mark stands for the text between these, unless they are equal. */
+} PlatformLine;
+
+typedef struct {
+  int end;
+  int font, weight, italic;
+  float size, spacing;
+  int box; /* The width of a box in place of the text, which is SIZE high, or 0. */
+} PlatformRun;
+
+typedef struct {
+  int width;
+  unsigned how;
+  float line_height; /* Or 0. */
+  int most;          /* How many lines show, or 0 for all. */
+} PlatformParagraph;
+
+enum {
+  PLATFORM_LINES_SIMPLE = 1,
+  PLATFORM_LINES_BALANCED = 2,
+  PLATFORM_HYPHENS = 4,
+  PLATFORM_HYPHENS_FULL = 8,
+  PLATFORM_LINES_BARE = 16,
+  PLATFORM_CUT_HEAD = 32,
+  PLATFORM_CUT_MIDDLE = 64,
+  PLATFORM_CUT_TAIL = 128
+};
+
+/* Breaks TEXT into lines. Returns how many of them LINES receives, or 0 when this
+ * Android cannot tell. */
+int platform_paragraph(const char *text, const PlatformParagraph *way,
+                       const PlatformRun *runs, int run_count, PlatformLine **lines);
+/* What a line of this font alone is like. */
+PlatformLine platform_font_line(int font, float size, int weight, int italic);
+/* How high its T and its x are, in pixels of the display. */
+void platform_letter_heights(int font, float size, int weight, int italic,
+                             float *capital, float *small);
+/* How many pixels of the display one unit of the layout has. */
+float platform_density(void);
+#endif
+
 #endif

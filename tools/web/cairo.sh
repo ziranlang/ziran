@@ -14,40 +14,26 @@ cairo_version=1.18.6
 cairo_digest=1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4
 pixman_version=0.46.4
 pixman_digest=a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran/web-cairo
-mkdir -p "$cache"
-cache=$(realpath "$cache")
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+. "$root/tools/kept.sh"
 sysroot=$("$toolchain/em-config" CACHE)/sysroot
 ports=$("$toolchain/em-config" PORTS)
 recipe=$(sha256sum < "$0")
 version=$("$compiler" --version)
 key=$(printf '%s\n' "$recipe" "$compiler" "$version" "$sysroot" "$ports" "$longjmp" | sha256sum)
-output=$cache/cairo-$cairo_version-${key%% *}
+output=$tools/web/$longjmp/cairo
 
 extract_release() {
-    name=$1
-    digest=$2
-    destination=$3
-    archive=$cache/$name.tar.xz
-    if [ ! -f "$archive" ]; then
-        curl -fsSL -o "$work/$name.tar.xz" "https://cairographics.org/releases/$name.tar.xz"
-        printf '%s  %s\n' "$digest" "$work/$name.tar.xz" | sha256sum -c -
-        mv "$work/$name.tar.xz" "$archive"
-    fi
-    printf '%s  %s\n' "$digest" "$archive" | sha256sum -c -
-    mkdir -p "$destination"
-    tar -xJf "$archive" --strip-components=1 -C "$destination"
+    archive=$work/$1.tar.xz
+    fetch "https://cairographics.org/releases/$1.tar.xz" "$archive" "$2"
+    mkdir -p "$3"
+    tar -xJf "$archive" --strip-components=1 -C "$3"
 }
 
 (
-    flock 9
-    if [ -f "$output/lib/libcairo.a" ] && [ -f "$output/lib/libpixman-1.a" ]; then
-        exit 0
-    fi
-
-    work=$(mktemp -d "$cache/build.XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    trap 'exit 1' HUP INT TERM
+    keep_in "$tools/web/$longjmp"
+    if is_kept cairo "$key"; then exit 0; fi
+    start_work
     extract_release "pixman-$pixman_version" "$pixman_digest" "$work/pixman"
     extract_release "cairo-$cairo_version" "$cairo_digest" "$work/cairo"
     export EMCC_CORES=${EMCC_CORES:-2}
@@ -130,7 +116,7 @@ EOF
         printf '\nzlib from the Emscripten port\n\n'
         cat "$ports"/zlib/zlib-*/LICENSE
     } > "$prefix/licenses.txt"
-    mv "$prefix" "$output"
-) 9>"$cache/lock" >&2
+    keep "$prefix" cairo "$key"
+) >&2
 
 printf '%s\n' "$output"

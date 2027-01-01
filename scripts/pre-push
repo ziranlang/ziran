@@ -1,0 +1,19 @@
+#!/bin/sh
+# Check the pins before a push to master. The package workflow runs the same check, but
+# only after minutes of cloning, and a wrong pin stops every package run until it is fixed.
+# Install: ln -s ../../scripts/pre-push .git/hooks/pre-push
+master=
+while read -r _ commit branch _; do
+    [ "$branch" = refs/heads/master ] && master=$commit
+done
+# The check reads the commit at HEAD, not the files in the checkout.
+[ -n "$master" ] && [ "$master" = "$(git rev-parse HEAD)" ] || exit 0
+root=$(git rev-parse --show-toplevel)
+unset $(git rev-parse --local-env-vars)
+cd "$root" || exit 1
+if ! output=$(npm run -s check:layout 2>&1); then
+    printf '%s\n' "$output" >&2
+    echo "Not pushed: the package workflow would stop at this check (npm run check:layout)." >&2
+    echo "If the fault was there before your commit, push with --no-verify and report it." >&2
+    exit 1
+fi

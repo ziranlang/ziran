@@ -2,7 +2,6 @@
 """A packaged game shows a Ziran view in its own window, with its CSS borders.
 
 A second view opens under a mouse that rests. The wheel has to scroll it."""
-import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -70,10 +69,7 @@ def pixels(data, color):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
-    cache = cache / 'ziran/projects' / hashlib.sha256(os.fsencode(ROOT)).hexdigest() / 'tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=cache) as temporary:
+    with tempfile.TemporaryDirectory() as temporary:
         project = Path(temporary)
         (project / 'ziran.toml').write_text('name = "native-game-view"\n')
         (project / 'main.lua').write_text(GAME)

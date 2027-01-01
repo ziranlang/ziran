@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- React Native's texts, fields and dialogs on Android have the same line breaks, line heights, font sizes and room around the letters as in the original. Some lines are a little higher or lower than before, so look at tight layouts once.
+- On phones, cards and buttons with a border no longer show a faint line across their fill.
+- Builds for Linux, Windows, Android and the web keep compiled parts in the `build/` folder of each module, and only the newest version.
+- `ziran run` keeps a program's machine code beside it in `build/`, in one file that a changed program replaces.
+- Type checks show where to reinstall missing declarations.
+
 ## [0.14.2] - 2026-12-31
 
 This release fixes TypeScript programs that stopped with “expected a constructor”, for example with Three.js lights. Native Lua programs are almost half the size again.

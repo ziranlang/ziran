@@ -13,7 +13,9 @@ concurrency:
 
 jobs:
   check:
-    runs-on: build-native
+    # Only releases use this runner, so they never wait for packages, the website or
+    # other projects.
+    runs-on: build-release
     permissions:
       contents: read
     outputs:
@@ -70,7 +72,7 @@ jobs:
   release:
     needs: check
     if: needs.check.outputs.revision
-    runs-on: build-native
+    runs-on: build-release
     permissions:
       contents: write
     steps:

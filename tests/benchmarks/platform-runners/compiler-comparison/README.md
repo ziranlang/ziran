@@ -231,7 +231,7 @@ From the SDK root after `make -j1 runner-portable build/ziran-run build/ziran-co
 ```sh
 b=tests/benchmarks/platform-runners/compiler-comparison
 cc -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc "$b/binding-reader.c" src/zx/load.c src/zx/verified.c src/zx/context.c build/libzx.a -lm -o "$d/reader"
-ZIRAN_APPS_ROOT="$d/reader-apps" taskset -c 9 "$d/reader" "$d/compiler.zx"
+taskset -c 9 "$d/reader" "$d/compiler.zx" "$d/reader-notes"
 ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/bindings.json" --runner-bindings --startup-only --rounds 31
 ```
 

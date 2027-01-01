@@ -151,7 +151,7 @@ def archive(folder, compiler, sources):
 
 
 def program(folder, compiler, sources):
-    cache.native(folder / 'cache', [[compiler, *sources, '-o', str(folder / 'program')], None])
+    cache.native(folder / 'cache', [[compiler, *sources, '-o', str(folder / 'program')], None], folder)
 
 
 os.environ['ZIRAN_BUILD_JOBS'] = '1'

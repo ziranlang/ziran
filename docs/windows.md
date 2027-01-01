@@ -43,14 +43,13 @@ git config --global core.symlinks true
 git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git C:\ziran
 cd C:\ziran
 python tests\windows\toolchain.py
-set PATH=%USERPROFILE%\.cache\ziran\windows-toolchain\w64devkit\bin;%PATH%
+set PATH=C:\ziran\build\tools\windows\w64devkit\bin;%PATH%
 make compiler-windows
 ```
 
 `toolchain.py` downloads the same w64devkit and LLVM-MinGW, checks them
-against their SHA-256 and unpacks them into
-`%USERPROFILE%\.cache\ziran\windows-toolchain`, with the `tar.exe` that comes
-with Windows. Builds find GCC and Clang there by themselves, so `Path` and
+against their SHA-256 and unpacks them into `build\tools\windows`, with the
+`tar.exe` that comes with Windows. Builds find GCC and Clang there by themselves, so `Path` and
 `ZIRAN_CLANG` stay as they are. The `set PATH` line lends `make` to this one
 Command Prompt. With Python from python.org, type `py -3` instead of `python`.
 
@@ -190,12 +189,13 @@ need `ziran-run.exe`, because those DLLs link against it by name.
 ### Later builds are quick
 
 The first build compiles about a hundred C sources of Ziran, several at a time.
-Ziran keeps the results in `%LOCALAPPDATA%\ziran`, up to 1 GB, and removes the
-oldest first. After a change in `main.tsx`, a build only compiles your app and
-links. Another app that needs the same parts of Ziran reuses them, too. A new
-version of Ziran or GCC, another setting or a changed file makes the build compile
-what depends on it. To see what a build reused, run `set ZIRAN_BUILD_TIMINGS=1`
-before it. `ZIRAN_BUILD_JOBS` lowers the number of sources compiled at a time.
+Ziran keeps the results in its own `build` folder, and those of your app and of its
+modules in the `build` folders there. Each holds only the newest version. After a change
+in `main.tsx`, a build only compiles your app and links. Another app that needs the
+same parts of Ziran reuses them, too. A new version of Ziran or GCC, another setting
+or a changed file makes the build compile what depends on it. To see what a build
+reused, run `set ZIRAN_BUILD_TIMINGS=1` before it. `ZIRAN_BUILD_JOBS` lowers the number
+of sources compiled at a time.
 
 ## Help with Windows
 
@@ -531,8 +531,7 @@ python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
 ```
 
 `make -j1 test-windows` performs the fetch, the build and this run in one
-step, keeping the toolchain in the cache directory (`~/.cache` unless
-`XDG_CACHE_HOME` is set) and the tools in `BUILD_DIR`.
+step, keeping the toolchain in `build/tools/windows` and the tools in `BUILD_DIR`.
 
 Both downloads are pinned by version and SHA-256. The test creates an isolated
 Wine prefix and removes it on completion. It runs the actual Windows compiler,

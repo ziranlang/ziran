@@ -13,7 +13,6 @@ IFS= read -r version < "$ZIRAN_ROOT/VERSION"
 images=${ZIRAN_COMPILER_IMAGES:-$BUILD_DIR/compilers}
 small=$images/$language.zx
 complete=$images/all.zx
-cache=${XDG_CACHE_HOME:-${HOME:-}/.cache}/ziran/compilers
 # The catalog belongs to the SDK. Never accept a digest supplied by the download.
 small_digest= complete_digest= small_url= complete_url=
 catalog=$images/images.sha256
@@ -25,10 +24,8 @@ if [ -f "$catalog" ]; then
         [ "${#digest}" = 64 ] || { echo 'ziran: invalid compiler digest' >&2; exit 1; }
         if [ "$name" = all ]; then
             complete_digest=$digest complete_url=$url
-            [ -f "$complete" ] || complete=$cache/images/$digest.zx
         else
             small_digest=$digest small_url=$url
-            [ -f "$small" ] || small=$cache/images/$digest.zx
         fi
     done < "$catalog"
 fi
@@ -37,13 +34,14 @@ matches() {
     actual=$(sha256sum < "$1") || return 1
     [ "${actual%% *}" = "$2" ]
 }
+# Put the compiler that the catalog names in its place. Another build that wants it waits.
 fetch_image() (
     umask 077
-    case ${XDG_CACHE_HOME:-${HOME:-}} in /*) ;; *) echo 'ziran: missing cache directory' >&2; exit 1 ;; esac
     case $3 in https://*) protocol=https ;; file:///*) protocol=file ;;
         *) echo 'ziran: invalid compiler URL' >&2; exit 1 ;; esac
-    mkdir -p "$cache/images" || exit 1
-    stage=$(mktemp "$cache/images/.download.XXXXXXXX") || exit 1
+    exec 9<"$images" && flock 9 || exit 1
+    ! matches "$1" "$2" || exit 0
+    stage=$images/.download
     trap 'rm -f "$stage"' EXIT
     printf 'ziran: downloading %s compiler for SDK %s\n' "$4" "$version" >&2
     curl -q --globoff --fail --silent --show-error --location --proto "=$protocol" --proto-redir '=https' \
@@ -52,35 +50,11 @@ fetch_image() (
     mv -f "$stage" "$1"
 )
 prepare_image() {
-    [ -n "$2" ] || return 0
-    matches "$1" "$2" && return 0
-    if [ "$1" != "$cache/images/$2.zx" ]; then
-        printf 'ziran: compiler digest mismatch for %s\n' "$1" >&2
-        return 1
-    fi
-    fetch_image "$@"
+    [ -z "$2" ] || matches "$1" "$2" || fetch_image "$@"
 }
-key=$(printf '%s\0' "$version" "$ZIRAN_ROOT" "$PWD" "$source" "$images" "$small_digest" "$complete_digest" | sha256sum)
-marker=$cache/${key%% *}
-# Only the SDK supplies executable code. A custom image directory cannot
-# nominate files for the machine code cache. The runner checks both identities.
-seed_code() (
-    set -e
-    case ${XDG_CACHE_HOME:-${HOME:-}} in /*) ;; *) exit 1 ;; esac
-    umask 077
-    native=${cache%/*}/native
-    read -r name expected < "$BUILD_DIR/compilers/c99.sha256" || exit 1
-    case $name$expected in *[!0-9a-f]*) exit 1 ;; esac
-    [ "${#name}" = 64 ] && [ "${#expected}" = 64 ] || exit 1
-    [ ! -e "$native/$name.code" ] || exit 0
-    mkdir -p "$native" || exit 1
-    stage=$(mktemp "$native/.seed.XXXXXXXX") || exit 1
-    trap 'rm -f "$stage"' EXIT
-    cat "$BUILD_DIR/compilers/c99.code" > "$stage" || exit 1
-    actual=$(sha256sum < "$stage") || exit 1
-    [ "${actual%% *}" = "$expected" ] || exit 1
-    ln "$stage" "$native/$name.code"
-)
+# Names the last program that needed the complete compiler.
+key=$(printf '%s\0' "$version" "$PWD" "$source" "$small_digest" "$complete_digest" | sha256sum)
+marker=$images/.mixed
 run_compiler() {
     image=$1
     shift
@@ -88,14 +62,10 @@ run_compiler() {
         printf 'ziran: missing portable compiler %s\n' "$image" >&2
         return 1
     fi
-    if [ "$image" = "$BUILD_DIR/compilers/c99.zx" ] && [ "${ZIRAN_KEEP_CODE:-1}" != 0 ] &&
-       [ -f "$BUILD_DIR/compilers/c99.sha256" ]; then
-        seed_code 2>/dev/null || true
-    fi
     "$BUILD_DIR/ziran-compile" run "$image" -- "$command" "$source" --sdk-version "$version" "$@"
 }
 # A changed entry or compiler should get another chance to use the small image.
-if [ -f "$complete" ] && [ "$marker" -nt "$source" ] && [ "$marker" -nt "$small" ] && [ "$marker" -nt "$complete" ]; then
+if [ -f "$complete" ] && [ "$(cat "$marker" 2>/dev/null)" = "$key" ] && [ "$marker" -nt "$source" ] && [ "$marker" -nt "$small" ] && [ "$marker" -nt "$complete" ]; then
     prepare_image "$complete" "$complete_digest" "$complete_url" all
     run_compiler "$complete" "$@"
     exit 0
@@ -118,5 +88,5 @@ if [ ! -f "$complete" ]; then
     cat "$errors" >&2
 fi
 run_compiler "$complete" "$@"
-# This hint is optional. Never turn a successful build into a cache error.
-(mkdir -p "$cache" && touch "$marker") 2>/dev/null || true
+# This hint is optional. Never turn a successful build into an error.
+(umask 077 && printf '%s\n' "$key" >"$marker") 2>/dev/null || true

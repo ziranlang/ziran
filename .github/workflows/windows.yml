@@ -129,7 +129,7 @@ jobs:
       - name: Build Ziran
         shell: cmd
         run: |
-          set PATH=%USERPROFILE%\.cache\ziran\windows-toolchain\w64devkit\bin;%PATH%
+          set PATH=%CD%\build\tools\windows\w64devkit\bin;%PATH%
           make compiler-windows
       # The runner has compilers of its own. Without them on Path, the build has to
       # find the fetched ones.
@@ -180,7 +180,7 @@ jobs:
             window*.png
       - name: Set Path and ZIRAN_CLANG
         run: |
-          $tools = "$env:USERPROFILE\.cache\ziran\windows-toolchain"
+          $tools = "$env:GITHUB_WORKSPACE\build\tools\windows"
           "$tools\w64devkit\bin" >> $env:GITHUB_PATH
           "$env:GITHUB_WORKSPACE" >> $env:GITHUB_PATH
           "ZIRAN_CLANG=$tools\llvm\bin\clang.exe" >> $env:GITHUB_ENV

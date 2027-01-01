@@ -15,7 +15,7 @@ this tool for its whole lifecycle:
                 verify connected versions and move one owner's index once
   zxpm update   fetch the latest published manifest, validate every hash and
                 the public API of each image, install the package atomically
-                into the SDK cache and record the exact resolution in a lock
+                into build/installed and record the exact resolution in a lock
                 file for reproducible installs
   zxpm verify   re-check an installed package tree or a staged build
   zxpm peers    resolve peer dependencies to exact commits (used by CI)
@@ -46,6 +46,8 @@ CORE_REPOSITORY = "ziran/ziran"
 # Previously published manifests keep their original, hashed provenance.
 CORE_HISTORY_ORIGINS = (CORE_REPOSITORY, "ziran/tao")
 MANIFEST_NAME = "manifest.json"
+# The staged build in a package. Its manifest names the commits of package and toolchain.
+STAGED = ("build", "packages")
 BUNDLE_NAME = "bundle.tar"
 DEFAULT_LOCK = "ziran-packages.lock"
 TOOLCHAIN_SOURCES = (
@@ -121,7 +123,8 @@ def compiler_inputs(root):
     return paths
 
 
-def toolchain_source_dirty(root):
+def toolchain_source_dirty(root, inputs=None):
+    """Whether the compiler's sources differ from HEAD. INPUTS saves listing them with Make."""
     status = git(
         root, "status", "--porcelain", "-z", "--ignore-submodules=all",
         "--untracked-files=all", "--", *TOOLCHAIN_SOURCES,
@@ -133,7 +136,7 @@ def toolchain_source_dirty(root):
                                 and not record.startswith("?? src/compiler/frontends/lua/"))
         if record and not uncompiled_candidate:
             return True
-    return compiler_inputs_dirty(root, compiler_inputs(root))
+    return compiler_inputs_dirty(root, inputs or compiler_inputs(root))
 
 
 def compiler_inputs_dirty(root, inputs):
@@ -285,32 +288,20 @@ def sibling_directories(root):
     return candidates
 
 
-def sibling_staged_build(path, sibling, wanted_build=None):
-    """The toolchain commit of the sibling's own staged build.
+def staged_toolchain(path, commit):
+    """The toolchain commit of the build that a checkout staged, if it is of COMMIT.
 
-    A peer checkout that zxpm build staged records exactly which build of
-    it exists; naming that build in a publication lets consumers resolve
-    the peer at an immutable build-qualified version instead of hunting a
-    bare commit the registry no longer publishes.  With several staged
-    builds only one matching the wanted toolchain is unambiguous.
+    Naming that build in a publication lets consumers resolve the peer at an
+    immutable build-qualified version instead of hunting a bare commit that the
+    registry no longer publishes.
     """
-    base = os.path.join(path, "build", "packages")
-    prefix = sibling + "+"
     try:
-        staged = [
-            name[len(prefix):]
-            for name in os.listdir(base)
-            if name.startswith(prefix)
-            and os.path.isfile(os.path.join(base, name, MANIFEST_NAME))
-        ]
-    except OSError:
+        with open(os.path.join(path, *STAGED, MANIFEST_NAME), encoding="utf-8") as handle:
+            publication = json.load(handle)
+        build = publication["toolchain"]["commit"]
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    if wanted_build in staged:
-        return wanted_build
-    if len(staged) != 1:
-        return None
-    build = staged[0]
-    if not pkg_manifest.COMMIT_RE.fullmatch(build):
+    if publication.get("commit") != commit or not pkg_manifest.COMMIT_RE.fullmatch(build):
         return None
     return build
 
@@ -346,7 +337,7 @@ def resolve_dependency(name, wanted, root, reg):
                     if sibling == wanted:
                         label = os.path.relpath(path, os.path.dirname(root))
                         result = {"commit": sibling, "source": "sibling:" + label}
-                        staged = sibling_staged_build(path, sibling, build)
+                        staged = staged_toolchain(path, sibling)
                         if staged is not None:
                             result["build"] = staged
                         return result
@@ -385,7 +376,7 @@ def resolve_dependency(name, wanted, root, reg):
             commit = repository_commit(path)
             label = os.path.relpath(path, os.path.dirname(root))
             result = {"commit": commit, "source": "sibling:" + label}
-            staged = sibling_staged_build(path, commit)
+            staged = staged_toolchain(path, commit)
             if staged is not None:
                 result["build"] = staged
             return result
@@ -543,7 +534,11 @@ def command_build(options):
     ziran_path = find_ziran(options.ziran, root)
     toolchain_root = os.path.dirname(ziran_path)
     core_commit = repository_commit(toolchain_root)
-    core_dirty = toolchain_source_dirty(toolchain_root)
+    inputs = None
+    if options.compiler_inputs:
+        with open(options.compiler_inputs, encoding="utf-8") as handle:
+            inputs = set(json.load(handle))
+    core_dirty = toolchain_source_dirty(toolchain_root, inputs)
     commit = repository_commit(root)
     dirty = repository_dirty(root)
     reg = pkg_registry.Registry(options.registry, token=options.token)
@@ -552,15 +547,14 @@ def command_build(options):
     dependencies = publication_dependencies(root, requested, reg)
     dirty_peers = dirty_sibling_dependencies(root, dependencies)
 
-    output = os.path.abspath(
-        options.out
-        or os.path.join(root, "build", "packages", pkg_manifest.build_id(commit, core_commit))
-    )
+    output = os.path.abspath(options.out or os.path.join(root, *STAGED))
+    if not options.out:
+        shutil.rmtree(output, ignore_errors=True)
     publication, staged = build_artifacts(root, package, ziran_path, output, commit, dependencies)
     toolchain = toolchain_info(ziran_path)
     if toolchain["commit"] != core_commit or repository_commit(root) != commit:
         raise CommandError("package or Ziran toolchain HEAD changed during the build; rebuild")
-    if core_dirty or toolchain_source_dirty(toolchain_root):
+    if core_dirty or toolchain_source_dirty(toolchain_root, inputs):
         toolchain["dirty"] = True
         print("warning: Ziran toolchain sources are dirty; publish refuses this build")
     publication["toolchain"] = toolchain
@@ -720,33 +714,11 @@ def command_publish(options):
     package = pkg_manifest.load_package(root)
     owner, package_name = pkg_registry.Registry.split_name(package["name"])
     commit = repository_commit(root)
-    if options.out:
-        output = options.out
-    else:
-        # The build staged one directory per (commit, toolchain) build.
-        # Publish reads what build left behind instead of re-resolving the
-        # toolchain, so no launcher is needed to find the staging directory.
-        base = os.path.join(root, "build", "packages")
-        prefix = commit + "+"
-        staged = []
-        if os.path.isdir(base):
-            staged = sorted(
-                entry for entry in os.listdir(base)
-                if entry.startswith(prefix)
-                and os.path.isfile(os.path.join(base, entry, MANIFEST_NAME))
-            )
-        if len(staged) == 1:
-            output = os.path.join(base, staged[0])
-        elif len(staged) > 1:
-            raise CommandError(
-                "several staged builds of %s: %s; pass --out to choose one"
-                % (commit[:12], ", ".join(staged))
-            )
-        else:
-            raise CommandError(
-                "no staged build of %s under %s; run zxpm build first"
-                % (commit[:12], base)
-            )
+    output = options.out or os.path.join(root, *STAGED)
+    if not options.out and staged_toolchain(root, commit) is None:
+        raise CommandError(
+            "no staged build of %s in %s; run zxpm build first" % (commit[:12], output)
+        )
     data, publication = load_staged_publication(root, output)
     if publication["name"] != package["name"]:
         raise CommandError("staged manifest belongs to another package")
@@ -870,13 +842,10 @@ def atomic_write_bytes(path, data):
         raise
 
 
-def sdk_home(explicit):
-    if explicit:
-        return os.path.abspath(explicit)
-    if os.environ.get("ZIRAN_SDK_HOME"):
-        return os.path.abspath(os.environ["ZIRAN_SDK_HOME"])
-    cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-    return os.path.join(cache, "ziran", "sdk")
+def sdk_home(explicit, root):
+    """Where `update` puts the packages: each in one folder, in the locked version."""
+    explicit = explicit or os.environ.get("ZIRAN_SDK_HOME")
+    return os.path.abspath(explicit or os.path.join(root, "build", "installed"))
 
 
 def load_lock(path):
@@ -1055,17 +1024,13 @@ def tree_matches(tree, publication):
 
 
 def install_publication(sdk_root, publication, fetched):
-    """Install one validated package into the SDK cache atomically."""
+    """Put one validated package in the place of its last version at once."""
     owner, package_name = pkg_registry.Registry.split_name(publication["name"])
-    base = os.path.join(sdk_root, owner, package_name)
+    base = os.path.join(sdk_root, owner)
     os.makedirs(base, exist_ok=True)
-    tree = os.path.join(
-        base, pkg_manifest.build_id(publication["commit"], publication["toolchain"]["commit"])
-    )
-    if os.path.isdir(tree):
-        if tree_matches(tree, publication):
-            return tree, False
-        shutil.rmtree(tree)
+    tree = os.path.join(base, package_name)
+    if os.path.isdir(tree) and tree_matches(tree, publication):
+        return tree, False
     stage = tempfile.mkdtemp(dir=base, prefix=".stage-")
     try:
         atomic_write_bytes(os.path.join(stage, MANIFEST_NAME), json.dumps(publication, sort_keys=True, indent=2).encode("utf-8") + b"\n")
@@ -1083,13 +1048,13 @@ def install_publication(sdk_root, publication, fetched):
                     with archive.extractfile(member) as source, open(target, "wb") as handle:
                         shutil.copyfileobj(source, handle)
         os.chmod(stage, 0o755)
-        try:
+        if os.path.isdir(tree):
+            old = stage + "-old"
+            os.rename(tree, old)
             os.rename(stage, tree)
-        except OSError:
-            if os.path.isdir(tree) and tree_matches(tree, publication):
-                shutil.rmtree(stage)
-                return tree, False
-            raise
+            shutil.rmtree(old)
+        else:
+            os.rename(stage, tree)
     except BaseException:
         if os.path.isdir(stage):
             shutil.rmtree(stage, ignore_errors=True)
@@ -1254,7 +1219,7 @@ def command_update(options):
                     wanted = pkg_manifest.build_id(wanted, build)
                 pending.append((dependency, wanted))
         # The SDK stays untouched until every package and peer has been validated.
-        cache = sdk_home(options.sdk)
+        cache = sdk_home(options.sdk, root)
         for publication, origin, fetched in install_plan:
             tree, created = install_publication(cache, publication, fetched)
             installed.append((publication["name"], publication["commit"], origin, tree, created))
@@ -1353,11 +1318,13 @@ def parser():
 
     build = sub.add_parser("build", help="build all public entry images")
     common(build)
-    build.add_argument("--out", help="staging directory (default build/packages/<commit>+<toolchain>)")
+    build.add_argument("--out", help="staging directory (default build/packages)")
+    build.add_argument("--compiler-inputs", metavar="FILE",
+                       help="JSON list of the compiler's sources, for many builds of one checkout")
 
     publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
     common(publish)
-    publish.add_argument("--out", help="staging directory (default build/packages/<commit>+<toolchain>)")
+    publish.add_argument("--out", help="staging directory (default build/packages)")
 
     group = sub.add_parser("publish-group", help="publish coherent versions for one owner together")
     common(group)
@@ -1370,7 +1337,7 @@ def parser():
     update.add_argument("--name", action="append", dest="names", help="owner/package to install")
     update.add_argument("--lock", help="lock file (default ziran-packages.lock in --root)")
     update.add_argument(
-        "--sdk", "--cache", dest="sdk", help="SDK cache directory (default ~/.cache/ziran/sdk)"
+        "--sdk", "--cache", dest="sdk", help="directory for the packages (default build/installed)"
     )
     update.add_argument("--latest", action="store_true", help="re-resolve latest even when locked")
 

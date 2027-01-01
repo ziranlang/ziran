@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import statistics
 import tempfile
 
@@ -26,22 +27,29 @@ def main():
         measure(args, Path(f'/proc/{os.getpid()}/fd/{executable.fileno()}'))
 
 
+def forget(marker, name):
+    """Make one part of the file invalid. The next launch writes it again."""
+    parts = bytearray(marker.read_bytes())
+    at = parts.index(name.encode().ljust(16, b'\0')) + 176
+    parts[at] ^= 1
+    marker.write_bytes(parts)
+
+
 def measure(args, host):
     guest = args.guest.resolve()
     binaries = {'host': host, 'runner': ROOT / 'build/ziran-run', 'guest': guest}
     hashes = {key: digest(path) for key, path in binaries.items()}
     data = dict(pinned_host=True, hot_code=os.environ.get('ZIRAN_HOT_CODE'),
                 sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(), cases={})
-    prefix = 'ziran-builtins-1:' if args.runner_bindings else 'ziran-provider-scan-2:'
-    data['index'] = prefix
-    key = hashlib.sha256((prefix + hashes['guest']).encode()).hexdigest()
+    data['index'] = 'checked' if args.runner_bindings else 'scan'
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        apps = work / 'apps'
-        apps.mkdir()
-        marker = apps / 'verified' / key
+        # Launches of a program in a build folder keep what they find out beside it.
+        (work / 'build').mkdir()
+        guest = Path(shutil.copy(guest, work / 'build/guest.zx'))
+        marker = guest.with_name('guest.zx.code')
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder,
-                   ZIRAN_APPS_ROOT=str(apps), ZIRAN_COMPILER_PROFILE='0')
+                   ZIRAN_COMPILER_PROFILE='0')
         cases = []
         for label, header in [('minimal', ''), ('stdio', '#include <stdio.h>\n')]:
             source = work / f'{label}.c'
@@ -64,7 +72,7 @@ def measure(args, host):
                 order = ('full', 'repeat') if i % 2 == 0 else ('repeat', 'full')
                 for mode in (('warm',) if i == -1 else order):
                     if mode == 'full':
-                        marker.unlink()
+                        forget(marker, data['index'])
                     dest.unlink()
                     row, _ = timed(cmd, env)
                     if not marker.is_file() or digest(dest) != image:

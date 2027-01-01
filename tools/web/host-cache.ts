@@ -1,23 +1,37 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-// One atomic, replaceable version record per executable. Validate it against
+const sdk = fileURLToPath(new URL("../../", import.meta.url));
+
+/** Ready tools for the web. They belong to this SDK, and a new one replaces them. */
+export const webTools = () =>
+  path.resolve(sdk, process.env.BUILD_DIR || "build", "tools/web");
+
+/**
+ * What a web build keeps for the next one: FOLDER holds the results of the program, and
+ * PROJECT is its root. Without a folder nothing of the program stays. Compiled C sources
+ * always stay with their modules.
+ */
+export interface Kept {
+  folder?: string;
+  project?: string;
+}
+
+// One atomic, replaceable version record of the compiler. Validate it against
 // the current toolchain even when the driver reports the same version string.
 export function compilerVersion(command: string, identity: string, reusable: boolean) {
   const probe = () => execFileSync(command, ["--version"], { encoding: "utf8" });
   if (!reusable) {
     return probe();
   }
-  const directory = path.join(
-    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
-    "ziran/web-compilers"
-  );
-  const slot = path.join(directory, createHash("sha256").update(command).digest("hex"));
+  const slot = path.join(webTools(), "emcc-version");
   const digest = (version: string) =>
-    createHash("sha256").update(identity).update(version).digest("hex");
+    createHash("sha256")
+      .update(JSON.stringify([command, identity, version]))
+      .digest("hex");
   try {
     const saved = fs.readFileSync(slot, "utf8");
     const version = saved.slice(64);
@@ -30,7 +44,7 @@ export function compilerVersion(command: string, identity: string, reusable: boo
     }
   }
   const version = probe();
-  fs.mkdirSync(directory, { recursive: true });
+  fs.mkdirSync(path.dirname(slot), { recursive: true });
   const staging = fs.mkdtempSync(slot + "-");
   try {
     const file = path.join(staging, "version");
@@ -96,8 +110,44 @@ export function dependencyRules(dependencies: string, cwd: string): string[][] {
   });
 }
 
-/** Cache final browser hosts independently of the app's changing ZX image. */
+/**
+ * Compile C sources that changed. Their objects stay in the build folders of their
+ * modules, and the result has a copy of each, in the order of the sources. TOOL tells
+ * what the compiler is.
+ */
+export function compileObjects(
+  scratch: string,
+  compiler: string,
+  tool: unknown,
+  flags: string[],
+  sources: string[],
+  target: string,
+  listing: "-MD" | "-MMD",
+  project = sdk
+) {
+  const out = fs.mkdtempSync(path.join(path.resolve(scratch), "objects-"));
+  const plan = path.join(out, "plan.json");
+  sources = sources.map((source) => path.resolve(source));
+  fs.writeFileSync(
+    plan,
+    JSON.stringify({ compiler, tool, flags, sources, target, listing, project, out })
+  );
+  const read: string[][] = JSON.parse(
+    execFileSync(
+      "python3",
+      [path.join(sdk, "tools/compiler-cache.py"), "--web-objects", plan],
+      { stdio: ["ignore", "pipe", "inherit"], maxBuffer: 1 << 28, encoding: "utf8" }
+    )
+  );
+  return {
+    objects: sources.map((_, number) => path.join(out, `${number}.o`)),
+    dependencies: read.map((files) => files.map((file) => path.resolve(file)))
+  };
+}
+
+/** Keep the last result of a step in FOLDER, independently of the app's ZX image. */
 export function hostCache(
+  folder: string | undefined,
   root: string | undefined,
   output: string,
   identity: unknown,
@@ -154,70 +204,11 @@ export function hostCache(
     .digest("hex");
   const before = new Map<string, string>();
   const snapshot = { headers, candidates, before };
-  const host = entry(snapshot, output, identity, files, compiled, inputs);
-  return { ...host, compileObjects };
-
-  // Clang writes basename.o and basename.d in its working directory. Batch
-  // misses in one driver invocation per collision group, preserving link order.
-  function compileObjects(
-    scratch: string,
-    compiler: string,
-    tool: unknown,
-    flags: string[],
-    units: string[],
-    dependencyMode: "-MD" | "-MMD",
-    systemHeaders: string[] = []
-  ) {
-    const batches: Set<string>[] = [];
-    const jobs = units.map((source) => {
-      source = path.resolve(source);
-      const stem = path.parse(source).name;
-      let batch = batches.findIndex((names) => !names.has(stem));
-      if (batch === -1) {
-        batch = batches.push(new Set()) - 1;
-      }
-      batches[batch].add(stem);
-      const cwd = path.join(scratch, `units-${batch}`);
-      fs.mkdirSync(cwd, { recursive: true });
-      const object = `${stem}.o`,
-        rule = `${stem}.d`;
-      const cache = entry(
-        snapshot,
-        cwd,
-        { stage: "wasm-object-v2", tool, flags, dependencyMode, source },
-        new Set([source, ...systemHeaders]),
-        []
-      );
-      return { source, cwd, object, rule, cache, hit: cache.restore() };
-    });
-    for (const cwd of new Set(jobs.map((job) => job.cwd))) {
-      const missing = jobs
-        .filter((job) => job.cwd === cwd && !job.hit)
-        .map((job) => job.source);
-      if (missing.length) {
-        execFileSync(
-          compiler.includes("/") ? path.resolve(compiler) : compiler,
-          [...flags, "-c", dependencyMode, "-MT", "zx", ...missing],
-          { cwd, stdio: "inherit" }
-        );
-      }
-    }
-    const dependencies = jobs.flatMap(({ source, cwd, object, rule, cache, hit }) => {
-      const manifest = rule + ".json";
-      const file = path.join(cwd, manifest);
-      if (hit) {
-        return JSON.parse(fs.readFileSync(file, "utf8")) as string[][];
-      }
-      const paths = dependencyRules(fs.readFileSync(path.join(cwd, rule), "utf8"), cwd);
-      fs.writeFileSync(file, JSON.stringify(paths));
-      cache.save([object, manifest], paths, [source]);
-      return paths;
-    });
-    return { objects: jobs.map((job) => path.join(job.cwd, job.object)), dependencies };
-  }
+  return entry(folder, snapshot, output, identity, files, compiled, inputs);
 }
 
 function entry(
+  directory: string | undefined,
   {
     headers,
     candidates,
@@ -229,12 +220,6 @@ function entry(
   compiled: string[],
   inputs?: Set<string>
 ) {
-  const slot = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
-  const directory = path.join(
-    process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
-    "ziran/web-hosts",
-    slot
-  );
   const hash = createHash("sha256");
   hash.update(JSON.stringify(identity));
   hash.update(candidates);
@@ -256,7 +241,7 @@ function entry(
       }
     }
   }
-  // Builds running at the same time share this folder. Each host arrives and
+  // Builds running at the same time can share this folder. Each host arrives and
   // leaves with one rename, so a folder is always complete, but it can be
   // another one, or none, at the next look.
   function unlessCode<T>(codes: string[], action: () => T): T | undefined {
@@ -271,6 +256,9 @@ function entry(
   const contentHash = (file: string) =>
     createHash("sha256").update(fs.readFileSync(file)).digest("hex");
   function savedHost() {
+    if (!directory) {
+      return undefined;
+    }
     return unlessCode(["ENOENT"], () => {
       const file = path.join(directory, "host.json");
       const saved = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -290,7 +278,7 @@ function entry(
       const saved = savedHost();
       const copied = unlessCode(["ENOENT"], () => {
         for (const name of saved?.files ?? []) {
-          fs.copyFileSync(path.join(directory, name), path.join(output, name));
+          fs.copyFileSync(path.join(directory!, name), path.join(output, name));
         }
         return true;
       });
@@ -331,6 +319,9 @@ function entry(
           .map((file) => [file, before.get(file) ?? contentHash(file)])
       );
       trackHeaders(dependenciesByPath);
+      if (!directory) {
+        return;
+      }
       fs.mkdirSync(path.dirname(directory), { recursive: true });
       const staging = fs.mkdtempSync(directory + "-");
       const older = staging + "-old";

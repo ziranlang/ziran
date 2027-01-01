@@ -18,16 +18,15 @@ def verify(data, name, pin):
 
 def tool_image(name):
     pin = PINS[name]
-    home = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
-    cache = Path(os.environ.get('ZIRAN_CONVERTER_CACHE') or home / 'ziran' / 'converters')
-    if not cache.is_absolute():
-        raise ValueError('converter cache must be an absolute path')
-    directory = cache / name / pin['commit']
+    build = Path(__file__).resolve().parents[2] / os.environ.get('BUILD_DIR', 'build')
+    directory = build / 'tools/converters'
     target = directory / f'{name}.zx'
     if target.exists():
         with target.open('rb') as file:
-            verify(file.read(pin['bytes'] + 1), name, pin)
-        return target
+            data = file.read(pin['bytes'] + 1)
+        # Another version of Ziran had another converter.
+        if hashlib.sha256(data).hexdigest() == pin['sha256']:
+            return target
 
     url = f"https://git.waozi.xyz/ziran/{name}/raw/commit/{pin['commit']}/{target.name}"
     print(f"Fetching {name}.zx at {pin['commit'][:12]}", file=sys.stderr)

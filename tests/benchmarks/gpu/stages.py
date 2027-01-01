@@ -6,8 +6,7 @@
 The programs are a small one, a middle one and Ziran's own compiler, all in C. `zx` is
 the portable image. `native` starts from that image, with the C runtime already compiled
 and nothing of the program: what a changed program costs. Values are medians in
-milliseconds of wall time. The builds use a cache of their own, because the shared one
-makes them wait while another build cleans it.
+milliseconds of wall time. The programs are built in a folder that is removed at the end.
 """
 
 import argparse
@@ -73,13 +72,12 @@ def measure_zx(compiler, arguments, output, env, runs):
     return {"stages": median(samples), "counts": counts, "bytes": output.stat().st_size, "runs": runs}
 
 
-def measure_native(compiler, image, folder, cache, env, runs):
+def measure_native(compiler, image, folder, env, runs):
     env = dict(env, ZIRAN_BUILD_TIMINGS="1", ZIRAN_COMPILER_PROFILE="1")
     samples, output = [], folder / "program"
     for index in range(runs + 1):
-        # The first build fills the private cache with the runtime and is not counted.
-        for units in cache.glob("ziran/projects/*/compiler/native/llvm"):
-            shutil.rmtree(units)
+        # The first build fills the build folder of the SDK with the runtime and is not
+        # counted. Of the program itself nothing stays, since it is built elsewhere.
         # native-env finds the installed libraries, as `ziran` itself does for this target.
         elapsed, stderr = run(["sh", "tools/native-env", compiler, "build", image, "--target", "native", "-o", output], env)
         sample = {"wall": elapsed}
@@ -123,7 +121,7 @@ def main():
             zx = measure_zx(options.compiler.absolute(), arguments, image, env, options.runs if "zx" in targets else 1)
             result[name] = {"zx": zx} if "zx" in targets else {}
             if "native" in targets:
-                result[name]["native"] = measure_native(options.compiler.absolute(), image, folder, folder / "cache", env, options.runs)
+                result[name]["native"] = measure_native(options.compiler.absolute(), image, folder, env, options.runs)
             for target, value in result[name].items():
                 wall = value["stages"]["wall"]
                 print(f"\n{name}, {target}: {wall:.1f} ms")

@@ -135,7 +135,7 @@ jobs:
           # Publication proves each new package descends from the live version.
           # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform "$@"
+            submodule update --init --recursive --jobs 4 --no-recommend-shallow -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform "$@"
 
       - name: Use Node 22
         uses: actions/setup-node@v4
@@ -196,11 +196,16 @@ jobs:
         if: env.PACKAGE_GROUP == 'cohort'
         env:
           ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
-        run: >-
-          python3 tools/packages/cohort.py publish
-          --retire-latest ziran/crypto-module
-          --retire-latest ziran/mesh-module
-          --retire-latest ziran/oqs-module
+        # The registry runs on the host "build". Uploading there directly is ten times faster
+        # than through the public address, which the last step checks.
+        run: |
+          if [ "$(hostname)" = build ]; then
+            export ZIRAN_REGISTRY_DIRECT=http://127.0.0.1:3000
+          fi
+          python3 tools/packages/cohort.py publish \
+            --retire-latest ziran/crypto-module \
+            --retire-latest ziran/mesh-module \
+            --retire-latest ziran/oqs-module
 
       - name: Record cohort provenance
         if: always() && env.PACKAGE_GROUP == 'cohort'

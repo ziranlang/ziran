@@ -47,10 +47,10 @@ class Project:
     def __init__(self, work):
         self.work = work
         (work / 'ziran.toml').write_text('name = "build-isolation"\n')
-        self.cache = work / 'cache'
-        self.cache.mkdir()
-        self.environment = dict(os.environ, ZIRAN_ROOT=str(ROOT),
-                                XDG_CACHE_HOME=str(self.cache))
+        # The slow tools below must not replace the compiled parts of the SDK.
+        self.sdk = work / 'sdk'
+        self.environment = dict(os.environ, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(self.sdk),
+                                XDG_CACHE_HOME=str(work / 'cache'))
         for name, tool in (('clang', 'ZIRAN_CLANG'), ('cc', 'CC')):
             path = work / name
             path.write_text(SLOW_TOOL.replace('{tool}', shutil.which(name)))
@@ -82,7 +82,7 @@ class Project:
         return subprocess.check_output([program], text=True, timeout=30).strip()
 
     def scratch(self):
-        return list(self.cache.glob('ziran/projects/*/build/build-*'))
+        return list(self.sdk.glob('work/build-*'))
 
     def stop(self, slow, how):
         """Stop a build of program a, changed since the last one, in a build step."""
@@ -108,7 +108,7 @@ def native(project):
         for how in (signal.SIGKILL, signal.SIGTERM, signal.SIGINT):
             project.stop(slow, how)
             left = project.scratch()
-            wait_until(lambda: not tools_in(project.cache), 20,
+            wait_until(lambda: not any(map(tools_in, left)), 20,
                        f'build tools survived {how.name}')
             project.finish(project.start('b'))
             assert project.run(project.work / 'b/app') == 'program b', (slow, how)
@@ -177,9 +177,9 @@ def together(project):
 
 
 def main():
-    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran/tests'
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='isolation-', dir=cache) as directory:
+    # A test started in the background may have inherited that SIGINT does nothing.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    with tempfile.TemporaryDirectory(prefix='isolation-') as directory:
         project = Project(Path(directory))
         native(project)
         living_build_keeps_its_folder(project)

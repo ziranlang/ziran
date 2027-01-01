@@ -50,7 +50,6 @@ import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.UnderlineSpan;
 import android.util.Rational;
-import android.util.SparseArray;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -129,7 +128,7 @@ public class ZxActivity extends ResultActivity {
     private native void runtimeGuestMemoryPressure();
     private native void nativeGpuTrim();
     private native void nativeGpuSurface(android.view.Surface surface);
-    private native int nativeGpuCapture(int width, int height);
+    private native int nativeGpuCapture(int width, int height, int above, int below);
     private native void runtimeFrameInterval(double milliseconds);
     private native void runtimePressTime(double milliseconds);
     private native boolean nativeGpuPresented(int width, int height);
@@ -563,6 +562,53 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
+    private int reachAbove, reachBelow;
+
+    /**
+     * How high the status and the navigation bar at the bottom are, in pixels, or 0 for
+     * one that is not asked for.
+     */
+    @SuppressWarnings("deprecation")
+    public int[] barHeights(boolean status, boolean navigation) {
+        WindowInsets insets = Build.VERSION.SDK_INT >= 23 && root != null
+            ? root.getRootWindowInsets()
+            : null;
+        if (insets == null)
+            return new int[2];
+        int above = Build.VERSION.SDK_INT >= 30
+            ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+            : insets.getStableInsetTop();
+        int below = Build.VERSION.SDK_INT >= 30
+            ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+                  .bottom
+            : insets.getStableInsetBottom();
+        return new int[] {status ? above : 0, navigation ? below : 0};
+    }
+
+    /**
+     * Lets the scene draw under the status bar, and under the navigation bar too, for
+     * something that covers the screen. Everything else keeps its place.
+     */
+    public void drawUnderBars(boolean status, boolean navigation) {
+        runOnUiThread(() -> {
+            if (root == null || underStatus == status && underNavigation == navigation)
+                return;
+            int[] bars = barHeights(status, navigation);
+            underStatus = status;
+            underNavigation = navigation;
+            reachAbove = bars[0];
+            reachBelow = bars[1];
+            configureSystemBars();
+            // Before Android 11 the decor keeps the insets for itself again, and the
+            // root does not hear that they are gone.
+            if (!status && !edgeToEdge && Build.VERSION.SDK_INT < 30)
+                root.setPadding(0, 0, 0, 0);
+            root.requestApplyInsets();
+            view.requestLayout();
+            requestFrame();
+        });
+    }
+
     private void createView(int layout) {
         getWindow().setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -600,6 +646,8 @@ public class ZxActivity extends ResultActivity {
             }
         };
         root.setBackgroundColor(Color.BLACK);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         if (Build.VERSION.SDK_INT >= 35)
             root.setWillNotDraw(false);
         view = new SceneView();
@@ -1300,39 +1348,30 @@ public class ZxActivity extends ResultActivity {
     }
 
     private final Paint.FontMetrics labelMetrics = new Paint.FontMetrics();
-    private final SparseArray<Typeface> fonts = new SparseArray<>();
+    private Fonts fonts;
+    private Fonts fonts() {
+        if (fonts == null)
+            fonts = new Fonts(getAssets());
+        return fonts;
+    }
+    /** What the font lists of the scene name, each list with one name per line. */
+    public boolean useFonts(String[] lists) {
+        return fonts().use(lists);
+    }
     private void font(float size, int weight, int italic) {
         paint.setTextSize(size);
         paint.setLetterSpacing(0);
-        paint.setTypeface(typeface(weight, italic));
+        fonts().apply(paint, weight, italic);
     }
-    private Typeface typeface(int weight, int italic) {
-        synchronized (fonts) {
-            return cachedTypeface(weight, italic);
-        }
-    }
-    private Typeface cachedTypeface(int weight, int italic) {
-        int actual = weight == 1 ? 700 : weight >= 10 ? weight * 10 : 400;
-        int key = actual * 2 + (italic != 0 ? 1 : 0);
-        Typeface typeface = fonts.get(key);
-        if (typeface == null) {
-            if (android.os.Build.VERSION.SDK_INT >= 28)
-                typeface =
-                    Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL),
-                        actual, italic != 0);
-            else {
-                String family = actual <= 200 ? "sans-serif-thin"
-                    : actual <= 300           ? "sans-serif-light"
-                    : actual == 500           ? "sans-serif-medium"
-                    : actual >= 800           ? "sans-serif-black"
-                                              : "sans-serif";
-                typeface = Typeface.create(family,
-                    (actual >= 600 ? Typeface.BOLD : 0)
-                        | (italic != 0 ? Typeface.ITALIC : 0));
-            }
-            fonts.put(key, typeface);
-        }
-        return typeface;
+    /** See Paragraph.lines. */
+    public int[] paragraph(String text, int width, int how, int[] runs, float[] sizes,
+        double height, int most) {
+        for (int i = 0; i < sizes.length; i++)
+            sizes[i] *= textScale();
+        for (int i = 3; i < runs.length; i += 4)
+            runs[i] = Math.round(runs[i] * textScale());
+        return Paragraph.lines(fonts(), text, Math.round(width * textScale()), how,
+            runs, sizes, (float) height * textScale(), most);
     }
     private void updateSystemBars(int background) {
         // The scene repaints its whole content area every frame and the insets
@@ -1385,12 +1424,29 @@ public class ZxActivity extends ResultActivity {
     public int[] fontMetrics(float size, int weight, int italic) {
         font(size, weight, italic);
         paint.getFontMetrics(labelMetrics);
-        return new int[] {
-            (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent),
-            Math.round(-labelMetrics.ascent),
-            Math.round(labelMetrics.descent),
-            Math.round(labelMetrics.leading),
-        };
+        int height = (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent),
+            above = Math.round(-labelMetrics.ascent),
+            below = Math.round(labelMetrics.descent),
+            gap = Math.round(labelMetrics.leading);
+        // The same on the display, as its own texts count.
+        paint.setTextSize(Math.round(size * textScale()));
+        Paint.FontMetricsInt shown = paint.getFontMetricsInt();
+        return new int[] {height, above, below, gap, -shown.ascent, shown.descent,
+            shown.ascent - shown.top, shown.bottom - shown.descent};
+    }
+    /* How high a capital and a small letter are, in hundredths of a pixel. As React
+     * Native's FontMetricsUtil it asks for letters that are a hundred times as large.
+     */
+    public int[] letterHeights(float size, int weight, int italic) {
+        font(size, weight, italic);
+        // Its paint doesn't know the features of the font, such as small capitals.
+        paint.setFontFeatureSettings(null);
+        paint.setTextSize(Math.round(size * textScale()) * 100f);
+        android.graphics.Rect capital = new android.graphics.Rect(),
+                              small = new android.graphics.Rect();
+        paint.getTextBounds("T", 0, 1, capital);
+        paint.getTextBounds("x", 0, 1, small);
+        return new int[] {capital.height(), small.height()};
     }
     /* The high byte is 0 for an opaque color and alpha plus one for another. */
     private static int argb(int color) {
@@ -1402,7 +1458,7 @@ public class ZxActivity extends ResultActivity {
     private static final class LabelPaint {
         final Paint paint;
         final Paint.FontMetrics metrics = new Paint.FontMetrics();
-        int weight, italic;
+        int weight, italic, ascent;
         float size, spacing;
 
         LabelPaint(Paint base) {
@@ -1420,10 +1476,11 @@ public class ZxActivity extends ResultActivity {
             if (label == null)
                 labels[slot] = label = new LabelPaint(paint);
             label.paint.setTextSize(size);
-            label.paint.setTypeface(typeface(weight, italic));
+            fonts().apply(label.paint, weight, italic);
             label.paint.setLetterSpacing(size > 0 ? spacing / size : 0);
             label.paint.getFontMetrics(label.metrics);
             label.paint.setTextSize(size * textScale());
+            label.ascent = -label.paint.getFontMetricsInt().ascent;
             label.size = size;
             label.weight = weight;
             label.italic = italic;
@@ -1433,8 +1490,9 @@ public class ZxActivity extends ResultActivity {
         float scale = textScale();
         int saved = canvas.save();
         canvas.scale(1 / scale, 1 / scale);
+        // Letters stand on a whole pixel, as in Android's own texts.
         canvas.drawText(
-            text, x * scale, (y - label.metrics.ascent) * scale, label.paint);
+            text, x * scale, Math.round(y * scale) + label.ascent, label.paint);
         canvas.restoreToCount(saved);
         return label;
     }
@@ -2248,7 +2306,7 @@ public class ZxActivity extends ResultActivity {
             int runEnd =
                 Math.max(runStart, Math.min(Integer.parseInt(run[0]), styled.length()));
             if (runEnd > runStart) {
-                int weight = Integer.parseInt(run[2]);
+                int weight = Integer.parseInt(run[2]) & 0xffff;
                 int[] style = {runStart, runEnd,
                     (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
                         | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0),
@@ -2484,7 +2542,7 @@ public class ZxActivity extends ResultActivity {
         editor.setHint(input[3]);
         float size = Float.parseFloat(input[17]);
         editor.setTypeface(
-            typeface(Integer.parseInt(input[22]), Integer.parseInt(input[23])));
+            fonts().face(Integer.parseInt(input[22]), Integer.parseInt(input[23])));
         editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * scale);
         editor.setIncludeFontPadding(false);
         editor.setLetterSpacing(size > 0 ? Float.parseFloat(input[24]) / size : 0);
@@ -2544,6 +2602,8 @@ public class ZxActivity extends ResultActivity {
         private final android.view.SurfaceView gpuSurface =
             new android.view.SurfaceView(ZxActivity.this);
         private volatile int gpuWidth, gpuHeight;
+        // How far the surface reaches beyond the scene, under the system bars.
+        private volatile int gpuAbove, gpuBelow;
         private final View launchCover = new View(ZxActivity.this);
         private boolean awaitingPresentation = true;
         private final Runnable reveal = new Runnable() {
@@ -2664,6 +2724,7 @@ public class ZxActivity extends ResultActivity {
                 yielded = false;
                 began = System.nanoTime();
                 int width = gpuWidth, height = gpuHeight;
+                int above = gpuAbove, below = gpuBelow;
                 if (width <= 0 || height <= 0) {
                     schedule(0);
                     return;
@@ -2680,7 +2741,8 @@ public class ZxActivity extends ResultActivity {
                 // A custom launch layout still owns input. Publish the first scene
                 // once, after startup callbacks restore the local selection.
                 boolean inputCapture = dirty && !launchPending;
-                int background = inputCapture ? nativeGpuCapture(width, height) : -1;
+                int background =
+                    inputCapture ? nativeGpuCapture(width, height, above, below) : -1;
                 dirty = false;
                 int change = advanceFrame(frameTimeNanos / 1_000_000.0);
                 boolean capture = launchPending || dirty || change != 0;
@@ -2688,7 +2750,7 @@ public class ZxActivity extends ResultActivity {
                 boolean layout = sync || (change != 0 && change != FRAME_PIXELS);
                 dirty = sync = false;
                 if (capture)
-                    background = nativeGpuCapture(width, height);
+                    background = nativeGpuCapture(width, height, above, below);
                 if (inputCapture || capture)
                     unchanged = 0;
                 else if (unchanged < Integer.MAX_VALUE)
@@ -2820,6 +2882,7 @@ public class ZxActivity extends ResultActivity {
             gpuSurface.getHolder().addCallback(this);
             gpuSurface.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(gpuSurface);
+            setClipChildren(false);
             android.content.res.TypedArray launch =
                 obtainStyledAttributes(new int[] {android.R.attr.windowBackground});
             launchCover.setBackground(launch.getDrawable(0));
@@ -2833,7 +2896,9 @@ public class ZxActivity extends ResultActivity {
             boolean changed, int left, int top, int right, int bottom) {
             gpuWidth = right - left;
             gpuHeight = bottom - top;
-            gpuSurface.layout(0, 0, gpuWidth, gpuHeight);
+            gpuAbove = reachAbove;
+            gpuBelow = reachBelow;
+            gpuSurface.layout(0, -gpuAbove, gpuWidth, gpuHeight + gpuBelow);
             launchCover.layout(0, 0, gpuWidth, gpuHeight);
             selection.layout();
         }

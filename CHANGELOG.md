@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Native Lua programs are almost half the size again. Only programs that can look at Lua's local variables need the larger code.
+- Scripts of web workers and audio processors can use the methods of typed arrays, maps and sets that they receive in messages.
+- `ziran/http` offers `parseEvents` and its types to TypeScript.
+
 ## [0.14.1] - 2026-12-31
 
 This release fixes TypeScript web pages and Python projects that could not start. Short programs, scrolling, glows and memory cleanup are faster.

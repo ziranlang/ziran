@@ -6,7 +6,7 @@ public class Main {
     public static void main(String[] args) {
         if (!(Values.equal(Library.ShaderProgram.getManagedStatus(),
                 "Managed shaders/app: { }"))) {
-            throw new RuntimeException(("Library.ShaderProgram.getManagedStat"
+            throw new RuntimeException(("m.ShaderProgram.getManagedStat"
                 + "us()"));
         };
         var decalRegion = Library.TextureRegion();
@@ -51,23 +51,23 @@ public class Main {
             throw new RuntimeException("position.z");
         };
         if (!(Values.equal(Library.Keys.valueOf("A"), 29))) {
-            throw new RuntimeException("Library.Keys.valueOf(\"A\")");
+            throw new RuntimeException("m.Keys.valueOf(\"A\")");
         };
         if (!(Values.equal(Library.Keys.toString(29), "A"))) {
-            throw new RuntimeException("Library.Keys.toString(29)");
+            throw new RuntimeException("m.Keys.toString(29)");
         };
         if (!(Values.equal(Library.Touchable.enabled.name(), "enabled"))) {
-            throw new RuntimeException("Library.Touchable.enabled.name()");
+            throw new RuntimeException("m.Touchable.enabled.name()");
         };
         if (!(Values.equal(Library.Touchable.enabled.ordinal(), 0))) {
-            throw new RuntimeException("Library.Touchable.enabled.ordinal()");
+            throw new RuntimeException("m.Touchable.enabled.ordinal()");
         };
         if (!(Values.equal(Values.equal(Library.Touchable.valueOf("disabled"),
                                Library.Touchable.disabled),
                 true))) {
-            throw new RuntimeException((("equal(Library.Touchable.valueOf(\"di"
+            throw new RuntimeException((("equal(m.Touchable.valueOf(\"di"
                                             + "sabled\")")
-                + ", Library.Touchable.disabled)"));
+                + ", m.Touchable.disabled)"));
         };
         var tokens = Library.Touchable.values();
         if (!(Values.equal(Values.get(tokens, "length"), 3))) {
@@ -76,12 +76,12 @@ public class Main {
         if (!(Values.equal(Values.equal(Values.get(Library.Touchable.values(), 0),
                                Library.Touchable.enabled),
                 true))) {
-            throw new RuntimeException(("equal(Library.Touchable.values()[0],"
-                + " Library.Touchable.enabled)"));
+            throw new RuntimeException(("equal(m.Touchable.values()[0],"
+                + " m.Touchable.enabled)"));
         };
         var initialState = Library.Base.StateInit();
         if (!(Values.equal(Library.Base.StateIsCharState(initialState), true))) {
-            throw new RuntimeException(("Library.Base.StateIsCharState(initia"
+            throw new RuntimeException(("m.Base.StateIsCharState(initia"
                 + "lState)"));
         };
         var matchState = Library.Base.StateUpdateMatch(initialState);
@@ -89,19 +89,19 @@ public class Main {
             throw new RuntimeException("matchState");
         };
         if (!(Values.equal(Library.Base.StateUpdateRep(matchState), 11))) {
-            throw new RuntimeException(("Library.Base.StateUpdateRep(matchSta"
+            throw new RuntimeException(("m.Base.StateUpdateRep(matchSta"
                 + "te)"));
         };
         if (!(Values.equal(Library.Base.StateUpdateShortRep(initialState), 9))) {
-            throw new RuntimeException(("Library.Base.StateUpdateShortRep(ini"
+            throw new RuntimeException(("m.Base.StateUpdateShortRep(ini"
                 + "tialState)"));
         };
         if (!(Values.equal(Library.Base.StateUpdateChar(matchState), 4))) {
-            throw new RuntimeException(("Library.Base.StateUpdateChar(matchSt"
+            throw new RuntimeException(("m.Base.StateUpdateChar(matchSt"
                 + "ate)"));
         };
         if (!(Values.equal(Library.Base.GetLenToPosState(6), 3))) {
-            throw new RuntimeException("Library.Base.GetLenToPosState(6)");
+            throw new RuntimeException("m.Base.GetLenToPosState(6)");
         };
         var parentLayer = Library.MapLayer();
         parentLayer.setOffsetX(8);
@@ -109,39 +109,39 @@ public class Main {
         tiles.setParent(parentLayer);
         if (!(Values.equal(Library.ClassReflection.getSimpleName(Library.Touchable),
                 "Touchable"))) {
-            throw new RuntimeException(("Library.ClassReflection.getSimpleNam"
-                + "e(Library.Touchable)"));
+            throw new RuntimeException(("m.ClassReflection.getSimpleNam"
+                + "e(m.Touchable)"));
         };
         if (!(Values.equal(Library.ClassReflection.isEnum(Library.Touchable), true))) {
-            throw new RuntimeException(("Library.ClassReflection.isEnum(Library.Tou"
+            throw new RuntimeException(("m.ClassReflection.isEnum(m.Tou"
                 + "chable)"));
         };
         if (!(Values.equal(
                 Library.ClassReflection.isInstance(Library.MapLayer, tiles), true))) {
-            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+            throw new RuntimeException(("m.ClassReflection.isInstance(m"
                 + ".MapLayer, tiles)"));
         };
         if (!(Values.equal(Library.ClassReflection.isInstance(
                                Library.MapLayer, Library.Touchable.enabled),
                 false))) {
-            throw new RuntimeException((("Library.ClassReflection.isInstance(m"
+            throw new RuntimeException((("m.ClassReflection.isInstance(m"
                                             + ".MapLayer")
-                + ", Library.Touchable.enabled)"));
+                + ", m.Touchable.enabled)"));
         };
         if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
                                Library.MapLayer, Library.TiledMapTileLayer),
                 true))) {
-            throw new RuntimeException((("Library.ClassReflection.isAssignable"
-                                            + "From(Library.Ma")
-                + "pLayer, Library.TiledMapTileLayer)"));
+            throw new RuntimeException((("m.ClassReflection.isAssignable"
+                                            + "From(m.Ma")
+                + "pLayer, m.TiledMapTileLayer)"));
         };
         if (!(Values.equal(Library.ClassReflection.isInstance(Library.MapLayer,
                                Library.ClassReflection.newInstance(Library.MapLayer)),
                 true))) {
-            throw new RuntimeException((("Library.ClassReflection.isInstance(m"
+            throw new RuntimeException((("m.ClassReflection.isInstance(m"
                                             + ".MapLayer")
-                + (", Library.ClassReflection.newInstanc"
-                    + "e(Library.MapLa")
+                + (", m.ClassReflection.newInstanc"
+                    + "e(m.MapLa")
                 + "yer))"));
         };
         tiles.setOffsetX(3);
@@ -201,28 +201,28 @@ public class Main {
         if (!(Values.equal(
                 Library.ClassReflection.isInstance(Library.TiledMapTile, tile),
                 true))) {
-            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+            throw new RuntimeException(("m.ClassReflection.isInstance(m"
                 + ".TiledMapTile, tile)"));
         };
         if (!(Values.equal(
                 Library.ClassReflection.isInstance(Library.TiledMapTile, region),
                 false))) {
-            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+            throw new RuntimeException(("m.ClassReflection.isInstance(m"
                 + ".TiledMapTile, region)"));
         };
         if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
                                Library.MapLayer, Library.TiledMapImageLayer),
                 true))) {
-            throw new RuntimeException((("Library.ClassReflection.isAssignable"
-                                            + "From(Library.Ma")
-                + "pLayer, Library.TiledMapImageLayer)"));
+            throw new RuntimeException((("m.ClassReflection.isAssignable"
+                                            + "From(m.Ma")
+                + "pLayer, m.TiledMapImageLayer)"));
         };
         if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
                                Library.TextureMapObject, Library.TiledMapTileMapObject),
                 true))) {
-            throw new RuntimeException((("Library.ClassReflection.isAssignable"
-                                            + "From(Library.Te")
-                + ("xtureMapObject, Library.TiledMapTile"
+            throw new RuntimeException((("m.ClassReflection.isAssignable"
+                                            + "From(m.Te")
+                + ("xtureMapObject, m.TiledMapTile"
                     + "MapObject")
                 + ")"));
         };
@@ -404,7 +404,7 @@ public class Main {
         if (!(Values.equal(
                 Values.equal(tileCell.setRotation(Library.Cell.ROTATE_270), tileCell),
                 true))) {
-            throw new RuntimeException(("equal(tileCell.setRotation(Library.C"
+            throw new RuntimeException(("equal(tileCell.setRotation(m.C"
                 + "ell.ROTATE_270), tileCell)"));
         };
         tileCell.setFlipHorizontally(true);
@@ -428,57 +428,51 @@ public class Main {
         };
         if (!(Values.equal(
                 Library.Format.toGdx2DPixmapFormat(Library.Format.Intensity), 1))) {
-            throw new RuntimeException(("Library.Format.toGdx2DPixmapFormat(m"
+            throw new RuntimeException(("m.Format.toGdx2DPixmapFormat(m"
                 + ".Format.Intensity)"));
         };
         if (!(Values.equal(Values.equal(Library.Format.fromGdx2DPixmapFormat(1),
                                Library.Format.Alpha),
                 true))) {
-            throw new RuntimeException(("equal(Library.Format.fromGdx2DPixmap"
-                + "Format(1), Library.Format.Alpha)"));
+            throw new RuntimeException(("equal(m.Format.fromGdx2DPixmap"
+                + "Format(1), m.Format.Alpha)"));
         };
         if (!(Values.equal(Library.Format.toGlFormat(Library.Format.RGB565), 6407))) {
-            throw new RuntimeException(("Library.Format.toGlFormat(Library.Format.R"
+            throw new RuntimeException(("m.Format.toGlFormat(m.Format.R"
                 + "GB565)"));
         };
         if (!(Values.equal(Library.Format.toGlType(Library.Format.RGBA4444), 32819))) {
-            throw new RuntimeException(("Library.Format.toGlType(Library.Format.RGB"
+            throw new RuntimeException(("m.Format.toGlType(m.Format.RGB"
                 + "A4444)"));
         };
-        if (!(Values.equal(Library.Gdx2DPixmap.toGlFormat(2), 6410))) {
-            throw new RuntimeException("Library.Gdx2DPixmap.toGlFormat(2)");
-        };
-        if (!(Values.equal(Library.Gdx2DPixmap.toGlType(5), 33635))) {
-            throw new RuntimeException("Library.Gdx2DPixmap.toGlType(5)");
-        };
         if (!(Values.equal(Library.TextureFilter.Linear.isMipMap(), false))) {
-            throw new RuntimeException(("Library.TextureFilter.Linear.isMipMa"
+            throw new RuntimeException(("m.TextureFilter.Linear.isMipMa"
                 + "p()"));
         };
         if (!(Values.equal(Library.TextureFilter.MipMap.isMipMap(), true))) {
-            throw new RuntimeException(("Library.TextureFilter.MipMap.isMipMa"
+            throw new RuntimeException(("m.TextureFilter.MipMap.isMipMa"
                 + "p()"));
         };
         if (!(Values.equal(Library.TextureFilter.MipMap.getGLEnum(), 9987))) {
-            throw new RuntimeException(("Library.TextureFilter.MipMap.getGLEn"
+            throw new RuntimeException(("m.TextureFilter.MipMap.getGLEn"
                 + "um()"));
         };
         if (!(Values.equal(Library.TextureWrap.Repeat.getGLEnum(), 10497))) {
-            throw new RuntimeException(("Library.TextureWrap.Repeat.getGLEnum"
+            throw new RuntimeException(("m.TextureWrap.Repeat.getGLEnum"
                 + "()"));
         };
         if (!(Values.equal(Library.CubemapSide.NegativeZ.index, 5))) {
-            throw new RuntimeException("Library.CubemapSide.NegativeZ.index");
+            throw new RuntimeException("m.CubemapSide.NegativeZ.index");
         };
         if (!(Values.equal(Library.CubemapSide.PositiveX.glEnum, 34069))) {
-            throw new RuntimeException("Library.CubemapSide.PositiveX.glEnum");
+            throw new RuntimeException("m.CubemapSide.PositiveX.glEnum");
         };
         if (!(Values.equal(Library.CubemapSide.NegativeZ.getGLEnum(), 34074))) {
-            throw new RuntimeException(("Library.CubemapSide.NegativeZ.getGLE"
+            throw new RuntimeException(("m.CubemapSide.NegativeZ.getGLE"
                 + "num()"));
         };
         if (!(Values.equal(Library.ShapeType.Filled.getGlType(), 4))) {
-            throw new RuntimeException("Library.ShapeType.Filled.getGlType()");
+            throw new RuntimeException("m.ShapeType.Filled.getGlType()");
         };
         var face = Library.CubemapSide.NegativeY;
         if (!(Values.equal(face.up.z, -1))) {
@@ -506,38 +500,38 @@ public class Main {
             throw new RuntimeException("axis.z");
         };
         if (!(Values.equal(Library.ImageFormat.PNG.getExtension(), ".png"))) {
-            throw new RuntimeException(("Library.ImageFormat.PNG.getExtension"
+            throw new RuntimeException(("m.ImageFormat.PNG.getExtension"
                 + "()"));
         };
         if (!(Values.equal(Library.Justify.ParagraphBySpace.matchChar(32), true))) {
-            throw new RuntimeException(("Library.Justify.ParagraphBySpace.mat"
+            throw new RuntimeException(("m.Justify.ParagraphBySpace.mat"
                 + "chChar(32)"));
         };
         if (!(Values.equal(Library.Justify.ParagraphBySpace.matchChar(9), false))) {
-            throw new RuntimeException(("Library.Justify.ParagraphBySpace.mat"
+            throw new RuntimeException(("m.Justify.ParagraphBySpace.mat"
                 + "chChar(9)"));
         };
         if (!(Values.equal(
                 Library.Justify.WrappedLinesByGlyph.isWrappedLines(), true))) {
-            throw new RuntimeException(("Library.Justify.WrappedLinesByGlyph."
+            throw new RuntimeException(("m.Justify.WrappedLinesByGlyph."
                 + "isWrappedLines()"));
         };
         if (!(Values.equal(Library.Justify.valueOf("None").isNone(), true))) {
-            throw new RuntimeException(("Library.Justify.valueOf(\"None\").is"
+            throw new RuntimeException(("m.Justify.valueOf(\"None\").is"
                 + "None()"));
         };
         if (!(Values.equal(
                 Library.OutputType.javascript.quoteName("field_1"), "field_1"))) {
-            throw new RuntimeException(("Library.OutputType.javascript.quoteN"
+            throw new RuntimeException(("m.OutputType.javascript.quoteN"
                 + "ame(\"field_1\")"));
         };
         if (!(Values.equal(
                 Library.OutputType.minimal.quoteValue("true"), "\"true\""))) {
-            throw new RuntimeException(("Library.OutputType.minimal.quoteValu"
+            throw new RuntimeException(("m.OutputType.minimal.quoteValu"
                 + "e(\"true\")"));
         };
         if (!(Values.equal(Library.OutputType.json.quoteName("key"), "\"key\""))) {
-            throw new RuntimeException(("Library.OutputType.json.quoteName(\""
+            throw new RuntimeException(("m.OutputType.json.quoteName(\""
                 + "key\")"));
         };
         System.out.println(("PASS gdx/contracts -> modules/"

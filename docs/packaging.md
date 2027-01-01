@@ -477,6 +477,36 @@ localized names and actions. Private registries (`ZIRAN_APPS_ROOT`) and
 services leave the desktop alone. To refresh the launchers of an existing
 UI, run `python3 tools/linux-desktop.py /path/to/ziran.toml`.
 
+### One window for each app
+
+On Linux, an app has one window for each display and data folder. Starting the app
+again does one of these:
+
+- The same build shows the window that is already open.
+- A newer build takes over its place, size and state. The old program ends once the new
+  window shows. If the new one ends before that, the old one goes on.
+- An app that keeps no state closes as with its close button. If its `onCloseRequest`
+  returns false, both windows stay.
+
+`ziran run`, an installed app and a native build of the same `[app].id` count as one app.
+A native build without an ID is known by its file. Add `severalWindows` to the `<window>`
+of a terminal, a file manager or an editor. `ZIRAN_SEVERAL_WINDOWS=1` turns this off for
+one start.
+
+Give the state as plain JSON data, and read it before the first view:
+
+```tsx
+const handOver = native("window.handOver") as (save: () => unknown) => boolean;
+const handedOver = native("window.handedOver") as () => unknown;
+
+const old = handedOver(); // undefined in an ordinary start
+handOver(() => ({ page: page.value, seconds: seconds.value }));
+```
+
+Starting an app with arguments always reaches the program: an app with a state passes it
+on to the new start, and any other app opens another window. Both functions do nothing on
+other systems.
+
 The X11 renderer also serves XWayland. An explicit `windowClass` takes
 priority over `ZIRAN_DESKTOP_ID`, the registry ID, the packaged ID and the
 executable name. Match `StartupWMClass` to that value. A standalone native

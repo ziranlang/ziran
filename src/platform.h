@@ -47,6 +47,7 @@ typedef struct {
   /* Borrowed through platform_open. */
   char *window_class, *role, *startup_id, *display;
   int maximizable; /* Offer the maximize control without starting maximized. */
+  int placed, x, y; /* The client area starts here, as in platform_window_position. */
 } PlatformWindowOptions;
 
 /* Initial desktop window options; mobile hosts retain their window policy. */
@@ -72,6 +73,8 @@ void platform_raise_window(void);
 int platform_window_control(const char *action);
 /* The client area on the desktop, in the units of platform_monitor_bounds. */
 int platform_window_position(int *x, int *y);
+/* The name that all builds of this app have, or NULL for a program without one. */
+const char *platform_app_id(void);
 #endif
 void platform_open_url(const char *url);
 /* Map and raise (VISIBLE 1) or withdraw (0) the desktop window while the UI

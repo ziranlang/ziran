@@ -35,6 +35,7 @@ void zx_data_prepare(ZxRuntime *);
 
 #ifdef ZIRAN_APP_UI
 int zx_ui_run(ZxRuntime *);
+void zx_ui_take_over(ZxRuntime *);
 void zx_ui_prepare(ZxRuntime *);
 
 static void write_stderr(void *host, const char *text, size_t length) {
@@ -167,6 +168,15 @@ int main(void) {
 #ifdef ZIRAN_APP_AVIF
   void x11_avif_prepare(void);
   x11_avif_prepare();
+#endif
+#ifdef ZIRAN_APP_UI
+#if defined(ZIRAN_APP_ID) && !defined(_WIN32)
+  /* As `ziran run` does: the process, the app and an icon of its own. */
+  char app[sizeof ZIRAN_APP_ID + 32];
+  snprintf(app, sizeof app, "%ld\n%s\n", (long)getpid(), ZIRAN_APP_ID);
+  setenv("ZIRAN_RUN_APP", app, 1);
+#endif
+  zx_ui_take_over(&r);
 #endif
   zx_start(&r);
 #ifdef ZIRAN_APP_UI

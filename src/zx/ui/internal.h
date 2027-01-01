@@ -42,7 +42,8 @@ typedef struct {
   PlatformWindowOptions window_options;
   int window_state; /* PlatformState bits. */
   int close_event, close_requested, close_accepted;
-  int measures_text; /* The platform is open, so its fonts can be asked. */
+  int several_windows; /* Another start of the app opens a window of its own. */
+  int measures_text;   /* The platform is open, so its fonts can be asked. */
   size_t stylesheet_count;
 
   TextInput editor;

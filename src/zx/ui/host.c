@@ -1,3 +1,6 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE /* struct ucred and accept4 in handover.h */
+#endif
 #include "../../ui/text_layout.h"
 #include "internal.h"
 #include "../styles.h"
@@ -238,6 +241,8 @@ static int close_requested(void) {
   return 0;
 }
 #endif
+
+#include "handover.h"
 
 /* Site URLs refer exclusively to resources packed with this program. Keep
  * paths in native storage so they survive VM collections and tree rebuilds. */
@@ -569,6 +574,8 @@ void zx_ui_prepare(ZxRuntime *r) {
   prepare_binding(r, "window.detachPopover", detach_popover);
   prepare_binding(r, "window.control", window_control);
   prepare_binding(r, "window.position", window_position);
+  prepare_binding(r, "window.handOver", hand_over);
+  prepare_binding(r, "window.handedOver", handed_over);
   r->viewport = ui_viewport;
   r->monitor_bounds = ui_monitor_bounds;
 #ifndef __EMSCRIPTEN__
@@ -816,6 +823,9 @@ void zx_ui_open(ZxRuntime *r) {
   zx_ui.visible_rebuild_ms = tree_start ? zx_frame_clock() - tree_start : 0;
   PlatformWindowOptions options = zx_ui.window_options;
   options.renderer = image_renderer(&r->program);
+#ifdef ZX_UI_HANDS_OVER
+  handover_window(&options, &zx_ui.bundle->scene);
+#endif
   platform_window_options(&options);
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
@@ -1188,6 +1198,9 @@ int zx_ui_run(ZxRuntime *r) {
   zx_ui.frame_timing = timing && !strcmp(timing, "1");
   zx_ui_open(r);
   platform_poll_with(zx_apps_listener(r));
+#ifdef ZX_UI_HANDS_OVER
+  handover_opened();
+#endif
 #ifdef _WIN32
   platform_live_resize = live_resize;
 #endif
@@ -1214,6 +1227,11 @@ int zx_ui_run(ZxRuntime *r) {
       timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(wake - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
+#ifdef ZX_UI_HANDS_OVER
+    if (handover_poll(r)) {
+      break;
+    }
+#endif
     int service_change = zx_apps_dispatch(r);
     if (service_change) {
       zx_ui_update();
@@ -1392,6 +1410,9 @@ int zx_ui_run(ZxRuntime *r) {
     batch_keys = 0;
   }
   platform_poll_with(-1);
+#ifdef ZX_UI_HANDS_OVER
+  handover_close();
+#endif
   zx_ui_close();
   return 0;
 }

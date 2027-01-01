@@ -340,6 +340,9 @@ declare namespace JSX {
     fullscreen?: boolean;
     alwaysOnTop?: boolean;
     minimized?: boolean;
+    /** Linux: let each start of the app open a window of its own. Without this, a new
+     * start shows the open window again, and a newer build replaces it. */
+    severalWindows?: boolean;
     /** Start on every workspace, outside the task list and pager. */
     utility?: boolean;
     /** Initial X11 WM_WINDOW_ROLE. */

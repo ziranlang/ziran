@@ -15,13 +15,17 @@ console.log(typeof hostname());
 
 
 def checkout(folder):
-    """This checkout through links, with its own copy of the two modules in use. Service
-    sources may not leave their module through a link."""
+    """This checkout through links, with its own copy of the two modules in use and its own
+    parts. Service sources may not leave their module through a link."""
     root = folder / 'sdk'
     (root / 'modules').mkdir(parents=True)
     for entry in ROOT.iterdir():
-        if entry.name != 'modules':
+        if entry.name not in ('modules', 'build'):
             (root / entry.name).symlink_to(entry)
+    (root / 'build/parts').mkdir(parents=True)
+    for entry in (*(ROOT / 'build').iterdir(), *(ROOT / 'build/parts').iterdir()):
+        if entry.name not in ('parts', 'linux'):
+            (root / entry.relative_to(ROOT)).symlink_to(entry)
     for entry in (ROOT / 'modules').iterdir():
         if entry.name in ('host', 'process'):
             shutil.copytree(entry, root / 'modules' / entry.name,

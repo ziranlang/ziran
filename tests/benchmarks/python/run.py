@@ -27,10 +27,8 @@ CASES = {'batches': 'Nested loops', 'selection': 'Filtered list',
          'methods': 'Object methods'}
 
 
-def measure(cmd, expected, profile=None, cache=None, jit=False):
+def measure(cmd, expected, profile=None, jit=False):
     env = os.environ.copy()
-    if cache:
-        env['XDG_CACHE_HOME'] = str(cache)
     if profile:
         env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
         env['ZIRAN_HEAP_PROFILE'] = str(profile.with_suffix('.heap.json'))
@@ -100,37 +98,44 @@ def compare(name, work, runs, jit):
         return {str(p.relative_to(work)): digest(p) for p in sorted(artifacts)}
 
     # Measure the checkout launcher as users call it, including its build checks.
-    # Each first run gets a new cache. Repeated runs retain only compiler data,
-    # never a running process. Check both the syntax and the linked image.
-    source_cmd = [ROOT / 'ziran', 'run', source]
-    commands['ZX01 first'] = commands['ZX01 repeat'] = source_cmd
+    # Each first run gets the source in a new folder. Repeated runs retain only what the
+    # build folder beside the source keeps, never a running process.
+    sources = ['ZX01 first', 'ZX01 repeat']
     if jit:
-        commands['ZX01 JIT first'] = commands['ZX01 JIT repeat'] = source_cmd
-    warm = work.parent / (name + '-warm')
-    measure(source_cmd, expected, cache=warm)
-    syntax, = warm.glob('ziran/projects/*/compiler/python/*')
-    linked, = warm.glob('ziran/projects/*/compiler/zx01/*')
-    stamps = {path: path.stat().st_ctime_ns for path in (syntax, linked)}
+        sources += ['ZX01 JIT first', 'ZX01 JIT repeat']
+    for tier in sources:
+        commands[tier] = [ROOT / 'ziran', 'run']
     saved = image.read_bytes()
-    if cached_image(linked) != saved:
-        raise RuntimeError('Cached ZX01 image differs from the saved image')
+
+    def kept(folder):
+        """The syntax and the linked image, which stay for the next run."""
+        parts = folder / 'build/parts'
+        linked = parts / 'run' / source.name / 'program.zx'
+        if cached_image(linked) != saved:
+            raise RuntimeError('The kept ZX01 image differs from the saved image')
+        return {path: path.stat().st_ctime_ns for path in (parts / 'python' / source.name, linked)}
+
+    warm = work.parent / (name + '-warm')
+    warm.mkdir()
+    shutil.copy2(source, warm)
+    measure([*commands['ZX01 repeat'], warm / source.name], expected)
+    stamps = kept(warm)
 
     def launch(tier, index, profile=None):
-        cache = None
+        command, folder = commands[tier], None
         if tier.endswith(' first'):
-            cache = work.parent / f'{name}-{tier}-{index}'
-            if cache.exists():
-                raise RuntimeError('First-run cache already exists')
+            folder = work.parent / f'{name}-{tier}-{index}'
+            folder.mkdir()
+            shutil.copy2(source, folder)
         elif tier.endswith(' repeat'):
-            cache = warm
-        elapsed = measure(commands[tier], expected, profile, cache, tier.startswith('ZX01 JIT'))
-        if cache:
-            for entry, stamp in stamps.items():
-                if (not (cache / entry.relative_to(warm)).is_file() or
-                        entry.stat().st_ctime_ns != stamp):
-                    raise RuntimeError('Unexpected Python compiler cache state')
-            if cached_image(cache / linked.relative_to(warm)) != saved:
-                raise RuntimeError('Source run cached a different ZX01 image')
+            folder = warm
+        if folder:
+            command = [*command, folder / source.name]
+        elapsed = measure(command, expected, profile, tier.startswith('ZX01 JIT'))
+        if folder:
+            kept(folder)
+            if kept(warm) != stamps:
+                raise RuntimeError('A repeated run built again')
         return elapsed
 
     before = hashes()

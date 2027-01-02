@@ -499,6 +499,10 @@ def capture(name):
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
+    elif name == "rust":
+        paths.update({"src/compiler/frontends/rust/build/rust", "build/ziran-compile"})
+        directories.append("src/compiler/frontends/rust/tests/programs")
+        paths.add("src/compiler/frontends/rust/tests/programs.py")
     elif name == "pascalscript":
         paths.update({"tools/compiler-cache.py", "tools/runner/sources.py", "tools/runner/register.c"})
         directories += ["src/compiler", "src/zx", "src/platform/posix", "modules/host"]

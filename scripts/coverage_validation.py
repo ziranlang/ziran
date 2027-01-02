@@ -11,7 +11,7 @@ import subprocess
 
 from site_coverage import ROOT, PY_LIB_SUITES, pinned_files, sdk_modules
 FROZEN = {'c', 'java', 'go', 'go-stdlib', 'kotlin', 'javascript', 'python', 'typescript'}
-FRONTENDS = FROZEN | {'lua', 'pascalscript'}
+FRONTENDS = FROZEN | {'lua', 'pascalscript', 'rust'}
 UI_SUITES = {'css', 'html', 'react', 'react-native', 'mui', 'x-charts', 'cui'}
 UI_COMPARISONS = {'three', 'raylib', 'raygui', 'tkinter', 'xterm'}
 UI_REPORTS = UI_SUITES | UI_COMPARISONS | {'direct2d', 'libgdx', 'love'}
@@ -356,13 +356,21 @@ def validate_scores(suite):
             if not valid_console_result(row):
                 raise ValueError(f"Inconsistent TypeScript console evidence for {row['id']}")
             continue
+        if name == 'rust':
+            required = {'rustc', 'compile', 'host', 'zx'}
+            attempted = required if targets.get('compile') == 'pass' else {'rustc', 'compile'}
+            if (set(targets) != attempted or targets.get('rustc') != 'pass' or not row.get('expected')
+                    or not states <= {'pass', 'fail'} or row['status'] != ('fail' if 'fail' in states else 'pass')):
+                raise ValueError(f"Inconsistent Rust execution for {row['id']}")
         if name == 'pascalscript':
             required = {'compile', 'source', 'zx'}
+            if row['id'].startswith('linked.'):
+                required.add('exports')
             attempted = required if targets.get('compile') == 'pass' else {'compile', 'source'}
             if (set(targets) != attempted or not states <= {'pass', 'fail'} or
                     row['status'] != ('fail' if 'fail' in states else 'pass')):
                 raise ValueError(f"Inconsistent Pascal Script stages for {row['id']}")
-        if name in {'java', 'go', 'go-stdlib', 'kotlin', 'python', 'direct2d'}:
+        if name in {'java', 'go', 'go-stdlib', 'kotlin', 'kotlin-stdlib', 'python', 'direct2d'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
             # GUI cases run only on ZX and native. Programs that need the Wasm

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Language coverage includes Rust and counts Kotlin and Pascal Script standard libraries alongside syntax.
+
 - ZX pthreads honor requested stack sizes and report live stack bounds and guard sizes.
 - ZX now aligns heap allocations and stack frames to 16 bytes, fixing Rust HashMap assertions.
 - Large binary tables in C and assembly programs occupy less space in ZX images.

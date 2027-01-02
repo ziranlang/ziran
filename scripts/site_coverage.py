@@ -103,7 +103,7 @@ JAVA_LIBRARY = "src/compiler/frontends/java/library"
 def java_helpers():
     """The TypeScript files that the modules of Java programs share."""
     jvm = "src/compiler/shared/jvm"
-    return {"src/compiler/frontends/java/boxes.ts",
+    return {*(str(path.relative_to(ROOT)) for path in (ROOT / "src/compiler/frontends/java").glob("*.ts")),
             *directory_inputs(ROOT, "src/compiler/frontends/java/runtime"),
             *(path for path in directory_inputs(ROOT, jvm) if path.endswith(".ts"))}
 

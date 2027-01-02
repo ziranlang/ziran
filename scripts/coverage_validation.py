@@ -523,8 +523,9 @@ def verified_sdk_imports(suite, frozen):
         extra.update({'src/compiler/frontends/java/console.c',
                       'src/compiler/frontends/java/host.c'} & paths)
         # Since 2027 the modules of a program share these instead of having copies.
-        extra.update(path for path in paths if path.endswith('.ts') and path.startswith(
-            ('src/compiler/frontends/java/boxes.ts', 'src/compiler/shared/jvm/')))
+        extra.update(path for path in paths if path.endswith('.ts') and
+                     (path.startswith('src/compiler/shared/jvm/') or
+                      Path(path).parent == Path('src/compiler/frontends/java')))
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')
@@ -887,6 +888,17 @@ def javascript_dependency_matches(revision, item):
 
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
+    if suite['name'] == 'rust':
+        # An open executable stays fixed across atomic replacements of the build.
+        # Allow only those replacements, never changes to the cases or libraries.
+        if (runtime_revisions or validated_capture(suite) != baseline or
+                not ancestor_capture(baseline, current) or current['suite'] != 'rust'):
+            return False
+        def sources(snapshot):
+            return [(row['path'], row['sha256']) for row in snapshot['inputs']
+                    if row['path'] not in RUST_TOOLS.values()]
+        return sources(baseline) == sources(current) and all(
+            any(row['path'] == path for row in current['inputs']) for path in RUST_TOOLS.values())
     language = suite['name'] in {'typescript', 'javascript', 'python'}
     ui = suite['name'] in {'cui', 'html', 'love', 'mui', 'x-charts'}
     if ((not language and not ui and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
@@ -1094,11 +1106,15 @@ def python_uses_input_engine(results, inputs):
     return False
 
 
+RUST_TOOLS = {'compiler': 'src/compiler/frontends/rust/build/rust', 'zx': 'build/ziran-compile'}
+
+
 def validated_capture(suite):
     measurement = suite.get("measurement")
     if measurement is None:
         return None
     expected_artifacts = {
+        "rust": {"compiler", "zx", "reference", "host", "library"},
         "lua": {"compiler", "runner", "zx-modules.so", "reference", "web_module", "web_wasm", "web_bridge", "native_host", "native_runtime", "native", "expected"},
         **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
            for name in PY_LIB_SUITES},
@@ -1217,6 +1233,11 @@ def validated_capture(suite):
             or len({item["path"] for item in capture["inputs"]}) != len(capture["inputs"])
             or not all(re.fullmatch("[a-f0-9]{64}", item["sha256"]) for item in capture["inputs"])):
         raise ValueError("Invalid frozen source inputs")
+    if suite['name'] == 'rust':
+        hashes = {row['path']: row['sha256'] for row in capture['inputs']}
+        if (measurement.get('imports_stable') is not True or
+                any(hashes.get(path) != measurement['artifacts'][key] for key, path in RUST_TOOLS.items())):
+            raise ValueError('Rust tool digest mismatch')
     if suite["name"] in {"javascript", "typescript"}:
         # Older captures predate the shared SDK import inventory. Once both
         # kinds are captured, omitting the digest must not bypass the check.

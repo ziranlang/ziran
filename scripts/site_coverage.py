@@ -371,7 +371,6 @@ def capture(name):
         paths.add("modules/javascript/zx-package.json")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/javascript").iterdir()
                      if p.suffix in {".c", ".h"})
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/math").glob("*.h"))
     if name in {"python", "typescript"}:
         build_inputs = {p for p in compiler if p.startswith('modules/')}
         compiler = compiler - build_inputs
@@ -435,12 +434,13 @@ def capture(name):
     if name in {"c", "java", "go", "go-stdlib", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
+    if name in {"c", "java", "kotlin", "go", "go-stdlib", "typescript", "javascript", "python"}:
+        # The standard headers include portable kernels through relative paths.
+        for module in ("math", "text", "tasks", "bytes", "time", "json"):
+            paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).glob("*.h"))
     if name == "c":
         paths.update({"tests/coverage/python/providers.c", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})
-        # The standard headers include portable kernels through relative paths.
-        for module in ("math", "text", "tasks", "bytes"):
-            paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).glob("*.h"))
         for module in ("process", "host", "time"):
             paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
                          if p.suffix in {".c", ".h"} or p.name == "native.json")

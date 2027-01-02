@@ -894,9 +894,15 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         if (runtime_revisions or validated_capture(suite) != baseline or
                 not ancestor_capture(baseline, current) or current['suite'] != 'rust'):
             return False
+        # The frontend also adds independent goal tests under programs/goals/.
+        # Coverage only runs top-level fixtures and the generated library probes.
+        goals = 'src/compiler/frontends/rust/tests/programs/goals/'
+        assigned = {row['id'].split('/', 1)[0] for row in suite.get('results', [])}
+
         def sources(snapshot):
             return [(row['path'], row['sha256']) for row in snapshot['inputs']
-                    if row['path'] not in RUST_TOOLS.values()]
+                    if row['path'] not in RUST_TOOLS.values() and
+                    (not row['path'].startswith(goals) or Path(row['path']).name in assigned)]
         return sources(baseline) == sources(current) and all(
             any(row['path'] == path for row in current['inputs']) for path in RUST_TOOLS.values())
     language = suite['name'] in {'typescript', 'javascript', 'python'}

@@ -224,17 +224,12 @@ Building a cohort does not publish it or advance the package index.
 
 ### Cohort orchestrator
 
-`tools/packages/cohort.py` (standard library only) drives the workspace:
-`modules` enumerates the cohort from `.gitmodules` plus `zx-package.json`;
-`render` and `render --check` manage the per-module workflow files;
-`check` compares the rendered workflows with the local trees and the
-files registered on the Gitea master branches; `build` builds every
-module with the current core (`--jobs N` builds N at once), staging only; `publish`
-publishes immutable versions for the pinned cohort
-(`--dry-run` predicts uploads and pointer moves without writing);
-`provenance` prints the core and module commits. The token is read the
-same way `registry.py` reads it and is only ever sent as an authorization
-header.
+`tools/packages/cohort.py modules` enumerates the pinned modules with
+`zx-package.json` manifests. `check` compares the SDK workflow with Gitea
+master. `build --jobs N` stages the cohort with up to N concurrent builds.
+`provenance` prints core and module commits. `publish --dry-run` previews
+uploads and pointer changes without writing. Publication requires separate
+authorization. The registry credential is sent only as a request header.
 
 ## End-to-end fixtures
 

@@ -3,11 +3,8 @@
 
 The cohort is the set of independent SDK module repositories checked out
 under modules/ and recorded in modules/versions.json.  This tool enumerates
-that set, renders each module repository's candidate workflow from the one
-reusable template (tools/packages/workflow/package.yml), checks the rendered
-workflows against the local trees and the Gitea registrations, builds the
-whole cohort sequentially with the current core, and publishes the pinned
-cohort.
+that set, checks the single SDK workflow against Gitea master, builds
+portable images with the current core and manages package publication.
 
 Publishing is a root decision: the pinned cohort of ziran/ziran is
 the package publisher.  `cohort publish` validates that every root HEAD
@@ -27,7 +24,6 @@ import base64
 import concurrent.futures
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -38,10 +34,9 @@ import urllib.request
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.dirname(os.path.dirname(TOOLS))
-TEMPLATE = os.path.join(TOOLS, 'workflow', 'package.yml')
 MODULES = os.path.join(CORE, 'modules')
 DEFAULT_REGISTRY = 'https://git.waozi.xyz'
-WORKFLOW_PATH = '.gitea/workflows/package.yml'
+WORKFLOW_PATH = '.gitea/zx/libraries.yml'
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, TOOLS)
@@ -103,30 +98,6 @@ def module_commit(directory):
     return result.stdout.strip()
 
 
-def render_module_workflow(directory):
-    '''Render the candidate workflow for a module checkout.'''
-    with open(TEMPLATE, 'r', encoding='utf-8') as handle:
-        template = handle.read()
-    pattern = re.compile(r'^(?P<indent>[ \t]*)MODULE_DIR:[ \t]*\S+[ \t]*$', re.MULTILINE)
-    rendered, count = pattern.subn(
-        lambda match: match.group('indent') + 'MODULE_DIR: ' + directory,
-        template,
-    )
-    if count != 1:
-        raise CohortError('%s must set MODULE_DIR exactly once, found %d' % (TEMPLATE, count))
-    if directory in ('mesh', 'oqs'):
-        build_step = '      - name: Build every public entry image (staged candidate)\n'
-        if rendered.count(build_step) != 1:
-            raise CohortError('%s must have exactly one candidate build step' % TEMPLATE)
-        prepare = (
-            '      - name: Prepare pinned portable liboqs source\n'
-            '        run: sh modules/oqs/prepare.sh\n'
-            '        working-directory: tao\n\n'
-        )
-        rendered = rendered.replace(build_step, prepare + build_step)
-    return rendered
-
-
 def warn_missing(missing):
     for path in missing:
         print('warning: %s is pinned in modules/versions.json but not checked out' % path, file=sys.stderr)
@@ -144,34 +115,6 @@ def command_modules(options):
         for directory, slug, name in rows:
             print('%s\t%s\t%s' % (directory, slug, name))
     return 0
-
-
-def command_render(options):
-    rows, missing = cohort_modules()
-    warn_missing(missing)
-    problems = 0
-    for directory, slug, _name in rows:
-        rendered = render_module_workflow(directory)
-        target = os.path.join(MODULES, directory, WORKFLOW_PATH)
-        if options.check:
-            try:
-                with open(target, 'r', encoding='utf-8') as handle:
-                    existing = handle.read()
-            except (OSError, ValueError):
-                print('%-12s %-20s missing (%s)' % (directory, slug, WORKFLOW_PATH))
-                problems += 1
-                continue
-            if existing == rendered:
-                print('%-12s %-20s match' % (directory, slug))
-            else:
-                print('%-12s %-20s differs from the current template render' % (directory, slug))
-                problems += 1
-        else:
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            with open(target, 'w', encoding='utf-8') as handle:
-                handle.write(rendered)
-            print('%-12s %-20s wrote %s' % (directory, slug, os.path.relpath(target, CORE)))
-    return 1 if problems else 0
 
 
 def registry_token(registry_url):
@@ -214,58 +157,20 @@ def registered_workflow(registry_url, repo, token):
 
 
 def command_check(options):
-    rows, missing = cohort_modules()
-    warn_missing(missing)
-    token = registry_token(options.registry)
-    checks = []
-    core_text = None
+    # The root workflow builds every module at its SDK pin. A module must
+    # never need its own runner registration to join the cohort.
     try:
-        with open(os.path.join(CORE, WORKFLOW_PATH), 'r', encoding='utf-8') as handle:
-            core_text = handle.read()
-    except (OSError, ValueError):
-        pass
-    checks.append(('.', CORE_REPOSITORY, 'match' if core_text is not None else 'missing', core_text))
-    for directory, slug, _name in rows:
-        expected = render_module_workflow(directory)
-        state = 'missing'
-        try:
-            with open(os.path.join(MODULES, directory, WORKFLOW_PATH), 'r', encoding='utf-8') as handle:
-                existing = handle.read()
-        except (OSError, ValueError):
-            pass
-        else:
-            state = 'match' if existing == expected else 'differs'
-        checks.append((directory, slug, state, expected))
-
-    problems = 0
-    registered = 0
-    for directory, slug, local_state, expected in checks:
-        if local_state != 'match':
-            remote_state = 'skipped (local ' + local_state + ')'
-            problems += 1
-        else:
-            status, content = registered_workflow(options.registry, slug, token)
-            if status == 404:
-                remote_state = 'not registered'
-                problems += 1
-            elif status != 200:
-                remote_state = 'api status %d' % status
-                problems += 1
-            elif content is None:
-                remote_state = 'unreadable registration'
-                problems += 1
-            elif content == expected:
-                remote_state = 'registered, matches'
-                registered += 1
-            else:
-                remote_state = 'registered, differs'
-                problems += 1
-        print('%-12s %-20s local=%-8s remote=%s' % (directory, slug, local_state, remote_state))
-    print()
-    print('%d checked, %d registered, %d problems' % (len(checks), registered, problems))
-    print('note: a workflow becomes live only after its repository push, while a')
-    print('runner with the build-primary label is available')
-    return 1 if problems else 0
+        with open(os.path.join(CORE, WORKFLOW_PATH), encoding='utf-8') as handle:
+            expected = handle.read()
+    except OSError as error:
+        raise CohortError(str(error)) from error
+    status, remote = registered_workflow(options.registry, CORE_REPOSITORY, registry_token(options.registry))
+    if status != 200:
+        raise CohortError(f'{CORE_REPOSITORY}/{WORKFLOW_PATH} returned HTTP {status}')
+    if not expected or remote != expected:
+        raise CohortError(f'{WORKFLOW_PATH} differs from Gitea master')
+    print(f'{CORE_REPOSITORY}/{WORKFLOW_PATH} matches Gitea master')
+    return 0
 
 
 def build_module(row, staging, registry, compiler_inputs):
@@ -747,13 +652,7 @@ def parser():
     modules = sub.add_parser('modules', help='enumerate the checked-out module cohort')
     modules.add_argument('--json', action='store_true', help='print JSON rows instead of TSV')
 
-    render = sub.add_parser('render', help='write each module repository workflow file')
-    render.add_argument(
-        '--check', action='store_true',
-        help='compare existing files with the template render instead of writing',
-    )
-
-    check = sub.add_parser('check', help='compare local workflow files with the Gitea registrations')
+    check = sub.add_parser('check', help='compare the SDK ZX workflow with Gitea master')
     check.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
 
     build = sub.add_parser(
@@ -793,7 +692,6 @@ def main(argv=None):
     options = parser().parse_args(argv)
     handlers = {
         'modules': command_modules,
-        'render': command_render,
         'check': command_check,
         'build': command_build,
         'provenance': command_provenance,

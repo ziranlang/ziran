@@ -12,9 +12,10 @@ endif
 -include $(HOME)/.config/ziran/build.mk
 CC ?= cc
 # CC builds every tool. SELF=1 builds the self-contained ones (ziran-compile, the
-# Android helper) with Ziran itself instead, much faster. CC then only builds the first
-# ziran-compile, see tools/ziran-cc.sh. ZIRAN_SELF=1 in the environment or in build.mk does
-# so unless a CC is given. SELF=0 turns it off.
+# Android helper) with Ziran itself instead, much faster. CC builds the bootstrap
+# compiler and the SHA intrinsics that Ziran cannot yet compile. See tools/ziran-cc.sh.
+# ZIRAN_SELF=1 in the environment or build.mk enables this unless a CC is given.
+# SELF=0 turns it off.
 SELF ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_SELF))
 HOST_SELF := $(if $(filter-out 0 no off false,$(SELF)),sh tools/ziran-cc.sh)
 ifneq ($(HOST_SELF),)
@@ -146,10 +147,21 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
 CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ziran-cc.sh $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
+# Keep the CPU dispatch in src/zx/sha256.h available to the self-hosted compiler.
+ifneq ($(HOST_WHOLE),)
+CLI_SHA_OBJECT := $(BUILD_DIR)/parts/compiler/host_sha256.o
+CLI_COMPILER_INPUTS += src/compiler/core/host_sha256.c
+$(CLI_SHA_OBJECT): src/compiler/core/host_sha256.c src/zx/sha256.h modules/crypto/sha256.h Makefile
+	@mkdir -p $(@D)
+	@set -e; output=$$(mktemp "$@.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	$(CC) -std=c99 -O2 -c $< -o "$$output"; \
+	mv -f "$$output" "$@"
+endif
 # Ziran compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_WHOLE),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
-$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $^ -- $(HOST_WHOLE) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(BUILD_DIR)/parts/compiler/$(@F)" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
+$(if $(HOST_WHOLE),sh tools/build-steady.sh $(1) $^ -- $(HOST_WHOLE) $(COMPILER_FLAGS) -DZIRAN_HOST_SHA256 $(CLI_SHA_OBJECT) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(BUILD_DIR)/parts/compiler/$(@F)" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
 endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
@@ -166,7 +178,7 @@ compiler-languages:
 ifneq ($(COMPILER_SUFFIX),)
 CLI_COMPILER_INPUTS += src/compiler/tools/native_languages.py src/compiler/tools/bootstrap.py $(FRONTEND_PACKAGES:%=src/compiler/frontends/%/package.py)
 endif
-$(BUILD_DIR)/ziran-compile$(COMPILER_SUFFIX): $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES)
+$(BUILD_DIR)/ziran-compile$(COMPILER_SUFFIX): $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES) $(CLI_SHA_OBJECT)
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \

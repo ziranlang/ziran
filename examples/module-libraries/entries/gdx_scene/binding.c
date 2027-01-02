@@ -10,6 +10,10 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value _fixture_gdx_inputs_ts_application =
+      zx_import("../../gdx-inputs.ts", "application");
+  zx_set(api, "_fixture_gdx_inputs_ts_application", _fixture_gdx_inputs_ts_application);
+  zxv_export("_fixture_gdx_inputs_ts_application", _fixture_gdx_inputs_ts_application);
   Value v_Actions = zx_import("ziran/gdx/scene", "Actions");
   zx_set(api, "Actions", v_Actions);
   zxv_export("Actions", v_Actions);

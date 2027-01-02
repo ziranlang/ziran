@@ -100,7 +100,7 @@ ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *plac
       object->heap->length > SEARCH) {
     return NULL;
   }
-  ZxValue *slot = zx_plain_field(*object, *key);
+  ZxValue *slot = zx_read_field(*object, *key);
   if (slot) {
     size_t index = (size_t)(slot - object->heap->items);
     /* Another copy of the same text is as good a key, and this one is found
@@ -111,6 +111,13 @@ ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *plac
     *place = (uint32_t)index;
   }
   return slot;
+}
+
+ZxValue *zx_wasm_stored_field(const ZxValue *object, const ZxValue *key,
+                              uint32_t *place) {
+  return object->type == ZX_OBJECT && object->heap->builtin >= ZX_NUMBER_KINDS
+             ? NULL
+             : zx_wasm_field(object, key, place);
 }
 
 /* The bytes of element KEY of a typed array of numbers that never move. */

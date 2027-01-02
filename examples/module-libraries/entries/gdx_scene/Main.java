@@ -212,6 +212,10 @@ public class Main {
             throw new RuntimeException("tileActor.hasParent()");
         };
         tileActor.setSize(260, 300);
+        if (!(Values.equal(Library._fixture_gdx_inputs_ts_application(), true))) {
+            throw new RuntimeException(
+                ("fixture(\"gdx-inputs.ts\", \"application\")"));
+        };
         var scroller = Library.ScrollPane(tileActor);
         scroller.setSize(60, 100);
         scroller.validate();

@@ -21,6 +21,9 @@ void zx_wasm_unbox(void *ctx, uint32_t pc);
 /* A data field of a record without a side index, or NULL. PLACE remembers its
    position for the next time. */
 ZxValue *zx_wasm_field(const ZxValue *object, const ZxValue *key, uint32_t *place);
+/* The same for a store: NULL for a field that holds one kind of number only. */
+ZxValue *zx_wasm_stored_field(const ZxValue *object, const ZxValue *key,
+                              uint32_t *place);
 /* Zero when the element needs the general way. */
 int zx_wasm_element_get(const ZxValue *object, double key, ZxValue *to);
 int zx_wasm_view_length(const ZxRuntime *r, const ZxValue *view, ZxValue *to);

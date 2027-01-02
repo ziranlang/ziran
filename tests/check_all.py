@@ -87,6 +87,7 @@ GROUPS = {
         'python3 tests/zx-image/generator_calls.py',
         'python3 tests/zx-image/member_kinds.py',
         'python3 tests/zx-image/array_kinds.py',
+        'python3 tests/zx-image/shared_methods.py',
         'python3 tests/zx-image/object_statics.py',
         'python3 tests/zx-image/library_order.py',
         'python3 tests/zx-image/lazy_members.py',

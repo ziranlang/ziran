@@ -125,6 +125,12 @@ static void field(Work *w, const ZxInstruction *i, int writes, uint32_t mask) {
   take_heap(w, object, ZX_OBJECT);
   push_part(w, FIELD(data));
   leave_if(w, 0);
+  if (writes) {
+    push_part(w, FIELD(type)); /* The kind is its upper half. */
+    constant(w, ZX_NUMBER_KINDS << 16);
+    op(w, 0x4e);
+    leave_if(w, 0);
+  }
   constant(w, place);
   memory(w, 0x28, 2, 0);
   tee(w, temporary(w, AT));
@@ -145,7 +151,7 @@ static void field(Work *w, const ZxInstruction *i, int writes, uint32_t mask) {
   push_address(w, object);
   constant(w, (uint32_t)(uintptr_t)text);
   constant(w, place);
-  call(w, FUNCTION(zx_wasm_field), "iii:i");
+  call(w, writes ? FUNCTION(zx_wasm_stored_field) : FUNCTION(zx_wasm_field), "iii:i");
   tee(w, temporary(w, SLOT));
   leave_if(w, rebuilds(w) ? 1 : 0);
   close_access(w, i, writes, mask);

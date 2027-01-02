@@ -156,6 +156,7 @@ def programs(work, chosen):
     for folder in ("tests/zx-image/live_code", "tests/compiler/source_lines"):
         for path in sorted((ROOT / folder).iterdir()):
             found[path.name] = path
+    found["shared_methods"] = ROOT / "tests/zx-image/shared_methods/main.ts"
     return found
 
 

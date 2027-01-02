@@ -153,7 +153,7 @@ void zx_ir_get_field(Invocation *ctx, const uint32_t *a, uint32_t *places) {
 void zx_ir_set_field(Invocation *ctx, const uint32_t *a, uint32_t *places) {
   ZxValue *registers = ctx->native.frame.registers;
   ZxValue *field = field_place(registers + a[0], registers + a[1], places + a[3]);
-  if (field) {
+  if (field && registers[a[0]].heap->builtin < ZX_NUMBER_KINDS) {
     *field = zx_read_value(registers + a[2]);
   } else {
     zx_op_SET(ctx, a, 3);

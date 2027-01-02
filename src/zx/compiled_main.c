@@ -189,6 +189,6 @@ int main(void) {
   }
 #endif
   int status = r.exit_status;
-  zx_dispose(&r);
+  zx_finish(&r);
   return status;
 }

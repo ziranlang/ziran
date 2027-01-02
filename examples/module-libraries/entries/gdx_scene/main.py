@@ -105,6 +105,7 @@ assert tileSlot.isEndRow() == True, "tileSlot.isEndRow()"
 tileSlot.clearActor()
 assert tileActor.hasParent() == False, "tileActor.hasParent()"
 tileActor.setSize(260, 300)
+assert m._fixture_gdx_inputs_ts_application() == True, "fixture(\"gdx-inputs.ts\", \"application\")"
 scroller = m.ScrollPane(tileActor)
 scroller.setSize(60, 100)
 scroller.validate()

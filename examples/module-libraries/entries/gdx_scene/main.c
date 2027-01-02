@@ -273,6 +273,10 @@ int main(void) {
     return 1;
   };
   zx_method(tileActor, "setSize", 260, 300);
+  if (!zx_equal(zx_call(zx_import("../../gdx-inputs.ts", "application")), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   Value scroller = zx_call(zx_import("ziran/gdx/scene", "ScrollPane"), tileActor);
   zx_method(scroller, "setSize", 60, 100);
   zx_method(scroller, "validate");

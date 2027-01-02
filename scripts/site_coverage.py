@@ -358,7 +358,9 @@ def capture(name):
     if name == "direct2d":
         directories.append("modules/direct2d")
     if name == "java":
-        paths.update({"modules/time/gregorian.h", "tools/web/reader.mjs", "tools/web/reader.flags"})
+        paths.update({"tools/web/reader.mjs", "tools/web/reader.flags"})
+    if name in {"java", "kotlin"}:
+        paths.add("modules/time/gregorian.h")
         # The Java archive helper includes both codec implementations directly.
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
@@ -366,12 +368,10 @@ def capture(name):
         # probes also pull in operators and the RegExp implementation.
         paths.update(str(p.relative_to(ROOT)) for table in JAVA_TABLES
                      for p in (ROOT / "modules").glob("*/" + table))
-        paths.update("modules/javascript/" + source for source in (
-            "zx-package.json", "parents.c", "string-number.c", "operands.c", "operators.c",
-            "regexp.c", "regexp-pattern.c"))
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/javascript").glob("*.h"))
-        paths.update("modules/math/" + header for header in (
-            "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
+        paths.add("modules/javascript/zx-package.json")
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/javascript").iterdir()
+                     if p.suffix in {".c", ".h"})
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/math").glob("*.h"))
     if name in {"python", "typescript"}:
         build_inputs = {p for p in compiler if p.startswith('modules/')}
         compiler = compiler - build_inputs

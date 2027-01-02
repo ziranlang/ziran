@@ -1277,7 +1277,7 @@ def validated_capture(suite):
             if not required <= paths:
                 raise ValueError("Missing ECMAScript SDK imports")
             verified_sdk_imports(suite, capture)
-    if suite["name"] == "kotlin" and "frozen_imports_sha256" in measurement:
+    if suite["name"] in {"c", "kotlin"} and "frozen_imports_sha256" in measurement:
         verified_sdk_imports(suite, capture)
     if suite["name"] == "java" and ("image_reader" in expected_artifacts or "frozen_imports_sha256" in measurement):
         if "image_reader" not in expected_artifacts:

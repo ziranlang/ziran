@@ -438,6 +438,9 @@ def capture(name):
     if name == "c":
         paths.update({"tests/coverage/python/providers.c", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})
+        # The standard headers include portable kernels through relative paths.
+        for module in ("math", "text", "tasks", "bytes"):
+            paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).glob("*.h"))
         for module in ("process", "host", "time"):
             paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
                          if p.suffix in {".c", ".h"} or p.name == "native.json")

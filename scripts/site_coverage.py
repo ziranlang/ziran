@@ -222,6 +222,7 @@ def directory_inputs(root, directory):
 def libgdx_runtime_sources():
     """Files that can still be opened after the compiler and runners are staged."""
     paths = {"examples/gdx/Catch.java", "tools/compiler-cache.py", "tools/native-env",
+             "tests/coverage/tsconfig.json",
              "tests/coverage/portable.ts", "tests/coverage/javascript/isolated-window.ts",
              "tools/web-library.py", "tools/runner/sources.py", "tools/runner/register.c",
              "src/compiler/shared/jvm/tables.bin", "src/compiler/frontends/java/numeric.c",

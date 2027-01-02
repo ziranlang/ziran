@@ -29,7 +29,7 @@ on:
       - tests/compiler/check.py
       - tests/compiler/languages.py
       - tests/compiler/test_selection.py
-      - tools/packages/tests/all_images.py
+      - tools/packages/**
       - package.json
       - tools/core_modules.py
       - Makefile
@@ -66,6 +66,10 @@ jobs:
           node-version: 22
       - run: npm run check:all -- repositories
       - run: npm ci
+      - name: Check the SDK layout and package tooling
+        run: |
+          npm run check:layout
+          python3 tools/packages/tests/e2e.py
       - name: Select frontend tests across the complete push
         id: scope
         env:

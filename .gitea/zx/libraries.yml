@@ -1,0 +1,55 @@
+name: Portable SDK libraries
+on:
+  push:
+    branches: [master]
+    paths:
+      - .gitea/zx/libraries.yml
+      - .gitmodules
+      - spec/zx-spec
+      - zx-runtime
+      - zx-runner
+      - src/compiler
+      - src/ui
+      - src/platform
+      - Makefile
+      - modules/**
+      - package.json
+      - package-lock.json
+      - src/**
+      - tools/**
+      - tsconfig.json
+      - types/**
+      - ziran
+permissions:
+  contents: read
+concurrency:
+  group: zx-libraries-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  libraries:
+    if: github.repository == 'ziran/ziran' && github.ref == 'refs/heads/master'
+    runs-on: build-native-ziran
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load the pinned compiler and module sources
+        run: |
+          set -eu
+          git submodule update --init --checkout --recursive --jobs 3 -- spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform
+          ./ziran modules install --history --all
+          sh modules/oqs/prepare.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Compile the pinned module images
+        run: python3 tools/packages/cohort.py build --jobs 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zx-libraries
+          path: build/cohort/**/*.zx
+          if-no-files-found: error
+          retention-days: 7

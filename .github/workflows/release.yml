@@ -13,9 +13,8 @@ concurrency:
 
 jobs:
   check:
-    # Only releases use this runner, so they never wait for packages, the website or
-    # other projects.
-    runs-on: build-release
+    if: github.repository == 'ziranlang/ziran' && !github.event.deleted
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -30,8 +29,10 @@ jobs:
           ZIRAN_RELEASE_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          python3 scripts/release_gitea.py --prepare
+          python3 scripts/release_github.py --prepare
           if [ ! -e release-ready ]; then exit 0; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 libgles-dev libegl-dev libgtk-3-dev libasound2-dev libpulse-dev libsecret-1-dev
           git sparse-checkout set scripts src tools modules spec examples/gdx
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git submodule update --init --recursive --depth 1 --jobs 4 -- \
@@ -75,7 +76,7 @@ jobs:
   release:
     needs: check
     if: needs.check.outputs.revision
-    runs-on: build-release
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -86,4 +87,4 @@ jobs:
         env:
           ZIRAN_RELEASE_TOKEN: ${{ github.token }}
           ZIRAN_TESTED_REVISION: ${{ needs.check.outputs.revision }}
-        run: python3 scripts/release_gitea.py
+        run: python3 scripts/release_github.py

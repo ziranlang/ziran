@@ -10,7 +10,6 @@ on:
   push:
     branches: [master]
     paths:
-      - .gitea/workflows/site.yml
       - website
       - examples/**
       # Publish the inputs used by the coverage and benchmark pages. Raw
@@ -33,39 +32,21 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/master'
-    runs-on: build-native
-    # A cold build of all 40 web previews can exceed an hour on the shared runner.
-    # Leave time for cleanup before the runner's two-hour limit.
+    if: github.repository == 'ziranlang/ziran' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
     timeout-minutes: 110
     steps:
-      - name: Find SDK objects already fetched by the package workflow
-        id: sdk-cache
-        run: |
-          set -eu
-          cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
-          mirror=$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _).git
-          if test -d "$mirror/objects"; then
-            printf 'objects=%s\n' "$mirror/objects" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@v4
-        env:
-          # Git still fetches the requested revision from origin on every run.
-          GIT_ALTERNATE_OBJECT_DIRECTORIES: ${{ steps.sdk-cache.outputs.objects }}
         with:
-          # The publish check compares the live commit with this one.
           fetch-depth: 0
-          # All history, but old file contents only when a script reads them.
           filter: blob:none
+      - name: Install gallery build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ccache clang-18 xvfb xauth libavif-dev libgles-dev libegl-dev libgtk-3-dev libxrandr-dev libxft-dev libxss-dev libxml2-dev libwebp-dev libsqlite3-dev libcurl4-openssl-dev libpng-dev libsecret-1-dev libasound2-dev libpulse-dev meson ninja-build nasm
       - name: Load the pinned SDK modules
-        env:
-          SDK_OBJECTS: ${{ steps.sdk-cache.outputs.objects }}
         run: |
           set -eu
-          # Keep the alternate local to the SDK. Modules have separate histories.
-          if test -n "$SDK_OBJECTS"; then
-            printf '%s\n' "$SDK_OBJECTS" > .git/objects/info/alternates
-          fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git submodule update --init --checkout --recursive --depth 1 --jobs 4 -- \
             spec/zx-spec zx-runtime zx-runner src/compiler src/ui src/platform tools/vscode website tests/coverage

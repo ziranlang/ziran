@@ -210,54 +210,17 @@ python3 tools/packages/zxpm.py verify --directory "$installed_package" --ziran .
 
 ## CI workflow
 
-### Module repositories (candidates)
+### Portable libraries and platform checks
 
-`workflow/package.yml` is the one reusable template for every module
-repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
-and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
-`ziran` organization). The job runs on the `build-primary` runner label.
-It starts only by hand, because the core's own workflow already builds every
-module at its pin. It checks out the current `ziran/ziran` with submodules, checks the module out under `modules/`, runs the package
-tooling contract fixtures, builds all entries against the checked-out
-peer commits as a staged candidate, uploads
-the staged packages as the `zx-candidate` artifact, and writes the
-candidate provenance (core, module, toolchain and peer commits, marked
-non-authoritative) into the job summary. It never publishes and never
-moves a latest pointer: publication happens at the pinned root
-integration.
+The core repository builds the SDK's pinned modules together. On relevant
+master pushes, `.gitea/zx/libraries.yml` runs `cohort.py build` on
+`build-native-ziran` and retains only the resulting `.zx` files. The
+legacy per-module templates under `.gitea/workflows/` are outside Gitea's
+workflow directory. Do not install them for new modules.
 
-`cohort.py render` writes that rendered file into every checked-out module
-repository under `modules/`, and `cohort.py render --check` compares the
-existing files against the current template, so a template change is one
-re-render across the cohort. A run started by hand needs an online runner
-that carries the `build-primary` label.
-
-### Core repository (pinned cohort publisher)
-
-`.gitea/workflows/package.yml` in `ziran/ziran` runs on each push to
-`master`: it initializes the toolchain and runs
-`./ziran modules install --history --all`, runs the end-to-end fixtures, stages the
-whole cohort with `cohort.py build`, and then publishes the pinned cohort
-with `cohort.py publish`. The publish step validates that every committed SDK
-pin matches a clean checked-out module commit and that every staged
-manifest agrees with the cohort and the core toolchain, uploads and
-byte-verifies every immutable artifact before publishing the owner’s next
-index generation, verifies already-published builds byte for byte, and never
-moves a pointer backwards except to a new build of the version it already
-names. The immutable unit is one build: a compiler change publishes new
-builds (`<commit>+<new toolchain>`) of every module whose bytes changed and
-stays a no-op for unchanged ones. One index generation advances all
-changed `latest` entries for the same package owner. When a change spans
-owners, publish and verify the immutable versions for each owner before
-advancing their indexes. A fresh update between those index writes can
-report an exact dependency conflict and preserve the current installation.
-An install from an existing lock still resolves its recorded immutable
-versions. The job summary records the core and every module commit
-(`cohort.py provenance --markdown`).
-
-Bootstrapping the first live publication is a local decision: run
-`cohort.py publish --dry-run` in a clean cohort checkout, review the
-prediction, then run `cohort.py publish`.
+GitHub Actions runs layout and package contract checks in
+`.github/workflows/core.yml`. Release and site jobs also run on GitHub.
+Building a cohort does not publish it or advance the package index.
 
 ### Cohort orchestrator
 

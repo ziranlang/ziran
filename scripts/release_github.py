@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a tested release/<version> branch from the Gitea release workflow."""
+"""Publish a tested release/<version> branch from the GitHub release workflow."""
 import argparse
 import json
 import os
@@ -9,7 +9,7 @@ import subprocess
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-REPOSITORY = 'ziran/ziran'
+REPOSITORY = 'ziranlang/ziran'
 REVISION = re.compile('[0-9a-f]{40}')
 VERSION = re.compile(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
 BRANCH = re.compile(r'refs/heads/release/([0-9]+\.[0-9]+\.[0-9]+)')
@@ -21,13 +21,13 @@ class NoRedirects(HTTPRedirectHandler):
 
 
 def api_client(origin, token):
-    if origin != 'https://git.waozi.xyz' or not token:
-        raise ValueError('Expected the Ziran Gitea server and Actions job credential')
-    endpoint = f'{origin}/api/v1/repos/{REPOSITORY}'
+    if origin != 'https://github.com' or not token:
+        raise ValueError('Expected the Ziran GitHub server and Actions job credential')
+    endpoint = f'https://api.github.com/repos/{REPOSITORY}'
     opener = build_opener(ProxyHandler({}), NoRedirects)
 
     def request(method, path, data=None):
-        headers = {'User-Agent': 'Ziran Gitea release workflow', 'Authorization': 'token '+token, 'Content-Type': 'application/json'}
+        headers = {'User-Agent': 'Ziran GitHub release workflow', 'Authorization': 'Bearer '+token, 'Content-Type': 'application/json'}
         target = Request(endpoint+path, method=method, headers=headers,
                          data=json.dumps(data).encode() if data is not None else None)
         with opener.open(target, timeout=15) as response:
@@ -53,7 +53,7 @@ def release_notes(changelog, version):
             notes = changelog[heading.end():end].strip()
             summary, separator, _ = notes.partition('\n### All changes\n')
             if separator:
-                link = f'https://git.waozi.xyz/{REPOSITORY}/src/tag/v{version}/CHANGELOG.md'
+                link = f'https://github.com/{REPOSITORY}/blob/v{version}/CHANGELOG.md'
                 return f'{summary.strip()}\n\n[Full changelog]({link})'
             if notes:
                 return notes
@@ -61,10 +61,10 @@ def release_notes(changelog, version):
 
 
 def released_versions(api):
-    """The versions that already have a v* tag at Gitea."""
+    """The versions that already have a v* tag at GitHub."""
     versions, page = set(), 1
     while True:
-        tags = api('GET', f'/tags?page={page}&limit=50')
+        tags = api('GET', f'/tags?page={page}&per_page=50')
         for tag in tags:
             if tag['name'].startswith('v') and VERSION.fullmatch(tag['name'][1:]):
                 versions.add(tuple(map(int, tag['name'][1:].split('.'))))
@@ -78,11 +78,12 @@ def publish(api, version, revision, changelog):
     if not VERSION.fullmatch(version) or not REVISION.fullmatch(revision):
         raise ValueError('Expected a numeric release version and an exact source commit')
     tag = 'v'+version
-    tag_path = '/tags/'+tag
+    tag_path = '/commits/'+tag
     release_path = '/releases/tags/'+tag
-    existing_tag = get_optional(api, tag_path)
-    if existing_tag is not None and existing_tag['commit']['sha'] != revision:
-        raise ValueError(f"{tag} already tags {existing_tag['commit']['sha']}, not the tested commit {revision}")
+    ref = get_optional(api, '/git/ref/tags/'+tag)
+    existing_tag = api('GET', tag_path) if ref is not None else None
+    if existing_tag is not None and existing_tag['sha'] != revision:
+        raise ValueError(f"{tag} already tags {existing_tag['sha']}, not the tested commit {revision}")
     released = released_versions(api)
     if existing_tag is None and released and tuple(map(int, version.split('.'))) < max(released):
         raise ValueError(f'VERSION {version} is below the newest release tag')
@@ -92,14 +93,14 @@ def publish(api, version, revision, changelog):
     if created:
         try:
             api('POST', '/releases', {'tag_name': tag, 'target_commitish': revision, 'name': 'Ziran '+version,
-                'body': notes, 'draft': False, 'prerelease': False, 'tag_message': 'Ziran '+version})
+                'body': notes, 'draft': False, 'prerelease': False})
         except HTTPError as error:
             if error.code != 409:
                 raise
         release = api('GET', release_path)
-    if (api('GET', tag_path)['commit']['sha'] != revision or release['tag_name'] != tag
+    if (api('GET', tag_path)['sha'] != revision or release['tag_name'] != tag
             or release['draft'] or release['prerelease']):
-        raise ValueError('Gitea did not return a published release for the tested commit')
+        raise ValueError('GitHub did not return a published release for the tested commit')
     return tag if created else None
 
 
@@ -137,7 +138,7 @@ def main():
     api = api_client(env['GITHUB_SERVER_URL'].rstrip('/'), env.pop('ZIRAN_RELEASE_TOKEN'))
     tag = publish(api, version, revision, Path('CHANGELOG.md').read_text())
     if tag:
-        print(f'Published and verified https://git.waozi.xyz/{REPOSITORY}/releases/tag/{tag}')
+        print(f'Published and verified https://github.com/{REPOSITORY}/releases/tag/{tag}')
     else:
         print(f'Ziran {version} is already released.')
 

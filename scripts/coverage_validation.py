@@ -888,6 +888,27 @@ def javascript_dependency_matches(revision, item):
 
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
+    if suite['name'] in {'c', 'go', 'go-stdlib', 'java', 'kotlin'}:
+        # These suites seal their compiler, native runtime and workers before
+        # executing cases. Only compiler build sources may advance. Keep all
+        # runtime imports, headers, tools, drivers and cases byte-identical.
+        if (runtime_revisions or validated_capture(suite) != baseline or
+                suite['measurement'].get('imports_stable') is not True or
+                current['suite'] != suite['name'] or not ancestor_capture(baseline, current)):
+            return False
+        if suite['name'] in {'java', 'kotlin'}:
+            verified_sdk_imports(suite, baseline)
+
+        def required(snapshot):
+            for row in snapshot['inputs']:
+                path = row['path']
+                if (path.startswith('src/compiler/') and path.endswith(('.c', '.h', '.inc'))
+                        and not path.startswith(('src/compiler/frontends/c99/include/',
+                                                 'src/compiler/frontends/java/',
+                                                 'src/compiler/shared/jvm/'))):
+                    continue
+                yield path, row['sha256']
+        return list(required(baseline)) == list(required(current))
     if suite['name'] == 'rust':
         # An open executable stays fixed across atomic replacements of the build.
         # Allow only those replacements, never changes to the cases or libraries.

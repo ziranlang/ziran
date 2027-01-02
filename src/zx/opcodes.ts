@@ -135,7 +135,8 @@ export const VALUE_BUILTIN = {
   LOCALE: 288,
   INSTANCE: 289,
   METHODS: 290,
-  ERROR_TEXT: 291
+  ERROR_TEXT: 291,
+  FIBER_STACK: 292
 } as const;
 
 export const ZX01 = {

@@ -512,7 +512,7 @@ def capture(name):
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
     elif name == "rust":
-        paths.update({"src/compiler/frontends/rust/build/rust", "build/ziran-compile"})
+        paths.update({"src/compiler/frontends/rust/build/rust", "build/ziran-compile", "build/ziran-run"})
         directories.append("src/compiler/frontends/rust/tests/programs")
         paths.add("src/compiler/frontends/rust/tests/programs.py")
     elif name == "pascalscript":

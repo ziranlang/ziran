@@ -1106,7 +1106,8 @@ def python_uses_input_engine(results, inputs):
     return False
 
 
-RUST_TOOLS = {'compiler': 'src/compiler/frontends/rust/build/rust', 'zx': 'build/ziran-compile'}
+RUST_TOOLS = {'compiler': 'src/compiler/frontends/rust/build/rust', 'zx': 'build/ziran-compile',
+              'runner': 'build/ziran-run'}
 
 
 def validated_capture(suite):
@@ -1114,7 +1115,7 @@ def validated_capture(suite):
     if measurement is None:
         return None
     expected_artifacts = {
-        "rust": {"compiler", "zx", "reference", "host", "library"},
+        "rust": {*RUST_TOOLS, "reference", "host", "library"},
         "lua": {"compiler", "runner", "zx-modules.so", "reference", "web_module", "web_wasm", "web_bridge", "native_host", "native_runtime", "native", "expected"},
         **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
            for name in PY_LIB_SUITES},

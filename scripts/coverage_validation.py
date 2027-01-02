@@ -502,6 +502,17 @@ RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript'
                  'compiler': ('src/compiler', 'frontends/c99/include/')}
 
 
+def compiler_modules(snapshot):
+    # Mirror stagedInputs in freeze.ts. Only build-only modules are absent
+    # from the sealed import tree. They remain in the full capture digest.
+    names = snapshot.get('compiler_modules', [])
+    paths = {row['path'] for row in snapshot['inputs'] if row['path'].startswith('modules/')}
+    if (not isinstance(names, list) or not all(isinstance(path, str) and path in paths for path in names)
+            or names != sorted(set(names)) or names and snapshot['suite'] not in {'javascript', 'typescript', 'python'}):
+        raise ValueError('Invalid compiler module inventory')
+    return set(names)
+
+
 def verified_sdk_imports(suite, frozen):
     extra = {'tests/coverage/pylibs/java_values.c'}
     if any(row['path'] in extra for row in frozen['inputs']):
@@ -529,10 +540,12 @@ def verified_sdk_imports(suite, frozen):
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')
-    imports = [row for row in frozen['inputs'] if row['path'].startswith(
-        ('modules/', 'src/compiler/frontends/c99/include/',
-         'src/compiler/frontends/java/library/',
-         'src/compiler/frontends/java/runtime/')) or row['path'] in extra]
+    built = compiler_modules(frozen)
+    prefixes = ('modules/', 'src/compiler/frontends/c99/include/')
+    if frozen.get('suite') not in {'javascript', 'typescript'}:
+        prefixes += ('src/compiler/frontends/java/library/', 'src/compiler/frontends/java/runtime/')
+    imports = [row for row in frozen['inputs'] if row['path'] not in built
+               and (row['path'].startswith(prefixes) or row['path'] in extra)]
     encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
     if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
         raise ValueError('Frozen SDK import digest mismatch')
@@ -1088,6 +1101,8 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
 
 
 def validate(report, suite, baseline, current, *, archive=False, runtime_revisions=None):
+    if compiler_modules(baseline) != compiler_modules(current):
+        raise ValueError('Changed compiler module inventory')
     if runtime_revisions and not archive:
         raise ValueError('Historical runtimes require --archive')
     name = suite['name']
@@ -1186,6 +1201,9 @@ def validated_capture(suite):
                         "tests/coverage/typescript/oracle.ts", "tests/coverage/portable.ts"}
             if not required <= inputs:
                 raise ValueError("Missing JavaScript API measurement inputs")
+    if suite["name"] in {"javascript", "typescript"} and any(
+            row.get("feature", "").startswith("library/WebTransport") for row in suite.get("results", [])):
+        expected_artifacts.add("libzx-webtransport.so")
     if suite["name"] in {"javascript", "typescript", "java"} and any(
             row["path"] == "tools/web/reader.mjs" for row in measurement.get("capture", {}).get("inputs", [])):
         expected_artifacts.add("image_reader")
@@ -1218,6 +1236,8 @@ def validated_capture(suite):
         # Use the frozen build inputs to identify older runs. A missing artifact
         # must never downgrade a measurement to an earlier set of requirements.
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/javascript/api-worker.ts" in inputs:
+            expected_artifacts.update({"api_worker", "browser_reference", "typescript_cases"})
         if "tests/coverage/web-engine.ts" in inputs or "tools/native-env" in inputs:
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
         if "tools/native-env" in inputs:

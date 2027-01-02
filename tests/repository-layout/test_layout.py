@@ -36,10 +36,29 @@ class WebReader(unittest.TestCase):
         """An outdated reader stops the package workflow, which cannot build a new one."""
         record = json.loads(git(ROOT, 'show', 'HEAD:tools/web/zx-reader.json'))
         sources = {normpath(path): digest for path, digest in record['sources'].items()}
-        capture = runpy.run_path(ROOT / 'scripts/site_coverage.py')['capture_inputs']
-        # A file with uncommitted changes says nothing about the commit.
-        outdated = [item['path'] for item in capture('reader', list(sources))['inputs']
-                    if not item['modified'] and item['sha256'] != sources[item['path']]]
+        # A clean SDK link can point at an edited runtime checkout. Compare
+        # the committed link and its pinned blob, independent of local edits.
+        sdk = layout['tree'](ROOT, 'HEAD')
+        pins = {name: oid for name, (mode, oid) in sdk.items() if mode == '160000'}
+        pins.update({'modules/' + name: oid for name, oid in layout['sdk_modules'].committed(ROOT).items()})
+        trees = {'': sdk}
+        outdated = []
+        for name, expected in sources.items():
+            path = name
+            for _ in range(40):
+                mount = next((prefix for prefix in pins if path.startswith(prefix + '/')), '')
+                if mount not in trees:
+                    trees[mount] = layout['tree'](ROOT / mount, pins[mount])
+                mode, oid = trees[mount][path.removeprefix(mount + '/')]
+                text = git(ROOT / mount, 'cat-file', 'blob', oid)
+                if mode != '120000':
+                    break
+                path = normpath(Path(path).parent / text)
+            else:
+                self.fail(f'Too many symbolic links in {name}')
+            data = text.replace('\r\n', '\n').encode('utf-8', 'surrogateescape')
+            if sha256(data).hexdigest() != expected:
+                outdated.append(name)
         self.assertEqual(outdated, [], 'Run node tools/web/reader.mjs --write and commit tools/web')
 
 

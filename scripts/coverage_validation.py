@@ -522,12 +522,16 @@ def verified_sdk_imports(suite, frozen):
         # Measurements before 2027 had no text output without a line break, and no sleep.
         extra.update({'src/compiler/frontends/java/console.c',
                       'src/compiler/frontends/java/host.c'} & paths)
+        # Since 2027 the modules of a program share these instead of having copies.
+        extra.update(path for path in paths if path.endswith('.ts') and path.startswith(
+            ('src/compiler/frontends/java/boxes.ts', 'src/compiler/shared/jvm/')))
         required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
         if not required <= {row['path'] for row in frozen['inputs']}:
             raise ValueError('Missing Java SDK imports')
     imports = [row for row in frozen['inputs'] if row['path'].startswith(
         ('modules/', 'src/compiler/frontends/c99/include/',
-         'src/compiler/frontends/java/library/')) or row['path'] in extra]
+         'src/compiler/frontends/java/library/',
+         'src/compiler/frontends/java/runtime/')) or row['path'] in extra]
     encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
     if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
         raise ValueError('Frozen SDK import digest mismatch')

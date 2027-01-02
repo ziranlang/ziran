@@ -98,6 +98,16 @@ def javascript_inputs():
 
 # The collections of java.util, which a Java program compiles like its own sources.
 JAVA_LIBRARY = "src/compiler/frontends/java/library"
+
+
+def java_helpers():
+    """The TypeScript files that the modules of Java programs share."""
+    jvm = "src/compiler/shared/jvm"
+    return {"src/compiler/frontends/java/boxes.ts",
+            *directory_inputs(ROOT, "src/compiler/frontends/java/runtime"),
+            *(path for path in directory_inputs(ROOT, jvm) if path.endswith(".ts"))}
+
+
 # What a module tells the Java frontend about its classes.
 JAVA_TABLES = ("java.bindings", "java.types")
 
@@ -125,6 +135,7 @@ def compiler_sources(name):
                       "src/compiler/frontends/java/zip.c",
                       "src/compiler/shared/jvm/calendar.c"})
         paths.update(directory_inputs(ROOT, JAVA_LIBRARY))
+        paths.update(java_helpers())
     return paths
 
 
@@ -220,6 +231,7 @@ def libgdx_runtime_sources():
              "package.json", "tsconfig.json", "src/accessibility.c", "src/pcre2.c",
              "src/platform/image.h", "src/platform/image_file.h", "src/platform/window.h",
              "modules/color/names.h", "modules/crypto/sha256.h", "modules/tasks/fibers.h"}
+    paths.update(java_helpers())
     if (ROOT / "ziran.toml").is_file():
         paths.add("ziran.toml")
     for folder in ("modules/raster", "modules/zip"):

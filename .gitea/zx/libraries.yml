@@ -24,11 +24,11 @@ permissions:
   contents: read
 concurrency:
   group: zx-libraries-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   libraries:
     if: github.repository == 'ziran/ziran' && github.ref == 'refs/heads/master'
-    runs-on: build-native-ziran
+    runs-on: build-native
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

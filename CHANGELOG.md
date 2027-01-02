@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- ZX now aligns heap allocations and stack frames to 16 bytes, fixing Rust HashMap assertions.
 - Large binary tables in C and assembly programs occupy less space in ZX images.
 - `performance.measure()` uses the same clock as `performance.now()` for document events, so rounding cannot put a completed event in the future.
 - JavaScript and TypeScript browser coverage slows during interactive work and resumes idle workers as capacity returns.

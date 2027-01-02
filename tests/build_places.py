@@ -31,7 +31,7 @@ SKIPPED = [":!tests", ":!*/tests/*", ":!*test*.sh", ":!.github", ":!.gitea", ":!
 
 
 def named(repository):
-    done = subprocess.run(["git", "grep", "-lIE", CACHE, "--", ".", *SKIPPED], cwd=repository,
+    done = subprocess.run(["git", "grep", "--threads=1", "-lIE", CACHE, "--", ".", *SKIPPED], cwd=repository,
                           capture_output=True, text=True)
     assert done.returncode < 2, done.stderr
     return [str((repository / name).relative_to(ROOT)) for name in done.stdout.splitlines()]
@@ -43,8 +43,11 @@ def main():
         text=True).stdout.splitlines() if line.startswith("160000"))]
     repositories += [path.parent for path in (ROOT / "modules").glob("*/.git")]
     repositories += [path.parent for path in (ROOT / "src/compiler/frontends").glob("*/.git")]
-    repositories = [path for path in repositories if (path / ".git").exists()]
-    with ThreadPoolExecutor() as pool:
+    # A submodule starts its own pathspec at its root. Apply the SDK's tests
+    # exclusion before crossing into the separately checked-out coverage suite.
+    repositories = [path for path in repositories
+                    if not path.is_relative_to(ROOT / "tests") and (path / ".git").exists()]
+    with ThreadPoolExecutor(max_workers=4) as pool:
         found = sorted(name for names in pool.map(named, repositories) for name in names)
     wrong = [name for name in found if name not in ALLOWED]
     if wrong:

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ZX supports reentrant POSIX time conversions and reports overflow for out-of-range timestamps.
+
 - Language coverage includes Rust and counts Kotlin and Pascal Script standard libraries alongside syntax.
 
 - ZX pthreads honor requested stack sizes and report live stack bounds and guard sizes.

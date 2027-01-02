@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Large binary tables in C and assembly programs occupy less space in ZX images.
 - `performance.measure()` uses the same clock as `performance.now()` for document events, so rounding cannot put a completed event in the future.
 - JavaScript and TypeScript browser coverage slows during interactive work and resumes idle workers as capacity returns.
 - The headless Linux runner skips mapping small images, touches less stack memory at startup and runs loops with repeated calls and standard input faster. `performance` and timers stay available in functions that run often.
